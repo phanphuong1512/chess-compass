@@ -33,6 +33,7 @@ import {
   ArrowRight,
   Plus,
   LayoutGrid,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
@@ -59,11 +60,13 @@ import RepertoireDashboard from '@/components/study/RepertoireDashboard';
 import RepertoireDetail from '@/components/study/RepertoireDetail';
 import NewRepertoireModal from '@/components/study/NewRepertoireModal';
 import BuildFromGamesModal from '@/components/study/BuildFromGamesModal';
+import ChessbookBuilderPanel from '@/components/study/ChessbookBuilderPanel';
+import SrsSettingsModal from '@/components/study/SrsSettingsModal';
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG } from '@/lib/chess/pgnParser';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
-import { createCard, getDueCards } from '@/lib/fsrs/scheduler';
+import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { ensureDefaultRepertoire } from '@/lib/chess/seed';
 import { evaluatePosition } from '@/lib/chess/eval';
 import { db } from '@/lib/db/index';
@@ -73,6 +76,9 @@ import {
   deleteRepertoireFromD1,
   fetchGraphFromD1,
   recordMoveInD1,
+  batchRecordMovesInD1,
+  updateEdgesInD1,
+  deleteEdgesFromD1,
   updateCardInD1,
   fetchDeviationsFromD1,
   markDeviationTrainedInD1,
@@ -84,9 +90,11 @@ import type {
   RepertoireNode,
   RepertoireEdge,
   FSRSCard,
+  ReviewLog,
   DeviationReport,
   EngineScore,
   ChessColor,
+  MoveAnnotation,
 } from '@/types/chess';
 
 const logoSrc = 'https://assets.happybishops.com/hb-assets/logo.webp';
@@ -124,7 +132,7 @@ export default function StudyPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [screenMode, setScreenMode] = useState<'dashboard' | 'repertoire'>('dashboard');
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
-  const [sideTab, setSideTab] = useState<'moves' | 'lines' | 'tree' | 'explorer'>('moves');
+  const [sideTab, setSideTab] = useState<'builder' | 'moves' | 'lines' | 'tree' | 'explorer'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
 
   // Repertoires & Modals
@@ -132,6 +140,7 @@ export default function StudyPage() {
   const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
   const [showNewRepertoireModal, setShowNewRepertoireModal] = useState(false);
   const [showBuildFromGamesModal, setShowBuildFromGamesModal] = useState(false);
+  const [showSrsSettingsModal, setShowSrsSettingsModal] = useState(false);
 
   const activeRepertoire = useMemo(() => {
     return repertoires.find((r) => r.id === activeRepertoireId) || repertoires[0] || null;
@@ -280,11 +289,12 @@ export default function StudyPage() {
           repertoireId: repId,
         });
 
-        // 4. Create FSRS card if new node
+        // 4. Create FSRS/SRS card if new node for this repertoire
         const targetNodeId = fenToNodeId(newFen);
-        const existingCard = allCards.find((c) => c.nodeId === targetNodeId);
+        const cardId = makeCardId(targetNodeId, repId);
+        const existingCard = allCards.find((c) => c.id === cardId || (c.nodeId === targetNodeId && c.repertoireId === repId));
         if (!existingCard) {
-          const newCard = createCard(targetNodeId);
+          const newCard = createCard(targetNodeId, repId);
           await db.cards.put(newCard);
           updateCardInD1(newCard);
           setAllCards((prev) => [...prev, newCard]);
@@ -294,7 +304,9 @@ export default function StudyPage() {
         setCurrentFen(newFen);
         setAllNodes((prev) => (isTransposition ? prev : [...prev, node]));
         setAllEdges((prev) => {
-          const exists = prev.some((e) => e.fromNodeId === edge.fromNodeId && e.san === edge.san);
+          const exists = prev.some(
+            (e) => e.fromNodeId === edge.fromNodeId && e.san === edge.san && e.repertoireId === repId
+          );
           return exists ? prev : [...prev, edge];
         });
 
@@ -456,19 +468,20 @@ export default function StudyPage() {
             await db.nodes.put(n);
           }
 
-          // Persist all edges and create FSRS cards
+          // Persist all edges and create SRS cards
           const movesToSave: Array<{
             fromFen: string;
             toFen: string;
             san: string;
             uci: string;
             sortOrder: number;
+            annotation?: MoveAnnotation;
           }> = [];
 
           for (let idx = 0; idx < edges.length; idx++) {
             const e = edges[idx];
             await db.edges.put(e);
-            await db.cards.put(createCard(e.toNodeId));
+            await db.cards.put(createCard(e.toNodeId, newRep.id));
 
             const nodeBefore = dag.getNode(e.fromNodeId);
             const nodeAfter = dag.getNode(e.toNodeId);
@@ -478,24 +491,14 @@ export default function StudyPage() {
                 toFen: nodeAfter.fen,
                 san: e.san,
                 uci: e.uci,
-                sortOrder: idx,
+                sortOrder: e.sortOrder ?? idx,
+                annotation: e.annotation,
               });
             }
           }
 
           if (movesToSave.length > 0) {
-            try {
-              await fetch('/api/study/moves', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  moves: movesToSave,
-                  repertoireId: newRep.id,
-                }),
-              });
-            } catch (err) {
-              console.warn('Background sync to D1 moves:', err);
-            }
+            await batchRecordMovesInD1(movesToSave, newRep.id);
           }
         } else if (repData.firstMove) {
           const chess = new Chess();
@@ -524,7 +527,7 @@ export default function StudyPage() {
     [refreshDatabase]
   );
 
-  // Add course from library
+  // Add course from library (supports multi-variation PGN courses!)
   const handleAddLibraryCourse = useCallback(
     async (course: any) => {
       try {
@@ -538,25 +541,62 @@ export default function StudyPage() {
         };
         await createRepertoireInD1(newRep);
 
-        const currentChess = new Chess();
-        for (const m of course.firstMoves) {
-          const fromFen = currentChess.fen();
-          const moveRes = currentChess.move(m.san);
-          if (moveRes) {
-            const toFen = currentChess.fen();
-            await recordMoveInD1({
-              fromFen,
-              toFen,
-              san: m.san,
-              uci: moveRes.from + moveRes.to,
-              repertoireId: newRep.id,
-            });
+        if (course.pgn && typeof course.pgn === 'string' && course.pgn.trim()) {
+          const tempDag = new RepertoireDAG();
+          const { nodes, edges } = await importPgnToRepertoireDAG(course.pgn, newRep.id, tempDag);
+          for (const n of nodes) await db.nodes.put(n);
+          const movesToSave: Array<{
+            fromFen: string;
+            toFen: string;
+            san: string;
+            uci: string;
+            sortOrder: number;
+            annotation?: MoveAnnotation;
+          }> = [];
+          for (let idx = 0; idx < edges.length; idx++) {
+            const e = edges[idx];
+            await db.edges.put(e);
+            await db.cards.put(createCard(e.toNodeId, newRep.id));
+            const nb = tempDag.getNode(e.fromNodeId);
+            const na = tempDag.getNode(e.toNodeId);
+            if (nb && na) {
+              movesToSave.push({
+                fromFen: nb.fen,
+                toFen: na.fen,
+                san: e.san,
+                uci: e.uci,
+                sortOrder: e.sortOrder ?? idx,
+                annotation: e.annotation,
+              });
+            }
+          }
+          if (movesToSave.length > 0) {
+            await batchRecordMovesInD1(movesToSave, newRep.id);
+          }
+        } else {
+          const currentChess = new Chess();
+          for (const m of course.firstMoves || []) {
+            const fromFen = currentChess.fen();
+            const moveRes = currentChess.move(m.san);
+            if (moveRes) {
+              const toFen = currentChess.fen();
+              await recordMoveInD1({
+                fromFen,
+                toFen,
+                san: m.san,
+                uci: moveRes.from + moveRes.to,
+                repertoireId: newRep.id,
+              });
+            }
           }
         }
 
         await refreshDatabase();
         setActiveRepertoireId(newRep.id);
         setOrientation(course.color);
+        setCurrentFen(STARTING_FEN);
+        setMoveHistory([]);
+        setCurrentMoveIndex(-1);
         setStudyNavTab('repertoire');
         setScreenMode('repertoire');
         setViewMode('board');
@@ -615,25 +655,37 @@ export default function StudyPage() {
     []
   );
 
-  // Training cards filtered by active repertoire and selected chapter
+  // Training cards filtered strictly by active repertoire and selected chapter
   const trainingCards = useMemo(() => {
     let cards = allCards;
     if (activeRepertoireId) {
       const repEdges = allEdges.filter((e) => e.repertoireId === activeRepertoireId);
       const repNodeIds = new Set(repEdges.map((e) => e.toNodeId));
       repNodeIds.add(fenToNodeId(STARTING_FEN));
-      cards = cards.filter((c) => repNodeIds.has(c.nodeId));
+      cards = cards.filter(
+        (c) =>
+          repNodeIds.has(c.nodeId) &&
+          (!c.repertoireId || c.repertoireId === activeRepertoireId)
+      );
     }
     if (trainingFilterNodeIds && trainingFilterNodeIds.length > 0) {
       const filterSet = new Set(trainingFilterNodeIds);
       cards = cards.filter((c) => filterSet.has(c.nodeId));
     }
-    return cards.length > 0 ? cards : allCards;
+    return cards;
   }, [allCards, activeRepertoireId, allEdges, trainingFilterNodeIds]);
 
-  const handleUpdateCard = useCallback(async (card: FSRSCard) => {
-    await updateCardInD1(card);
-    setAllCards((prev) => prev.map((c) => (c.id === card.id ? card : c)));
+  const handleUpdateCard = useCallback(async (card: FSRSCard, log?: ReviewLog) => {
+    setAllCards((prev) => {
+      const idx = prev.findIndex((c) => c.id === card.id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = card;
+        return next;
+      }
+      return [...prev, card];
+    });
+    await updateCardInD1(card, log);
   }, []);
 
   // Explorer move selection
@@ -644,13 +696,187 @@ export default function StudyPage() {
     [handleMove]
   );
 
+  // Chessbook Builder callbacks: Jump to Gap, Delete branch, Promote variation, Annotate, Auto-fill
+  const handleJumpToPath = useCallback(
+    (
+      path: Array<{ fromFen: string; toFen: string; san: string; uci: string }>,
+      targetFen: string
+    ) => {
+      const repId = activeRepertoireId || '';
+      const historyEdges: RepertoireEdge[] = path.map((step, i) => {
+        const fromId = fenToNodeId(step.fromFen);
+        const toId = fenToNodeId(step.toFen);
+        const existing = allEdges.find(
+          (e) => e.fromNodeId === fromId && e.toNodeId === toId && e.san === step.san && e.repertoireId === repId
+        );
+        return (
+          existing ?? {
+            fromNodeId: fromId,
+            toNodeId: toId,
+            san: step.san,
+            uci: step.uci,
+            repertoireId: repId,
+            sortOrder: i,
+          }
+        );
+      });
+      setMoveHistory(historyEdges);
+      setCurrentMoveIndex(historyEdges.length - 1);
+      setCurrentFen(targetFen);
+    },
+    [activeRepertoireId, allEdges]
+  );
+
+  const handleDeleteMove = useCallback(
+    async (edge: RepertoireEdge) => {
+      if (!activeRepertoireId) return;
+      const removedEdges = dag.removeEdge(edge.fromNodeId, edge.toNodeId, edge.san, activeRepertoireId);
+      if (removedEdges.length === 0) return;
+
+      await deleteEdgesFromD1(removedEdges, activeRepertoireId);
+      setAllEdges((prev) =>
+        prev.filter(
+          (e) =>
+            !removedEdges.some(
+              (rem) =>
+                rem.fromNodeId === e.fromNodeId &&
+                rem.toNodeId === e.toNodeId &&
+                rem.san === e.san &&
+                e.repertoireId === e.repertoireId
+            )
+        )
+      );
+
+      // Navigate back cleanly if deleted edge was in active moveHistory
+      const delIdx = moveHistory.findIndex(
+        (m) => m.fromNodeId === edge.fromNodeId && m.san === edge.san
+      );
+      if (delIdx >= 0) {
+        const parentNode = dag.getNode(edge.fromNodeId);
+        setMoveHistory(moveHistory.slice(0, delIdx));
+        setCurrentMoveIndex(delIdx - 1);
+        setCurrentFen(parentNode?.fen || STARTING_FEN);
+      }
+    },
+    [activeRepertoireId, dag, moveHistory]
+  );
+
+  const handlePromoteMove = useCallback(
+    async (edge: RepertoireEdge) => {
+      if (!activeRepertoireId) return;
+      const updatedSiblings = dag.promoteVariation(edge.fromNodeId, edge.san, activeRepertoireId);
+      if (updatedSiblings.length === 0) return;
+
+      setAllEdges((prev) =>
+        prev.map((e) => {
+          const match = updatedSiblings.find(
+            (u) => u.fromNodeId === e.fromNodeId && u.san === e.san && u.repertoireId === e.repertoireId
+          );
+          return match ? { ...e, sortOrder: match.sortOrder } : e;
+        })
+      );
+
+      await updateEdgesInD1(
+        updatedSiblings.map((u) => ({
+          fromNodeId: u.fromNodeId,
+          toNodeId: u.toNodeId,
+          san: u.san,
+          repertoireId: activeRepertoireId,
+          sortOrder: u.sortOrder,
+        }))
+      );
+    },
+    [activeRepertoireId, dag]
+  );
+
+  const handleAnnotateMove = useCallback(
+    async (edge: RepertoireEdge, annotation: MoveAnnotation) => {
+      if (!activeRepertoireId) return;
+      dag.updateEdgeAnnotation(edge.fromNodeId, edge.san, activeRepertoireId, annotation);
+
+      setAllEdges((prev) =>
+        prev.map((e) =>
+          e.fromNodeId === edge.fromNodeId && e.san === edge.san && e.repertoireId === activeRepertoireId
+            ? { ...e, annotation }
+            : e
+        )
+      );
+      setMoveHistory((prev) =>
+        prev.map((m) =>
+          m.fromNodeId === edge.fromNodeId && m.san === edge.san
+            ? { ...m, annotation }
+            : m
+        )
+      );
+
+      await updateEdgesInD1([
+        {
+          fromNodeId: edge.fromNodeId,
+          toNodeId: edge.toNodeId,
+          san: edge.san,
+          repertoireId: activeRepertoireId,
+          annotation,
+        },
+      ]);
+    },
+    [activeRepertoireId, dag]
+  );
+
+  const handleBatchAddMoves = useCallback(
+    async (moves: Array<{ fromFen: string; toFen: string; san: string; uci: string }>) => {
+      if (!activeRepertoireId || moves.length === 0) return;
+      const newNodes: RepertoireNode[] = [];
+      const newEdges: RepertoireEdge[] = [];
+      const newCards: FSRSCard[] = [];
+
+      for (const m of moves) {
+        try {
+          const { node, edge, isTransposition } = dag.addMove(m.fromFen, m.san, activeRepertoireId);
+          await db.nodes.put(node);
+          if (!isTransposition) newNodes.push(node);
+          await db.edges.put(edge);
+          newEdges.push(edge);
+          const card = createCard(edge.toNodeId, activeRepertoireId);
+          if (!allCards.some((c) => c.id === card.id)) {
+            await db.cards.put(card);
+            newCards.push(card);
+          }
+        } catch {}
+      }
+
+      if (newNodes.length > 0) setAllNodes((prev) => [...prev, ...newNodes]);
+      if (newEdges.length > 0) {
+        setAllEdges((prev) => {
+          const merged = [...prev];
+          for (const ne of newEdges) {
+            if (!merged.some((e) => e.fromNodeId === ne.fromNodeId && e.san === ne.san && e.repertoireId === ne.repertoireId)) {
+              merged.push(ne);
+            }
+          }
+          return merged;
+        });
+      }
+      if (newCards.length > 0) setAllCards((prev) => [...prev, ...newCards]);
+
+      await batchRecordMovesInD1(
+        moves.map((m, idx) => ({ ...m, sortOrder: idx })),
+        activeRepertoireId
+      );
+    },
+    [activeRepertoireId, dag, allCards]
+  );
+
   // Add deviation to training
   const handleAddDeviationToTraining = useCallback(async (nodeIdOrDev: any) => {
     const targetNodeId = typeof nodeIdOrDev === 'string' ? nodeIdOrDev : fenToNodeId(nodeIdOrDev.positionFen);
-    const card = createCard(targetNodeId);
+    const repId = (typeof nodeIdOrDev !== 'string' && nodeIdOrDev.repertoireId) || activeRepertoireId || undefined;
+    const card = createCard(targetNodeId, repId);
     card.dueDate = Date.now();
     await updateCardInD1(card);
-    setAllCards((prev) => [...prev, card]);
+    setAllCards((prev) => {
+      const idx = prev.findIndex((c) => c.id === card.id);
+      return idx >= 0 ? prev.map((c, i) => (i === idx ? card : c)) : [...prev, card];
+    });
 
     if (typeof nodeIdOrDev !== 'string' && nodeIdOrDev.id) {
       await markDeviationTrainedInD1(nodeIdOrDev.id);
@@ -658,7 +884,7 @@ export default function StudyPage() {
         prev.map((d) => (d.id === nodeIdOrDev.id ? { ...d, addedToTraining: true } : d))
       );
     }
-  }, []);
+  }, [activeRepertoireId]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -857,6 +1083,17 @@ export default function StudyPage() {
                   </button>
                 </div>
 
+                {/* SRS Schedule Quick Button */}
+                <button
+                  type="button"
+                  onClick={() => setShowSrsSettingsModal(true)}
+                  className="hidden sm:flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[0.7rem] font-bold text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Configure SRS Intervals (1, 3, 7, 14, 30 days)"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+                  <span>SRS</span>
+                </button>
+
                 {/* Flip Board */}
                 <button
                   type="button"
@@ -900,10 +1137,12 @@ export default function StudyPage() {
               onUpdateCard={handleUpdateCard}
               onComplete={() => setIsTraining(false)}
               orientation={activeRepertoire?.color || orientation}
+              repertoireId={activeRepertoire?.id}
               repertoireName={activeRepertoire?.name}
               lines={repertoireLines}
               filterNodeIds={trainingFilterNodeIds}
               mode={trainingMode}
+              onOpenSrsSettings={() => setShowSrsSettingsModal(true)}
             />
           ) : studyNavTab === 'repertoire' ? (
             screenMode === 'dashboard' ? (
@@ -915,12 +1154,20 @@ export default function StudyPage() {
                   setActiveRepertoireId(id);
                   const selectedRep = repertoires.find((r) => r.id === id);
                   if (selectedRep) setOrientation(selectedRep.color);
+                  setCurrentFen(STARTING_FEN);
+                  setMoveHistory([]);
+                  setCurrentMoveIndex(-1);
                   setScreenMode('repertoire');
                   setViewMode('board');
                 }}
                 onOpenCreateModal={() => setShowNewRepertoireModal(true)}
                 onOpenBuildFromGames={() => setShowBuildFromGamesModal(true)}
-                onStartReview={() => {
+                onStartReview={(repId) => {
+                  if (repId) {
+                    setActiveRepertoireId(repId);
+                    const sel = repertoires.find((r) => r.id === repId);
+                    if (sel) setOrientation(sel.color);
+                  }
                   setTrainingMode('review');
                   setTrainingFilterNodeIds(null);
                   setIsTraining(true);
@@ -1057,13 +1304,24 @@ export default function StudyPage() {
                   </div>
                 </div>
 
-                {/* Right: Scoresheet Tabs (Moves, Tree, Explorer) */}
-                <div className="w-full lg:w-[400px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[380px] lg:h-full">
-                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-2 shrink-0">
+                {/* Right: Chessbook Builder & Scoresheet Tabs (Builder, Moves, Lines, Tree, Explorer) */}
+                <div className="w-full lg:w-[440px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[420px] lg:h-full">
+                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-2 shrink-0 overflow-x-auto">
+                    <button
+                      type="button"
+                      onClick={() => setSideTab('builder')}
+                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                        sideTab === 'builder'
+                          ? 'border-amber-400 text-amber-300'
+                          : 'border-transparent text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      Builder
+                    </button>
                     <button
                       type="button"
                       onClick={() => setSideTab('moves')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                         sideTab === 'moves'
                           ? 'border-amber-400 text-amber-300'
                           : 'border-transparent text-gray-400 hover:text-white'
@@ -1074,7 +1332,7 @@ export default function StudyPage() {
                     <button
                       type="button"
                       onClick={() => setSideTab('lines')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                         sideTab === 'lines'
                           ? 'border-amber-400 text-amber-300'
                           : 'border-transparent text-gray-400 hover:text-white'
@@ -1085,7 +1343,7 @@ export default function StudyPage() {
                     <button
                       type="button"
                       onClick={() => setSideTab('tree')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                         sideTab === 'tree'
                           ? 'border-amber-400 text-amber-300'
                           : 'border-transparent text-gray-400 hover:text-white'
@@ -1096,7 +1354,7 @@ export default function StudyPage() {
                     <button
                       type="button"
                       onClick={() => setSideTab('explorer')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                         sideTab === 'explorer'
                           ? 'border-amber-400 text-amber-300'
                           : 'border-transparent text-gray-400 hover:text-white'
@@ -1107,7 +1365,25 @@ export default function StudyPage() {
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-3">
-                    {sideTab === 'moves' ? (
+                    {sideTab === 'builder' ? (
+                      <ChessbookBuilderPanel
+                        repertoire={activeRepertoire}
+                        dag={dag}
+                        currentFen={currentFen}
+                        moveHistory={moveHistory}
+                        currentMoveIndex={currentMoveIndex}
+                        onPlayMove={handleExplorerMove}
+                        onJumpToPath={handleJumpToPath}
+                        onDeleteMove={handleDeleteMove}
+                        onPromoteMove={handlePromoteMove}
+                        onAnnotateMove={handleAnnotateMove}
+                        onBatchAddMoves={handleBatchAddMoves}
+                        onStartTraining={() => {
+                          setTrainingFilterNodeIds(null);
+                          setIsTraining(true);
+                        }}
+                      />
+                    ) : sideTab === 'moves' ? (
                       <MoveList
                         moves={moveHistory}
                         currentMoveIndex={currentMoveIndex}
@@ -1129,6 +1405,9 @@ export default function StudyPage() {
                           setActiveRepertoireId(id);
                           const sel = repertoires.find((r) => r.id === id);
                           if (sel) setOrientation(sel.color);
+                          setCurrentFen(STARTING_FEN);
+                          setMoveHistory([]);
+                          setCurrentMoveIndex(-1);
                         }}
                         onSelectNode={handleSelectNode}
                         onCreateRepertoire={() => setShowNewRepertoireModal(true)}
@@ -1170,7 +1449,11 @@ export default function StudyPage() {
                 onStartTraining={handleStartTrainingWithMode}
                 onOpenGraph={() => setViewMode('graph')}
                 onSelectChapter={handleSelectChapter}
-                onEditRepertoire={() => setShowNewRepertoireModal(true)}
+                onEditRepertoire={() => {
+                  setSideTab('builder');
+                  setViewMode('board');
+                }}
+                onOpenSettings={() => setShowSrsSettingsModal(true)}
               />
             ) : null
           ) : studyNavTab === 'games' ? (
@@ -1231,6 +1514,14 @@ export default function StudyPage() {
           setScreenMode('repertoire');
         }}
         existingRepertoires={repertoires}
+      />
+
+      {/* SRS Schedule Settings Modal (1, 3, 7, 14, 30 Days or FSRS-6) */}
+      <SrsSettingsModal
+        isOpen={showSrsSettingsModal}
+        onClose={() => setShowSrsSettingsModal(false)}
+        repertoireId={activeRepertoire?.id}
+        repertoireName={activeRepertoire?.name}
       />
     </div>
   );

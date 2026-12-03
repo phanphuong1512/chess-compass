@@ -2,16 +2,18 @@ import { Chess, type Square } from 'chess.js';
 import type { Repertoire, ImportedGame } from '@/types/chess';
 import { db } from '@/lib/db';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
+import { lookupOpeningByFen } from './openings';
 import {
   evaluateFenWithStockfish,
   evaluateBatchWithStockfish,
   type PositionEngineEval,
+  type EngineTopLine,
 } from './stockfish';
 
 // In-memory cache for ultra-fast instantaneous retrieval across session
 export const gameReviewMemoryCache = new Map<string, GameReviewResult>();
 
-const REVIEW_CACHE_VERSION = 'v7';
+const REVIEW_CACHE_VERSION = 'v8';
 
 export function getGameReviewKey(game: ImportedGame): string {
   let base = '';
@@ -786,6 +788,43 @@ export function getGameResultBadges(finalFen: string, result?: string, pgn?: str
   ];
 }
 
+/**
+ * Exact ChessAtlas / Chess.com Expected Points conversion from cp/mate (White's perspective) to [-1, 1].
+ */
+export function evalToNormalizedWin(cp: number | null | undefined, mate: number | null | undefined): number {
+  if (mate !== null && mate !== undefined) {
+    if (mate === 0) return 0;
+    return mateToWinProbDelta(mate);
+  }
+  const safeCp = Math.max(-4000, Math.min(4000, cp ?? 0));
+  return centipawnsToWinProbDelta(safeCp);
+}
+
+/**
+ * Exact mover win probability (0..100) from White-perspective cp or mate.
+ */
+export function evalToMoverWinPct(
+  cpWhite: number | null | undefined,
+  mateWhite: number | null | undefined,
+  mover: 'white' | 'black'
+): number {
+  const sign = mover === 'white' ? 1 : -1;
+  return 50 + 50 * (sign * evalToNormalizedWin(cpWhite, mateWhite));
+}
+
+function evalToMoverScoreCp(
+  cpWhite: number | null | undefined,
+  mateWhite: number | null | undefined,
+  mover: 'white' | 'black'
+): number {
+  const sign = mover === 'white' ? 1 : -1;
+  if (mateWhite !== null && mateWhite !== undefined) {
+    const m = sign * mateWhite;
+    return (m >= 0 ? 1 : -1) * (30000 - Math.min(20, Math.abs(m)) * 100);
+  }
+  return sign * (cpWhite ?? 0);
+}
+
 const PIECE_VALUES: Record<string, number> = {
   p: 1,
   n: 3,
@@ -795,92 +834,348 @@ const PIECE_VALUES: Record<string, number> = {
   k: 0,
 };
 
+const PIECE_INDEX_ORDER = ['p', 'n', 'b', 'r', 'q', 'k'];
+
+function squareAttackers(chess: Chess, square: Square, attackerColor: 'w' | 'b'): Array<{ type: string; from: Square }> {
+  try {
+    const sqs = chess.attackers(square, attackerColor);
+    const attackers: Array<{ type: string; from: Square }> = [];
+    for (const fromSq of sqs) {
+      const p = chess.get(fromSq);
+      if (p) attackers.push({ type: p.type, from: fromSq });
+    }
+    return attackers;
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Determines whether a move is a genuine material sacrifice according to Chess.com principles:
- * 1. Sacrificing piece must be a minor piece, rook, or queen (pawns and kings excluded).
- * 2. If it is a capture, player must give up more material than they capture (e.g. Rook for pawn/minor, Queen for Rook/minor).
- *    Trades of equal value (e.g. Bxf3, Nxd5, Qxd1) or advantageous captures are NEVER sacrifices!
- * 3. The sacrificed piece (or a hanging major piece left en prise) must be capturable by the opponent in fenAfter.
- * 4. The resulting position must not be lost for the moving player.
+ * ChessAtlas `He`: checks if a friendly piece at `sq` on `fenAfter` is left legally capturable & hanging or attacked by a lesser piece
  */
-function isGenuineSacrifice(
-  move: { piece: string; captured?: string; from: string; to: string },
+function isPieceHungInAfter(
   fenBefore: string,
   fenAfter: string,
-  turn: 'white' | 'black',
-  afterScoreCp: number
+  sq: Square,
+  moverChar: 'w' | 'b',
+  capturedPieceOnMove?: string
 ): boolean {
-  if (move.piece === 'p' || move.piece === 'k') return false;
-
-  const movedVal = PIECE_VALUES[move.piece] || 0;
-  const capturedVal = move.captured ? (PIECE_VALUES[move.captured] || 0) : 0;
-
-  // A trade of equal or greater value (e.g. B for N, N for N, R for R, Q for Q) is NEVER a sacrifice!
-  if (capturedVal >= movedVal) {
-    return false;
-  }
-
-  // Position must remain sound/winning (not completely lost)
-  if (turn === 'white' && afterScoreCp < -100) return false;
-  if (turn === 'black' && afterScoreCp > 100) return false;
-
   try {
-    const afterChess = new Chess(fenAfter);
-    const opponentMoves = afterChess.moves({ verbose: true });
+    const after = new Chess(fenAfter);
+    const piece = after.get(sq);
+    if (!piece || piece.color !== moverChar || piece.type === 'k' || piece.type === 'p') {
+      return false;
+    }
 
-    // Case 1: Capture where player gives up higher material (e.g. R(5) takes minor(3)/pawn(1), Q(9) takes R(5)/minor(3)/pawn(1))
-    if (move.captured && movedVal - capturedVal >= 2) {
-      const canRecapture = opponentMoves.some((m) => m.to === move.to);
-      if (canRecapture) {
+    const oppChar: 'w' | 'b' = moverChar === 'w' ? 'b' : 'w';
+    const pieceVal = PIECE_VALUES[piece.type] ?? 0;
+    const capturedVal = capturedPieceOnMove ? (PIECE_VALUES[capturedPieceOnMove] ?? 0) : 0;
+    if (capturedVal >= pieceVal) return false;
+
+    // Must actually be legally capturable by opponent on fenAfter!
+    const legalCapturers = after.moves({ verbose: true }).filter((m) => m.to === sq);
+    if (legalCapturers.length === 0) return false;
+
+    const attackers = squareAttackers(after, sq, oppChar);
+    if (attackers.length === 0) return false;
+
+    // 1. Attacked by any lower-value enemy piece (e.g. pawn attacks knight, minor attacks rook)
+    const minAttackerVal = Math.min(...legalCapturers.map((m) => PIECE_VALUES[m.piece] ?? 9));
+    if (minAttackerVal < pieceVal) {
+      return true;
+    }
+
+    // 2. Completely undefended (defenders === 0 using native attackers())
+    const defenders = squareAttackers(after, sq, moverChar);
+    if (defenders.length === 0) {
+      void fenBefore;
+      return true;
+    }
+
+    // 3. Outnumbered (more attackers than defenders of equal/lesser value)
+    if (attackers.length > defenders.length) {
+      const sortedAtk = attackers.map((a) => PIECE_VALUES[a.type] ?? 0).sort((a, b) => a - b);
+      if (sortedAtk[0] <= pieceVal) {
         return true;
-      }
-    }
-
-    // Case 2: Quiet piece sacrifice (minor piece, rook, or queen moved into attack without capturing)
-    if (!move.captured && movedVal >= 3) {
-      const capturers = opponentMoves.filter((m) => m.to === move.to);
-      for (const cap of capturers) {
-        const capturerVal = PIECE_VALUES[cap.piece] || 0;
-        // If opponent captures with a lower value piece (e.g. pawn takes minor/rook/queen, minor takes rook/queen),
-        // player suffers a net material loss even if they recapture!
-        if (movedVal - capturerVal >= 2) {
-          return true;
-        }
-
-        // Test if the piece was left completely undefended (hanging piece sacrifice)
-        const simChess = new Chess(fenAfter);
-        simChess.move(cap);
-        const myResponses = simChess.moves({ verbose: true });
-        const canRecaptureOnSq = myResponses.some((r) => r.to === move.to);
-        if (!canRecaptureOnSq) {
-          // Player left piece hanging with NO immediate recapture!
-          return true;
-        }
-      }
-    }
-
-    // Case 3: Leaving another valuable friendly major piece (Queen or Rook) undefended while moving elsewhere
-    const board = afterChess.board();
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const sqPiece = board[r][c];
-        if (sqPiece && sqPiece.color === (turn === 'white' ? 'w' : 'b')) {
-          if (sqPiece.type === 'q' || sqPiece.type === 'r') {
-            const sqName = `${String.fromCharCode(97 + c)}${8 - r}` as Square;
-            if (sqName === move.to) continue;
-            const canTakeHanging = opponentMoves.some((m) => m.to === sqName);
-            if (canTakeHanging) {
-              return true;
-            }
-          }
-        }
       }
     }
   } catch {
     return false;
   }
-
   return false;
+}
+
+/**
+ * ChessAtlas `Fr`: verifies that if opponent captures any of the sacrificed pieces,
+ * it does not trivially leave a free higher-value enemy piece of their own hanging.
+ */
+function checkSacrificeSoundness(fenAfter: string, sacSquares: Square[], moverChar: 'w' | 'b'): boolean {
+  try {
+    const after = new Chess(fenAfter);
+    const oppMoves = after.moves({ verbose: true });
+    for (const sq of sacSquares) {
+      const cap = oppMoves.find((m) => m.to === sq);
+      if (!cap) continue;
+      // Check enemy didn't expose an equal/bigger piece on another square just to take
+      const sim = new Chess(fenAfter);
+      const mv = sim.move(cap);
+      if (!mv) continue;
+      if (sim.isCheckmate()) return false;
+      const sacVal = PIECE_VALUES[after.get(sq)?.type ?? 'p'] ?? 0;
+      const counterMoves = sim.moves({ verbose: true });
+      const trivialEqualCounter = counterMoves.some(
+        (cm) => cm.captured && (PIECE_VALUES[cm.captured] ?? 0) >= sacVal && cm.to !== sq
+      );
+      if (!trivialEqualCounter) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+/**
+ * Exact ChessAtlas / Chess.com Move Classifier (`N` + `A` + `Dr` from classify-move-C0EJUuB3.js & useEngineEnabled-Dgg871MI.js)
+ */
+export function classifyChessAtlasMove(params: {
+  move: { san: string; from: string; to: string; piece: string; captured?: string; promotion?: string };
+  turn: 'white' | 'black';
+  fenBefore: string;
+  fenAfter: string;
+  top1?: EngineTopLine;
+  top2?: EngineTopLine;
+  evalAfterCp: number;
+  evalAfterMate: number | null;
+  winProbBefore: number;
+  winProbAfter: number;
+  isBookMove: boolean;
+  legalMovesCount: number;
+  isCheckmateAfter?: boolean;
+  prevClassification: MoveClassification | null;
+  prevMoverEvalCpBefore: number | null;
+}): MoveClassification {
+  const {
+    move,
+    turn,
+    fenBefore,
+    fenAfter,
+    top1,
+    top2,
+    evalAfterCp,
+    evalAfterMate,
+    winProbBefore,
+    winProbAfter,
+    isBookMove,
+    legalMovesCount,
+    isCheckmateAfter,
+    prevClassification,
+    prevMoverEvalCpBefore,
+  } = params;
+
+  const winLoss = Math.max(0, winProbBefore - winProbAfter);
+  const playedUci = `${move.from}${move.to}${move.promotion || ''}`;
+
+  // 1. Forced move
+  if (legalMovesCount <= 1) {
+    return 'forced';
+  }
+
+  // 1b. Checkmate delivered is always Best (unless Brilliant/Great checks don't override forced checkmate)
+  if (isCheckmateAfter) {
+    return 'best';
+  }
+
+  // 2. Book move (within detected book prefix and without severe inaccuracy)
+  if (isBookMove && winLoss <= 2.5) {
+    return 'book';
+  }
+
+  const moverTop1Mate = top1?.mate != null ? (turn === 'white' ? top1.mate : -top1.mate) : null;
+  const moverAfterMate = evalAfterMate != null ? (turn === 'white' ? evalAfterMate : -evalAfterMate) : null;
+  const moverTop1Cp = top1 ? evalToMoverScoreCp(top1.cp, top1.mate, turn) : evalToMoverScoreCp(evalAfterCp, evalAfterMate, turn);
+  const moverTop2Cp = top2 ? evalToMoverScoreCp(top2.cp, top2.mate, turn) : null;
+  const moverAfterCp = evalToMoverScoreCp(evalAfterMate != null ? null : evalAfterCp, evalAfterMate, turn);
+
+  const isTopEngineMove = Boolean(top1 && top1.moveUci === playedUci);
+
+  // 3. Base Classification (`N` matrix including Mate <-> CP exact rules)
+  let base: MoveClassification;
+
+  if (isTopEngineMove) {
+    base = 'best';
+  } else if (moverAfterMate === 0) {
+    base = 'best';
+  } else if (moverTop1Mate !== null && moverTop1Mate > 0) {
+    // Player had forced mate
+    if (moverAfterMate !== null && moverAfterMate > 0) {
+      base = moverAfterMate <= moverTop1Mate + 1 ? 'excellent' : 'good';
+    } else if (moverAfterMate !== null && moverAfterMate < 0) {
+      base = 'blunder';
+    } else if (moverAfterCp >= 600) {
+      base = 'excellent';
+    } else if (moverAfterCp >= 150) {
+      base = 'good';
+    } else if (moverAfterCp >= -50) {
+      base = 'inaccuracy';
+    } else if (moverAfterCp >= -250) {
+      base = 'mistake';
+    } else {
+      base = 'blunder';
+    }
+  } else if (moverAfterMate !== null && moverAfterMate < 0) {
+    // Player walked into opponent's forced mate
+    if (moverTop1Mate !== null && moverTop1Mate < 0) {
+      base = winLoss < 2 ? 'excellent' : winLoss < 5 ? 'good' : 'inaccuracy';
+    } else {
+      base = moverTop1Cp <= -400 ? 'mistake' : 'blunder';
+    }
+  } else {
+    // Standard cp <-> cp Expected Points thresholds
+    if (winLoss < 2.0) base = 'excellent';
+    else if (winLoss < 5.0) base = 'good';
+    else if (winLoss < 10.0) base = 'inaccuracy';
+    else if (winLoss < 20.0) base = 'mistake';
+    else base = 'blunder';
+  }
+
+  // 4. Anti-Blunder Guard (`A` in classify-move-C0EJUuB3.js)
+  if (base === 'blunder') {
+    if (moverAfterCp >= 600) {
+      base = 'good';
+    } else if (moverTop1Mate === null && moverAfterMate === null && moverTop1Cp <= -600) {
+      base = 'mistake';
+    }
+  }
+
+  // 5. Miss (`✕`): Opponent blundered or made a mistake giving >= +150cp advantage, and player failed to capitalize (winLoss >= 10%)
+  const oppGaveBigChance =
+    (prevClassification === 'blunder' || prevClassification === 'mistake') &&
+    prevMoverEvalCpBefore !== null &&
+    moverTop1Cp - prevMoverEvalCpBefore >= 150;
+
+  if (
+    oppGaveBigChance &&
+    winLoss >= 10.0 &&
+    (base === 'inaccuracy' || base === 'mistake' || base === 'blunder') &&
+    moverAfterCp < 180
+  ) {
+    return 'miss';
+  }
+
+  // 6. Brilliant (`!!`) & Great (`!`) upgrades (`Dr` in useEngineEnabled-Dgg871MI.js)
+  const moverChar: 'w' | 'b' = turn === 'white' ? 'w' : 'b';
+  let wasInCheckBefore = false;
+  try {
+    wasInCheckBefore = new Chess(fenBefore).inCheck();
+  } catch {}
+
+  const bothTopMates = top1?.mate != null && top2?.mate != null;
+  const top2AlreadyCrushing = moverTop2Cp !== null && moverTop2Cp >= 700;
+
+  if (
+    base === 'best' &&
+    moverAfterCp >= 0 &&
+    !top2AlreadyCrushing &&
+    !bothTopMates &&
+    !move.promotion &&
+    !wasInCheckBefore &&
+    top1 &&
+    top2
+  ) {
+    // Detect friendly non-pawn, non-king pieces left hanging / sacrificed on fenAfter
+    try {
+      const afterBoard = new Chess(fenAfter).board();
+      const sacSquares: Square[] = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = afterBoard[r][c];
+          if (p && p.color === moverChar && p.type !== 'k' && p.type !== 'p') {
+            const sq = `${String.fromCharCode(97 + c)}${8 - r}` as Square;
+            if (isPieceHungInAfter(fenBefore, fenAfter, sq, moverChar, move.captured)) {
+              sacSquares.push(sq);
+            }
+          }
+        }
+      }
+
+      if (sacSquares.length > 0 && checkSacrificeSoundness(fenAfter, sacSquares, moverChar)) {
+        return 'brilliant';
+      }
+    } catch {}
+  }
+
+  // Great Move (`!`): Critical turning point / only-move resource (|top1 - top2| >= 150cp or punishing a blunder with only strong reply)
+  if ((base === 'best' || winLoss <= 0.8) && top1 && top2) {
+    const destHung = isPieceHungInAfter(fenBefore, fenAfter, move.to as Square, moverChar, move.captured);
+    const largeGapFromSecondBest =
+      moverTop2Cp !== null &&
+      moverTop1Cp - moverTop2Cp >= 150 &&
+      moverTop1Cp >= -50 &&
+      moverTop2Cp <= 120;
+    const punishedBlunder = prevClassification === 'blunder' && moverAfterCp >= 150 && (moverTop2Cp ?? 0) < moverTop1Cp - 100;
+
+    if (!destHung && (largeGapFromSecondBest || punishedBlunder)) {
+      return 'great';
+    }
+  }
+
+  return base;
+}
+
+/**
+ * Computes ChessAtlas player accuracy combining per-move Expected Points accuracy W
+ * with sliding-window position volatility weighting:
+ * Composite = (weightedArithmeticMean + harmonicMean) / 2
+ */
+function calculatePlayerCompositeAccuracy(
+  winProbsWhiteAfterPlies: number[],
+  whiteMoveAccs: number[],
+  blackMoveAccs: number[]
+): { white: number; black: number } {
+  const e = winProbsWhiteAfterPlies.length;
+  if (e === 0) return { white: 80.0, black: 80.0 };
+
+  const s = [50 + 50 * centipawnsToWinProbDelta(15), ...winProbsWhiteAfterPlies];
+  const windowSize = Math.min(8, Math.max(2, Math.floor(e / 10)));
+  const slidingWindows: number[][] = [];
+  const initialWindow = s.slice(0, windowSize);
+  const headCount = Math.min(windowSize, s.length) - 2;
+
+  for (let a = 0; a < headCount; a++) slidingWindows.push(initialWindow);
+  for (let a = 0; a + windowSize <= s.length; a++) {
+    slidingWindows.push(s.slice(a, a + windowSize));
+  }
+
+  const weights = slidingWindows.map((win) => {
+    const avg = win.reduce((acc, v) => acc + v, 0) / Math.max(1, win.length);
+    const variance = win.reduce((acc, v) => acc + (v - avg) ** 2, 0) / Math.max(1, win.length);
+    const stdDev = Math.sqrt(variance);
+    return Math.min(12, Math.max(0.5, stdDev));
+  });
+
+  const whiteWeights: number[] = [];
+  const blackWeights: number[] = [];
+  for (let ply = 0; ply < e; ply++) {
+    const w = weights[ply] ?? 1.0;
+    if (ply % 2 === 0) whiteWeights.push(w);
+    else blackWeights.push(w);
+  }
+
+  const combine = (accs: number[], wts: number[]): number => {
+    if (accs.length === 0) return 80.0;
+    const totalW = accs.reduce((sum, _, idx) => sum + (wts[idx] ?? 1.0), 0);
+    const weightedArithmetic =
+      accs.reduce((sum, acc, idx) => sum + acc * (wts[idx] ?? 1.0), 0) / (totalW || 1);
+    const harmonic =
+      accs.length / accs.reduce((sum, acc) => sum + 1 / Math.max(1, acc), 0);
+    const raw = (weightedArithmetic + harmonic) / 2;
+    return Math.min(100, Math.max(5, Math.round(raw * 10) / 10));
+  };
+
+  return {
+    white: combine(whiteMoveAccs, whiteWeights),
+    black: combine(blackMoveAccs, blackWeights),
+  };
 }
 
 /**
@@ -1078,18 +1373,40 @@ export async function analyzeFullGameAsync(
     positions.push(fenAfter);
   }
 
-  // 2. High-speed concurrent batch evaluation (fetches all ~90 positions in ~5-8s)
+  // 2. High-speed concurrent MultiPV Stockfish batch evaluation
+  // Run batch MultiPV evaluation unless rich per-move PGN evals already exist
   let evalMap = new Map<string, PositionEngineEval>();
-  if (!hasRawLichess && !hasEmbeddedPgnEvals) {
+  if (!hasEmbeddedPgnEvals) {
     evalMap = await evaluateBatchWithStockfish(Array.from(allUniqueFens), (completed, total) => {
       if (onProgress) {
         const pct = Math.round((completed / total) * 100);
-        onProgress(pct, `Analyzing position with Stockfish (${completed}/${total})...`);
+        onProgress(pct, `Analyzing position with Stockfish MultiPV=2 (${completed}/${total})...`);
       }
     });
   }
 
-  // 3. Process classifications and accuracy in 0ms synchronously
+  // 2b. Pre-scan Opening Book prefix (ChessAtlas `bookEnd` using expanded book + user Repertoire DAG)
+  let lastBookPly = -1;
+  for (let ply = 0; ply < Math.min(rawMoves.length, 24); ply++) {
+    const fenAfter = fenAfterList[ply];
+    const nodeIdAfter = fenToNodeId(fenAfter);
+    const inBookDb = lookupOpeningByFen(fenAfter) !== null;
+    const inRepertoire = Boolean(
+      dag &&
+        dag
+          .getEdgesFrom(nodeIdAfter, repertoire?.id)
+          .length > 0
+    );
+    if (inBookDb || inRepertoire) {
+      lastBookPly = ply;
+    }
+  }
+
+  let prevClassification: MoveClassification | null = null;
+  let prevMoverEvalCpBefore: number | null = null;
+  const winProbsWhiteAfterPlies: number[] = [];
+
+  // 3. Process MultiPV classifications & ChessAtlas Expected-Points CAPS accuracy
   for (let ply = 0; ply < rawMoves.length; ply++) {
     const move = rawMoves[ply];
     const turn = ply % 2 === 0 ? 'white' : 'black';
@@ -1097,20 +1414,50 @@ export async function analyzeFullGameAsync(
     const fenBefore = fenBeforeList[ply];
     const fenAfter = fenAfterList[ply];
 
-    let beforeScoreCp = evalHistory[evalHistory.length - 1] ?? 20;
-    let afterScoreCp = 20;
+    let beforeScoreCp = evalHistory[evalHistory.length - 1] ?? 15;
+    let beforeMate: number | null = null;
+    let afterScoreCp = 15;
+    let afterMate: number | null = null;
+    let topLines: EngineTopLine[] = [];
     let bestMove: { from: string; to: string; san: string; evalCp: number } | null = null;
     let engineSource: 'lichess-server' | 'lichess-cloud' | 'local-stockfish' = 'local-stockfish';
     let lichessJudgment: string | undefined;
 
-    // 1. Check Lichess raw server analysis
-    if (hasRawLichess && game.rawAnalysis![ply]) {
+    const sfBefore = !hasEmbeddedPgnEvals ? (evalMap.get(fenBefore) ?? await evaluateFenWithStockfish(fenBefore)) : undefined;
+    const sfAfter = !hasEmbeddedPgnEvals ? (evalMap.get(fenAfter) ?? await evaluateFenWithStockfish(fenAfter)) : undefined;
+
+    if (sfBefore && sfAfter && sfBefore.depth > 4 && sfAfter.depth > 4) {
+      engineSource = sfBefore.source;
+      beforeScoreCp = sfBefore.scoreCp;
+      beforeMate = sfBefore.mate ?? null;
+      afterScoreCp = sfAfter.scoreCp;
+      afterMate = sfAfter.mate ?? null;
+      topLines = sfBefore.topLines ?? [];
+
+      const top1 = topLines[0];
+      if (top1?.moveUci && (top1.moveSan || sfBefore.bestMoveSan)) {
+        bestMove = {
+          from: top1.moveUci.slice(0, 2),
+          to: top1.moveUci.slice(2, 4),
+          san: top1.moveSan || sfBefore.bestMoveSan || move.san,
+          evalCp: top1.scoreCp,
+        };
+      } else if (sfBefore.bestMoveUci && sfBefore.bestMoveSan) {
+        bestMove = {
+          from: sfBefore.bestMoveUci.slice(0, 2),
+          to: sfBefore.bestMoveUci.slice(2, 4),
+          san: sfBefore.bestMoveSan,
+          evalCp: sfBefore.scoreCp,
+        };
+      }
+    } else if (hasRawLichess && game.rawAnalysis![ply]) {
       const serverItem = game.rawAnalysis![ply];
       engineSource = 'lichess-server';
       if (serverItem.eval !== undefined) {
         afterScoreCp = serverItem.eval;
       } else if (serverItem.mate !== undefined) {
-        afterScoreCp = serverItem.mate > 0 ? 30000 : -30000;
+        afterMate = serverItem.mate;
+        afterScoreCp = (serverItem.mate > 0 ? 1 : -1) * (30000 - Math.min(20, Math.abs(serverItem.mate)) * 100);
       }
       if (serverItem.judgment) {
         lichessJudgment = serverItem.judgment.name;
@@ -1121,70 +1468,94 @@ export async function analyzeFullGameAsync(
         const to = uci.slice(2, 4);
         try {
           const testChess = new Chess(fenBefore);
-          const m = testChess.move({ from: from as Square, to: to as Square, promotion: (uci[4] as any) || undefined });
+          const m = testChess.move({ from: from as Square, to: to as Square, promotion: (uci[4] as Square) || undefined });
           if (m) {
-            bestMove = { from, to, san: m.san, evalCp: afterScoreCp };
+            bestMove = { from, to, san: m.san, evalCp: beforeScoreCp };
+            topLines = [{ pvIndex: 1, moveUci: uci, moveSan: m.san, scoreCp: beforeScoreCp, cp: beforeScoreCp, mate: beforeMate }];
           }
         } catch {}
       }
     } else if (hasEmbeddedPgnEvals && pgnEvals[ply] !== undefined) {
-      // 2. Check embedded PGN evals
       engineSource = 'lichess-server';
       afterScoreCp = pgnEvals[ply];
-    } else {
-      // 3. Instant lookup from concurrent batch evaluation
-      let sfBefore = evalMap.get(fenBefore);
-      let sfAfter = evalMap.get(fenAfter);
-
-      if (!sfBefore) {
-        sfBefore = await evaluateFenWithStockfish(fenBefore);
-      }
-      if (!sfAfter) {
-        sfAfter = await evaluateFenWithStockfish(fenAfter);
-      }
-
-      engineSource = sfBefore.source;
+    } else if (sfBefore && sfAfter) {
       beforeScoreCp = sfBefore.scoreCp;
+      beforeMate = sfBefore.mate ?? null;
       afterScoreCp = sfAfter.scoreCp;
+      afterMate = sfAfter.mate ?? null;
+      topLines = sfBefore.topLines ?? [];
+    }
 
-      if (sfBefore.bestMoveUci && sfBefore.bestMoveSan) {
-        bestMove = {
-          from: sfBefore.bestMoveUci.slice(0, 2),
-          to: sfBefore.bestMoveUci.slice(2, 4),
-          san: sfBefore.bestMoveSan,
-          evalCp: sfBefore.scoreCp,
-        };
+    // Check if the move delivered checkmate!
+    let isCheckmateAfter = false;
+    let isInCheckAfter = false;
+    let legalMovesCountBefore = 20;
+    try {
+      legalMovesCountBefore = new Chess(fenBefore).moves().length;
+      const postChess = new Chess(fenAfter);
+      isCheckmateAfter = postChess.isCheckmate();
+      isInCheckAfter = postChess.inCheck();
+    } catch {}
+
+    // Best move from fenBefore (top1) establishes winProbBefore (prevents depth horizon noise)
+    const top1 = topLines[0];
+    const top2 = topLines[1];
+    const playedUci = `${move.from}${move.to}${move.promotion || ''}`;
+    const matchedTopLine = topLines.find((l) => l.moveUci === playedUci);
+
+    const winProbBefore = top1
+      ? evalToMoverWinPct(top1.cp, top1.mate, turn)
+      : evalToMoverWinPct(beforeMate != null ? null : beforeScoreCp, beforeMate, turn);
+
+    let winProbAfter = evalToMoverWinPct(afterMate != null ? null : afterScoreCp, afterMate, turn);
+
+    if (isCheckmateAfter) {
+      winProbAfter = 100;
+      afterScoreCp = turn === 'white' ? 30000 : -30000;
+      afterMate = null;
+    } else if (matchedTopLine) {
+      // Exact ChessAtlas classify-move-C0EJUuB3.js rule: when played move is already in topLines, take max win% for consistency!
+      const lineWinPct = evalToMoverWinPct(matchedTopLine.cp, matchedTopLine.mate, turn);
+      if (lineWinPct > winProbAfter || matchedTopLine.pvIndex === 1) {
+        winProbAfter = Math.max(winProbAfter, lineWinPct);
+      }
+      if (matchedTopLine.pvIndex === 1) {
+        winProbAfter = Math.max(winProbAfter, winProbBefore);
       }
     }
 
     evalHistory.push(afterScoreCp);
+    winProbsWhiteAfterPlies.push(
+      isCheckmateAfter
+        ? turn === 'white'
+          ? 100
+          : 0
+        : evalToMoverWinPct(afterMate != null ? null : afterScoreCp, afterMate, 'white')
+    );
 
-    // Centipawns from moving player's perspective
-    const playerScoreBefore = turn === 'white' ? beforeScoreCp : -beforeScoreCp;
-    const playerScoreAfter = turn === 'white' ? afterScoreCp : -afterScoreCp;
-    const cpLoss = Math.max(0, playerScoreBefore - playerScoreAfter);
-
-    // Chess.com Expected Points Model (Win Probability: 0% to 100%)
-    const winProbBefore = centipawnsToWinProb(playerScoreBefore);
-    const winProbAfter = centipawnsToWinProb(playerScoreAfter);
-
-    // Drop in win probability percentage caused by the move
     const winLoss = Math.max(0, winProbBefore - winProbAfter);
-    const winGain = winProbAfter - winProbBefore;
 
-    // Check opening book & Repertoire match / deviation / transposition (ChessAtlas Rn/yr)
+    const playerScoreBefore = top1
+      ? evalToMoverScoreCp(top1.cp, top1.mate, turn)
+      : evalToMoverScoreCp(beforeMate != null ? null : beforeScoreCp, beforeMate, turn);
+    const playerScoreAfter = evalToMoverScoreCp(
+      afterMate != null ? null : afterScoreCp,
+      afterMate,
+      turn
+    );
+    const cpLoss = matchedTopLine?.pvIndex === 1 ? 0 : Math.max(0, playerScoreBefore - playerScoreAfter);
+
+    // Check Repertoire Match / Deviation / Transposition
     const nodeIdBefore = fenToNodeId(fenBefore);
     const nodeIdAfter = fenToNodeId(fenAfter);
-    let isBook = false;
+    let isBook = ply <= lastBookPly;
     let isRepertoireMove = false;
     let isDeviation = false;
     let expectedRepertoireSan: string | undefined;
     let isTransposition = false;
 
     if (dag) {
-      const repEdges = dag
-        .getEdgesFrom(nodeIdBefore)
-        .filter((e) => !repertoire || e.repertoireId === repertoire.id);
+      const repEdges = dag.getEdgesFrom(nodeIdBefore, repertoire?.id);
       if (repEdges.length > 0) {
         if (repEdges.some((e) => e.san === move.san)) {
           isBook = true;
@@ -1194,108 +1565,42 @@ export async function analyzeFullGameAsync(
           expectedRepertoireSan = repEdges[0].san;
         }
       } else if (dag.getNode(nodeIdAfter)) {
-        const afterEdges = dag
-          .getEdgesFrom(nodeIdAfter)
-          .filter((e) => !repertoire || e.repertoireId === repertoire.id);
+        const afterEdges = dag.getEdgesFrom(nodeIdAfter, repertoire?.id);
         if (afterEdges.length > 0) {
           isTransposition = true;
         }
       }
     }
-    if (!isBook && ply < 12 && COMMON_BOOK_LINES.has(move.san)) {
-      isBook = true;
-    }
 
-    // Check Forced Move (Mr(fenBefore) <= 1 in useEngineEnabled-CClyn6Sc.js)
-    let legalMovesCount = 20;
-    try {
-      legalMovesCount = new Chess(fenBefore).moves().length;
-    } catch {}
+    let classification: MoveClassification = classifyChessAtlasMove({
+      move,
+      turn,
+      fenBefore,
+      fenAfter,
+      top1,
+      top2,
+      evalAfterCp: afterScoreCp,
+      evalAfterMate: afterMate,
+      winProbBefore,
+      winProbAfter,
+      isBookMove: isBook,
+      legalMovesCount: legalMovesCountBefore,
+      isCheckmateAfter,
+      prevClassification,
+      prevMoverEvalCpBefore,
+    });
 
-    // Move Classification (Official ChessAtlas / Chess.com Classification V2 Expected Points Thresholds)
-    let classification: MoveClassification;
-
-    if (legalMovesCount <= 1) {
-      classification = 'forced';
-    } else if (lichessJudgment) {
+    // Respect Lichess server judgment if Stockfish depth was fallback-only
+    if (lichessJudgment && !top1) {
       if (lichessJudgment === 'Blunder') classification = 'blunder';
       else if (lichessJudgment === 'Mistake') classification = 'mistake';
       else if (lichessJudgment === 'Inaccuracy') classification = 'inaccuracy';
-      else if (isBook && winLoss <= 3.0) classification = 'book';
-      else if (winLoss <= 0.2 || (bestMove && move.san === bestMove.san)) classification = 'best';
-      else if (winLoss <= 2.0) classification = 'excellent';
-      else if (winLoss <= 5.0) classification = 'good';
-      else classification = 'good';
-    } else if (isBook && winLoss <= 3.0) {
-      classification = 'book';
-    } else {
-      const isSacrifice = isGenuineSacrifice(move, fenBefore, fenAfter, turn, afterScoreCp);
-
-      // Great move (Chess.com definition):
-      // - Near optimal (winLoss <= 1.5%)
-      // - Not a sacrifice, not a book move
-      // - Critical turning point: swung win probability by >= 15%, OR
-      //   found a sharp resource in a tense game (winProbBefore between 35% and 65% and winGain >= 8%)
-      const isGreat =
-        !isSacrifice &&
-        !isBook &&
-        winLoss <= 1.5 &&
-        (winGain >= 15.0 || (winProbBefore >= 35 && winProbBefore <= 65 && winGain >= 8.0));
-
-      const isTopEngineChoice = bestMove
-        ? move.san === bestMove.san || (bestMove.from === move.from && bestMove.to === move.to)
-        : false;
-
-      if (
-        isSacrifice &&
-        isTopEngineChoice &&
-        winLoss <= 0.5 &&
-        winProbAfter >= 40.0 &&
-        !isBook &&
-        ply > 6
-      ) {
-        // Brilliant (!!): Top engine move that executes a genuine material sacrifice without compromising evaluation
-        classification = 'brilliant';
-      } else if (isGreat) {
-        // Great (!): Turning point or crucial saving move
-        classification = 'great';
-      } else if (winLoss <= 0.2 || isTopEngineChoice) {
-        // Best (★): Absolute top engine recommendation or minimal loss (<= 0.2%)
-        classification = 'best';
-      } else if (winLoss <= 2.0) {
-        // Excellent (▲): 0.2% - 2.0% win probability loss
-        classification = 'excellent';
-      } else if (winLoss <= 5.0) {
-        // Good (✓): 2.0% - 5.0% win probability loss
-        classification = 'good';
-      } else if (prevOpponentBlundered && winLoss >= 12.0) {
-        // Miss (✕): Opponent blundered/mistook, but player failed to punish and lost >= 12%
-        classification = 'miss';
-      } else if (winLoss <= 10.0) {
-        // Inaccuracy (?!): 5.0% - 10.0% win probability loss
-        classification = 'inaccuracy';
-      } else if (winLoss <= 20.0) {
-        // Mistake (?): 10.0% - 20.0% win probability loss
-        classification = 'mistake';
-      } else {
-        // Blunder (??): > 20.0% win probability loss
-        classification = 'blunder';
-      }
-
-      // Anti-Blunder Rule:
-      // If position is still completely winning (>= +600 cp), losing points is capped at 'good'.
-      // If position was already completely lost (<= -600 cp), cap blunder at 'mistake'.
-      if (classification === 'blunder' && playerScoreAfter >= 600) {
-        classification = 'good';
-      } else if (classification === 'blunder' && playerScoreBefore <= -600) {
-        classification = 'mistake';
-      }
     }
 
     counts[turn][classification]++;
-    prevOpponentBlundered = classification === 'blunder' || classification === 'mistake';
+    prevClassification = classification;
+    prevMoverEvalCpBefore = turn === 'white' ? -beforeScoreCp : beforeScoreCp;
 
-    // Move Accuracy (CAPS / Lichess standard exponential conversion)
     const moveAccuracy = winProbLossToAccuracy(winLoss);
 
     if (turn === 'white') {
@@ -1311,7 +1616,7 @@ export async function analyzeFullGameAsync(
       cpLoss,
       bestMove?.san ?? null,
       move.captured ?? null,
-      walkChess.inCheck(),
+      isInCheckAfter,
       afterScoreCp
     );
 
@@ -1342,70 +1647,24 @@ export async function analyzeFullGameAsync(
     });
   }
 
-  // 1. Accuracy from volatility sliding windows (ChessAtlas algorithm)
-  // evalHistory has [20, ply1Eval, ply2Eval, ...]. Slice 1 gives ONLY the plies after each move!
-  const pliesWinProbs = evalHistory.slice(1).map((cp) => centipawnsToWinProb(cp));
-  const volatilityAcc = calculateGameAccuracy(pliesWinProbs);
+  // Compute Exact ChessAtlas Volatility-Weighted (WeightedArithmetic + Harmonic) / 2 Game Accuracy
+  const computedAcc = calculatePlayerCompositeAccuracy(
+    winProbsWhiteAfterPlies,
+    whiteAccuracyAccum,
+    blackAccuracyAccum
+  );
 
-  const whiteClassifications = reviewMoves.filter((m) => m.turn === 'white').map((m) => m.classification);
-  const blackClassifications = reviewMoves.filter((m) => m.turn === 'black').map((m) => m.classification);
+  // Only honor pre-computed accuracies from Chess.com CAPS API if not force-reanalyzing
+  const useExternalChessComAcc =
+    !forceReanalyze &&
+    game.platform === 'chesscom' &&
+    typeof game.accuracies?.white === 'number' &&
+    typeof game.accuracies?.black === 'number' &&
+    game.accuracies.white > 0 &&
+    game.accuracies.white < 99.8;
 
-  // 2. Accuracy from per-move CAPS formulas (Lichess standard harmonic + arithmetic mean)
-  const computePlayerAccuracy = (
-    volatilityScore: number,
-    moveAccs: number[],
-    playerClassifications: MoveClassification[]
-  ): number => {
-    if (moveAccs.length === 0) return 80.0;
-    const arithmetic = moveAccs.reduce((sum, a) => sum + a, 0) / moveAccs.length;
-    const harmonic = moveAccs.length / moveAccs.reduce((sum, a) => sum + 1 / Math.max(1, a), 0);
-    const directAcc = (arithmetic + harmonic) / 2;
-
-    const classAcc = calculateClassificationAccuracy(playerClassifications);
-
-    let finalAcc = directAcc;
-    if (volatilityScore > 0 && !isNaN(volatilityScore)) {
-      finalAcc = (volatilityScore + directAcc) / 2;
-    }
-
-    // Safety guard: If player has blunders or mistakes, cap maximum accuracy so 99.9% is impossible with blunders
-    const blunders = playerClassifications.filter((c) => c === 'blunder').length;
-    const mistakes = playerClassifications.filter((c) => c === 'mistake' || c === 'miss').length;
-    const inaccuracies = playerClassifications.filter((c) => c === 'inaccuracy').length;
-
-    if (blunders >= 3) {
-      finalAcc = Math.min(finalAcc, 55.0);
-    } else if (blunders >= 2) {
-      finalAcc = Math.min(finalAcc, 68.0);
-    } else if (blunders === 1) {
-      finalAcc = Math.min(finalAcc, 79.5);
-    } else if (mistakes >= 3) {
-      finalAcc = Math.min(finalAcc, 75.0);
-    } else if (mistakes >= 2) {
-      finalAcc = Math.min(finalAcc, 82.0);
-    } else if (mistakes === 1) {
-      finalAcc = Math.min(finalAcc, 88.0);
-    } else if (inaccuracies >= 4) {
-      finalAcc = Math.min(finalAcc, 89.0);
-    }
-
-    // If classification baseline is substantially lower (e.g. flat engine evals failed), blend with classAcc
-    if (finalAcc > classAcc + 15) {
-      finalAcc = (finalAcc + classAcc) / 2;
-    }
-
-    return Math.min(100, Math.max(10, Math.round(finalAcc * 10) / 10));
-  };
-
-  let whiteAccuracy = game.accuracies?.white;
-  let blackAccuracy = game.accuracies?.black;
-
-  if (whiteAccuracy === undefined || whiteAccuracy >= 99.8) {
-    whiteAccuracy = computePlayerAccuracy(volatilityAcc.white, whiteAccuracyAccum, whiteClassifications);
-  }
-  if (blackAccuracy === undefined || blackAccuracy >= 99.8) {
-    blackAccuracy = computePlayerAccuracy(volatilityAcc.black, blackAccuracyAccum, blackClassifications);
-  }
+  const whiteAccuracy = useExternalChessComAcc ? game.accuracies!.white : computedAcc.white;
+  const blackAccuracy = useExternalChessComAcc ? game.accuracies!.black : computedAcc.black;
 
   let summaryComment = 'A sharp battle with critical turning points.';
   if (whiteAccuracy > 85 && blackAccuracy > 85) {

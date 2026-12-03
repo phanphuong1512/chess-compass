@@ -25,8 +25,16 @@ import ChessBoard from './ChessBoard';
 import MaterialDifferenceBar from './MaterialDifferenceBar';
 import { calculateMaterial } from '@/lib/chess/material';
 import { playMoveSound, playCaptureSound, playCheckSound, playErrorSound } from '@/lib/chess/audio';
-import type { FSRSCard, RepertoireNode, RepertoireEdge } from '@/types/chess';
-import { scheduleReview } from '@/lib/fsrs/scheduler';
+import type { FSRSCard, ReviewLog, RepertoireNode, RepertoireEdge } from '@/types/chess';
+import {
+  scheduleReview,
+  createCard,
+  makeCardId,
+  loadSrsSettings,
+  isCardDueForReview,
+  formatInterval,
+} from '@/lib/fsrs/scheduler';
+import { SlidersHorizontal } from 'lucide-react';
 import { fenToNodeId, STARTING_FEN, RepertoireDAG } from '@/lib/chess/dag';
 import {
   extractRepertoireLines,
@@ -38,14 +46,16 @@ interface TrainingSessionProps {
   cards: FSRSCard[];
   nodes: Map<string, RepertoireNode>;
   edges: Map<string, RepertoireEdge[]>;
-  onUpdateCard: (card: FSRSCard) => void;
+  onUpdateCard: (card: FSRSCard, log?: ReviewLog) => void;
   onComplete: () => void;
   orientation?: 'white' | 'black';
+  repertoireId?: string;
   repertoireName?: string;
   chapterTitle?: string;
   lines?: RepertoireLine[];
   filterNodeIds?: string[] | null;
   mode?: 'learn' | 'review' | 'overstudy';
+  onOpenSrsSettings?: () => void;
 }
 
 type TrainingPhase =
@@ -73,13 +83,19 @@ export default function TrainingSession({
   onUpdateCard,
   onComplete,
   orientation = 'white',
+  repertoireId,
   repertoireName,
   chapterTitle,
   lines: providedLines,
   filterNodeIds,
   mode: initialMode = 'learn',
+  onOpenSrsSettings,
 }: TrainingSessionProps) {
-  // 1. Build discrete playable lines from the Repertoire DAG
+  const [trainingMode, setTrainingMode] = useState<'learn' | 'review' | 'overstudy'>(initialMode);
+  const [lastSrsFeedback, setLastSrsFeedback] = useState<string | null>(null);
+  const srsSettings = useMemo(() => loadSrsSettings(repertoireId), [repertoireId]);
+
+  // 1. Build discrete playable lines from the Repertoire DAG, prioritized by SRS mode
   const trainingLines = useMemo(() => {
     let baseLines: RepertoireLine[] = [];
     if (providedLines && providedLines.length > 0) {
@@ -88,7 +104,7 @@ export default function TrainingSession({
       const allNodesList = Array.from(nodes.values());
       const allEdgesList = Array.from(edges.values()).flat();
       const dag = new RepertoireDAG(allNodesList, allEdgesList);
-      baseLines = extractRepertoireLines(dag, '');
+      baseLines = extractRepertoireLines(dag, repertoireId || '');
     }
 
     // Filter if specific line or chapter node IDs were targeted
@@ -97,7 +113,52 @@ export default function TrainingSession({
       const matched = baseLines.filter((line) =>
         line.nodeIds.some((id) => filterSet.has(id))
       );
-      if (matched.length > 0) return matched;
+      if (matched.length > 0) baseLines = matched;
+    }
+
+    // Prioritize lines according to Learn (new) vs Review (due / lapsed) vs Overstudy
+    if (baseLines.length > 1) {
+      const cardByNode = new Map<string, FSRSCard>();
+      for (const c of allCards) {
+        if (!repertoireId || !c.repertoireId || c.repertoireId === repertoireId) {
+          cardByNode.set(c.nodeId, c);
+        }
+      }
+      const userColorIsWhite = orientation === 'white';
+      const now = Date.now();
+
+      const scoreLineForMode = (line: RepertoireLine) => {
+        let dueCount = 0;
+        let newCount = 0;
+        for (const m of line.moves) {
+          if (m.isWhite !== userColorIsWhite) continue;
+          const targetId = fenToNodeId(m.toFen);
+          const card = cardByNode.get(targetId);
+          if (!card || (card.reps === 0 && card.state === 'new')) {
+            newCount++;
+          } else if (isCardDueForReview(card, now)) {
+            dueCount++;
+          }
+        }
+        return { dueCount, newCount };
+      };
+
+      const decorated = baseLines.map((line, idx) => ({
+        line,
+        idx,
+        ...scoreLineForMode(line),
+      }));
+
+      if (trainingMode === 'review') {
+        const dueOnly = decorated.filter((d) => d.dueCount > 0);
+        if (dueOnly.length > 0) {
+          dueOnly.sort((a, b) => b.dueCount - a.dueCount || a.idx - b.idx);
+          baseLines = dueOnly.map((d) => d.line);
+        }
+      } else if (trainingMode === 'learn') {
+        decorated.sort((a, b) => b.newCount - a.newCount || b.dueCount - a.dueCount || a.idx - b.idx);
+        baseLines = decorated.map((d) => d.line);
+      }
     }
 
     // Fallback: if baseLines is still empty, construct synthetic lines from cards
@@ -135,10 +196,9 @@ export default function TrainingSession({
     }
 
     return baseLines;
-  }, [providedLines, filterNodeIds, nodes, edges, allCards]);
+  }, [providedLines, filterNodeIds, nodes, edges, allCards, repertoireId, orientation, trainingMode]);
 
   // Session State
-  const [trainingMode, setTrainingMode] = useState<'learn' | 'review' | 'overstudy'>(initialMode);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [phase, setPhase] = useState<TrainingPhase>('showing');
@@ -505,11 +565,29 @@ export default function TrainingSession({
             },
           ]);
 
-          // Update FSRS card for this position
-          const card = allCards.find((c) => c.nodeId === currentNodeId);
-          if (card) {
-            const { card: updated } = scheduleReview(card, showingHint || attemptsOnMove > 0 ? 2 : 3);
-            onUpdateCard(updated);
+          // Update SRS card for this user move's resulting position (targetNodeId = fenAfter)
+          // Note: in 'overstudy' mode we drill freely without altering future SRS intervals
+          const targetNodeId = fenToNodeId(nextFen);
+          const expectedCardId = makeCardId(targetNodeId, repertoireId);
+          const existingCard =
+            allCards.find((c) => c.id === expectedCardId) ||
+            allCards.find((c) => c.nodeId === targetNodeId) ||
+            createCard(targetNodeId, repertoireId);
+
+          if (trainingMode !== 'overstudy') {
+            const struggled = showingHint || attemptsOnMove > 0;
+            const rating = struggled ? 2 : 3;
+            const baseCard =
+              struggled && srsSettings.strictGrading
+                ? { ...existingCard, state: 'relearning' as const, scheduledDays: 0 }
+                : existingCard;
+            const { card: updated, log } = scheduleReview(baseCard, rating, srsSettings);
+            onUpdateCard(updated, log);
+            setLastSrsFeedback(
+              `Next review: ${formatInterval(updated.scheduledDays)} (${srsSettings.mode === 'steps' ? srsSettings.stepsDays.join('·') + 'd' : 'FSRS'})`
+            );
+          } else {
+            setLastSrsFeedback('Overstudy practice');
           }
 
           const updatedMissed =
@@ -575,11 +653,17 @@ export default function TrainingSession({
           ]);
         }
 
-        // Update card rating to Again (1)
-        const card = allCards.find((c) => c.nodeId === currentNodeId);
-        if (card) {
-          const { card: updated } = scheduleReview(card, 1);
-          onUpdateCard(updated);
+        // Update card rating to Again (1) unless in Overstudy mode
+        if (trainingMode !== 'overstudy' && expectedMove) {
+          const targetNodeId = fenToNodeId(expectedMove.toFen);
+          const expectedCardId = makeCardId(targetNodeId, repertoireId);
+          const card =
+            allCards.find((c) => c.id === expectedCardId) ||
+            allCards.find((c) => c.nodeId === targetNodeId) ||
+            createCard(targetNodeId, repertoireId);
+          const { card: updated, log } = scheduleReview(card, 1, srsSettings);
+          onUpdateCard(updated, log);
+          setLastSrsFeedback('Lapse logged · Retry -> Step 1 (1d)');
         }
       }
     },
@@ -596,6 +680,9 @@ export default function TrainingSession({
       attemptsOnMove,
       missedSteps,
       retryQueueIdx,
+      repertoireId,
+      srsSettings,
+      trainingMode,
       allCards,
       stepIndex,
       triggerAudio,
@@ -790,6 +877,23 @@ export default function TrainingSession({
               Review
             </button>
           </div>
+
+          {/* SRS Schedule Settings pill */}
+          {onOpenSrsSettings && (
+            <button
+              type="button"
+              onClick={onOpenSrsSettings}
+              className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+              title="Configure SRS 1/3/7/14/30 day intervals"
+            >
+              <SlidersHorizontal className="h-3 w-3 text-amber-400" />
+              <span>
+                {srsSettings.mode === 'steps'
+                  ? `SRS ${srsSettings.stepsDays.join('·')}d`
+                  : 'FSRS-6'}
+              </span>
+            </button>
+          )}
 
           {/* Streak Flame Badge */}
           <div className="flex items-center gap-1 text-xs font-bold font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-full shadow-inner">
@@ -1034,7 +1138,14 @@ export default function TrainingSession({
               </div>
             </div>
 
-            {/* Hint Box (if active) */}
+            {/* Hint Box (if active) & SRS next-review feedback */}
+            {lastSrsFeedback && (
+              <div className="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 flex items-center justify-between text-[11px] font-mono text-gray-300">
+                <span>Spaced Repetition</span>
+                <span className="font-bold text-amber-300">{lastSrsFeedback}</span>
+              </div>
+            )}
+
             {showingHint && expectedMove && (
               <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-300 font-mono">
                 <Lightbulb size={16} className="text-emerald-400 shrink-0" />

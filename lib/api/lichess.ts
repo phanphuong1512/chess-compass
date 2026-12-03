@@ -288,7 +288,7 @@ export async function fetchLichessGames(
   }
 
   const response = await fetch(
-    `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?max=${max}&pgnInJson=true&opening=true&rated=true&evals=true`,
+    `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?max=${max}&pgnInJson=true&opening=true&rated=true&evals=true&accuracy=true`,
     { headers }
   );
 
@@ -322,15 +322,11 @@ export async function fetchLichessGames(
       const whiteAnalysis = whitePlayer?.analysis as Record<string, number> | undefined;
       const blackAnalysis = blackPlayer?.analysis as Record<string, number> | undefined;
 
-      // Calculate accuracy from ACPL if available
-      let whiteAcc: number | undefined;
-      let blackAcc: number | undefined;
-      if (whiteAnalysis?.acpl !== undefined) {
-        whiteAcc = Math.max(20, Math.min(99.5, Math.round((100 - whiteAnalysis.acpl * 0.45) * 10) / 10));
-      }
-      if (blackAnalysis?.acpl !== undefined) {
-        blackAcc = Math.max(20, Math.min(99.5, Math.round((100 - blackAnalysis.acpl * 0.45) * 10) / 10));
-      }
+      // Only read Lichess official accuracy if explicitly returned by Lichess server (never synthesize from ACPL)
+      const whiteAcc =
+        typeof whiteAnalysis?.accuracy === 'number' ? whiteAnalysis.accuracy : undefined;
+      const blackAcc =
+        typeof blackAnalysis?.accuracy === 'number' ? blackAnalysis.accuracy : undefined;
 
       games.push({
         id: String(raw.id ?? ''),

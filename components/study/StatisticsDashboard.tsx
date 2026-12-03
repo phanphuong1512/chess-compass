@@ -36,6 +36,8 @@ import {
 import type { Repertoire, ImportedGame, RepertoireEdge } from '@/types/chess';
 import { fetchLichessGames } from '@/lib/api/lichess';
 import { fetchChessComGames } from '@/lib/api/chesscom';
+import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
+import { computeRepertoireCoverage } from '@/lib/chess/chessbookBuilder';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 
@@ -266,6 +268,130 @@ export default function StatisticsDashboard({
     };
   }, [fetchedGames, accounts]);
 
+  // Compute real preparation impact metrics across fetched games & DAG
+  const prepAnalytics = useMemo(() => {
+    const dag = new RepertoireDAG(allNodes, allEdges);
+
+    let inPrepGames = 0;
+    let inPrepWins = 0;
+    let inPrepDraws = 0;
+    let inPrepLosses = 0;
+
+    let offPrepGames = 0;
+    let offPrepWins = 0;
+    let offPrepDraws = 0;
+    let offPrepLosses = 0;
+
+    let playedToEndCount = 0;
+    let oppLeftFirstCount = 0;
+    let youLeftFirstCount = 0;
+    const plyCountsAtMove = [0, 0, 0, 0, 0, 0]; // moves 3..8
+
+    for (const g of fetchedGames) {
+      const isWhite = accounts.some((a) => a.username.toLowerCase() === g.white.toLowerCase());
+      const userColor = isWhite ? 'white' : 'black';
+      const userWon =
+        (userColor === 'white' && g.result === '1-0') ||
+        (userColor === 'black' && g.result === '0-1');
+      const isDraw = g.result === '1/2-1/2';
+
+      const rep = repertoires.find((r) => r.color === userColor);
+      let inBookPlies = 0;
+      let whoLeft: 'end' | 'opp' | 'you' = 'end';
+
+      try {
+        const c = new Chess();
+        c.loadPgn(g.pgn);
+        const hist = c.history({ verbose: true });
+        const walk = new Chess();
+
+        for (let ply = 0; ply < Math.min(hist.length, 20); ply++) {
+          const edges = dag.getEdgesFrom(fenToNodeId(walk.fen()), rep?.id);
+          const sideTurn = walk.turn() === 'w' ? 'white' : 'black';
+          const mv = hist[ply];
+          if (edges.some((e) => e.san === mv.san)) {
+            inBookPlies++;
+            walk.move(mv);
+          } else {
+            if (edges.length > 0 && sideTurn === userColor) {
+              whoLeft = 'you';
+            } else {
+              whoLeft = 'opp';
+            }
+            break;
+          }
+        }
+      } catch {}
+
+      const moveDepth = Math.ceil(inBookPlies / 2);
+      for (let mIdx = 0; mIdx < plyCountsAtMove.length; mIdx++) {
+        if (moveDepth >= mIdx + 3) plyCountsAtMove[mIdx]++;
+      }
+
+      if (inBookPlies >= 4) {
+        inPrepGames++;
+        if (userWon) inPrepWins++;
+        else if (isDraw) inPrepDraws++;
+        else inPrepLosses++;
+      } else {
+        offPrepGames++;
+        if (userWon) offPrepWins++;
+        else if (isDraw) offPrepDraws++;
+        else offPrepLosses++;
+      }
+
+      if (inBookPlies >= 6 || fetchedGames.length <= 10) {
+        if (whoLeft === 'end') playedToEndCount++;
+        else if (whoLeft === 'opp') oppLeftFirstCount++;
+        else youLeftFirstCount++;
+      }
+    }
+
+    const totalJudged = Math.max(1, playedToEndCount + oppLeftFirstCount + youLeftFirstCount);
+    const inPrepScore =
+      inPrepGames > 0 ? Math.round(((inPrepWins + 0.5 * inPrepDraws) / inPrepGames) * 1000) / 10 : 0;
+    const offPrepScore =
+      offPrepGames > 0 ? Math.round(((offPrepWins + 0.5 * offPrepDraws) / offPrepGames) * 1000) / 10 : 0;
+
+    // Collect top real Chessbook repertoire gaps across active repertoires
+    const allRepGaps = repertoires.flatMap((rep) => {
+      const report = computeRepertoireCoverage(dag, rep.id, rep.color, 50);
+      return report.gaps.slice(0, 4).map((gap) => ({
+        ...gap,
+        repertoireId: rep.id,
+        repertoireName: rep.name,
+        repertoireColor: rep.color,
+      }));
+    });
+    allRepGaps.sort((a, b) => b.incidence - a.incidence);
+
+    const holdPcts = plyCountsAtMove.map((cnt) =>
+      fetchedGames.length > 0 ? Math.round((cnt / fetchedGames.length) * 100) : 0
+    );
+
+    return {
+      inPrepGames,
+      inPrepScore,
+      inPrepW: inPrepGames > 0 ? (inPrepWins / inPrepGames) * 100 : 0,
+      inPrepD: inPrepGames > 0 ? (inPrepDraws / inPrepGames) * 100 : 0,
+      inPrepL: inPrepGames > 0 ? (inPrepLosses / inPrepGames) * 100 : 0,
+      offPrepGames,
+      offPrepScore,
+      offPrepW: offPrepGames > 0 ? (offPrepWins / offPrepGames) * 100 : 0,
+      offPrepD: offPrepGames > 0 ? (offPrepDraws / offPrepGames) * 100 : 0,
+      offPrepL: offPrepGames > 0 ? (offPrepLosses / offPrepGames) * 100 : 0,
+      deltaPoints: Math.round((inPrepScore - offPrepScore) * 10) / 10,
+      playedToEndCount,
+      playedToEndPct: Math.round((playedToEndCount / totalJudged) * 100),
+      oppLeftFirstCount,
+      oppLeftFirstPct: Math.round((oppLeftFirstCount / totalJudged) * 100),
+      youLeftFirstCount,
+      youLeftFirstPct: Math.round((youLeftFirstCount / totalJudged) * 100),
+      holdPcts,
+      topGaps: allRepGaps.slice(0, 6),
+    };
+  }, [fetchedGames, accounts, repertoires, allNodes, allEdges]);
+
   // Display list (top 4 or all)
   const displayedOpenings = showAllOpenings ? baseOpenings : baseOpenings.slice(0, 4);
 
@@ -453,7 +579,16 @@ export default function StatisticsDashboard({
             {/* Headline Callout */}
             <div className="mt-4 text-center">
               <p className="text-xs font-semibold text-gray-300">
-                Staying in your prep is worth <span className="text-emerald-400 font-bold">9 points</span> of win rate
+                {fetchedGames.length === 0 ? (
+                  <span>Sync games in Your Games to compare win rate inside vs outside prep.</span>
+                ) : (
+                  <>
+                    Staying in your prep changes win score by{' '}
+                    <span className={prepAnalytics.deltaPoints >= 0 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+                      {prepAnalytics.deltaPoints >= 0 ? `+${prepAnalytics.deltaPoints}` : prepAnalytics.deltaPoints} points
+                    </span>
+                  </>
+                )}
               </p>
             </div>
 
@@ -466,14 +601,14 @@ export default function StatisticsDashboard({
                   <span className="font-semibold text-[0.75rem]">Following your repertoire</span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black text-white">53.2%</span>
-                  <span className="text-[0.7rem] text-gray-500">over 79 games</span>
+                  <span className="text-2xl font-black text-white">{prepAnalytics.inPrepScore}%</span>
+                  <span className="text-[0.7rem] text-gray-500">over {prepAnalytics.inPrepGames} games</span>
                 </div>
                 {/* W / D / L Stacked Bar */}
                 <div className="h-2 w-full overflow-hidden rounded-full flex bg-white/5">
-                  <div className="bg-emerald-400 transition-all" style={{ width: '53.2%' }} />
-                  <div className="bg-gray-500 transition-all" style={{ width: '12.6%' }} />
-                  <div className="bg-rose-500 transition-all" style={{ width: '34.2%' }} />
+                  <div className="bg-emerald-400 transition-all" style={{ width: `${prepAnalytics.inPrepW}%` }} />
+                  <div className="bg-gray-500 transition-all" style={{ width: `${prepAnalytics.inPrepD}%` }} />
+                  <div className="bg-rose-500 transition-all" style={{ width: `${prepAnalytics.inPrepL}%` }} />
                 </div>
               </div>
 
@@ -484,14 +619,14 @@ export default function StatisticsDashboard({
                   <span className="font-semibold text-[0.75rem]">After leaving it</span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black text-white">44.4%</span>
-                  <span className="text-[0.7rem] text-gray-500">over 18 games</span>
+                  <span className="text-2xl font-black text-white">{prepAnalytics.offPrepScore}%</span>
+                  <span className="text-[0.7rem] text-gray-500">over {prepAnalytics.offPrepGames} games</span>
                 </div>
                 {/* W / D / L Stacked Bar */}
                 <div className="h-2 w-full overflow-hidden rounded-full flex bg-white/5">
-                  <div className="bg-emerald-400 transition-all" style={{ width: '44.4%' }} />
-                  <div className="bg-gray-500 transition-all" style={{ width: '11.2%' }} />
-                  <div className="bg-rose-500 transition-all" style={{ width: '44.4%' }} />
+                  <div className="bg-emerald-400 transition-all" style={{ width: `${prepAnalytics.offPrepW}%` }} />
+                  <div className="bg-gray-500 transition-all" style={{ width: `${prepAnalytics.offPrepD}%` }} />
+                  <div className="bg-rose-500 transition-all" style={{ width: `${prepAnalytics.offPrepL}%` }} />
                 </div>
               </div>
             </div>
@@ -533,9 +668,9 @@ export default function StatisticsDashboard({
 
           {/* Tri-color Segmented Bar */}
           <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full flex bg-white/5">
-            <div className="bg-emerald-400 transition-all" style={{ width: '36%' }} />
-            <div className="bg-amber-400 transition-all" style={{ width: '45%' }} />
-            <div className="bg-rose-500 transition-all" style={{ width: '19%' }} />
+            <div className="bg-emerald-400 transition-all" style={{ width: `${prepAnalytics.playedToEndPct}%` }} />
+            <div className="bg-amber-400 transition-all" style={{ width: `${prepAnalytics.oppLeftFirstPct}%` }} />
+            <div className="bg-rose-500 transition-all" style={{ width: `${prepAnalytics.youLeftFirstPct}%` }} />
           </div>
 
           {/* Breakdown Rows */}
@@ -554,8 +689,8 @@ export default function StatisticsDashboard({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-sm font-bold text-white">35</span>
-                <span className="text-xs text-gray-400 font-mono">36%</span>
+                <span className="text-sm font-bold text-white">{prepAnalytics.playedToEndCount}</span>
+                <span className="text-xs text-gray-400 font-mono">{prepAnalytics.playedToEndPct}%</span>
                 <ChevronRight className="h-4 w-4 text-gray-500 group-hover:text-white transition-colors" />
               </div>
             </div>
@@ -574,8 +709,8 @@ export default function StatisticsDashboard({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-sm font-bold text-white">44</span>
-                <span className="text-xs text-gray-400 font-mono">45%</span>
+                <span className="text-sm font-bold text-white">{prepAnalytics.oppLeftFirstCount}</span>
+                <span className="text-xs text-gray-400 font-mono">{prepAnalytics.oppLeftFirstPct}%</span>
                 <ChevronRight className="h-4 w-4 text-gray-500 group-hover:text-white transition-colors" />
               </div>
             </div>
@@ -594,8 +729,8 @@ export default function StatisticsDashboard({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-sm font-bold text-white">18</span>
-                <span className="text-xs text-gray-400 font-mono">19%</span>
+                <span className="text-sm font-bold text-white">{prepAnalytics.youLeftFirstCount}</span>
+                <span className="text-xs text-gray-400 font-mono">{prepAnalytics.youLeftFirstPct}%</span>
                 <ChevronRight className="h-4 w-4 text-gray-500 group-hover:text-white transition-colors" />
               </div>
             </div>
@@ -618,10 +753,10 @@ export default function StatisticsDashboard({
             </div>
 
             <p className="mt-4 text-xs font-semibold text-gray-300">
-              Half your games are out of book by <span className="text-white font-bold">move 5</span>
+              Live book survival across moves 3–8 ({totalAnalysed} analysed games)
             </p>
 
-            {/* Step Chart Visualization matching Screenshot */}
+            {/* Step Chart Visualization driven by real holdPcts */}
             <div className="mt-4 relative h-40 w-full pt-2">
               <svg className="h-full w-full overflow-visible" viewBox="0 0 500 120" preserveAspectRatio="none">
                 {/* Grid lines */}
@@ -631,9 +766,18 @@ export default function StatisticsDashboard({
                 <line x1="0" y1="92" x2="500" y2="92" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
                 <line x1="0" y1="118" x2="500" y2="118" stroke="rgba(255,255,255,0.06)" />
 
-                {/* Step Line (Move 3: 100% (y=10), Move 4: 60% (y=53), Move 5: 25% (y=91), Move 6: 10% (y=108), Move 7-8: 2% (y=116)) */}
                 <path
-                  d="M 30,10 L 110,10 L 110,53 L 190,53 L 190,91 L 270,91 L 270,108 L 350,108 L 350,116 L 470,116"
+                  d={(() => {
+                    const xs = [30, 110, 190, 270, 350, 470];
+                    const toY = (pct: number) => Math.round(116 - (pct / 100) * 106);
+                    return prepAnalytics.holdPcts
+                      .map((pct, idx) => {
+                        const y = toY(pct);
+                        if (idx === 0) return `M ${xs[0]},${y}`;
+                        return `L ${xs[idx]},${toY(prepAnalytics.holdPcts[idx - 1])} L ${xs[idx]},${y}`;
+                      })
+                      .join(' ');
+                  })()}
                   fill="none"
                   stroke="#10B981"
                   strokeWidth="2.5"
@@ -663,43 +807,62 @@ export default function StatisticsDashboard({
           </div>
 
           <p className="mt-4 text-[0.65rem] text-gray-500">
-            Share of the 97 judged games still following your repertoire at each move.
+            Share of the {totalAnalysed} analysed games still following your repertoire at each move.
           </p>
         </div>
       </div>
 
-      {/* 4. Moves you have no answer to Card */}
+      {/* 4. Moves you have no answer to Card (Live Chessbook Repertoire Gaps) */}
       <div className="rounded-2xl border border-white/[0.07] bg-[#111726] p-6 shadow-sm">
-        <div className="flex items-center gap-2.5 mb-4">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/5 text-gray-400">
-            <Target className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-white">Moves you have no answer to</h3>
-            <p className="text-[0.7rem] text-gray-400">
-              Played against you while you were still following your repertoire.
-            </p>
+        <div className="flex items-center justify-between gap-2.5 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/5 text-amber-400">
+              <Target className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Moves you have no answer to</h3>
+              <p className="text-[0.7rem] text-gray-400">
+                Top missing replies detected by Chessbook Gap Finder across your repertoires.
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Golden bordered promo box */}
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.03] p-8 flex flex-col items-center justify-center text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-3 shadow-inner">
-            <Lock className="h-5 w-5" />
+        {prepAnalytics.topGaps.length === 0 ? (
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-5 text-center text-xs text-emerald-300 font-semibold">
+            ✓ No missing 1-in-50 game gaps found across your active repertoires!
           </div>
-          <h4 className="text-base font-bold text-white">
-            44 games where your opponent left your prep first
-          </h4>
-          <p className="text-xs text-gray-400 max-w-lg mt-1 leading-relaxed">
-            Premium reads those games and lists the exact moves you have no answer to, most frequent first, with a one-click way to prepare each one.
-          </p>
-          <button
-            type="button"
-            className="mt-5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-6 py-2.5 text-xs font-extrabold text-[#0B0F17] shadow-lg hover:from-amber-300 hover:to-yellow-400 transition-all cursor-pointer active:scale-95"
-          >
-            See what to prepare
-          </button>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {prepAnalytics.topGaps.map((gap) => (
+              <div
+                key={`${gap.repertoireId}-${gap.nodeId}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.04] px-4 py-3 hover:bg-amber-500/[0.08] transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[0.6rem] font-extrabold text-amber-300">
+                      1 in {gap.expectedEveryNGames}
+                    </span>
+                    <span className="text-xs font-bold text-white truncate">
+                      {gap.repertoireName} ({gap.repertoireColor})
+                    </span>
+                  </div>
+                  <p className="text-[0.7rem] font-mono text-gray-300 truncate mt-1">
+                    {gap.formattedLine}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenRepertoire?.(gap.repertoireId)}
+                  className="shrink-0 rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-[0.68rem] font-extrabold text-stone-950 transition-colors cursor-pointer"
+                >
+                  Prepare in Builder
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 5. Opening by opening Table */}

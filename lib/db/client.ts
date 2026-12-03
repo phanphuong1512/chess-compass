@@ -5,6 +5,7 @@ import type {
   FSRSCard,
   ReviewLog,
   DeviationReport,
+  MoveAnnotation,
 } from '@/types/chess';
 import { db as dexieDb } from './index';
 
@@ -106,6 +107,8 @@ export async function recordMoveInD1(data: {
   san: string;
   uci: string;
   repertoireId: string;
+  sortOrder?: number;
+  annotation?: MoveAnnotation;
 }): Promise<{ node: RepertoireNode; edge: RepertoireEdge | null }> {
   try {
     const res = await fetch('/api/study/moves', {
@@ -128,6 +131,76 @@ export async function recordMoveInD1(data: {
     node: { id: data.toFen, fen: data.toFen, comments: '', annotations: [] },
     edge: null,
   };
+}
+
+export async function batchRecordMovesInD1(
+  moves: Array<{
+    fromFen: string;
+    toFen: string;
+    san: string;
+    uci: string;
+    sortOrder?: number;
+    annotation?: MoveAnnotation;
+  }>,
+  repertoireId: string
+): Promise<boolean> {
+  if (moves.length === 0) return true;
+  try {
+    const res = await fetch('/api/study/moves', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ moves, repertoireId }),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('D1 batch moves deferred:', err);
+    return false;
+  }
+}
+
+export async function updateEdgesInD1(
+  updates: Array<{
+    fromNodeId: string;
+    toNodeId: string;
+    san: string;
+    repertoireId: string;
+    annotation?: MoveAnnotation;
+    sortOrder?: number;
+  }>
+): Promise<void> {
+  if (updates.length === 0) return;
+  try {
+    await fetch('/api/study/moves', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updates }),
+    });
+  } catch (err) {
+    console.warn('D1 update edges deferred:', err);
+  }
+}
+
+export async function deleteEdgesFromD1(
+  edges: Array<{ fromNodeId: string; toNodeId: string; san: string }>,
+  repertoireId: string
+): Promise<void> {
+  if (edges.length === 0) return;
+  for (const e of edges) {
+    await dexieDb.edges
+      .where('repertoireId')
+      .equals(repertoireId)
+      .filter((row) => row.fromNodeId === e.fromNodeId && row.toNodeId === e.toNodeId && row.san === e.san)
+      .delete();
+  }
+  try {
+    await fetch('/api/study/moves', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ edges, repertoireId }),
+    });
+  } catch (err) {
+    console.warn('D1 delete edges deferred:', err);
+  }
 }
 
 export async function updateCardInD1(card: FSRSCard, log?: ReviewLog): Promise<void> {

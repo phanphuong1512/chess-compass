@@ -25,6 +25,7 @@ import {
   getSavedLichessToken,
   LichessAuthError,
 } from '@/lib/api/lichess';
+import { getMasterBookData } from '@/lib/chess/openings';
 
 interface ExplorerPanelProps {
   fen: string;
@@ -47,6 +48,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
   const [tablebase, setTablebase] = useState<LichessTablebase | null>(null);
   const [loading, setLoading] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
+  const [usingOfflineBook, setUsingOfflineBook] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [selectedRatings, setSelectedRatings] = useState([1800, 2000, 2200, 2500]);
@@ -107,12 +109,20 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       setResult(data);
       setAuthRequired(false);
+      setUsingOfflineBook(false);
     } catch (err) {
-      if (err instanceof LichessAuthError) {
+      const localFallback = getMasterBookData(fen);
+      if (localFallback) {
+        setResult(localFallback);
+        setUsingOfflineBook(true);
+        setAuthRequired(false);
+      } else if (err instanceof LichessAuthError) {
         setAuthRequired(true);
+        setUsingOfflineBook(false);
         setResult(null);
       } else {
         setErrorMessage(err instanceof Error ? err.message : 'Failed to query Lichess Explorer');
+        setUsingOfflineBook(false);
         setResult(null);
       }
     } finally {
@@ -346,7 +356,21 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         </div>
       )}
 
-      {/* Auth Required State (Clean prompt when unauthenticated) */}
+      {/* Non-blocking Built-in Master Book Notice (when Lichess Token is not set) */}
+      {usingOfflineBook && !connectedUser && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[0.7rem] text-amber-200">
+          <span>Showing built-in Master Book · Add free Lichess token for live 500M+ games</span>
+          <button
+            type="button"
+            onClick={() => setShowTokenDialog(true)}
+            className="shrink-0 rounded-md bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[0.65rem] font-bold text-amber-300 hover:bg-amber-400/30 cursor-pointer"
+          >
+            Connect
+          </button>
+        </div>
+      )}
+
+      {/* Auth Required State (only shown for rare deep positions not in built-in Master Book) */}
       {authRequired && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-center">
           <AlertCircle className="mx-auto h-8 w-8 text-amber-400 mb-2" />

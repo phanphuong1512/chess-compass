@@ -452,14 +452,13 @@ export default function BuildFromGamesModal({
               await db.edges.put(edgeRecord);
 
               // Put Card into local Dexie
-              const cardId = `card_${toNodeId}_${repId}`;
-              const card = createCard(toNodeId);
-              card.id = cardId;
+              const card = createCard(toNodeId, repId);
               if (alreadyKnow) {
                 card.state = 'review';
                 card.reps = 1;
-                card.stability = 2.3;
+                card.stability = 2.0;
                 card.difficulty = 5.0;
+                card.scheduledDays = 1;
                 card.lastReview = now;
                 card.dueDate = now + 86400000;
               }

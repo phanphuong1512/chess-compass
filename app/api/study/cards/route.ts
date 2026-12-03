@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     const cards: FSRSCard[] = (results || []).map((row) => ({
       id: String(row.id),
       nodeId: String(row.node_id),
+      repertoireId: row.repertoire_id ? String(row.repertoire_id) : undefined,
       state: String(row.state) as FSRSCard['state'],
       stability: Number(row.stability),
       difficulty: Number(row.difficulty),
@@ -58,22 +59,56 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing card payload' }, { status: 400 });
     }
 
-    // 1. Update FSRS card in D1
+    // Resolve repertoireId reliably from payload, card.id suffix, or DB lookup
+    let repId = card.repertoireId;
+    if (!repId && card.id.startsWith(`card_${card.nodeId}_`)) {
+      repId = card.id.slice(`card_${card.nodeId}_`.length);
+    }
+    if (!repId) {
+      const repRow = await db
+        .prepare('SELECT repertoire_id FROM study_edges WHERE to_node_id = ? LIMIT 1')
+        .bind(card.nodeId)
+        .first<{ repertoire_id: string }>();
+      if (repRow?.repertoire_id) repId = String(repRow.repertoire_id);
+    }
+    if (!repId) {
+      const firstRep = await db
+        .prepare('SELECT id FROM study_repertoires LIMIT 1')
+        .first<{ id: string }>();
+      repId = firstRep?.id ? String(firstRep.id) : 'rep_default';
+    }
+
+    // Ensure FK parent node exists
+    const now = Date.now();
     await db
       .prepare(
-        `UPDATE study_cards SET
-         state = ?,
-         stability = ?,
-         difficulty = ?,
-         elapsed_days = ?,
-         scheduled_days = ?,
-         reps = ?,
-         lapses = ?,
-         last_review = ?,
-         due_date = ?
-         WHERE id = ?`
+        `INSERT OR IGNORE INTO study_nodes (id, fen, comments, annotations, created_at)
+         VALUES (?, ?, '', '[]', ?)`
+      )
+      .bind(card.nodeId, card.nodeId, now)
+      .run();
+
+    // Upsert FSRS/SRS card in D1 so client-created cards persist accurately
+    await db
+      .prepare(
+        `INSERT INTO study_cards
+         (id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+         state = excluded.state,
+         stability = excluded.stability,
+         difficulty = excluded.difficulty,
+         elapsed_days = excluded.elapsed_days,
+         scheduled_days = excluded.scheduled_days,
+         reps = excluded.reps,
+         lapses = excluded.lapses,
+         last_review = excluded.last_review,
+         due_date = excluded.due_date`
       )
       .bind(
+        card.id,
+        card.nodeId,
+        repId,
         card.state,
         card.stability,
         card.difficulty,
@@ -82,8 +117,7 @@ export async function POST(request: NextRequest) {
         card.reps,
         card.lapses,
         card.lastReview,
-        card.dueDate,
-        card.id
+        card.dueDate
       )
       .run();
 

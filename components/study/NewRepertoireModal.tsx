@@ -56,9 +56,32 @@ export default function NewRepertoireModal({
   const [selectedCover, setSelectedCover] = useState('vienna');
   const [pgnSource, setPgnSource] = useState<'paste' | 'lichess' | 'file'>('paste');
   const [pgnText, setPgnText] = useState('');
+  const [studyUrl, setStudyUrl] = useState('');
+  const [fetchingStudy, setFetchingStudy] = useState(false);
+  const [studyError, setStudyError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const fetchLichessStudyPgn = async (urlToFetch: string): Promise<string | null> => {
+    setFetchingStudy(true);
+    setStudyError(null);
+    try {
+      const res = await fetch(`/api/lichess/study?url=${encodeURIComponent(urlToFetch.trim())}`);
+      const json = await res.json();
+      if (!res.ok || !json.pgn) {
+        setStudyError(json.error || 'Could not load Lichess study PGN');
+        return null;
+      }
+      setPgnText(json.pgn);
+      return json.pgn;
+    } catch (err) {
+      setStudyError(err instanceof Error ? err.message : 'Network error loading Lichess study');
+      return null;
+    } finally {
+      setFetchingStudy(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,14 +89,21 @@ export default function NewRepertoireModal({
 
     setIsSubmitting(true);
     try {
+      let finalPgn = pgnText.trim();
+      if (pgnSource === 'lichess' && studyUrl.trim() && !finalPgn) {
+        const fetched = await fetchLichessStudyPgn(studyUrl);
+        if (fetched) finalPgn = fetched.trim();
+      }
       await onCreate({
         name: name.trim(),
         color,
         coverStyle: selectedCover,
-        pgnText: pgnText.trim() || undefined,
+        pgnText: finalPgn || undefined,
       });
       setName('');
       setPgnText('');
+      setStudyUrl('');
+      setStudyError(null);
       onClose();
     } catch (err) {
       console.error(err);
@@ -300,11 +330,36 @@ export default function NewRepertoireModal({
                   )}
                 </label>
               ) : pgnSource === 'lichess' ? (
-                <input
-                  type="text"
-                  placeholder="https://lichess.org/study/xxxx"
-                  className="w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
-                />
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={studyUrl}
+                      onChange={(e) => {
+                        setStudyUrl(e.target.value);
+                        setStudyError(null);
+                      }}
+                      placeholder="https://lichess.org/study/xxxxxxxx"
+                      className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
+                    />
+                    <button
+                      type="button"
+                      disabled={!studyUrl.trim() || fetchingStudy}
+                      onClick={() => fetchLichessStudyPgn(studyUrl)}
+                      className="rounded-xl bg-amber-400/20 border border-amber-400/40 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/30 disabled:opacity-40 cursor-pointer shrink-0"
+                    >
+                      {fetchingStudy ? 'Loading...' : 'Load PGN'}
+                    </button>
+                  </div>
+                  {studyError && (
+                    <p className="text-[0.68rem] text-rose-400 font-medium">{studyError}</p>
+                  )}
+                  {pgnText && !studyError && (
+                    <p className="text-[0.68rem] text-emerald-400 font-medium">
+                      ✓ Loaded study PGN ({pgnText.length} characters)
+                    </p>
+                  )}
+                </div>
               ) : (
                 <textarea
                   value={pgnText}

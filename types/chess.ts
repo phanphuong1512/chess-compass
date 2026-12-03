@@ -26,6 +26,7 @@ export type FSRSRating = 1 | 2 | 3 | 4; // Again, Hard, Good, Easy
 export interface FSRSCard {
   id: string;
   nodeId: string; // reference to RepertoireNode
+  repertoireId?: string;
   state: FSRSState;
   stability: number; // S parameter
   difficulty: number; // D parameter (0-10)
@@ -35,6 +36,19 @@ export interface FSRSCard {
   lapses: number;
   lastReview: number; // timestamp
   dueDate: number; // timestamp
+}
+
+// Configurable SRS Scheduling Mode (Step-Ladder 1/3/7/14/30d or Adaptive FSRS-6)
+export type SrsMode = 'steps' | 'fsrs';
+
+export interface SrsSettings {
+  mode: SrsMode; // default 'steps' (1, 3, 7, 14, 30 days)
+  stepsDays: number[]; // default [1, 3, 7, 14, 30]
+  desiredRetention: number; // default 0.90 (for 'fsrs' mode)
+  maximumInterval: number; // default 365
+  strictGrading: boolean; // wrong move resets step / lapses card
+  reviewsAtDayStart: boolean; // unlock reviews at local midnight
+  dailyNewLimit: number; // max new positions per session
 }
 
 // Review log entry
@@ -265,7 +279,7 @@ export interface StockfishResponse {
 }
 
 // Tab types for the study workspace
-export type StudyTab = 'repertoire' | 'training' | 'deviations' | 'explorer' | 'import';
+export type StudyTab = 'repertoire' | 'builder' | 'training' | 'deviations' | 'explorer' | 'import';
 
 // Lichess Cloud Evaluation
 export interface LichessCloudEval {

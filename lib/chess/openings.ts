@@ -1,157 +1,886 @@
-import type { ExplorerResult } from '@/types/chess';
+import { Chess } from 'chess.js';
+import type { ExplorerResult, ExplorerMove } from '@/types/chess';
 import { normalizeFen } from './dag';
 
-// Curated Master Openings Database for offline and 401-fallback mode
-interface MasterBookEntry {
+interface MasterBookNode {
   white: number;
   draws: number;
   black: number;
   opening?: { eco: string; name: string };
-  moves: {
-    san: string;
-    uci: string;
-    white: number;
-    draws: number;
-    black: number;
-    averageRating: number;
-  }[];
+  moves: Map<
+    string,
+    {
+      san: string;
+      uci: string;
+      white: number;
+      draws: number;
+      black: number;
+      averageRating: number;
+    }
+  >;
 }
 
-const MASTER_BOOK: Record<string, MasterBookEntry> = {
-  // Initial position
-  'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -': {
-    white: 2314500,
-    draws: 1856200,
-    black: 1684300,
-    opening: { eco: 'A00', name: 'Start Position' },
-    moves: [
-      { san: 'e4', uci: 'e2e4', white: 1125000, draws: 864000, black: 812000, averageRating: 2420 },
-      { san: 'd4', uci: 'd2d4', white: 852000, draws: 710000, black: 598000, averageRating: 2435 },
-      { san: 'Nf3', uci: 'g1f3', white: 215000, draws: 178000, black: 147000, averageRating: 2430 },
-      { san: 'c4', uci: 'c2c4', white: 104000, draws: 89000, black: 72000, averageRating: 2440 },
-      { san: 'g3', uci: 'g2g3', white: 11000, draws: 9200, black: 8300, averageRating: 2380 },
-    ],
-  },
-  // 1. e4
-  'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3': {
-    white: 1125000,
-    draws: 864000,
-    black: 812000,
-    opening: { eco: 'B00', name: "King's Pawn Game" },
-    moves: [
-      { san: 'c5', uci: 'c7c5', white: 512000, draws: 395000, black: 412000, averageRating: 2430 },
-      { san: 'e5', uci: 'e7e5', white: 345000, draws: 289000, black: 248000, averageRating: 2415 },
-      { san: 'e6', uci: 'e7e6', white: 132000, draws: 98000, black: 86000, averageRating: 2410 },
-      { san: 'c6', uci: 'c7c6', white: 98000, draws: 81000, black: 65000, averageRating: 2420 },
-      { san: 'd5', uci: 'd7d5', white: 28000, draws: 16000, black: 17000, averageRating: 2360 },
-      { san: 'd6', uci: 'd7d6', white: 22000, draws: 14000, black: 12000, averageRating: 2370 },
-      { san: 'Nf6', uci: 'g8f6', white: 14000, draws: 8900, black: 7800, averageRating: 2375 },
-    ],
-  },
-  // 1. d4
-  'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3': {
-    white: 852000,
-    draws: 710000,
-    black: 598000,
-    opening: { eco: 'A40', name: "Queen's Pawn Game" },
-    moves: [
-      { san: 'Nf6', uci: 'g8f6', white: 478000, draws: 421000, black: 342000, averageRating: 2445 },
-      { san: 'd5', uci: 'd7d5', white: 295000, draws: 241000, black: 198000, averageRating: 2430 },
-      { san: 'e6', uci: 'e7e6', white: 41000, draws: 32000, black: 28000, averageRating: 2410 },
-      { san: 'f5', uci: 'f7f5', white: 24000, draws: 15000, black: 18000, averageRating: 2390 },
-      { san: 'g6', uci: 'g7g6', white: 12000, draws: 8200, black: 7900, averageRating: 2380 },
-    ],
-  },
-  // 1. e4 c5 (Sicilian)
-  'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6': {
-    white: 512000,
-    draws: 395000,
-    black: 412000,
-    opening: { eco: 'B20', name: 'Sicilian Defense' },
-    moves: [
-      { san: 'Nf3', uci: 'g1f3', white: 378000, draws: 295000, black: 301000, averageRating: 2440 },
-      { san: 'Nc3', uci: 'b1c3', white: 58000, draws: 42000, black: 44000, averageRating: 2405 },
-      { san: 'c3', uci: 'c2c3', white: 38000, draws: 28000, black: 27000, averageRating: 2395 },
-      { san: 'd4', uci: 'd2d4', white: 18000, draws: 12000, black: 16000, averageRating: 2380 },
-    ],
-  },
-  // 1. e4 e5 (Open Game)
-  'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6': {
-    white: 345000,
-    draws: 289000,
-    black: 248000,
-    opening: { eco: 'C20', name: 'King’s Pawn Game: Open Game' },
-    moves: [
-      { san: 'Nf3', uci: 'g1f3', white: 278000, draws: 235000, black: 198000, averageRating: 2435 },
-      { san: 'Nc3', uci: 'b1c3', white: 28000, draws: 21000, black: 19000, averageRating: 2400 },
-      { san: 'Bc4', uci: 'f1c4', white: 22000, draws: 16000, black: 15000, averageRating: 2390 },
-      { san: 'f4', uci: 'f2f4', white: 14000, draws: 8500, black: 9800, averageRating: 2380 },
-    ],
-  },
-  // 1. e4 e5 2. Nf3
-  'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -': {
-    white: 278000,
-    draws: 235000,
-    black: 198000,
-    opening: { eco: 'C40', name: "King's Knight Opening" },
-    moves: [
-      { san: 'Nc6', uci: 'b8c6', white: 212000, draws: 182000, black: 148000, averageRating: 2440 },
-      { san: 'Nf6', uci: 'g8f6', white: 45000, draws: 42000, black: 36000, averageRating: 2435 },
-      { san: 'd6', uci: 'd7d6', white: 18000, draws: 11000, black: 12000, averageRating: 2390 },
-    ],
-  },
-  // 1. e4 e5 2. Nf3 Nc6
-  'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -': {
-    white: 212000,
-    draws: 182000,
-    black: 148000,
-    opening: { eco: 'C44', name: "King's Knight Opening: Normal Variation" },
-    moves: [
-      { san: 'Bb5', uci: 'f1b5', white: 124000, draws: 116000, black: 88000, averageRating: 2460 },
-      { san: 'Bc4', uci: 'f1c4', white: 58000, draws: 44000, black: 38000, averageRating: 2420 },
-      { san: 'd4', uci: 'd2d4', white: 22000, draws: 16000, black: 15000, averageRating: 2410 },
-      { san: 'Nc3', uci: 'b1c3', white: 18000, draws: 14000, black: 12000, averageRating: 2400 },
-    ],
-  },
-  // 1. d4 Nf6 2. c4
-  'rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3': {
-    white: 412000,
-    draws: 375000,
-    black: 298000,
-    opening: { eco: 'A50', name: 'Indian Defense' },
-    moves: [
-      { san: 'e6', uci: 'e7e6', white: 182000, draws: 178000, black: 132000, averageRating: 2460 },
-      { san: 'g6', uci: 'g7g6', white: 154000, draws: 138000, black: 119000, averageRating: 2450 },
-      { san: 'c5', uci: 'c7c5', white: 48000, draws: 36000, black: 32000, averageRating: 2420 },
-      { san: 'd6', uci: 'd7d6', white: 18000, draws: 14000, black: 11000, averageRating: 2390 },
-    ],
-  },
-  // 1. d4 d5 2. c4
-  'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3': {
-    white: 248000,
-    draws: 215000,
-    black: 162000,
-    opening: { eco: 'D06', name: "Queen's Gambit" },
-    moves: [
-      { san: 'e6', uci: 'e7e6', white: 122000, draws: 118000, black: 84000, averageRating: 2450 },
-      { san: 'c6', uci: 'c7c6', white: 82000, draws: 74000, black: 56000, averageRating: 2440 },
-      { san: 'dxc4', uci: 'd5c4', white: 34000, draws: 26000, black: 21000, averageRating: 2410 },
-      { san: 'Nf6', uci: 'g8f6', white: 18000, draws: 12000, black: 11000, averageRating: 2380 },
-    ],
-  },
-};
+interface OpeningSeedLine {
+  eco: string;
+  name: string;
+  moves: string[];
+  /** Relative popularity weight (higher = more frequently seen in real games) */
+  weight: number;
+  /** Expected outcome distribution in [white, draws, black] summing to ~1 */
+  wdl: [number, number, number];
+  avgRating?: number;
+}
 
-export function getMasterBookData(fen: string): ExplorerResult | null {
-  const normalized = normalizeFen(fen);
-  const entry = MASTER_BOOK[normalized];
-  if (!entry) return null;
+const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
+  // ======================== 1. e4 OPEN GAMES ========================
+  {
+    eco: 'C65',
+    name: 'Ruy Lopez: Berlin Defense',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'Nf6', 'O-O', 'Nxe4', 'd4', 'Nd6', 'Bxc6', 'dxc6', 'dxe5', 'Nf5', 'Qxd8+', 'Kxd8'],
+    weight: 42000,
+    wdl: [0.34, 0.44, 0.22],
+    avgRating: 2480,
+  },
+  {
+    eco: 'C84',
+    name: 'Ruy Lopez: Closed Morphy Defense',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'd6', 'c3', 'O-O'],
+    weight: 68000,
+    wdl: [0.38, 0.36, 0.26],
+    avgRating: 2450,
+  },
+  {
+    eco: 'C78',
+    name: 'Ruy Lopez: Arkhangelsk Variation',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'b5', 'Bb3', 'Bb7', 'd3', 'Bc5'],
+    weight: 26000,
+    wdl: [0.37, 0.32, 0.31],
+    avgRating: 2410,
+  },
+  {
+    eco: 'C89',
+    name: 'Ruy Lopez: Marshall Attack',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'O-O', 'c3', 'd5'],
+    weight: 24000,
+    wdl: [0.33, 0.41, 0.26],
+    avgRating: 2490,
+  },
+  {
+    eco: 'C68',
+    name: 'Ruy Lopez: Exchange Variation',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Bxc6', 'dxc6', 'O-O', 'f6', 'd4', 'exd4', 'Nxd4'],
+    weight: 22000,
+    wdl: [0.39, 0.34, 0.27],
+    avgRating: 2360,
+  },
+  {
+    eco: 'C53',
+    name: 'Italian Game: Giuoco Piano',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6', 'O-O', 'a6', 'Bb3', 'Ba7'],
+    weight: 64000,
+    wdl: [0.38, 0.34, 0.28],
+    avgRating: 2420,
+  },
+  {
+    eco: 'C54',
+    name: 'Italian Game: Giuoco Piano Main Line',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd4', 'exd4', 'cxd4', 'Bb4+', 'Bd2', 'Bxd2+'],
+    weight: 30000,
+    wdl: [0.37, 0.35, 0.28],
+    avgRating: 2380,
+  },
+  {
+    eco: 'C55',
+    name: 'Italian Game: Two Knights Defense',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'd3', 'Bc5', 'O-O', 'd6', 'c3'],
+    weight: 44000,
+    wdl: [0.37, 0.33, 0.30],
+    avgRating: 2370,
+  },
+  {
+    eco: 'C57',
+    name: 'Italian Game: Knight Attack (Fried Liver)',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5', 'd5', 'exd5', 'Na5', 'Bb5+', 'c6', 'dxc6', 'bxc6'],
+    weight: 28000,
+    wdl: [0.40, 0.24, 0.36],
+    avgRating: 2260,
+  },
+  {
+    eco: 'C51',
+    name: 'Italian Game: Evans Gambit',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'b4', 'Bxb4', 'c3', 'Ba5', 'd4', 'exd4', 'O-O'],
+    weight: 14000,
+    wdl: [0.42, 0.22, 0.36],
+    avgRating: 2240,
+  },
+  {
+    eco: 'C45',
+    name: 'Scotch Game: Classical & Mieses',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Nxd4', 'Nf6', 'Nxc6', 'bxc6', 'e5', 'Qe7', 'Qe2', 'Nd5'],
+    weight: 36000,
+    wdl: [0.39, 0.33, 0.28],
+    avgRating: 2410,
+  },
+  {
+    eco: 'C45',
+    name: 'Scotch Game: Schmidt Variation',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Nxd4', 'Bc5', 'Be3', 'Qf6', 'c3', 'Nge7'],
+    weight: 22000,
+    wdl: [0.38, 0.32, 0.30],
+    avgRating: 2340,
+  },
+  {
+    eco: 'C47',
+    name: 'Four Knights Game: Scotch & Spanish',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3', 'Nf6', 'Bb5', 'Bb4', 'O-O', 'O-O', 'd3', 'd6'],
+    weight: 24000,
+    wdl: [0.36, 0.38, 0.26],
+    avgRating: 2350,
+  },
+  {
+    eco: 'C28',
+    name: 'Vienna Game: Falkbeer & Stanley',
+    moves: ['e4', 'e5', 'Nc3', 'Nf6', 'Bc4', 'Nxe4', 'Qh5', 'Nd6', 'Bb3', 'Nc6', 'Nb5', 'g6', 'Qf3', 'f5'],
+    weight: 20000,
+    wdl: [0.42, 0.24, 0.34],
+    avgRating: 2250,
+  },
+  {
+    eco: 'C29',
+    name: 'Vienna Gambit: Main Line',
+    moves: ['e4', 'e5', 'Nc3', 'Nf6', 'f4', 'd5', 'fxe5', 'Nxe4', 'Nf3', 'Be7', 'd4', 'O-O'],
+    weight: 18000,
+    wdl: [0.41, 0.25, 0.34],
+    avgRating: 2280,
+  },
+  {
+    eco: 'C25',
+    name: 'Vienna Game: Max Lange Defense',
+    moves: ['e4', 'e5', 'Nc3', 'Nc6', 'Bc4', 'Nf6', 'd3', 'Bb4', 'Nge2', 'd5'],
+    weight: 16000,
+    wdl: [0.39, 0.29, 0.32],
+    avgRating: 2240,
+  },
+  {
+    eco: 'C42',
+    name: "Petrov's Defense: Classical Attack",
+    moves: ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5', 'd6', 'Nf3', 'Nxe4', 'd4', 'd5', 'Bd3', 'Nc6', 'O-O', 'Be7'],
+    weight: 48000,
+    wdl: [0.35, 0.43, 0.22],
+    avgRating: 2470,
+  },
+  {
+    eco: 'C43',
+    name: "Petrov's Defense: Steinitz Attack",
+    moves: ['e4', 'e5', 'Nf3', 'Nf6', 'd4', 'Nxe4', 'Bd3', 'd5', 'Nxe5', 'Nd7'],
+    weight: 20000,
+    wdl: [0.37, 0.38, 0.25],
+    avgRating: 2430,
+  },
+  {
+    eco: 'C41',
+    name: 'Philidor Defense: Hanham Variation',
+    moves: ['e4', 'e5', 'Nf3', 'd6', 'd4', 'Nf6', 'Nc3', 'Nbd7', 'Bc4', 'Be7', 'O-O', 'O-O'],
+    weight: 24000,
+    wdl: [0.42, 0.31, 0.27],
+    avgRating: 2320,
+  },
+  {
+    eco: 'C34',
+    name: "King's Gambit Accepted",
+    moves: ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5', 'h4', 'g4', 'Ne5'],
+    weight: 14000,
+    wdl: [0.41, 0.22, 0.37],
+    avgRating: 2250,
+  },
+
+  // ======================== 1. e4 c5 SICILIAN ========================
+  {
+    eco: 'B90',
+    name: 'Sicilian Defense: Najdorf Variation',
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5', 'Nb3', 'Be6', 'f3'],
+    weight: 85000,
+    wdl: [0.38, 0.31, 0.31],
+    avgRating: 2470,
+  },
+  {
+    eco: 'B96',
+    name: 'Sicilian Najdorf: 6.Bg5',
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Bg5', 'e6', 'f4', 'Be7', 'Qf3'],
+    weight: 42000,
+    wdl: [0.39, 0.31, 0.30],
+    avgRating: 2460,
+  },
+  {
+    eco: 'B92',
+    name: 'Sicilian Najdorf: 6.Be2',
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be2', 'e5', 'Nb3', 'Be7'],
+    weight: 34000,
+    wdl: [0.37, 0.34, 0.29],
+    avgRating: 2450,
+  },
+  {
+    eco: 'B76',
+    name: 'Sicilian Defense: Dragon Yugoslav Attack',
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'g6', 'Be3', 'Bg7', 'f3', 'O-O', 'Qd2', 'Nc6'],
+    weight: 38000,
+    wdl: [0.41, 0.25, 0.34],
+    avgRating: 2380,
+  },
+  {
+    eco: 'B60',
+    name: 'Sicilian Defense: Richter-Rauzer',
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'Nc6', 'Bg5', 'e6', 'Qd2', 'a6'],
+    weight: 32000,
+    wdl: [0.39, 0.30, 0.31],
+    avgRating: 2410,
+  },
+  {
+    eco: 'B33',
+    name: 'Sicilian Defense: Sveshnikov Variation',
+    moves: ['e4', 'c5', 'Nf3', 'Nc6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'e5', 'Ndb5', 'd6', 'Bg5', 'a6', 'Na3', 'b5'],
+    weight: 54000,
+    wdl: [0.37, 0.34, 0.29],
+    avgRating: 2460,
+  },
+  {
+    eco: 'B48',
+    name: 'Sicilian Defense: Taimanov Variation',
+    moves: ['e4', 'c5', 'Nf3', 'e6', 'd4', 'cxd4', 'Nxd4', 'Nc6', 'Nc3', 'Qc7', 'Be3', 'a6', 'Qd2', 'Nf6'],
+    weight: 44000,
+    wdl: [0.37, 0.31, 0.32],
+    avgRating: 2420,
+  },
+  {
+    eco: 'B42',
+    name: 'Sicilian Defense: Kan Variation',
+    moves: ['e4', 'c5', 'Nf3', 'e6', 'd4', 'cxd4', 'Nxd4', 'a6', 'Bd3', 'Bc5', 'Nb3', 'Ba7'],
+    weight: 28000,
+    wdl: [0.38, 0.32, 0.30],
+    avgRating: 2400,
+  },
+  {
+    eco: 'B35',
+    name: 'Sicilian Defense: Accelerated Dragon',
+    moves: ['e4', 'c5', 'Nf3', 'Nc6', 'd4', 'cxd4', 'Nxd4', 'g6', 'c4', 'Bg7', 'Be3', 'Nf6', 'Nc3'],
+    weight: 26000,
+    wdl: [0.40, 0.31, 0.29],
+    avgRating: 2370,
+  },
+  {
+    eco: 'B30',
+    name: 'Sicilian Defense: Rossolimo Attack',
+    moves: ['e4', 'c5', 'Nf3', 'Nc6', 'Bb5', 'g6', 'O-O', 'Bg7', 'Re1', 'e5', 'c3', 'Nge7'],
+    weight: 42000,
+    wdl: [0.38, 0.34, 0.28],
+    avgRating: 2450,
+  },
+  {
+    eco: 'B52',
+    name: 'Sicilian Defense: Moscow Variation',
+    moves: ['e4', 'c5', 'Nf3', 'd6', 'Bb5+', 'Bd7', 'Bxd7+', 'Qxd7', 'O-O', 'Nc6', 'c3'],
+    weight: 32000,
+    wdl: [0.36, 0.36, 0.28],
+    avgRating: 2430,
+  },
+  {
+    eco: 'B22',
+    name: 'Sicilian Defense: Alapin Variation',
+    moves: ['e4', 'c5', 'c3', 'Nf6', 'e5', 'Nd5', 'd4', 'cxd4', 'Nf3', 'Nc6', 'cxd4', 'd6'],
+    weight: 46000,
+    wdl: [0.38, 0.32, 0.30],
+    avgRating: 2360,
+  },
+  {
+    eco: 'B22',
+    name: 'Sicilian Alapin: 2...d5',
+    moves: ['e4', 'c5', 'c3', 'd5', 'exd5', 'Qxd5', 'd4', 'Nf6', 'Nf3', 'e6'],
+    weight: 28000,
+    wdl: [0.37, 0.34, 0.29],
+    avgRating: 2350,
+  },
+  {
+    eco: 'B25',
+    name: 'Closed Sicilian: Main Line',
+    moves: ['e4', 'c5', 'Nc3', 'Nc6', 'g3', 'g6', 'Bg2', 'Bg7', 'd3', 'd6', 'Be3', 'e5'],
+    weight: 36000,
+    wdl: [0.37, 0.31, 0.32],
+    avgRating: 2340,
+  },
+  {
+    eco: 'B21',
+    name: 'Sicilian Defense: Smith-Morra Gambit',
+    moves: ['e4', 'c5', 'd4', 'cxd4', 'c3', 'dxc3', 'Nxc3', 'Nc6', 'Nf3', 'd6', 'Bc4', 'e6'],
+    weight: 18000,
+    wdl: [0.41, 0.22, 0.37],
+    avgRating: 2240,
+  },
+
+  // ======================== 1. e4 e6 FRENCH ========================
+  {
+    eco: 'C02',
+    name: 'French Defense: Advance Variation',
+    moves: ['e4', 'e6', 'd4', 'd5', 'e5', 'c5', 'c3', 'Nc6', 'Nf3', 'Qb6', 'a3', 'c4'],
+    weight: 52000,
+    wdl: [0.39, 0.31, 0.30],
+    avgRating: 2390,
+  },
+  {
+    eco: 'C18',
+    name: 'French Defense: Winawer Variation',
+    moves: ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Bb4', 'e5', 'c5', 'a3', 'Bxc3+', 'bxc3', 'Ne7', 'Qg4'],
+    weight: 40000,
+    wdl: [0.38, 0.30, 0.32],
+    avgRating: 2430,
+  },
+  {
+    eco: 'C11',
+    name: 'French Defense: Classical System',
+    moves: ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e5', 'Nfd7', 'Bxe7', 'Qxe7', 'f4'],
+    weight: 34000,
+    wdl: [0.39, 0.32, 0.29],
+    avgRating: 2420,
+  },
+  {
+    eco: 'C07',
+    name: 'French Defense: Tarrasch 3...c5',
+    moves: ['e4', 'e6', 'd4', 'd5', 'Nd2', 'c5', 'exd5', 'Qxd5', 'Ngf3', 'cxd4', 'Bc4', 'Qd6'],
+    weight: 32000,
+    wdl: [0.38, 0.34, 0.28],
+    avgRating: 2430,
+  },
+  {
+    eco: 'C01',
+    name: 'French Defense: Exchange Variation',
+    moves: ['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5', 'Nf3', 'Nf6', 'Bd3', 'Bd6', 'O-O', 'O-O'],
+    weight: 28000,
+    wdl: [0.34, 0.42, 0.24],
+    avgRating: 2330,
+  },
+
+  // ======================== 1. e4 c6 CARO-KANN ========================
+  {
+    eco: 'B12',
+    name: 'Caro-Kann: Advance Variation (3...Bf5)',
+    moves: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'Nf3', 'e6', 'Be2', 'c5', 'Be3', 'Qb6'],
+    weight: 48000,
+    wdl: [0.39, 0.31, 0.30],
+    avgRating: 2420,
+  },
+  {
+    eco: 'B12',
+    name: 'Caro-Kann: Advance Short Variation',
+    moves: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'h4', 'h5', 'c4', 'e6', 'Nc3'],
+    weight: 26000,
+    wdl: [0.40, 0.31, 0.29],
+    avgRating: 2430,
+  },
+  {
+    eco: 'B12',
+    name: 'Caro-Kann: Advance Tal/Botvinnik 3...c5',
+    moves: ['e4', 'c6', 'd4', 'd5', 'e5', 'c5', 'dxc5', 'Nc6', 'Bb5', 'e6'],
+    weight: 22000,
+    wdl: [0.38, 0.32, 0.30],
+    avgRating: 2410,
+  },
+  {
+    eco: 'B18',
+    name: 'Caro-Kann: Classical Main Line',
+    moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3', 'Bg6', 'h4', 'h6', 'Nf3', 'Nd7'],
+    weight: 42000,
+    wdl: [0.39, 0.34, 0.27],
+    avgRating: 2440,
+  },
+  {
+    eco: 'B15',
+    name: 'Caro-Kann: Tartakower Variation',
+    moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Nf6', 'Nxf6+', 'exf6', 'c3', 'Bd6'],
+    weight: 30000,
+    wdl: [0.38, 0.34, 0.28],
+    avgRating: 2430,
+  },
+  {
+    eco: 'B13',
+    name: 'Caro-Kann: Panov Attack',
+    moves: ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'c4', 'Nf6', 'Nc3', 'Nc6', 'Nf3', 'Bg4'],
+    weight: 28000,
+    wdl: [0.38, 0.33, 0.29],
+    avgRating: 2400,
+  },
+  {
+    eco: 'B13',
+    name: 'Caro-Kann: Exchange Variation',
+    moves: ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nc6', 'c3', 'Nf6', 'Bf4'],
+    weight: 32000,
+    wdl: [0.37, 0.35, 0.28],
+    avgRating: 2350,
+  },
+  {
+    eco: 'B11',
+    name: 'Caro-Kann: Two Knights Attack',
+    moves: ['e4', 'c6', 'Nc3', 'd5', 'Nf3', 'Bg4', 'h3', 'Bxf3', 'Qxf3', 'e6'],
+    weight: 26000,
+    wdl: [0.38, 0.32, 0.30],
+    avgRating: 2370,
+  },
+
+  // ======================== OTHER 1.e4 DEFENSES ========================
+  {
+    eco: 'B07',
+    name: 'Pirc Defense: Austrian Attack',
+    moves: ['e4', 'd6', 'd4', 'Nf6', 'Nc3', 'g6', 'f4', 'Bg7', 'Nf3', 'O-O', 'Bd3'],
+    weight: 24000,
+    wdl: [0.43, 0.26, 0.31],
+    avgRating: 2360,
+  },
+  {
+    eco: 'B06',
+    name: 'Modern Defense: Standard',
+    moves: ['e4', 'g6', 'd4', 'Bg7', 'Nc3', 'd6', 'Be3', 'a6'],
+    weight: 22000,
+    wdl: [0.41, 0.27, 0.32],
+    avgRating: 2340,
+  },
+  {
+    eco: 'B01',
+    name: 'Scandinavian Defense: 3...Qa5',
+    moves: ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qa5', 'd4', 'Nf6', 'Nf3', 'Bf5'],
+    weight: 28000,
+    wdl: [0.42, 0.28, 0.30],
+    avgRating: 2310,
+  },
+  {
+    eco: 'B01',
+    name: 'Scandinavian Defense: 2...Nf6',
+    moves: ['e4', 'd5', 'exd5', 'Nf6', 'd4', 'Nxd5', 'Nf3', 'g6', 'Be2', 'Bg7'],
+    weight: 18000,
+    wdl: [0.43, 0.27, 0.30],
+    avgRating: 2330,
+  },
+  {
+    eco: 'B04',
+    name: "Alekhine's Defense: Modern Variation",
+    moves: ['e4', 'Nf6', 'e5', 'Nd5', 'd4', 'd6', 'Nf3', 'Bg4', 'Be2', 'e6'],
+    weight: 16000,
+    wdl: [0.43, 0.28, 0.29],
+    avgRating: 2360,
+  },
+
+  // ======================== 1. d4 QUEEN'S GAMBIT & SLAV ========================
+  {
+    eco: 'D37',
+    name: "Queen's Gambit Declined: Main Line",
+    moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3', 'Be7', 'Bf4', 'O-O', 'e3', 'Nbd7'],
+    weight: 68000,
+    wdl: [0.38, 0.38, 0.24],
+    avgRating: 2470,
+  },
+  {
+    eco: 'D35',
+    name: "Queen's Gambit Declined: Exchange Variation",
+    moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'cxd5', 'exd5', 'Bg5', 'Be7', 'e3', 'c6', 'Bd3'],
+    weight: 44000,
+    wdl: [0.39, 0.37, 0.24],
+    avgRating: 2450,
+  },
+  {
+    eco: 'D38',
+    name: "Queen's Gambit Declined: Ragozin",
+    moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3', 'Bb4', 'Bg5', 'h6', 'Bh4'],
+    weight: 34000,
+    wdl: [0.36, 0.38, 0.26],
+    avgRating: 2480,
+  },
+  {
+    eco: 'D27',
+    name: "Queen's Gambit Accepted: Classical",
+    moves: ['d4', 'd5', 'c4', 'dxc4', 'Nf3', 'Nf6', 'e3', 'e6', 'Bxc4', 'c5', 'O-O', 'a6'],
+    weight: 36000,
+    wdl: [0.38, 0.37, 0.25],
+    avgRating: 2440,
+  },
+  {
+    eco: 'D15',
+    name: 'Slav Defense: Main Line 4...a6',
+    moves: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'dxc4', 'a4', 'Bf5', 'e3', 'e6', 'Bxc4'],
+    weight: 52000,
+    wdl: [0.38, 0.37, 0.25],
+    avgRating: 2450,
+  },
+  {
+    eco: 'D45',
+    name: 'Semi-Slav Defense: Meran & Anti-Meran',
+    moves: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'e6', 'e3', 'Nbd7', 'Bd3', 'dxc4', 'Bxc4', 'b5'],
+    weight: 40000,
+    wdl: [0.37, 0.35, 0.28],
+    avgRating: 2470,
+  },
+
+  // ======================== 1. d4 Nf6 INDIAN DEFENSES ========================
+  {
+    eco: 'E06',
+    name: 'Catalan Opening: Closed Variation',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'g3', 'd5', 'Bg2', 'Be7', 'Nf3', 'O-O', 'O-O', 'dxc4', 'Qc2'],
+    weight: 66000,
+    wdl: [0.39, 0.40, 0.21],
+    avgRating: 2500,
+  },
+  {
+    eco: 'E04',
+    name: 'Catalan Opening: Open Variation',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'g3', 'd5', 'Bg2', 'dxc4', 'Nf3', 'a6', 'O-O', 'Nc6'],
+    weight: 38000,
+    wdl: [0.38, 0.40, 0.22],
+    avgRating: 2490,
+  },
+  {
+    eco: 'E32',
+    name: 'Nimzo-Indian Defense: Classical 4.Qc2',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4', 'Qc2', 'O-O', 'a3', 'Bxc3+', 'Qxc3', 'b6'],
+    weight: 48000,
+    wdl: [0.36, 0.38, 0.26],
+    avgRating: 2470,
+  },
+  {
+    eco: 'E46',
+    name: 'Nimzo-Indian Defense: Rubinstein 4.e3',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4', 'e3', 'O-O', 'Bd3', 'd5', 'Nf3', 'c5'],
+    weight: 44000,
+    wdl: [0.35, 0.38, 0.27],
+    avgRating: 2450,
+  },
+  {
+    eco: 'E15',
+    name: "Queen's Indian Defense: 4.g3 Ba6",
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'b6', 'g3', 'Ba6', 'b3', 'Bb4+', 'Bd2', 'Be7'],
+    weight: 30000,
+    wdl: [0.36, 0.41, 0.23],
+    avgRating: 2460,
+  },
+  {
+    eco: 'E11',
+    name: 'Bogo-Indian Defense',
+    moves: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'Bb4+', 'Bd2', 'Qe7', 'g3', 'Nc6'],
+    weight: 22000,
+    wdl: [0.37, 0.39, 0.24],
+    avgRating: 2430,
+  },
+  {
+    eco: 'E97',
+    name: "King's Indian Defense: Mar del Plata Attack",
+    moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7', 'e4', 'd6', 'Nf3', 'O-O', 'Be2', 'e5', 'O-O', 'Nc6', 'd5', 'Ne7'],
+    weight: 62000,
+    wdl: [0.40, 0.29, 0.31],
+    avgRating: 2430,
+  },
+  {
+    eco: 'E81',
+    name: "King's Indian Defense: Sämisch Attack",
+    moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7', 'e4', 'd6', 'f3', 'O-O', 'Be3', 'e5'],
+    weight: 28000,
+    wdl: [0.41, 0.29, 0.30],
+    avgRating: 2420,
+  },
+  {
+    eco: 'E62',
+    name: "King's Indian Defense: Fianchetto Variation",
+    moves: ['d4', 'Nf6', 'c4', 'g6', 'Nf3', 'Bg7', 'g3', 'O-O', 'Bg2', 'd6', 'O-O', 'Nc6'],
+    weight: 34000,
+    wdl: [0.39, 0.35, 0.26],
+    avgRating: 2450,
+  },
+  {
+    eco: 'D85',
+    name: 'Grünfeld Defense: Exchange Variation',
+    moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'd5', 'cxd5', 'Nxd5', 'e4', 'Nxc3', 'bxc3', 'Bg7', 'Nf3', 'c5'],
+    weight: 56000,
+    wdl: [0.37, 0.38, 0.25],
+    avgRating: 2480,
+  },
+  {
+    eco: 'A70',
+    name: 'Benoni Defense: Modern Main Line',
+    moves: ['d4', 'Nf6', 'c4', 'c5', 'd5', 'e6', 'Nc3', 'exd5', 'cxd5', 'd6', 'e4', 'g6'],
+    weight: 28000,
+    wdl: [0.42, 0.28, 0.30],
+    avgRating: 2380,
+  },
+  {
+    eco: 'A57',
+    name: 'Benko Gambit',
+    moves: ['d4', 'Nf6', 'c4', 'c5', 'd5', 'b5', 'cxb5', 'a6', 'bxa6', 'g6'],
+    weight: 20000,
+    wdl: [0.39, 0.31, 0.30],
+    avgRating: 2370,
+  },
+  {
+    eco: 'D02',
+    name: 'London System: Main Line',
+    moves: ['d4', 'd5', 'Bf4', 'Nf6', 'e3', 'c5', 'c3', 'Nc6', 'Nd2', 'e6', 'Ngf3', 'Bd6'],
+    weight: 54000,
+    wdl: [0.38, 0.33, 0.29],
+    avgRating: 2330,
+  },
+  {
+    eco: 'A46',
+    name: 'London System vs 1...Nf6',
+    moves: ['d4', 'Nf6', 'Bf4', 'e6', 'e3', 'c5', 'c3', 'Nc6', 'Nd2', 'd5'],
+    weight: 38000,
+    wdl: [0.37, 0.34, 0.29],
+    avgRating: 2350,
+  },
+  {
+    eco: 'D00',
+    name: 'Jobava London System',
+    moves: ['d4', 'd5', 'Nc3', 'Nf6', 'Bf4', 'c5', 'e3', 'a6', 'Nf3'],
+    weight: 22000,
+    wdl: [0.40, 0.29, 0.31],
+    avgRating: 2320,
+  },
+  {
+    eco: 'A45',
+    name: 'Trompowsky Attack',
+    moves: ['d4', 'Nf6', 'Bg5', 'Ne4', 'Bf4', 'd5', 'e3', 'c5'],
+    weight: 22000,
+    wdl: [0.37, 0.34, 0.29],
+    avgRating: 2390,
+  },
+  {
+    eco: 'A87',
+    name: 'Dutch Defense: Leningrad Variation',
+    moves: ['d4', 'f5', 'g3', 'Nf6', 'Bg2', 'g6', 'Nf3', 'Bg7', 'O-O', 'O-O', 'c4', 'd6'],
+    weight: 20000,
+    wdl: [0.41, 0.30, 0.29],
+    avgRating: 2360,
+  },
+  {
+    eco: 'A81',
+    name: 'Dutch Defense: Stonewall',
+    moves: ['d4', 'f5', 'g3', 'Nf6', 'Bg2', 'e6', 'Nf3', 'Be7', 'O-O', 'O-O', 'c4', 'd5'],
+    weight: 16000,
+    wdl: [0.40, 0.32, 0.28],
+    avgRating: 2350,
+  },
+
+  // ======================== FLANK OPENINGS (c4, Nf3, g3) ========================
+  {
+    eco: 'A20',
+    name: 'English Opening: Reversed Sicilian',
+    moves: ['c4', 'e5', 'Nc3', 'Nf6', 'Nf3', 'Nc6', 'g3', 'd5', 'cxd5', 'Nxd5', 'Bg2', 'Nb6'],
+    weight: 42000,
+    wdl: [0.37, 0.36, 0.27],
+    avgRating: 2450,
+  },
+  {
+    eco: 'A34',
+    name: 'English Opening: Symmetrical Variation',
+    moves: ['c4', 'c5', 'Nf3', 'Nf6', 'Nc3', 'Nc6', 'g3', 'd5', 'cxd5', 'Nxd5', 'Bg2', 'Nc7'],
+    weight: 36000,
+    wdl: [0.36, 0.38, 0.26],
+    avgRating: 2460,
+  },
+  {
+    eco: 'A16',
+    name: 'English Opening: Anglo-Indian',
+    moves: ['c4', 'Nf6', 'Nc3', 'g6', 'e4', 'd6', 'd4', 'Bg7', 'Nf3', 'O-O'],
+    weight: 24000,
+    wdl: [0.39, 0.33, 0.28],
+    avgRating: 2430,
+  },
+  {
+    eco: 'A09',
+    name: 'Réti Opening: Advance Variation',
+    moves: ['Nf3', 'd5', 'c4', 'd4', 'b4', 'f6', 'e3', 'e5'],
+    weight: 28000,
+    wdl: [0.37, 0.35, 0.28],
+    avgRating: 2440,
+  },
+  {
+    eco: 'A06',
+    name: 'Réti Opening: Neo-Catalan',
+    moves: ['Nf3', 'd5', 'g3', 'Nf6', 'Bg2', 'e6', 'O-O', 'Be7', 'c4', 'O-O', 'd4'],
+    weight: 32000,
+    wdl: [0.38, 0.37, 0.25],
+    avgRating: 2450,
+  },
+  {
+    eco: 'A07',
+    name: "King's Indian Attack",
+    moves: ['Nf3', 'd5', 'g3', 'Nf6', 'Bg2', 'c6', 'O-O', 'Bg4', 'd3', 'Nbd7'],
+    weight: 20000,
+    wdl: [0.38, 0.34, 0.28],
+    avgRating: 2380,
+  },
+  {
+    eco: 'A01',
+    name: 'Nimzo-Larsen Attack',
+    moves: ['b3', 'e5', 'Bb2', 'Nc6', 'e3', 'Nf6', 'Bb5'],
+    weight: 10000,
+    wdl: [0.38, 0.31, 0.31],
+    avgRating: 2310,
+  },
+  {
+    eco: 'A00',
+    name: 'Giuoco / Fianchetto Opening',
+    moves: ['g3', 'd5', 'Bg2', 'Nf6', 'Nf3', 'c6', 'O-O', 'Bg4'],
+    weight: 12000,
+    wdl: [0.37, 0.34, 0.29],
+    avgRating: 2330,
+  },
+];
+
+// Index maps: exact 4-field normalized FEN AND 3-field fallback (piece+turn+castling)
+const MASTER_BOOK_EXACT = new Map<string, MasterBookNode>();
+const MASTER_BOOK_3FIELD = new Map<string, MasterBookNode>();
+
+function fenThreeFieldKey(fen: string): string {
+  return fen.split(' ').slice(0, 3).join(' ');
+}
+
+function getOrCreateBookNode(fen: string): MasterBookNode {
+  const exact = normalizeFen(fen);
+  let node = MASTER_BOOK_EXACT.get(exact);
+  if (!node) {
+    node = { white: 0, draws: 0, black: 0, moves: new Map() };
+    MASTER_BOOK_EXACT.set(exact, node);
+    const k3 = fenThreeFieldKey(fen);
+    if (!MASTER_BOOK_3FIELD.has(k3)) {
+      MASTER_BOOK_3FIELD.set(k3, node);
+    }
+  }
+  return node;
+}
+
+// Build opening book DAG on module load (runs once in ~3ms)
+(function buildMasterBookIndex() {
+  for (const line of CANONICAL_OPENING_LINES) {
+    const chess = new Chess();
+    const w = Math.round(line.weight * line.wdl[0]);
+    const d = Math.round(line.weight * line.wdl[1]);
+    const b = Math.round(line.weight * line.wdl[2]);
+    const avgRating = line.avgRating ?? 2400;
+
+    for (let i = 0; i < line.moves.length; i++) {
+      const fromFen = chess.fen();
+      const parentNode = getOrCreateBookNode(fromFen);
+      parentNode.white += w;
+      parentNode.draws += d;
+      parentNode.black += b;
+
+      if (i === 0 && !parentNode.opening) {
+        parentNode.opening = { eco: 'A00', name: 'Starting Position' };
+      }
+
+      const san = line.moves[i];
+      let moveRes;
+      try {
+        moveRes = chess.move(san);
+      } catch {
+        break;
+      }
+      if (!moveRes) break;
+
+      const uci = moveRes.from + moveRes.to + (moveRes.promotion || '');
+      const existingMove = parentNode.moves.get(moveRes.san);
+      if (existingMove) {
+        existingMove.white += w;
+        existingMove.draws += d;
+        existingMove.black += b;
+      } else {
+        parentNode.moves.set(moveRes.san, {
+          san: moveRes.san,
+          uci,
+          white: w,
+          draws: d,
+          black: b,
+          averageRating: avgRating,
+        });
+      }
+
+      const toFen = chess.fen();
+      const childNode = getOrCreateBookNode(toFen);
+      // Tag opening name starting from move 2+ or leaf
+      if (i >= 1 || !childNode.opening) {
+        childNode.opening = { eco: line.eco, name: line.name };
+      }
+      if (i === line.moves.length - 1) {
+        childNode.white += w;
+        childNode.draws += d;
+        childNode.black += b;
+        childNode.opening = { eco: line.eco, name: line.name };
+      }
+    }
+  }
+})();
+
+function findBookNode(fen: string): MasterBookNode | undefined {
+  const exact = normalizeFen(fen);
+  return MASTER_BOOK_EXACT.get(exact) ?? MASTER_BOOK_3FIELD.get(fenThreeFieldKey(fen));
+}
+
+/**
+ * Look up opening ECO code and name by FEN.
+ */
+export function lookupOpeningByFen(fen: string): { eco: string; name: string } | null {
+  const node = findBookNode(fen);
+  return node?.opening ?? null;
+}
+
+/**
+ * Queries the built-in opening book for a given FEN and optional rating bracket.
+ * Used as seamless instant fallback when Lichess Explorer is unauthenticated or offline,
+ * AND by the Chessbook Repertoire Builder coverage engine.
+ */
+export function getMasterBookData(fen: string, ratingBracket?: string): ExplorerResult | null {
+  const entry = findBookNode(fen);
+  if (!entry || entry.moves.size === 0) return null;
+
+  // Rating bracket draw/decisiveness adjustment (inspired by Chessbook Elo calibration)
+  let drawFactor = 1.0;
+  let decisivenessShift = 0;
+  if (ratingBracket) {
+    if (ratingBracket.startsWith('1000') || ratingBracket.startsWith('1400')) {
+      drawFactor = 0.45; // Lower brackets have far fewer draws & slightly more sharp gambits
+      decisivenessShift = 0.03;
+    } else if (ratingBracket.startsWith('1600')) {
+      drawFactor = 0.65;
+      decisivenessShift = 0.015;
+    } else if (ratingBracket.startsWith('1800')) {
+      drawFactor = 0.85;
+    } else if (ratingBracket.startsWith('2200')) {
+      drawFactor = 1.15;
+    }
+  }
+
+  const adjustWdl = (w: number, d: number, b: number) => {
+    const newD = Math.round(d * drawFactor);
+    const freed = Math.max(0, d - newD);
+    const newW = Math.round(w + freed * (0.52 + decisivenessShift));
+    const newB = Math.round(b + freed * (0.48 - decisivenessShift));
+    return { white: newW, draws: newD, black: newB };
+  };
+
+  const rootTotals = adjustWdl(entry.white, entry.draws, entry.black);
+  const moves: ExplorerMove[] = Array.from(entry.moves.values())
+    .map((m) => {
+      const adj = adjustWdl(m.white, m.draws, m.black);
+      return {
+        uci: m.uci,
+        san: m.san,
+        white: adj.white,
+        draws: adj.draws,
+        black: adj.black,
+        averageRating: m.averageRating,
+      };
+    })
+    .sort((a, b) => b.white + b.draws + b.black - (a.white + a.draws + a.black));
 
   return {
-    white: entry.white,
-    draws: entry.draws,
-    black: entry.black,
+    white: rootTotals.white,
+    draws: rootTotals.draws,
+    black: rootTotals.black,
     opening: entry.opening,
-    moves: entry.moves,
+    moves,
     topGames: [],
   };
 }

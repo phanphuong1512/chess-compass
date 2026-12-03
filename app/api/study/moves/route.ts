@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
     const cards: FSRSCard[] = (rawCards || []).map((row) => ({
       id: String(row.id),
       nodeId: String(row.node_id),
+      repertoireId: row.repertoire_id ? String(row.repertoire_id) : undefined,
       state: String(row.state) as FSRSCard['state'],
       stability: Number(row.stability),
       difficulty: Number(row.difficulty),
@@ -145,20 +146,21 @@ export async function POST(request: NextRequest) {
           .bind(fromNodeId, toNodeId, m.san, m.uci, repertoireId, annotationJson, m.sortOrder ?? i, now)
           .run();
 
-        const cardId = `card_${toNodeId}_${repertoireId}`;
-        const initialCard = createCard(toNodeId);
+        const initialCard = createCard(toNodeId, repertoireId);
+        const cardId = initialCard.id;
         if (initialLearned) {
           initialCard.state = 'review';
           initialCard.reps = 1;
-          initialCard.stability = 2.3;
+          initialCard.stability = 2.0;
           initialCard.difficulty = 5.0;
+          initialCard.scheduledDays = 1;
           initialCard.lastReview = now;
           initialCard.dueDate = now + 86400000;
         }
 
         await db
           .prepare(
-            `INSERT OR REPLACE INTO study_cards
+            `${initialLearned ? 'INSERT OR REPLACE' : 'INSERT OR IGNORE'} INTO study_cards
              (id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
@@ -230,21 +232,22 @@ export async function POST(request: NextRequest) {
       .bind(fromNodeId, toNodeId, san, repertoireId)
       .first<Record<string, unknown>>();
 
-    // 5. Ensure FSRS card exists for the target position
-    const cardId = `card_${toNodeId}_${repertoireId}`;
-    const initialCard = createCard(toNodeId);
+    // 5. Ensure FSRS card exists for the target position (without wiping existing review progress)
+    const initialCard = createCard(toNodeId, repertoireId);
+    const cardId = initialCard.id;
     if (initialLearned) {
       initialCard.state = 'review';
       initialCard.reps = 1;
-      initialCard.stability = 2.3;
+      initialCard.stability = 2.0;
       initialCard.difficulty = 5.0;
+      initialCard.scheduledDays = 1;
       initialCard.lastReview = now;
       initialCard.dueDate = now + 86400000;
     }
 
     await db
       .prepare(
-        `INSERT OR REPLACE INTO study_cards
+        `${initialLearned ? 'INSERT OR REPLACE' : 'INSERT OR IGNORE'} INTO study_cards
          (id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
@@ -277,6 +280,7 @@ export async function POST(request: NextRequest) {
               uci: String(savedEdgeRow.uci),
               repertoireId: String(savedEdgeRow.repertoire_id),
               sortOrder: Number(savedEdgeRow.sort_order ?? 0),
+              annotation: savedEdgeRow.annotation ? JSON.parse(String(savedEdgeRow.annotation)) : undefined,
             }
           : null,
       },
@@ -285,6 +289,110 @@ export async function POST(request: NextRequest) {
     console.error('D1 study moves POST error:', err);
     return NextResponse.json(
       { error: 'Failed to record move in D1', details: String(err) },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const db = await getD1Database();
+  if (!db) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  }
+
+  try {
+    const body = await request.json();
+    const updates = Array.isArray(body.updates) ? body.updates : [body];
+
+    for (const item of updates) {
+      const { fromNodeId, toNodeId, san, repertoireId, annotation, sortOrder } = item;
+      if (!fromNodeId || !san || !repertoireId) continue;
+
+      if (annotation !== undefined && sortOrder !== undefined) {
+        await db
+          .prepare(
+            `UPDATE study_edges SET annotation = ?, sort_order = ?
+             WHERE from_node_id = ? AND san = ? AND repertoire_id = ?`
+          )
+          .bind(JSON.stringify(annotation), sortOrder, fromNodeId, san, repertoireId)
+          .run();
+      } else if (annotation !== undefined) {
+        await db
+          .prepare(
+            `UPDATE study_edges SET annotation = ?
+             WHERE from_node_id = ? AND san = ? AND repertoire_id = ?`
+          )
+          .bind(JSON.stringify(annotation), fromNodeId, san, repertoireId)
+          .run();
+      } else if (sortOrder !== undefined) {
+        await db
+          .prepare(
+            `UPDATE study_edges SET sort_order = ?
+             WHERE from_node_id = ? AND san = ? AND repertoire_id = ?`
+          )
+          .bind(sortOrder, fromNodeId, san, repertoireId)
+          .run();
+      }
+      void toNodeId;
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('D1 study moves PATCH error:', err);
+    return NextResponse.json(
+      { error: 'Failed to update edge in D1', details: String(err) },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const db = await getD1Database();
+  if (!db) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  }
+
+  try {
+    const body = await request.json();
+    const { edges, repertoireId } = body as {
+      edges: Array<{ fromNodeId: string; toNodeId: string; san: string }>;
+      repertoireId: string;
+    };
+
+    if (!repertoireId || !Array.isArray(edges) || edges.length === 0) {
+      return NextResponse.json({ error: 'Missing repertoireId or edges' }, { status: 400 });
+    }
+
+    for (const edge of edges) {
+      await db
+        .prepare(
+          `DELETE FROM study_edges
+           WHERE from_node_id = ? AND to_node_id = ? AND san = ? AND repertoire_id = ?`
+        )
+        .bind(edge.fromNodeId, edge.toNodeId, edge.san, repertoireId)
+        .run();
+
+      // Remove associated card if no other edges in this repertoire point to edge.toNodeId
+      const remaining = await db
+        .prepare(
+          `SELECT COUNT(*) as cnt FROM study_edges WHERE to_node_id = ? AND repertoire_id = ?`
+        )
+        .bind(edge.toNodeId, repertoireId)
+        .first<{ cnt: number }>();
+
+      if (!remaining || Number(remaining.cnt) === 0) {
+        await db
+          .prepare(`DELETE FROM study_cards WHERE node_id = ? AND repertoire_id = ?`)
+          .bind(edge.toNodeId, repertoireId)
+          .run();
+      }
+    }
+
+    return NextResponse.json({ success: true, deletedCount: edges.length });
+  } catch (err) {
+    console.error('D1 study moves DELETE error:', err);
+    return NextResponse.json(
+      { error: 'Failed to delete edges from D1', details: String(err) },
       { status: 500 }
     );
   }

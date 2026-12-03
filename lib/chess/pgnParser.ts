@@ -1,5 +1,5 @@
 import { Chess, type Square } from 'chess.js';
-import type { RepertoireNode, RepertoireEdge } from '@/types/chess';
+import type { RepertoireNode, RepertoireEdge, NAGSymbol, MoveAnnotation } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
 
 export interface PgnToken {
@@ -324,9 +324,18 @@ export function parseChapterTree(body: string, startingFen = STARTING_FEN): Pars
   };
 }
 
+const CODE_TO_NAG: Record<number, NAGSymbol> = {
+  1: '!',
+  2: '?',
+  3: '!!',
+  4: '??',
+  5: '!?',
+  6: '?!',
+};
+
 /**
  * Imports full multi-chapter, multi-variation PGN text directly into a Repertoire DAG.
- * Guarantees that every branch, sub-variation, transposition, and card is created!
+ * Guarantees that every branch, sub-variation, transposition, comment, and NAG is created!
  */
 export async function importPgnToRepertoireDAG(
   pgnText: string,
@@ -358,7 +367,15 @@ export async function importPgnToRepertoireDAG(
     // Insert all parsed nodes into DAG
     for (const pNode of parsed.allNodes) {
       try {
-        const { node, edge } = dag.addMove(pNode.fenBefore, pNode.san, repertoireId);
+        const nagSymbol = pNode.nags?.map((n) => CODE_TO_NAG[n]).find(Boolean);
+        const annotation: MoveAnnotation | undefined =
+          pNode.comment || nagSymbol
+            ? {
+                ...(pNode.comment ? { comment: pNode.comment } : {}),
+                ...(nagSymbol ? { nag: nagSymbol } : {}),
+              }
+            : undefined;
+        const { node, edge } = dag.addMove(pNode.fenBefore, pNode.san, repertoireId, annotation);
         createdNodes.push(node);
         createdEdges.push(edge);
       } catch {

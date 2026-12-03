@@ -23,6 +23,7 @@ import {
 import { Compass, Target as PhosphorTarget } from '@phosphor-icons/react';
 import { ChessKingIcon, ChessKnightIcon, ChessPawnIcon } from '@/components/icons/ChessPieceIcons';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
+import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 
 interface RepertoireDashboardProps {
   repertoires: Repertoire[];
@@ -49,7 +50,6 @@ const COVER_THEMES: Record<string, { bg: string; piece: 'knight' | 'king' | 'paw
   rep_black_sicilian: {
     bg: 'bg-slate-900 border-slate-700 text-slate-200',
     piece: 'knight',
-    badge: '1 mistake',
   },
   default_white: {
     bg: 'bg-amber-950/70 border-amber-500/30 text-amber-300',
@@ -79,18 +79,20 @@ export default function RepertoireDashboard({
   const whiteReps = useMemo(() => repertoires.filter((r) => r.color === 'white'), [repertoires]);
   const blackReps = useMemo(() => repertoires.filter((r) => r.color === 'black'), [repertoires]);
 
-  // Telemetry computation
-  const { totalDueCount, totalMistakesCount, totalLearnedCount, topDueRepertoire } = useMemo(() => {
-    const due = allCards.filter((c) => c.dueDate <= Date.now() && c.reps > 0);
+  // Telemetry computation using real due cards & lapses
+  const { totalDueCount, totalMistakesCount, topDueRepertoire } = useMemo(() => {
+    const now = Date.now();
+    const due = allCards.filter((c) => isCardDueForReview(c, now));
     const mistakes = allCards.filter((c) => c.lapses > 0);
-    const learned = allCards.filter((c) => c.reps > 0);
 
     // Find repertoire with the most due cards
     const repDueMap = new Map<string, number>();
     for (const card of due) {
-      const edge = allEdges.find((e) => e.toNodeId === card.nodeId);
-      if (edge) {
-        repDueMap.set(edge.repertoireId, (repDueMap.get(edge.repertoireId) || 0) + 1);
+      const repId =
+        card.repertoireId ||
+        allEdges.find((e) => e.toNodeId === card.nodeId)?.repertoireId;
+      if (repId) {
+        repDueMap.set(repId, (repDueMap.get(repId) || 0) + 1);
       }
     }
 
@@ -107,33 +109,45 @@ export default function RepertoireDashboard({
     return {
       totalDueCount: due.length,
       totalMistakesCount: mistakes.length,
-      totalLearnedCount: learned.length,
       topDueRepertoire: topRep || repertoires[0] || null,
     };
   }, [allCards, allEdges, repertoires]);
 
-  // Compute telemetry and stats for an individual repertoire
+  // Compute telemetry and stats for an individual repertoire (scoped strictly to user's own color moves)
   const getRepTelemetry = (rep: Repertoire) => {
     const repEdges = allEdges.filter((e) => e.repertoireId === rep.id);
-    const targetNodeIds = new Set(repEdges.map((e) => e.toNodeId));
-    const repCards = allCards.filter((c) => targetNodeIds.has(c.nodeId));
+    const colorChar = rep.color === 'white' ? 'w' : 'b';
+    const userMoveTargetIds = new Set(
+      repEdges
+        .filter((e) => e.fromNodeId.split(' ')[1] === colorChar)
+        .map((e) => e.toNodeId)
+    );
+    const effectiveTargetIds =
+      userMoveTargetIds.size > 0 ? userMoveTargetIds : new Set(repEdges.map((e) => e.toNodeId));
 
-    const totalLines = repEdges.length;
+    const repCards = allCards.filter(
+      (c) =>
+        effectiveTargetIds.has(c.nodeId) &&
+        (!c.repertoireId || c.repertoireId === rep.id)
+    );
+
+    const totalLines = effectiveTargetIds.size;
     const learnedCards = repCards.filter((c) => c.reps > 0);
-    const dueCards = repCards.filter((c) => c.dueDate <= Date.now() && c.reps > 0);
+    const dueCards = repCards.filter((c) => isCardDueForReview(c));
+    const mistakesCount = repCards.filter((c) => c.lapses > 0).length;
 
     const progressPercent = totalLines > 0
       ? Math.min(100, Math.round((learnedCards.length / totalLines) * 100))
       : 0;
 
-    // Real chapter count based on unique moves from root
     const rootEdges = repEdges.filter((e) => e.fromNodeId.includes('rnbqkbnr/pppppppp'));
-    const chaptersCount = Math.max(rootEdges.length, 1);
+    const chaptersCount = Math.max(rootEdges.length, repEdges.length > 0 ? 1 : 0);
 
     return {
       totalLines,
       learnedCount: learnedCards.length,
       dueCount: dueCards.length,
+      mistakesCount,
       progressPercent,
       chaptersCount,
     };
@@ -183,9 +197,9 @@ export default function RepertoireDashboard({
                     <Library className="h-3 w-3" /> Library
                   </span>
                 )}
-                {theme.badge === '1 mistake' && (
+                {stats.mistakesCount > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-400 border border-amber-500/20">
-                    <Target className="h-3 w-3" /> 1 mistake
+                    <Target className="h-3 w-3" /> {stats.mistakesCount} mistake{stats.mistakesCount > 1 ? 's' : ''}
                   </span>
                 )}
               </div>

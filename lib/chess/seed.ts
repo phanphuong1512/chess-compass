@@ -120,9 +120,9 @@ export async function ensureDefaultRepertoire(): Promise<string> {
         }
 
         if (!isTransposition) {
-          const existingCard = await db.cards.where('nodeId').equals(node.id).first();
+          const card = createCard(node.id, line.repId);
+          const existingCard = await db.cards.get(card.id);
           if (!existingCard) {
-            const card = createCard(node.id);
             card.dueDate = Date.now() - 1000;
             await db.cards.put(card);
           }

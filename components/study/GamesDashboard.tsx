@@ -157,11 +157,11 @@ export default function GamesDashboard({
   };
 
   // Live Sync Games from Lichess & Chess.com
-  const syncGames = useCallback(async () => {
+  const syncGames = useCallback(async (accountsList = accounts) => {
     setIsSyncing(true);
     const fetched: ImportedGame[] = [];
 
-    for (const acc of accounts) {
+    for (const acc of accountsList) {
       try {
         if (acc.platform === 'lichess') {
           const lGames = await fetchLichessGames(acc.username, 40);
@@ -205,14 +205,16 @@ export default function GamesDashboard({
   // Analyze games against active repertoires
   const analyzedGames: AnalyzedGame[] = useMemo(() => {
     return games.map((game) => {
-      // Find matching user account
+      // Find matching user account dynamically
       const matchedAcc = accounts.find(
         (a) =>
+          game.white.toLowerCase() === a.username.toLowerCase() ||
+          game.black.toLowerCase() === a.username.toLowerCase() ||
           game.white.toLowerCase().includes(a.username.toLowerCase()) ||
           game.black.toLowerCase().includes(a.username.toLowerCase())
       );
-      const username = matchedAcc?.username.toLowerCase() || 'phanphuongvii';
-      const isUserWhite = game.white.toLowerCase().includes(username);
+      const username = matchedAcc?.username.toLowerCase() || '';
+      const isUserWhite = username ? game.white.toLowerCase().includes(username) : true;
       const userColor: 'white' | 'black' = isUserWhite ? 'white' : 'black';
 
       // Find best matching repertoire for this user color
@@ -311,11 +313,33 @@ export default function GamesDashboard({
 
   // Filtered games list
   const filteredGames = useMemo(() => {
+    const selectedAcc =
+      selectedAccountId !== 'all' ? accounts.find((a) => a.id === selectedAccountId) : null;
+
     return analyzedGames.filter((g) => {
+      if (selectedAcc) {
+        const u = selectedAcc.username.toLowerCase();
+        if (!g.white.toLowerCase().includes(u) && !g.black.toLowerCase().includes(u)) {
+          return false;
+        }
+      }
       // Platform filter
       if (filterPlatform !== 'all' && g.platform !== filterPlatform) return false;
       // Color filter
       if (filterColor !== 'all' && g.userColor !== filterColor) return false;
+      // Time control filter
+      if (filterTimeControl !== 'all') {
+        const tc = (g.timeControl || '').toLowerCase();
+        if (!tc.includes(filterTimeControl.toLowerCase())) return false;
+      }
+      // Period filter
+      if (filterPeriod !== 'all') {
+        const days = parseInt(filterPeriod, 10);
+        if (Number.isFinite(days) && days > 0) {
+          const gameTs = new Date(g.date).getTime();
+          if (Date.now() - gameTs > days * 86400000) return false;
+        }
+      }
       // Result filter
       if (filterResult !== 'all') {
         if (filterResult === 'win' && ((g.userColor === 'white' && g.result !== '1-0') || (g.userColor === 'black' && g.result !== '0-1'))) return false;
@@ -328,7 +352,17 @@ export default function GamesDashboard({
       }
       return true;
     });
-  }, [analyzedGames, filterPlatform, filterColor, filterResult, filterRepertoire]);
+  }, [
+    analyzedGames,
+    accounts,
+    selectedAccountId,
+    filterPlatform,
+    filterColor,
+    filterTimeControl,
+    filterPeriod,
+    filterResult,
+    filterRepertoire,
+  ]);
 
   // Format relative time (e.g. "20h ago", "5d ago")
   const formatTimeAgo = (timestamp: number) => {
@@ -354,8 +388,8 @@ export default function GamesDashboard({
     setNewUsername('');
     setIsAddingAccount(false);
     setShowAccountsDropdown(false);
-    // Trigger immediate sync
-    syncGames();
+    // Trigger immediate sync with newly added accounts list
+    syncGames(updated);
   };
 
   // Delete Account handler
@@ -435,7 +469,7 @@ export default function GamesDashboard({
           {/* 1. Sync Button */}
           <button
             type="button"
-            onClick={syncGames}
+            onClick={() => syncGames()}
             disabled={isSyncing}
             className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors active:scale-[0.98] cursor-pointer"
           >

@@ -24,9 +24,9 @@ import { RepertoireDAG } from '@/lib/chess/dag';
 import {
   extractRepertoireLines,
   buildRepertoireChapters,
-  type RepertoireChapter,
-  type RepertoireLine,
 } from '@/lib/chess/repertoireTree';
+import { isCardDueForReview, loadSrsSettings } from '@/lib/fsrs/scheduler';
+import { computeRepertoireCoverage } from '@/lib/chess/chessbookBuilder';
 
 interface RepertoireDetailProps {
   repertoire: Repertoire;
@@ -37,6 +37,18 @@ interface RepertoireDetailProps {
   onOpenGraph: () => void;
   onSelectChapter: (chapterLineMoves: string[]) => void;
   onEditRepertoire?: () => void;
+  onOpenSettings?: () => void;
+}
+
+function formatLastReviewed(ts: number): string {
+  if (!ts || ts <= 0) return 'Not reviewed yet';
+  const mins = Math.floor((Date.now() - ts) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
 }
 
 export default function RepertoireDetail({
@@ -48,46 +60,71 @@ export default function RepertoireDetail({
   onOpenGraph,
   onSelectChapter,
   onEditRepertoire,
+  onOpenSettings,
 }: RepertoireDetailProps) {
+  const srsSettings = useMemo(() => loadSrsSettings(repertoire.id), [repertoire.id]);
+
   // Repertoire edges
   const repEdges = useMemo(() => {
     return allEdges.filter((e) => e.repertoireId === repertoire.id);
   }, [allEdges, repertoire.id]);
 
-  // Target node IDs in this repertoire
-  const repNodeIds = useMemo(() => {
-    return new Set(repEdges.map((e) => e.toNodeId));
-  }, [repEdges]);
+  // Filter strictly to moves played BY repertoire.color (active side in FEN fromNodeId)
+  const userMoveTargetIds = useMemo(() => {
+    const colorChar = repertoire.color === 'white' ? 'w' : 'b';
+    const set = new Set<string>();
+    for (const e of repEdges) {
+      const fenTurn = e.fromNodeId.split(' ')[1];
+      if (fenTurn === colorChar) {
+        set.add(e.toNodeId);
+      }
+    }
+    return set.size > 0 ? set : new Set(repEdges.map((e) => e.toNodeId));
+  }, [repEdges, repertoire.color]);
 
-  // Associated FSRS cards
+  // Associated FSRS cards scoped strictly to this repertoire's user positions
   const repCards = useMemo(() => {
-    return allCards.filter((c) => repNodeIds.has(c.nodeId));
-  }, [allCards, repNodeIds]);
+    return allCards.filter(
+      (c) =>
+        userMoveTargetIds.has(c.nodeId) &&
+        (!c.repertoireId || c.repertoireId === repertoire.id)
+    );
+  }, [allCards, userMoveTargetIds, repertoire.id]);
 
   const dueCards = useMemo(() => {
-    return repCards.filter((c) => c.dueDate <= Date.now() && c.reps > 0);
+    const now = Date.now();
+    return repCards.filter((c) => isCardDueForReview(c, now));
   }, [repCards]);
 
   const learnedCards = useMemo(() => {
     return repCards.filter((c) => c.reps > 0);
   }, [repCards]);
 
-  const newCards = useMemo(() => {
-    return repCards.filter((c) => c.reps === 0);
+  const newCardsCount = Math.max(0, userMoveTargetIds.size - learnedCards.length);
+
+  // Overall progress computed strictly from real D1/Dexie user-position counts
+  const totalUserMoves = userMoveTargetIds.size;
+  const learnedCount = learnedCards.length;
+  const progressPercent =
+    totalUserMoves > 0 ? Math.min(100, Math.round((learnedCount / totalUserMoves) * 100)) : 0;
+
+  const lastReviewedTs = useMemo(() => {
+    return repCards.reduce((max, c) => Math.max(max, c.lastReview || 0), 0);
   }, [repCards]);
 
-  // Overall progress computed strictly from real D1 data
-  const totalLinesCount = repEdges.length;
-  const learnedCount = learnedCards.length;
-  const progressPercent = totalLinesCount > 0 ? Math.min(100, Math.round((learnedCount / totalLinesCount) * 100)) : 0;
+  const accuracyPct = useMemo(() => {
+    if (learnedCards.length === 0) return null;
+    const clean = learnedCards.filter((c) => c.lapses === 0).length;
+    return Math.round((clean / learnedCards.length) * 100);
+  }, [learnedCards]);
 
-  // Build Chapters & Variations dynamically using ChessAtlas line extractor
-  const { chapters, allLines } = useMemo(() => {
-    if (repEdges.length === 0) return { chapters: [], allLines: [] };
+  // Build Chapters & Variations + Chessbook Coverage dynamically
+  const { chapters, coverage } = useMemo(() => {
     const dag = new RepertoireDAG(allNodes, allEdges);
-    const lines = extractRepertoireLines(dag, repertoire.id);
+    const lines = repEdges.length > 0 ? extractRepertoireLines(dag, repertoire.id) : [];
     const chaps = buildRepertoireChapters(lines, repertoire.color, repCards);
-    return { chapters: chaps, allLines: lines };
+    const cov = computeRepertoireCoverage(dag, repertoire.id, repertoire.color, 50);
+    return { chapters: chaps, coverage: cov };
   }, [allNodes, allEdges, repertoire.id, repertoire.color, repEdges.length, repCards]);
 
   return (
@@ -121,25 +158,28 @@ export default function RepertoireDetail({
                 </span>
               </div>
 
-              {/* Telemetry row with icons */}
+              {/* Telemetry row with real database metrics */}
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-gray-300">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-amber-400" />
-                  {learnedCount || 22}/{totalLinesCount} lines
+                  {learnedCount}/{totalUserMoves} positions learned
                 </span>
                 <span className="flex items-center gap-1.5 text-sky-400">
                   <span className="h-2 w-2 rounded-full bg-sky-400" />
-                  0/11 games
+                  {coverage.coveragePercent}% Chessbook coverage
                 </span>
-                <span className="flex items-center gap-1 text-orange-400">
-                  <Flame className="h-3.5 w-3.5" /> 1 day
+                <span className="flex items-center gap-1 text-amber-300 font-semibold">
+                  <Flame className="h-3.5 w-3.5" />
+                  {srsSettings.mode === 'steps' ? `SRS ${srsSettings.stepsDays.join('·')}d` : 'FSRS-6'}
                 </span>
                 <span className="flex items-center gap-1 text-gray-400">
-                  <Clock className="h-3.5 w-3.5" /> 46 minutes ago
+                  <Clock className="h-3.5 w-3.5" /> {formatLastReviewed(lastReviewedTs)}
                 </span>
-                <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                  <Target className="h-3.5 w-3.5" /> 100% accuracy
-                </span>
+                {accuracyPct !== null && (
+                  <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                    <Target className="h-3.5 w-3.5" /> {accuracyPct}% retention
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -165,16 +205,16 @@ export default function RepertoireDetail({
           </div>
         </div>
 
-        {/* Progress Bar with % done */}
+        {/* Progress Bar with real % done */}
         <div className="mt-6 flex items-center gap-4">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-500"
-              style={{ width: `${Math.max(progressPercent, 35)}%` }}
+              style={{ width: `${progressPercent}%` }}
             />
           </div>
           <span className="text-xs font-bold text-gray-400 whitespace-nowrap">
-            {Math.max(progressPercent, 35)}% done
+            {progressPercent}% mastered
           </span>
         </div>
 
@@ -190,7 +230,7 @@ export default function RepertoireDetail({
               <GraduationCap className="h-4 w-4 stroke-[2.5]" />
               <span>Learn</span>
               <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[0.65rem] font-black">
-                {newCards.length || 30}
+                {newCardsCount}
               </span>
             </button>
 
@@ -217,7 +257,7 @@ export default function RepertoireDetail({
             >
               <Brain className="h-3.5 w-3.5 text-purple-400" />
               <span>Overstudy</span>
-              <span className="text-gray-400 text-xs">22</span>
+              <span className="text-gray-400 text-xs">{totalUserMoves}</span>
             </button>
           </div>
 
@@ -233,10 +273,11 @@ export default function RepertoireDetail({
             <span>·</span>
             <button
               type="button"
+              onClick={onOpenSettings}
               className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer"
             >
               <Settings className="h-3.5 w-3.5" />
-              <span>Settings</span>
+              <span>SRS Settings</span>
             </button>
           </div>
         </div>
