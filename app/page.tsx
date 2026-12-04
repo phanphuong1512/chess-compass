@@ -62,6 +62,7 @@ import NewRepertoireModal from '@/components/study/NewRepertoireModal';
 import BuildFromGamesModal from '@/components/study/BuildFromGamesModal';
 import ChessbookBuilderPanel from '@/components/study/ChessbookBuilderPanel';
 import SrsSettingsModal from '@/components/study/SrsSettingsModal';
+import LiveEngineBar from '@/components/study/LiveEngineBar';
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG } from '@/lib/chess/pgnParser';
@@ -69,6 +70,7 @@ import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/reperto
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { ensureDefaultRepertoire } from '@/lib/chess/seed';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
+import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
 import { db } from '@/lib/db/index';
 import {
   fetchRepertoiresFromD1,
@@ -203,23 +205,54 @@ export default function StudyPage() {
   const currentNodeId = fenToNodeId(currentFen);
   const selectedNode = dag.getNode(currentNodeId);
 
-  // Dynamic suggested arrows for the position in the current repertoire
+  // Live Stockfish 19 NNUE + Lichess 94MB Cloud NNUE Engine (shared across EvalBar, Board Arrows, Builder, & LiveEngineBar)
+  const liveEngineActive =
+    !isTraining &&
+    ((studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') ||
+      studyNavTab === 'explorer');
+  const liveEngine = useStockfishLive(currentFen, liveEngineActive);
+
+  const effectiveEngineScore =
+    liveEngineActive && liveEngine.settings.enabled
+      ? liveEngine.engineScore ?? engineScore
+      : engineScore;
+
+  const effectiveEngineEval =
+    liveEngineActive && liveEngine.settings.enabled
+      ? liveEngine.positionEval ?? engineEval
+      : engineEval;
+
+  // Dynamic suggested arrows: repertoire main move (green) + SF 19 NNUE best move (blue)
   const boardArrows = useMemo(() => {
+    const arrows: Array<{ from: string; to: string; color: string }> = [];
     const currentNodeEdges = allEdges.filter(
       (e) => e.fromNodeId === currentNodeId && e.repertoireId === activeRepertoireId
     );
     if (currentNodeEdges.length > 0) {
       const topEdge = currentNodeEdges[0];
-      return [
-        {
-          from: topEdge.uci.slice(0, 2),
-          to: topEdge.uci.slice(2, 4),
-          color: '#10B981',
-        },
-      ];
+      arrows.push({
+        from: topEdge.uci.slice(0, 2),
+        to: topEdge.uci.slice(2, 4),
+        color: '#10B981',
+      });
     }
-    return [];
-  }, [allEdges, currentNodeId, activeRepertoireId]);
+    if (liveEngineActive && liveEngine.settings.enabled && liveEngine.settings.showArrows) {
+      for (const engArrow of liveEngine.bestMoveArrows) {
+        if (!arrows.some((a) => a.from === engArrow.from && a.to === engArrow.to)) {
+          arrows.push(engArrow);
+        }
+      }
+    }
+    return arrows;
+  }, [
+    allEdges,
+    currentNodeId,
+    activeRepertoireId,
+    liveEngineActive,
+    liveEngine.settings.enabled,
+    liveEngine.settings.showArrows,
+    liveEngine.bestMoveArrows,
+  ]);
 
   // Load repertoires and graph from Cloudflare D1 database (with IndexedDB fallback)
   const refreshDatabase = useCallback(async () => {
@@ -262,11 +295,14 @@ export default function StudyPage() {
 
       try {
         const chess = new Chess(currentFen);
-        const result = chess.move({
-          from: move.from as any,
-          to: move.to as any,
-          promotion: move.promotion,
-        });
+        const result =
+          move.from && move.to
+            ? chess.move({
+                from: move.from as any,
+                to: move.to as any,
+                promotion: move.promotion,
+              })
+            : chess.move(move.san);
         if (!result) return;
 
         const newFen = chess.fen();
@@ -322,9 +358,9 @@ export default function StudyPage() {
     [currentFen, activeRepertoireId, repertoires, dag, moveHistory, currentMoveIndex, allCards]
   );
 
-  // Reactive real Stockfish evaluation whenever board position changes (navigation, reset, move, gap jump)
+  // Reactive fallback engine evaluation when live SF 19 NNUE stream is paused or off-screen
   useEffect(() => {
-    if (isTraining) return;
+    if (isTraining || (liveEngineActive && liveEngine.settings.enabled)) return;
     let cancelled = false;
     setIsEvaluatingFen(true);
 
@@ -350,7 +386,7 @@ export default function StudyPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentFen, isTraining]);
+  }, [currentFen, isTraining, liveEngineActive, liveEngine.settings.enabled]);
 
   // Move history navigation
   const navigateToMove = useCallback(
@@ -716,6 +752,71 @@ export default function StudyPage() {
       handleMove({ from: '', to: '', san });
     },
     [handleMove]
+  );
+
+  // Play a 1-or-multi-move sequence when clicking a move in SF 19 NNUE PV lines
+  const handlePlayPvSequence = useCallback(
+    async (pvMoves: FormattedPvMove[]) => {
+      if (!pvMoves || pvMoves.length === 0) return;
+      if (pvMoves.length === 1) {
+        const m = pvMoves[0];
+        await handleMove({
+          from: m.lastMove.from,
+          to: m.lastMove.to,
+          san: m.san,
+          promotion: m.uci.length > 4 ? m.uci[4] : undefined,
+        });
+        return;
+      }
+
+      const repId = activeRepertoireId || (repertoires[0]?.id ?? '');
+      const addedEdges: RepertoireEdge[] = [];
+      for (const m of pvMoves) {
+        if (repId) {
+          try {
+            const { node, edge, isTransposition } = dag.addMove(m.fromFen, m.san, repId);
+            await db.nodes.put(node);
+            if (!isTransposition) setAllNodes((prev) => [...prev, node]);
+            await db.edges.put(edge);
+            setAllEdges((prev) =>
+              prev.some((e) => e.fromNodeId === edge.fromNodeId && e.san === edge.san && e.repertoireId === repId)
+                ? prev
+                : [...prev, edge]
+            );
+            addedEdges.push(edge);
+          } catch {}
+        } else {
+          addedEdges.push({
+            fromNodeId: fenToNodeId(m.fromFen),
+            toNodeId: fenToNodeId(m.fen),
+            san: m.san,
+            uci: m.uci,
+            repertoireId: '',
+            sortOrder: 0,
+          });
+        }
+      }
+
+      if (repId) {
+        batchRecordMovesInD1(
+          pvMoves.map((m, idx) => ({
+            fromFen: m.fromFen,
+            toFen: m.fen,
+            san: m.san,
+            uci: m.uci,
+            sortOrder: idx,
+          })),
+          repId
+        );
+      }
+
+      const last = pvMoves[pvMoves.length - 1];
+      setCurrentFen(last.fen);
+      const nextHistory = [...moveHistory.slice(0, currentMoveIndex + 1), ...addedEdges];
+      setMoveHistory(nextHistory);
+      setCurrentMoveIndex(nextHistory.length - 1);
+    },
+    [handleMove, activeRepertoireId, repertoires, dag, moveHistory, currentMoveIndex]
   );
 
   // Chessbook Builder callbacks: Jump to Gap, Delete branch, Promote variation, Annotate, Auto-fill
@@ -1228,18 +1329,18 @@ export default function StudyPage() {
                           {activeRepertoire.color} Repertoire
                         </span>
                       </div>
-                      {engineScore && (
+                      {effectiveEngineScore && (
                         <div className="flex items-center gap-1.5 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-xs font-mono font-bold text-gray-300">
                           <span>Eval:</span>
-                          <span className={engineScore.value >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                            {engineScore.type === 'mate'
-                              ? `${engineScore.value > 0 ? '+' : '-'}M${Math.abs(engineScore.value)}`
-                              : `${engineScore.value >= 0 ? '+' : ''}${(engineScore.value / 100).toFixed(2)}`}
+                          <span className={effectiveEngineScore.value >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                            {effectiveEngineScore.type === 'mate'
+                              ? `${effectiveEngineScore.value > 0 ? '+' : '-'}M${Math.abs(effectiveEngineScore.value)}`
+                              : `${effectiveEngineScore.value >= 0 ? '+' : ''}${(effectiveEngineScore.value / 100).toFixed(2)}`}
                           </span>
-                          {isEvaluatingFen ? (
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Evaluating with Stockfish..." />
-                          ) : engineEval?.depth ? (
-                            <span className="text-[0.6rem] text-gray-500">d{engineEval.depth}</span>
+                          {(liveEngineActive && liveEngine.settings.enabled ? liveEngine.isAnalyzing : isEvaluatingFen) ? (
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Evaluating with Stockfish 19 NNUE..." />
+                          ) : effectiveEngineEval?.depth ? (
+                            <span className="text-[0.6rem] text-gray-500">d{effectiveEngineEval.depth}</span>
                           ) : null}
                         </div>
                       )}
@@ -1248,7 +1349,7 @@ export default function StudyPage() {
                     {/* ChessBoard + Vertical EvalBar */}
                     <div className="flex items-stretch gap-2.5">
                       <div className="w-6 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
-                        <EvalBar score={engineScore} orientation={orientation} />
+                        <EvalBar score={effectiveEngineScore} orientation={orientation} />
                       </div>
                       <div className="flex-1 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
                         <ChessBoard
@@ -1331,8 +1432,18 @@ export default function StudyPage() {
                   </div>
                 </div>
 
-                {/* Right: Chessbook Builder & Scoresheet Tabs (Builder, Moves, Lines, Tree, Explorer) */}
-                <div className="w-full lg:w-[440px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[420px] lg:h-full">
+                {/* Right: Live SF 19 NNUE Bar + Chessbook Builder & Scoresheet Tabs */}
+                <div className="w-full lg:w-[440px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[460px] lg:h-full">
+                  {/* Live Stockfish 19 NNUE + Lichess 94MB Cloud Bar */}
+                  <LiveEngineBar
+                    engine={liveEngine}
+                    fen={currentFen}
+                    orientation={orientation}
+                    onPlayMoves={handlePlayPvSequence}
+                    defaultShowLines={false}
+                    className="m-2.5 mb-1.5 shrink-0"
+                  />
+
                   <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-2 shrink-0 overflow-x-auto">
                     <button
                       type="button"
@@ -1399,7 +1510,7 @@ export default function StudyPage() {
                         currentFen={currentFen}
                         moveHistory={moveHistory}
                         currentMoveIndex={currentMoveIndex}
-                        engineEval={engineEval}
+                        engineEval={effectiveEngineEval}
                         onPlayMove={handleExplorerMove}
                         onJumpToPath={handleJumpToPath}
                         onDeleteMove={handleDeleteMove}
@@ -1503,7 +1614,14 @@ export default function StudyPage() {
               }}
             />
           ) : studyNavTab === 'explorer' ? (
-            <div className="max-w-4xl mx-auto p-6">
+            <div className="max-w-4xl mx-auto p-6 space-y-4">
+              <LiveEngineBar
+                engine={liveEngine}
+                fen={currentFen}
+                orientation={orientation}
+                onPlayMoves={handlePlayPvSequence}
+                defaultShowLines={true}
+              />
               <div className="rounded-2xl border border-white/10 bg-[#141B29] p-5 shadow-xl">
                 <ExplorerPanel fen={currentFen} onSelectMove={handleExplorerMove} />
               </div>

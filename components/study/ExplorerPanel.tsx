@@ -232,16 +232,20 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         </div>
       </div>
 
-      {/* Cloud Stockfish Evaluation Banner (Always live, Zero Auth needed) */}
+      {/* Cloud Stockfish 19 94MB NNUE Evaluation Banner (Always live, Zero Auth needed) */}
       {cloudEval && cloudEval.pvs && cloudEval.pvs.length > 0 && (
-        <div className="flex items-center justify-between rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-2 text-xs">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-purple-400 shrink-0" />
-            <div>
-              <span className="font-semibold text-purple-200">
-                Stockfish Cloud (Depth {cloudEval.depth}):{' '}
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Cpu className="h-4 w-4 text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-bold text-white">SF 19</span>
+              <span className="text-[11px] text-gray-300">94MB</span>
+              <span className="font-semibold text-emerald-400">NNUE</span>
+              <span className="rounded bg-emerald-500/20 border border-emerald-500/35 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">
+                CLOUD
               </span>
-              <span className="font-mono font-bold text-white">
+              <span className="text-gray-400 font-mono text-[11px]">d{cloudEval.depth}</span>
+              <span className="font-mono font-bold text-white ml-1">
                 {cloudEval.pvs[0].cp !== undefined
                   ? `${cloudEval.pvs[0].cp > 0 ? '+' : ''}${(cloudEval.pvs[0].cp / 100).toFixed(2)}`
                   : cloudEval.pvs[0].mate !== undefined
@@ -250,7 +254,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               </span>
             </div>
           </div>
-          <span className="text-[0.65rem] font-mono text-purple-300/80 truncate max-w-[180px]">
+          <span className="text-[0.65rem] font-mono text-emerald-300/80 truncate max-w-[140px]">
             {cloudEval.pvs[0].moves.split(' ').slice(0, 4).join(' ')}...
           </span>
         </div>

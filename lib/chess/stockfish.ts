@@ -2,9 +2,10 @@ import { Chess, type Square } from 'chess.js';
 import { fetchCloudEval } from '@/lib/api/lichess';
 
 export interface EngineTopLine {
-  pvIndex: number; // 1 or 2 (or 3 from Cloud Eval)
+  pvIndex: number; // 1..5
   moveUci: string;
   moveSan?: string;
+  pvUci?: string[];
   scoreCp: number; // Centipawns from White's perspective (+ = White better, - = Black better)
   cp: number | null; // Centipawns from White's perspective (null when mate)
   mate: number | null; // Mate-in-N from White's perspective (+ = White mates, - = Black mates)
@@ -19,6 +20,21 @@ export interface PositionEngineEval {
   bestMoveUci?: string;
   topLines?: EngineTopLine[];
   source: 'lichess-cloud' | 'local-stockfish';
+  engineLabel?: 'SF 19 94MB NNUE' | 'SF 19 NNUE';
+}
+
+export function isMultiThreadWasmSupported(): boolean {
+  return (
+    typeof SharedArrayBuffer !== 'undefined' &&
+    typeof crossOriginIsolated !== 'undefined' &&
+    crossOriginIsolated
+  );
+}
+
+export function getStockfishScriptPath(): string {
+  return isMultiThreadWasmSupported()
+    ? '/stockfish/stockfish-19-lite.js'
+    : '/stockfish/stockfish-19-lite-single.js';
 }
 
 // In-memory cache for fast repeated lookups
@@ -29,6 +45,7 @@ interface WorkerRawLine {
   cp: number | null;
   mate: number | null;
   moveUci?: string;
+  pvUci?: string[];
 }
 
 interface WorkerEvalResult {
@@ -36,7 +53,13 @@ interface WorkerEvalResult {
   mate: number | null;
   bestMoveUci?: string;
   depth: number;
-  lines: Array<{ pvIndex: number; cp: number | null; mate: number | null; moveUci: string }>;
+  lines: Array<{
+    pvIndex: number;
+    cp: number | null;
+    mate: number | null;
+    moveUci: string;
+    pvUci?: string[];
+  }>;
 }
 
 function mateToSortCp(mateInMoves: number): number {
@@ -47,6 +70,8 @@ function mateToSortCp(mateInMoves: number): number {
 class StockfishWorkerEngine {
   private worker: Worker | null = null;
   private isReady = false;
+  private stopRequested = false;
+  private activeMultiPv = 2;
   private queue: Array<{
     fen: string;
     depth: number;
@@ -57,13 +82,14 @@ class StockfishWorkerEngine {
   private pvMap = new Map<number, WorkerRawLine>();
   private currentMaxDepth = 0;
   private currentResolver: ((res: WorkerEvalResult) => void) | null = null;
+  private stopResolver: (() => void) | null = null;
   private readyResolvers: Array<() => void> = [];
 
   constructor() {
-    this.init('/stockfish/stockfish.js');
+    this.init(getStockfishScriptPath());
   }
 
-  private init(scriptPath = '/stockfish/stockfish.js') {
+  private init(scriptPath = getStockfishScriptPath()) {
     if (typeof window === 'undefined') return;
     try {
       if (this.worker) {
@@ -71,51 +97,87 @@ class StockfishWorkerEngine {
           this.worker.terminate();
         } catch {}
       }
+      this.isReady = false;
       this.worker = new Worker(scriptPath);
 
       this.worker.onmessage = (event) => {
         const line = typeof event.data === 'string' ? event.data : '';
+        if (!line) return;
+
+        if (line === 'uciok') {
+          if (isMultiThreadWasmSupported()) {
+            const hw = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2;
+            const threads = Math.max(1, Math.min(4, hw - 1));
+            this.worker?.postMessage(`setoption name Threads value ${threads}`);
+          }
+          this.worker?.postMessage('setoption name Hash value 64');
+          this.worker?.postMessage(`setoption name MultiPV value ${this.activeMultiPv}`);
+          this.worker?.postMessage('isready');
+          return;
+        }
 
         if (line === 'readyok' || line.includes('readyok')) {
           this.isReady = true;
           this.readyResolvers.forEach((fn) => fn());
           this.readyResolvers = [];
+          return;
         }
 
-        // Parse UCI evaluation info lines with MultiPV support (ChessAtlas S model)
-        if (line.startsWith('info') && (line.includes('score cp') || line.includes('score mate'))) {
+        // Parse UCI evaluation info lines with MultiPV support (SF 19 NNUE)
+        if (
+          !this.stopRequested &&
+          line.startsWith('info') &&
+          (line.includes('score cp') || line.includes('score mate'))
+        ) {
           const depthMatch = line.match(/\bdepth\s+(\d+)/);
           const multipvMatch = line.match(/\bmultipv\s+(\d+)/);
           const cpMatch = line.match(/\bscore cp\s+(-?\d+)/);
           const mateMatch = line.match(/\bscore mate\s+(-?\d+)/);
-          const pvMatch = line.match(/\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/);
+          const pvIdx = line.indexOf(' pv ');
+          const pvUci =
+            pvIdx >= 0 ? line.slice(pvIdx + 4).trim().split(/\s+/).filter(Boolean) : [];
 
           const depth = depthMatch ? parseInt(depthMatch[1], 10) : this.currentMaxDepth;
           const pvIndex = multipvMatch ? parseInt(multipvMatch[1], 10) : 1;
+          const isBound = line.includes('upperbound') || line.includes('lowerbound');
           const cp = cpMatch ? parseInt(cpMatch[1], 10) : null;
           const mate = mateMatch ? parseInt(mateMatch[1], 10) : null;
-          const moveUci = pvMatch ? pvMatch[1] : undefined;
+          const moveUci = pvUci[0];
+
+          const existing = this.pvMap.get(pvIndex);
+          // Skip aspiration bound updates if an exact PV line already exists for pvIndex === 1
+          if (pvIndex === 1 && isBound && existing) {
+            return;
+          }
 
           if (depth > this.currentMaxDepth) {
             this.currentMaxDepth = depth;
           }
 
-          const existing = this.pvMap.get(pvIndex);
           if (!existing || depth >= existing.depth) {
             this.pvMap.set(pvIndex, {
               depth,
               cp: mate !== null ? null : cp,
               mate,
               moveUci: moveUci ?? existing?.moveUci,
+              pvUci: pvUci.length > 0 ? pvUci : existing?.pvUci,
             });
           }
+          return;
         }
 
-        // Search completed
+        // Search completed or stopped
         if (line.startsWith('bestmove')) {
           const bestUciMatch = line.match(/bestmove\s+([a-h][1-8][a-h][1-8][qrbn]?)/);
           const bestMoveUci =
             bestUciMatch && bestUciMatch[1] !== '(none)' ? bestUciMatch[1] : undefined;
+
+          if (this.stopResolver) {
+            const sr = this.stopResolver;
+            this.stopResolver = null;
+            sr();
+          }
+
           if (this.currentResolver) {
             const resolver = this.currentResolver;
             this.currentResolver = null;
@@ -125,18 +187,15 @@ class StockfishWorkerEngine {
       };
 
       this.worker.onerror = (err) => {
-        console.warn('Stockfish worker error:', err);
-        if (scriptPath.includes('.wasm.js')) {
-          this.init('/stockfish/stockfish.js');
+        console.warn('Stockfish 19 NNUE worker error:', err);
+        if (scriptPath.includes('stockfish-19-lite.js')) {
+          this.init('/stockfish/stockfish-19-lite-single.js');
         }
       };
 
       this.worker.postMessage('uci');
-      this.worker.postMessage('setoption name MultiPV value 2');
-      this.worker.postMessage('setoption name Hash value 32');
-      this.worker.postMessage('isready');
     } catch (err) {
-      console.warn('Failed to start Stockfish worker:', err);
+      console.warn('Failed to start Stockfish 19 NNUE worker:', err);
       this.worker = null;
     }
   }
@@ -150,6 +209,7 @@ class StockfishWorkerEngine {
         cp: v.cp,
         mate: v.mate,
         moveUci: v.moveUci || fallbackBestUci || '',
+        pvUci: v.pvUci,
       }));
 
     const top = entries[0];
@@ -174,14 +234,14 @@ class StockfishWorkerEngine {
       setTimeout(() => {
         this.isReady = true;
         resolve();
-      }, 2500);
+      }, 6000);
     });
   }
 
   public async evaluate(
     fen: string,
-    depth = 14,
-    multiPv = 2
+    depth = 16,
+    multiPv = 3
   ): Promise<WorkerEvalResult> {
     return new Promise((resolve) => {
       this.queue.push({ fen, depth, multiPv, resolve });
@@ -199,6 +259,7 @@ class StockfishWorkerEngine {
       const item = this.queue.shift()!;
       this.pvMap.clear();
       this.currentMaxDepth = 0;
+      this.stopRequested = false;
 
       await new Promise<void>((done) => {
         let timer: ReturnType<typeof setTimeout> | null = null;
@@ -209,21 +270,36 @@ class StockfishWorkerEngine {
           done();
         };
 
-        // Failsafe timer (1600ms) balances speed vs genuine MultiPV=2 depth
+        // Failsafe timer (2200ms) stops search cleanly and awaits bestmove before next FEN
         timer = setTimeout(() => {
           if (this.currentResolver) {
             const resolver = this.currentResolver;
             this.currentResolver = null;
+            this.stopRequested = true;
+            const snapshot = this.assembleResult();
+            let settled = false;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              this.stopResolver = null;
+              resolver(snapshot);
+              done();
+            };
+            this.stopResolver = finish;
             try {
               this.worker?.postMessage('stop');
-            } catch {}
-            resolver(this.assembleResult());
-            done();
+            } catch {
+              finish();
+            }
+            setTimeout(finish, 300);
           }
-        }, 1600);
+        }, 2200);
 
         try {
-          this.worker?.postMessage(`setoption name MultiPV value ${item.multiPv}`);
+          if (this.activeMultiPv !== item.multiPv) {
+            this.activeMultiPv = item.multiPv;
+            this.worker?.postMessage(`setoption name MultiPV value ${item.multiPv}`);
+          }
           this.worker?.postMessage(`position fen ${item.fen}`);
           this.worker?.postMessage(`go depth ${item.depth}`);
         } catch {
@@ -288,8 +364,9 @@ function buildFromCloudResponse(
 ): PositionEngineEval | null {
   if (!cloud.pvs || cloud.pvs.length === 0) return null;
 
-  const topLines: EngineTopLine[] = cloud.pvs.slice(0, 3).map((pv, idx) => {
-    const moveUci = pv.moves ? pv.moves.split(' ')[0] : '';
+  const topLines: EngineTopLine[] = cloud.pvs.slice(0, 5).map((pv, idx) => {
+    const pvUci = pv.moves ? pv.moves.trim().split(/\s+/).filter(Boolean) : [];
+    const moveUci = pvUci[0] || '';
     const mate = pv.mate ?? null;
     const cp = mate !== null ? null : pv.cp ?? 0;
     const scoreCp = mate !== null ? mateToSortCp(mate) : cp ?? 0;
@@ -297,6 +374,7 @@ function buildFromCloudResponse(
       pvIndex: idx + 1,
       moveUci,
       moveSan: uciToSan(fen, moveUci),
+      pvUci,
       scoreCp,
       cp,
       mate,
@@ -313,6 +391,7 @@ function buildFromCloudResponse(
     bestMoveUci: best.moveUci || undefined,
     topLines,
     source: 'lichess-cloud',
+    engineLabel: 'SF 19 94MB NNUE',
   };
 }
 
@@ -369,11 +448,11 @@ export async function evaluateFenWithStockfish(fen: string): Promise<PositionEng
     }
   } catch {}
 
-  // 2. Real Stockfish WebAssembly Worker (MultiPV = 2, Depth 14)
+  // 2. Real Stockfish 19 NNUE WebAssembly Worker (MultiPV = 3, Depth 16)
   try {
     const worker = getStockfishWorker();
     if (worker) {
-      const local = await worker.evaluate(fen, 14, 2);
+      const local = await worker.evaluate(fen, 16, 3);
       const sign = turn === 'w' ? 1 : -1;
 
       const topLines: EngineTopLine[] = local.lines.map((l) => {
@@ -385,6 +464,7 @@ export async function evaluateFenWithStockfish(fen: string): Promise<PositionEng
           pvIndex: l.pvIndex,
           moveUci: l.moveUci,
           moveSan: uciToSan(fen, l.moveUci),
+          pvUci: l.pvUci,
           scoreCp,
           cp: cpWhite,
           mate: mateWhite,
@@ -404,6 +484,7 @@ export async function evaluateFenWithStockfish(fen: string): Promise<PositionEng
         bestMoveUci: best?.moveUci ?? local.bestMoveUci,
         topLines,
         source: 'local-stockfish',
+        engineLabel: 'SF 19 NNUE',
       };
       evalCache.set(fen, result);
       return result;

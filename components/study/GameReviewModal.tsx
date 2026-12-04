@@ -50,6 +50,8 @@ import {
   getGameReviewKey,
 } from '@/lib/chess/gameReview';
 import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
+import { useStockfishLive } from '@/lib/chess/useStockfishLive';
+import LiveEngineBar from './LiveEngineBar';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
 import MaterialDifferenceBar from './MaterialDifferenceBar';
 import { calculateMaterial } from '@/lib/chess/material';
@@ -296,7 +298,7 @@ export default function GameReviewModal({
   const [isLoading, setIsLoading] = useState(!initialCached);
   const [progressPercent, setProgressPercent] = useState(initialCached ? 100 : 0);
   const [progressText, setProgressText] = useState(
-    initialCached ? 'Analysis ready' : 'Initializing Stockfish 16 engine...'
+    initialCached ? 'Analysis ready' : 'Initializing Stockfish 19 NNUE engine...'
   );
 
   const moveListRef = useRef<HTMLDivElement>(null);
@@ -308,7 +310,7 @@ export default function GameReviewModal({
       let isMounted = true;
       setIsLoading(true);
       setProgressPercent(15);
-      setProgressText(force ? 'Re-analyzing with Stockfish 16 engine...' : 'Loading game analysis...');
+      setProgressText(force ? 'Re-analyzing with Stockfish 19 NNUE...' : 'Loading game analysis...');
 
       analyzeFullGameAsync(
         game,
@@ -400,6 +402,12 @@ export default function GameReviewModal({
 
   const currentFen = exploreFen ?? baseGameFen;
   const isExploring = exploreFen !== null;
+
+  // Live Stockfish 19 NNUE + Lichess 94MB Cloud engine for Detail Analysis & Variation Exploration
+  const detailLiveEngine = useStockfishLive(
+    currentFen,
+    viewMode === 'detail' && !isLoading
+  );
 
   // Handle free-play variation exploration move on the board in Detail mode (ChessAtlas zs)
   const handleExploreBoardMove = React.useCallback(
@@ -569,26 +577,44 @@ export default function GameReviewModal({
 
     // Detail mode arrows
     const list: Array<{ from: string; to: string; color: string }> = [];
-    if (!currentMove) return list;
+    if (!isExploring && currentMove) {
+      // Show green arrow for Stockfish best move recommendation on mistakes
+      if (
+        (showBestMove ||
+          currentMove.classification === 'blunder' ||
+          currentMove.classification === 'mistake' ||
+          currentMove.classification === 'miss') &&
+        currentMove.bestMove &&
+        (currentMove.bestMove.from !== currentMove.from || currentMove.bestMove.to !== currentMove.to)
+      ) {
+        list.push({
+          from: currentMove.bestMove.from,
+          to: currentMove.bestMove.to,
+          color: '#10B981',
+        });
+      }
+    }
 
-    // Show green arrow for Stockfish best move recommendation on mistakes
-    if (
-      (showBestMove ||
-        currentMove.classification === 'blunder' ||
-        currentMove.classification === 'mistake' ||
-        currentMove.classification === 'miss') &&
-      currentMove.bestMove &&
-      (currentMove.bestMove.from !== currentMove.from || currentMove.bestMove.to !== currentMove.to)
-    ) {
-      list.push({
-        from: currentMove.bestMove.from,
-        to: currentMove.bestMove.to,
-        color: '#10B981',
-      });
+    if (detailLiveEngine.settings.enabled && detailLiveEngine.settings.showArrows) {
+      for (const engArrow of detailLiveEngine.bestMoveArrows) {
+        if (!list.some((a) => a.from === engArrow.from && a.to === engArrow.to)) {
+          list.push(engArrow);
+        }
+      }
     }
 
     return list;
-  }, [viewMode, activeMistake, retryStatus, currentMove, showBestMove]);
+  }, [
+    viewMode,
+    activeMistake,
+    retryStatus,
+    isExploring,
+    currentMove,
+    showBestMove,
+    detailLiveEngine.settings.enabled,
+    detailLiveEngine.settings.showArrows,
+    detailLiveEngine.bestMoveArrows,
+  ]);
 
   const lastMoveHighlight = useMemo(() => {
     if (viewMode === 'retry') return null;
@@ -826,7 +852,7 @@ export default function GameReviewModal({
                 <Cpu className="h-5 w-5 text-white absolute inset-0 m-auto" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Stockfish 16 Engine Review</h3>
+                <h3 className="text-base font-bold text-white">Stockfish 19 NNUE Engine Review</h3>
                 <p className="text-xs text-gray-400 mt-1 font-mono">{progressText}</p>
               </div>
               <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
@@ -1055,7 +1081,7 @@ export default function GameReviewModal({
                       interactive={true}
                       onMove={handleExploreBoardMove}
                       lastMove={lastMoveHighlight}
-                      arrows={isExploring ? [] : boardArrows}
+                      arrows={boardArrows}
                       classificationBadge={classificationBadge}
                       pieceBadges={endOfGameBadges}
                     />
@@ -1173,6 +1199,22 @@ export default function GameReviewModal({
                   </button>
                 )}
               </div>
+
+              {/* Live Stockfish 19 NNUE MultiPV Engine Bar */}
+              <LiveEngineBar
+                engine={detailLiveEngine}
+                fen={currentFen}
+                orientation={boardOrientation}
+                defaultShowLines={false}
+                onPlayMoves={(moves) => {
+                  const last = moves[moves.length - 1];
+                  if (last) {
+                    setExploreFen(last.fen);
+                    setExploreLastMove(last.lastMove);
+                  }
+                }}
+                className="mx-3 mt-2.5 shrink-0"
+              />
 
               {/* Coach Narration Speech Bubble (ChessAtlas jn in coach-narration-DW2jGx1m.js) */}
               <div className="p-3.5 border-b border-white/[0.08] bg-[#0E131F] shrink-0">
