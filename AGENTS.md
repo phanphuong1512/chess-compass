@@ -103,7 +103,8 @@ Rules:
 - UI follows `DESIGN.md`: dark "precision instrument" palette, Lucide icons, no emoji
   icons, no gradients, no shadows on resting cards, `tabular-nums` for numbers.
 - For substantial UI work use the `impeccable` skill.
-- Secrets live in `.dev.vars` (local) or Cloudflare secrets. Never commit them, never
+- Auth is Google OAuth only. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`;
+  see `.dev.vars.example`) live in `.dev.vars` (local) or Cloudflare secrets. Never commit them, never
   print them, never hard-code them.
 
 ## 7. Definition of done

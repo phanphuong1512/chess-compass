@@ -1,74 +1,41 @@
-import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  picture?: string;
-}
-
-const DEFAULT_SECRET = '9f1a238b7e2c45d6a89c10f34e56b789123456789abcdef0123456789abcdef0';
-export const COOKIE_NAME = 'cc_session';
-
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { COOKIE_NAME, verifySession, type AuthUser } from './session';
 
-export async function getAuthConfig() {
-  let clientId = process.env.GOOGLE_CLIENT_ID;
-  let clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  let authSecret = process.env.AUTH_SECRET || DEFAULT_SECRET;
+export { COOKIE_NAME, SESSION_MAX_AGE_SECONDS, signSession, verifySession } from './session';
+export type { AuthUser } from './session';
 
-  if (!clientId || !clientSecret) {
+/**
+ * Google OAuth is the only sign-in method. All three values must come from the
+ * environment (.dev.vars locally, Cloudflare secrets in production); there are
+ * no built-in fallbacks. Empty strings mean "not configured".
+ */
+export async function getAuthConfig(): Promise<{
+  clientId: string;
+  clientSecret: string;
+  authSecret: string;
+}> {
+  let clientId = process.env.GOOGLE_CLIENT_ID || '';
+  let clientSecret = process.env.GOOGLE_CLIENT_SECRET || '';
+  let authSecret = process.env.AUTH_SECRET || '';
+
+  if (!clientId || !clientSecret || !authSecret) {
     try {
       const { env } = await getCloudflareContext({ async: true });
-      clientId = clientId || (env as any)?.GOOGLE_CLIENT_ID;
-      clientSecret = clientSecret || (env as any)?.GOOGLE_CLIENT_SECRET;
-      authSecret = authSecret || (env as any)?.AUTH_SECRET || DEFAULT_SECRET;
+      const cfEnv = env as unknown as Record<string, string | undefined>;
+      clientId = clientId || cfEnv.GOOGLE_CLIENT_ID || '';
+      clientSecret = clientSecret || cfEnv.GOOGLE_CLIENT_SECRET || '';
+      authSecret = authSecret || cfEnv.AUTH_SECRET || '';
     } catch {
-      // Ignore if not in Cloudflare context
+      // Not running in a Cloudflare context
     }
   }
 
-  return {
-    clientId: clientId || '',
-    clientSecret: clientSecret || '',
-    authSecret,
-  };
+  return { clientId, clientSecret, authSecret };
 }
 
-function getSecretKey(secret: string) {
-  return new TextEncoder().encode(secret);
-}
-
-export async function signSession(user: AuthUser, secret: string = DEFAULT_SECRET): Promise<string> {
-  const key = getSecretKey(secret);
-  return new SignJWT({
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    picture: user.picture,
-  })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('30d')
-    .sign(key);
-}
-
-export async function verifySession(token: string, secret: string = DEFAULT_SECRET): Promise<AuthUser | null> {
-  try {
-    const key = getSecretKey(secret);
-    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
-    if (!payload.id || !payload.email) return null;
-    const email = String(payload.email);
-    return {
-      id: String(payload.id),
-      email,
-      name: String(payload.name || (email.includes('@') ? email.split('@')[0] : 'User')),
-      picture: payload.picture ? String(payload.picture) : undefined,
-    };
-  } catch {
-    return null;
-  }
+export function isAuthConfigured(config: { clientId: string; clientSecret: string; authSecret: string }): boolean {
+  return Boolean(config.clientId && config.clientSecret && config.authSecret);
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
@@ -78,6 +45,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     if (!sessionCookie?.value) return null;
 
     const { authSecret } = await getAuthConfig();
+    if (!authSecret) return null;
     return await verifySession(sessionCookie.value, authSecret);
   } catch {
     return null;

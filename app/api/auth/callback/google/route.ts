@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthConfig, signSession, COOKIE_NAME, type AuthUser } from '@/lib/auth';
+import {
+  getAuthConfig,
+  isAuthConfigured,
+  signSession,
+  COOKIE_NAME,
+  SESSION_MAX_AGE_SECONDS,
+  type AuthUser,
+} from '@/lib/auth';
 import { getD1Database } from '@/lib/db/d1';
 
 export async function GET(request: NextRequest) {
@@ -17,7 +24,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${homeUrl}?auth_error=${encodeURIComponent(error || 'missing_code')}`);
   }
 
-  const { clientId, clientSecret, authSecret } = await getAuthConfig();
+  const config = await getAuthConfig();
+  if (!isAuthConfigured(config)) {
+    console.error('Google sign-in is not configured: set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and AUTH_SECRET');
+    return NextResponse.redirect(`${homeUrl}?auth_error=auth_not_configured`);
+  }
+  const { clientId, clientSecret, authSecret } = config;
 
   try {
     // 1. Exchange code for access_token and id_token
@@ -27,7 +39,6 @@ export async function GET(request: NextRequest) {
       body: new URLSearchParams({
         code,
         client_id: clientId,
-        client_id_secret: clientSecret,
         client_secret: clientSecret,
         redirect_uri: redirectUri,
         grant_type: 'authorization_code',
@@ -106,7 +117,7 @@ export async function GET(request: NextRequest) {
       secure: proto === 'https',
       sameSite: 'lax',
       path: '/',
-      maxAge: 30 * 24 * 60 * 60, // 30 days
+      maxAge: SESSION_MAX_AGE_SECONDS,
     });
 
     return response;

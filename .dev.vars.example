@@ -1,0 +1,6 @@
+# Copy to .dev.vars (git-ignored) for local dev. Production: `npx wrangler secret put <NAME>`.
+# Google OAuth is the only sign-in method; all three are required.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Random string, at least 32 bytes. Generate with: openssl rand -hex 32
+AUTH_SECRET=
