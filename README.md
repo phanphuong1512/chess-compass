@@ -28,3 +28,10 @@ Open [http://localhost:3000](http://localhost:3000) to view the application.
 npm run build
 npm run start
 ```
+
+## Contributing (humans + coding agents)
+
+- Rules for every coding agent: [`AGENTS.md`](AGENTS.md) (Claude Code reads it via `CLAUDE.md`, Antigravity via `GEMINI.md`)
+- Behaviour specs (source of truth): [`openspec/specs/`](openspec/specs) — workflow with [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+- Team guide (Vietnamese): [`docs/COLLABORATION.vi.md`](docs/COLLABORATION.vi.md)
+- Before a PR: `npm run check`

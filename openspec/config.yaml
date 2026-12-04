@@ -1,0 +1,31 @@
+schema: spec-driven
+
+# Constraints an agent cannot infer from the code. General rules live in AGENTS.md.
+context: |
+  Two developers work in parallel, one with Claude Code and one with Google Antigravity.
+  Specs and change artifacts are the shared hand-off between them: write them so the other
+  person's agent can continue the work with no chat history.
+  Runtime: Cloudflare Workers (OpenNext) + D1, plus IndexedDB (Dexie) in the browser. No Node-only APIs in app/ or server routes.
+  Storage changes must be additive: new Dexie version(n+1), additive D1 migrations in schema.sql.
+  Capability names in openspec/specs/: repertoire-dag, srs-scheduling, deviation-detection,
+  game-review, data-persistence, auth. Reuse these before creating a new capability.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - List the hot files the change touches (types/chess.ts, schema.sql, lib/db/index.ts, package.json) so the other developer can avoid conflicts.
+    - Name any new dependency and why it is needed.
+  design:
+    - Note any Dexie version bump or D1 schema change explicitly.
+  tasks:
+    - Keep each task small enough to finish and verify in one sitting.
+    - Include a task for tests of new lib/ logic and a final task to run npm run check.
+
+operations:
+  apply:
+    guidance:
+      - Tick each task in tasks.md as soon as it is done, so the other developer can pick up mid-change.
+      - If you stop before finishing, add a short "## Notes" entry in tasks.md saying where you stopped.
+  archive:
+    guidance:
+      - Archive only after the change is merged to main.

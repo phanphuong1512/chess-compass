@@ -1,0 +1,123 @@
+# AGENTS.md — Chess Compass
+
+This is the single source of instructions for every coding agent on this repo
+(Claude Code, Google Antigravity, Codex, Cursor, …). `CLAUDE.md` and `GEMINI.md`
+only point here. Change rules **here**, never in a tool-specific file.
+
+## 1. What this project is
+
+Chess opening repertoire trainer: repertoires as a transposition-aware DAG,
+spaced-repetition drills (step ladder / FSRS-6), Lichess + Chess.com game sync
+with deviation detection, and in-browser Stockfish game review.
+
+- Product context: `PRODUCT.md` · Visual system: `DESIGN.md` (read both before UI work)
+- **Behaviour source of truth: `openspec/specs/`** (see §4)
+
+## 2. Stack & commands
+
+Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind 4 ·
+chess.js + chessground · Dexie (IndexedDB) · Cloudflare Workers via OpenNext + D1 ·
+Stockfish 19 WASM in `public/stockfish/`.
+
+| Task | Command |
+|---|---|
+| Install | `npm install` |
+| Dev server | `npm run dev` (http://localhost:3000) |
+| Type check | `npm run typecheck` |
+| Unit tests | `npm test` (node:test via tsx, files `**/__tests__/*.test.ts`) |
+| Validate specs | `npm run spec:validate` |
+| All checks before a PR | `npm run check` |
+| Cloudflare build / deploy | `npm run build` / `npm run deploy` (humans only, never an agent) |
+
+## 3. Where things live
+
+```
+app/                 Next.js routes; app/api/* = server routes (auth, study/*, lichess, puzzles)
+components/study/    UI for the /study workspace (one component per file, PascalCase)
+components/icons/    SVG icon components
+lib/chess/           Domain logic: dag.ts, deviations.ts, gameReview.ts, stockfish.ts, pgnParser.ts …
+lib/fsrs/            SRS scheduler
+lib/db/              Dexie (index.ts), D1 adapter (d1.ts), client sync (client.ts)
+lib/api/             Lichess / Chess.com clients
+lib/auth/            Google OAuth + JWT session
+types/chess.ts       Shared domain types — extend here, do not redeclare
+schema.sql           D1 schema (idempotent, IF NOT EXISTS)
+openspec/            Specs (truth) + change proposals (work in progress)
+docs/adr/            Architecture decision records
+.agents/skills/      Shared agent skills (Antigravity reads here; .claude/skills symlinks here)
+```
+
+## 4. Workflow: spec-driven with OpenSpec
+
+`openspec/specs/<capability>/spec.md` describes how the system behaves **today**.
+`openspec/changes/<change-id>/` holds a proposed change until it ships.
+
+Use a change for any new feature, behaviour change, schema/API change, or work
+that touches more than ~3 files. Small bug fixes, refactors with no behaviour
+change, copy and styling tweaks can skip it.
+
+1. **Propose** — skill `openspec-propose` (Claude: `/openspec-propose <idea>`;
+   Antigravity: ask to "openspec propose …"). Creates `proposal.md`, `design.md`,
+   `tasks.md` and delta specs. Planning only, no code. Run `npx openspec validate <id> --strict`.
+2. **Review** — the *other* person reviews the proposal (PR or chat) before code is written
+   for anything non-trivial.
+3. **Apply** — skill `openspec-apply-change`. Work through `tasks.md`, ticking `- [x]`
+   as each task is done. `tasks.md` is the live progress record: whoever picks the
+   change up next reads it first.
+4. **Archive** — after merge, skill `openspec-archive-change` merges the deltas into
+   `openspec/specs/` and moves the change to `openspec/changes/archive/`.
+
+Rules:
+- The OpenSpec skills call `openspec`; if it is not on PATH use `npx openspec` (it is a dev dependency).
+- If code and spec disagree, stop and say so; do not silently "fix" either one.
+- Change ids are kebab-case verbs: `add-opening-explorer-cache`, `fix-srs-lapse-count`.
+- Never edit another person's in-progress change without saying so in it
+  (add a note under `## Notes` in its `tasks.md`).
+- `openspec list` shows active changes — check it at the start of every session.
+
+## 5. Working together (two people, two agents)
+
+- **Branches**: one branch per change, named `<owner>/<change-id>`
+  (e.g. `phuong/add-opening-explorer-cache`). Never commit to `main` directly.
+  Rebase on `main` before opening a PR.
+- **Ownership**: an active change belongs to whoever created its branch. Announce it
+  by pushing the proposal early (draft PR) so the other side sees it in `openspec list`.
+- **Hot files** — coordinate before editing, they conflict easily:
+  `types/chess.ts`, `schema.sql`, `lib/db/index.ts` (Dexie versions),
+  `package.json` / `package-lock.json`, `app/study/page.tsx`, this file.
+- **Dexie schema**: never edit an existing `this.version(n)`; add `version(n+1)`.
+- **D1 schema**: additive only (`ADD COLUMN`, new tables); destructive changes need an ADR.
+- **Decisions** that outlive one change (new library, storage model, auth model)
+  get an ADR in `docs/adr/` (copy `0000-template.md`).
+- **Commits**: Conventional Commits (`feat(review): …`, `fix(srs): …`), and mention the
+  change id in the body when there is one.
+
+## 6. Code conventions
+
+- TypeScript strict; no `any` in new code (use `unknown` + narrowing). Import via `@/…`.
+- Pure domain logic goes in `lib/`, with no React and no `window` access, so it is testable.
+  Components stay thin and call into `lib/`.
+- New logic in `lib/` ships with a `node:test` test in a sibling `__tests__/` folder.
+- Server routes return `{ success: true, data }` or `{ error }` with a correct HTTP status,
+  and 503 when D1 is unavailable (match existing routes).
+- UI follows `DESIGN.md`: dark "precision instrument" palette, Lucide icons, no emoji
+  icons, no gradients, no shadows on resting cards, `tabular-nums` for numbers.
+- For substantial UI work use the `impeccable` skill.
+- Secrets live in `.dev.vars` (local) or Cloudflare secrets. Never commit them, never
+  print them, never hard-code them.
+
+## 7. Definition of done
+
+- [ ] `npm run check` passes (typecheck + tests + spec validation)
+- [ ] Behaviour change → delta spec in the change; `tasks.md` fully ticked
+- [ ] UI change → checked in the browser at desktop and mobile width
+- [ ] No unrelated reformatting or drive-by edits in the diff
+- [ ] PR description filled in from `.github/pull_request_template.md`
+
+## 8. Agents must not
+
+- Deploy, run `wrangler d1 execute --remote`, or touch production data.
+- Push to `main`, force-push a shared branch, or rewrite someone else's commits.
+- Add a dependency without stating why in the proposal/PR.
+- Edit generated OpenSpec skill files under `.agents/skills/openspec*` by hand
+  (regenerate with `npx openspec update`).

@@ -1,0 +1,52 @@
+# repertoire-dag Specification
+
+## Purpose
+Store opening repertoires as a transposition-aware directed acyclic graph of positions, so that different move orders reaching the same position share one node. Implemented in `lib/chess/dag.ts`.
+
+## Requirements
+
+### Requirement: Positions are keyed by normalized FEN
+The system SHALL identify each repertoire node by its FEN with the half-move clock and full-move number removed (piece placement, side to move, castling rights and en-passant square only).
+
+#### Scenario: Same position reached at different move numbers
+- **WHEN** two FENs differ only in their half-move clock or full-move number
+- **THEN** both map to the same node id
+
+### Requirement: Transpositions converge to one node
+The system SHALL reuse the existing node when an added move leads to a position already in the graph, and SHALL report that the move was a transposition.
+
+#### Scenario: Two move orders, one position
+- **WHEN** a user adds 1.d4 Nf6 2.c4 and then 1.c4 Nf6 2.d4 to the same repertoire
+- **THEN** both lines end at the same node and the second addition is reported as a transposition
+
+### Requirement: Edges are scoped to a repertoire
+The system SHALL store each move as an edge carrying its repertoire id, SAN, UCI and sort order, and SHALL NOT create a duplicate edge for the same from-node, to-node, SAN and repertoire.
+
+#### Scenario: Re-adding an existing move
+- **WHEN** a move that already exists in the repertoire is added again with an annotation
+- **THEN** no new edge is created and the annotation is merged into the existing edge
+
+#### Scenario: Same move in two repertoires
+- **WHEN** the same move from the same position is added to two different repertoires
+- **THEN** each repertoire has its own edge and they share the from- and to-nodes
+
+### Requirement: Illegal moves are rejected
+The system SHALL reject a move that is not legal in the from-position.
+
+#### Scenario: Illegal SAN
+- **WHEN** a caller adds a SAN that is illegal from the given FEN
+- **THEN** an error is thrown and the graph is unchanged
+
+### Requirement: Main line is the first-ordered edge
+The system SHALL treat the edge with the lowest sort order from each node as the main line, and SHALL allow a variation to be promoted to main line.
+
+#### Scenario: Promote a variation
+- **WHEN** a user promotes a non-main move at a position
+- **THEN** that move becomes the first-ordered edge for that repertoire at that position
+
+### Requirement: Repertoire exports to PGN
+The system SHALL export a repertoire to PGN including variations and move annotations (NAG symbols and comments).
+
+#### Scenario: Export with a variation
+- **WHEN** a repertoire with a main line and one side variation is exported
+- **THEN** the PGN contains the main line with the variation in parentheses

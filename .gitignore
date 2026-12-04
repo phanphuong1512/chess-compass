@@ -36,3 +36,7 @@ next-env.d.ts
 # Cloudflare OpenNext & Wrangler
 /.open-next/
 /.wrangler/
+
+# Agent tooling (personal, not shared)
+.claude/settings.local.json
+.agents/settings.local.json
