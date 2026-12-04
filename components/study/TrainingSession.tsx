@@ -95,8 +95,17 @@ export default function TrainingSession({
   const [lastSrsFeedback, setLastSrsFeedback] = useState<string | null>(null);
   const srsSettings = useMemo(() => loadSrsSettings(repertoireId), [repertoireId]);
 
-  // 1. Build discrete playable lines from the Repertoire DAG, prioritized by SRS mode
+  // Latest cards, read when the line set is (re)built. Kept in a ref on purpose: every
+  // correct move updates a card, and rebuilding the lines from the new cards would
+  // re-sort them and restart the session from line 1 in the middle of a move.
+  const cardsRef = useRef(allCards);
+  cardsRef.current = allCards;
+
+  // 1. Build discrete playable lines from the Repertoire DAG, prioritized by SRS mode.
+  // Rebuilt only when the session itself changes (repertoire, lines, filter, mode),
+  // never because a card was reviewed during the session.
   const trainingLines = useMemo(() => {
+    const allCards = cardsRef.current;
     let baseLines: RepertoireLine[] = [];
     if (providedLines && providedLines.length > 0) {
       baseLines = providedLines;
@@ -196,7 +205,7 @@ export default function TrainingSession({
     }
 
     return baseLines;
-  }, [providedLines, filterNodeIds, nodes, edges, allCards, repertoireId, orientation, trainingMode]);
+  }, [providedLines, filterNodeIds, nodes, edges, repertoireId, orientation, trainingMode]);
 
   // Session State
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
@@ -367,6 +376,13 @@ export default function TrainingSession({
       phase === 'retrying_missed' ||
       !activeLine
     ) {
+      return;
+    }
+
+    // Never stay in 'opponent_thinking' when the board says it is the user's turn
+    // (e.g. the line was reset while the opponent's reply was pending).
+    if (isUserTurn) {
+      if (phase === 'opponent_thinking') setPhase('showing');
       return;
     }
 
