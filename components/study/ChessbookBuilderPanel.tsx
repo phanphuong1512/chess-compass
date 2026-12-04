@@ -29,6 +29,7 @@ import type {
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import { queryExplorer, getSavedLichessToken } from '@/lib/api/lichess';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
+import type { PositionEngineEval } from '@/lib/chess/stockfish';
 import {
   CHESSBOOK_DEPTH_PRESETS,
   CHESSBOOK_RATING_BRACKETS,
@@ -46,6 +47,7 @@ interface ChessbookBuilderPanelProps {
   currentFen: string;
   moveHistory: RepertoireEdge[];
   currentMoveIndex: number;
+  engineEval?: PositionEngineEval | null;
   onPlayMove: (san: string) => void;
   onJumpToPath: (
     path: Array<{ fromFen: string; toFen: string; san: string; uci: string }>,
@@ -75,6 +77,7 @@ export default function ChessbookBuilderPanel({
   currentFen,
   moveHistory,
   currentMoveIndex,
+  engineEval,
   onPlayMove,
   onJumpToPath,
   onDeleteMove,
@@ -160,9 +163,10 @@ export default function ChessbookBuilderPanel({
       dag,
       repertoire.id,
       liveExplorer,
-      ratingBracket
+      ratingBracket,
+      engineEval
     );
-  }, [currentFen, currentIncidence, repertoire.color, dag, repertoire.id, liveExplorer, ratingBracket]);
+  }, [currentFen, currentIncidence, repertoire.color, dag, repertoire.id, liveExplorer, ratingBracket, engineEval]);
 
   const middlegamePlans = useMemo(() => {
     return generateMiddlegamePlans(currentFen, repertoire.color);
@@ -419,6 +423,19 @@ export default function ChessbookBuilderPanel({
                 >
                   {m.san}
                 </span>
+                {m.evalCp !== undefined &&
+                  engineEval?.topLines?.some((l) => l.moveSan === m.san) && (
+                    <span
+                      className={`font-mono text-[0.6rem] font-bold px-1 rounded ${
+                        m.evalCp >= 0
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : 'bg-rose-500/15 text-rose-300'
+                      }`}
+                    >
+                      {m.evalCp >= 0 ? '+' : ''}
+                      {(m.evalCp / 100).toFixed(1)}
+                    </span>
+                  )}
                 {m.recommendationBadge && isMyTurn && (
                   <span
                     className={`rounded px-1 py-0.2 text-[0.55rem] font-bold truncate ${

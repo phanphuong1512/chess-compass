@@ -80,13 +80,19 @@ export function evaluatePosition(fen: string): EngineEvaluation {
 
         const totalPieceVal = val + positional;
         score += piece.color === 'w' ? totalPieceVal : -totalPieceVal;
+
+        // Symmetric advanced central pawn / space bonus (never penalizes side-to-move)
+        if (piece.type === 'p' && (c === 3 || c === 4)) {
+          if (piece.color === 'w' && r <= 3) score += 28;
+          if (piece.color === 'b' && r >= 4) score -= 28;
+        }
       }
     }
 
-    // Add mobility factor
+    // Small tempo edge (not asymmetric mobility penalty)
+    score += chess.turn() === 'w' ? 12 : -12;
+
     const legalMoves = chess.moves({ verbose: true });
-    const mobility = (legalMoves.length - 20) * 5;
-    score += chess.turn() === 'w' ? mobility : -mobility;
 
     // Pick top 2-3 candidate moves
     const candidateLines = legalMoves.slice(0, 3).map((m, i) => {

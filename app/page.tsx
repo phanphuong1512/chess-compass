@@ -68,7 +68,7 @@ import { importPgnToRepertoireDAG } from '@/lib/chess/pgnParser';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { ensureDefaultRepertoire } from '@/lib/chess/seed';
-import { evaluatePosition } from '@/lib/chess/eval';
+import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { db } from '@/lib/db/index';
 import {
   fetchRepertoiresFromD1,
@@ -151,7 +151,9 @@ export default function StudyPage() {
   const [moveHistory, setMoveHistory] = useState<RepertoireEdge[]>([]);
   const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
-  const [engineScore, setEngineScore] = useState<EngineScore | null>({ type: 'cp', value: 20 });
+  const [engineScore, setEngineScore] = useState<EngineScore | null>({ type: 'cp', value: 19 });
+  const [engineEval, setEngineEval] = useState<PositionEngineEval | null>(null);
+  const [isEvaluatingFen, setIsEvaluatingFen] = useState(false);
 
   // Graph data & FSRS Cards
   const [allNodes, setAllNodes] = useState<RepertoireNode[]>([]);
@@ -313,22 +315,42 @@ export default function StudyPage() {
         const newHistory = [...moveHistory.slice(0, currentMoveIndex + 1), edge];
         setMoveHistory(newHistory);
         setCurrentMoveIndex(newHistory.length - 1);
-
-        // 6. Fast Stockfish engine evaluation
-        try {
-          const evalRes = evaluatePosition(newFen);
-          if (evalRes?.multiPv?.[0]?.score) {
-            setEngineScore(evalRes.multiPv[0].score);
-          }
-        } catch {
-          // ignore eval error
-        }
       } catch (err) {
         console.error('Invalid move in editor:', err);
       }
     },
     [currentFen, activeRepertoireId, repertoires, dag, moveHistory, currentMoveIndex, allCards]
   );
+
+  // Reactive real Stockfish evaluation whenever board position changes (navigation, reset, move, gap jump)
+  useEffect(() => {
+    if (isTraining) return;
+    let cancelled = false;
+    setIsEvaluatingFen(true);
+
+    evaluateFenWithStockfish(currentFen)
+      .then((res) => {
+        if (cancelled) return;
+        setEngineEval(res);
+        if (res.mate !== null && res.mate !== undefined && res.mate !== 0) {
+          setEngineScore({ type: 'mate', value: res.mate });
+        } else {
+          setEngineScore({ type: 'cp', value: res.scoreCp });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEngineScore({ type: 'cp', value: 0 });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsEvaluatingFen(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentFen, isTraining]);
 
   // Move history navigation
   const navigateToMove = useCallback(
@@ -1211,9 +1233,14 @@ export default function StudyPage() {
                           <span>Eval:</span>
                           <span className={engineScore.value >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
                             {engineScore.type === 'mate'
-                              ? `M${engineScore.value}`
+                              ? `${engineScore.value > 0 ? '+' : '-'}M${Math.abs(engineScore.value)}`
                               : `${engineScore.value >= 0 ? '+' : ''}${(engineScore.value / 100).toFixed(2)}`}
                           </span>
+                          {isEvaluatingFen ? (
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Evaluating with Stockfish..." />
+                          ) : engineEval?.depth ? (
+                            <span className="text-[0.6rem] text-gray-500">d{engineEval.depth}</span>
+                          ) : null}
                         </div>
                       )}
                     </div>
@@ -1221,7 +1248,7 @@ export default function StudyPage() {
                     {/* ChessBoard + Vertical EvalBar */}
                     <div className="flex items-stretch gap-2.5">
                       <div className="w-6 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
-                        <EvalBar score={engineScore} />
+                        <EvalBar score={engineScore} orientation={orientation} />
                       </div>
                       <div className="flex-1 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
                         <ChessBoard
@@ -1372,6 +1399,7 @@ export default function StudyPage() {
                         currentFen={currentFen}
                         moveHistory={moveHistory}
                         currentMoveIndex={currentMoveIndex}
+                        engineEval={engineEval}
                         onPlayMove={handleExplorerMove}
                         onJumpToPath={handleJumpToPath}
                         onDeleteMove={handleDeleteMove}

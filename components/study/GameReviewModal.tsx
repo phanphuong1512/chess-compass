@@ -40,6 +40,7 @@ import {
   analyzeFullGameAsync,
   computeGameInsights,
   getGameResultBadges,
+  evalToNormalizedWin,
   type GameReviewResult,
   type MoveReviewItem,
   type MoveClassification,
@@ -48,6 +49,7 @@ import {
   invalidateGameReview,
   getGameReviewKey,
 } from '@/lib/chess/gameReview';
+import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
 import MaterialDifferenceBar from './MaterialDifferenceBar';
 import { calculateMaterial } from '@/lib/chess/material';
@@ -278,6 +280,7 @@ export default function GameReviewModal({
   // Interactive Variation Exploration state in Detail mode (useExploreLine in ChessAtlas)
   const [exploreFen, setExploreFen] = useState<string | null>(null);
   const [exploreLastMove, setExploreLastMove] = useState<{ from: string; to: string } | null>(null);
+  const [exploreEvalCp, setExploreEvalCp] = useState<number | null>(null);
 
   // Retry Mistakes Mode State
   const [retryIndex, setRetryIndex] = useState(0);
@@ -363,7 +366,25 @@ export default function GameReviewModal({
   useEffect(() => {
     setExploreFen(null);
     setExploreLastMove(null);
+    setExploreEvalCp(null);
   }, [currentPly]);
+
+  // Evaluate explored sideline position with real Stockfish
+  useEffect(() => {
+    if (!exploreFen) {
+      setExploreEvalCp(null);
+      return;
+    }
+    let cancelled = false;
+    evaluateFenWithStockfish(exploreFen)
+      .then((res) => {
+        if (!cancelled) setExploreEvalCp(res.scoreCp);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [exploreFen]);
 
   // Deriving baseGameFen directly guarantees 100% accurate piece positions
   const baseGameFen = useMemo(() => {
@@ -419,9 +440,7 @@ export default function GameReviewModal({
     const items: RetryMistakeItem[] = [];
 
     for (const m of reviewResult.moves) {
-      const isUserMove =
-        (m.ply % 2 === 1 && userColor === 'white') || (m.ply % 2 === 0 && userColor === 'black');
-      if (!isUserMove) continue;
+      if (m.turn !== userColor) continue;
 
       const isMistake =
         m.classification === 'blunder' ||
@@ -438,7 +457,7 @@ export default function GameReviewModal({
 
       items.push({
         ply: m.ply,
-        moveNumber: Math.ceil(m.ply / 2),
+        moveNumber: m.moveNumber,
         fenBefore: m.fenBefore,
         playedSan: m.san,
         playedUci,
@@ -578,22 +597,24 @@ export default function GameReviewModal({
     return { from: currentMove.from, to: currentMove.to };
   }, [viewMode, isExploring, exploreLastMove, currentMove]);
 
-  // Chess.com Real Win Probability & Eval Bar State
-  const winProbWhite = useMemo(() => {
-    const cp = currentMove ? currentMove.evalAfterCp : (reviewResult?.evalHistory[currentPly] ?? 20);
-    return Math.min(100, Math.max(0, 100 / (1 + Math.pow(10, -cp / 400))));
-  }, [currentMove, reviewResult, currentPly]);
+  // Chess.com Real Win Probability & Eval Bar State (respects live exploration & orientation)
+  const activeEvalCp = useMemo(() => {
+    if (isExploring && exploreEvalCp !== null) return exploreEvalCp;
+    return currentMove ? currentMove.evalAfterCp : (reviewResult?.evalHistory[currentPly] ?? 19);
+  }, [isExploring, exploreEvalCp, currentMove, reviewResult, currentPly]);
 
-  const whiteBarHeight = boardOrientation === 'white' ? winProbWhite : 100 - winProbWhite;
+  const winProbWhite = useMemo(() => {
+    const clamped = 50 + 50 * evalToNormalizedWin(activeEvalCp, null);
+    return Math.min(97, Math.max(3, clamped));
+  }, [activeEvalCp]);
 
   const evalLabel = useMemo(() => {
-    const cp = currentMove ? currentMove.evalAfterCp : (reviewResult?.evalHistory[currentPly] ?? 20);
-    if (Math.abs(cp) >= 25000) {
-      return cp > 0 ? '+M' : '-M';
+    if (Math.abs(activeEvalCp) >= 25000) {
+      return activeEvalCp > 0 ? '+M' : '-M';
     }
-    const score = cp / 100;
+    const score = activeEvalCp / 100;
     return `${score > 0 ? '+' : ''}${score.toFixed(1)}`;
-  }, [currentMove, reviewResult, currentPly]);
+  }, [activeEvalCp]);
 
   // Mascot Mood & Summary Header
   const mascotMood = useMemo(() => {
@@ -999,13 +1020,28 @@ export default function GameReviewModal({
                 {/* Board Container with Left-attached Vertical EvalBar */}
                 <div className="relative flex items-stretch gap-2.5 w-full">
                   {/* Full-Height Eval Bar */}
-                  <div className="w-3 sm:w-3.5 rounded-full bg-[#1C2333] border border-white/10 flex flex-col overflow-hidden relative shadow-inner">
+                  <div
+                    className={`w-4 sm:w-5 rounded-md bg-[#262B36] border border-white/10 flex flex-col ${
+                      boardOrientation === 'white' ? 'justify-end' : 'justify-start'
+                    } overflow-hidden relative shadow-inner`}
+                  >
                     <div
-                      className="w-full bg-white transition-all duration-300"
-                      style={{ height: `${whiteBarHeight}%` }}
+                      className="w-full bg-[#F1F5F9] transition-all duration-300"
+                      style={{ height: `${winProbWhite}%` }}
                     />
-                    <div className="absolute inset-x-0 bottom-1 flex items-center justify-center pointer-events-none">
-                      <span className="text-[9px] font-mono font-bold text-black drop-shadow-sm">
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 flex items-center justify-center ${
+                        (activeEvalCp >= 0 && boardOrientation === 'white') ||
+                        (activeEvalCp < 0 && boardOrientation === 'black')
+                          ? 'bottom-1'
+                          : 'top-1'
+                      }`}
+                    >
+                      <span
+                        className={`text-[9px] font-mono font-extrabold drop-shadow-xs ${
+                          activeEvalCp >= 0 ? 'text-stone-900' : 'text-gray-100'
+                        }`}
+                      >
                         {evalLabel}
                       </span>
                     </div>
