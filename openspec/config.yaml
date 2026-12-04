@@ -6,14 +6,15 @@ context: |
   Specs and change artifacts are the shared hand-off between them: write them so the other
   person's agent can continue the work with no chat history.
   Runtime: Cloudflare Workers (OpenNext) + D1, plus IndexedDB (Dexie) in the browser. No Node-only APIs in app/ or server routes.
-  Storage changes must be additive: new Dexie version(n+1), additive D1 migrations in schema.sql.
+  Storage changes: new Dexie version(n+1); D1 changes as a new file in migrations/ (never edit an applied one).
+  All D1 study data is per user (user_id); queries live in lib/db/studyRepository.ts.
   Capability names in openspec/specs/: repertoire-dag, srs-scheduling, deviation-detection,
   game-review, data-persistence, auth. Reuse these before creating a new capability.
 
 rules:
   proposal:
     - State what is out of scope.
-    - List the hot files the change touches (types/chess.ts, schema.sql, lib/db/index.ts, package.json) so the other developer can avoid conflicts.
+    - List the hot files the change touches (types/chess.ts, migrations/, lib/db/index.ts, package.json) so the other developer can avoid conflicts.
     - Name any new dependency and why it is needed.
   design:
     - Note any Dexie version bump or D1 schema change explicitly.

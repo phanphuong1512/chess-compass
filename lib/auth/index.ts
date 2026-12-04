@@ -2,7 +2,16 @@ import { cookies } from 'next/headers';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { COOKIE_NAME, verifySession, type AuthUser } from './session';
 
-export { COOKIE_NAME, SESSION_MAX_AGE_SECONDS, signSession, verifySession } from './session';
+export {
+  COOKIE_NAME,
+  SESSION_MAX_AGE_SECONDS,
+  OAUTH_STATE_COOKIE,
+  OAUTH_STATE_MAX_AGE_SECONDS,
+  createOAuthState,
+  isValidOAuthState,
+  signSession,
+  verifySession,
+} from './session';
 export type { AuthUser } from './session';
 
 /**

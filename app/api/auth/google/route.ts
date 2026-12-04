@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthConfig, isAuthConfigured } from '@/lib/auth';
+import {
+  getAuthConfig,
+  isAuthConfigured,
+  createOAuthState,
+  OAUTH_STATE_COOKIE,
+  OAUTH_STATE_MAX_AGE_SECONDS,
+} from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   const config = await getAuthConfig();
@@ -13,7 +19,7 @@ export async function GET(request: NextRequest) {
   }
   const redirectUri = `${proto}://${host}/api/auth/callback/google`;
 
-  const state = Math.random().toString(36).substring(2);
+  const state = createOAuthState();
 
   const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   googleAuthUrl.searchParams.set('client_id', clientId);
@@ -23,5 +29,15 @@ export async function GET(request: NextRequest) {
   googleAuthUrl.searchParams.set('state', state);
   googleAuthUrl.searchParams.set('prompt', 'select_account');
 
-  return NextResponse.redirect(googleAuthUrl.toString());
+  const response = NextResponse.redirect(googleAuthUrl.toString());
+  response.cookies.set({
+    name: OAUTH_STATE_COOKIE,
+    value: state,
+    httpOnly: true,
+    secure: proto === 'https',
+    sameSite: 'lax',
+    path: '/api/auth',
+    maxAge: OAUTH_STATE_MAX_AGE_SECONDS,
+  });
+  return response;
 }

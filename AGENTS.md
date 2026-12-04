@@ -41,7 +41,8 @@ lib/db/              Dexie (index.ts), D1 adapter (d1.ts), client sync (client.t
 lib/api/             Lichess / Chess.com clients
 lib/auth/            Google OAuth + JWT session
 types/chess.ts       Shared domain types — extend here, do not redeclare
-schema.sql           D1 schema (idempotent, IF NOT EXISTS)
+migrations/          D1 schema as wrangler migrations (NNNN_name.sql, applied in order)
+lib/db/studyRepository.ts  All D1 study queries, always scoped to one user
 openspec/            Specs (truth) + change proposals (work in progress)
 docs/adr/            Architecture decision records
 .agents/skills/      Shared agent skills (Antigravity reads here; .claude/skills symlinks here)
@@ -83,10 +84,12 @@ Rules:
 - **Ownership**: an active change belongs to whoever created its branch. Announce it
   by pushing the proposal early (draft PR) so the other side sees it in `openspec list`.
 - **Hot files** — coordinate before editing, they conflict easily:
-  `types/chess.ts`, `schema.sql`, `lib/db/index.ts` (Dexie versions),
+  `types/chess.ts`, `migrations/`, `lib/db/index.ts` (Dexie versions),
   `package.json` / `package-lock.json`, `app/study/page.tsx`, this file.
 - **Dexie schema**: never edit an existing `this.version(n)`; add `version(n+1)`.
-- **D1 schema**: additive only (`ADD COLUMN`, new tables); destructive changes need an ADR.
+- **D1 schema**: add a new file `migrations/NNNN_name.sql`; never edit an applied migration.
+  Prefer additive changes; a table rebuild must copy its rows and needs an ADR.
+  Test it locally: `npx wrangler d1 migrations apply chess-compass-db --local`.
 - **Decisions** that outlive one change (new library, storage model, auth model)
   get an ADR in `docs/adr/` (copy `0000-template.md`).
 - **Commits**: Conventional Commits (`feat(review): …`, `fix(srs): …`), and mention the
@@ -98,8 +101,10 @@ Rules:
 - Pure domain logic goes in `lib/`, with no React and no `window` access, so it is testable.
   Components stay thin and call into `lib/`.
 - New logic in `lib/` ships with a `node:test` test in a sibling `__tests__/` folder.
-- Server routes return `{ success: true, data }` or `{ error }` with a correct HTTP status,
-  and 503 when D1 is unavailable (match existing routes).
+- `/api/study/*` routes go through `withStudyUser()` (`lib/api/studyRoute.ts`): 401 when signed
+  out, and every query in `lib/db/studyRepository.ts` filters by `user_id`. Never add a query
+  without it. Responses are `{ success: true, data }` or `{ error }`; never return raw error text.
+- Validate request bodies on the server (types, lengths, legal moves via `validateMove`).
 - UI follows `DESIGN.md`: dark "precision instrument" palette, Lucide icons, no emoji
   icons, no gradients, no shadows on resting cards, `tabular-nums` for numbers.
 - For substantial UI work use the `impeccable` skill.
@@ -117,8 +122,26 @@ Rules:
 
 ## 8. Agents must not
 
-- Deploy, run `wrangler d1 execute --remote`, or touch production data.
+- Deploy, run `wrangler d1 execute --remote` / `migrations apply --remote`, or touch production data.
 - Push to `main`, force-push a shared branch, or rewrite someone else's commits.
 - Add a dependency without stating why in the proposal/PR.
 - Edit generated OpenSpec skill files under `.agents/skills/openspec*` by hand
   (regenerate with `npx openspec update`).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

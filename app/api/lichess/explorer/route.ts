@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth';
 
 const EXPLORER_BASE = 'https://explorer.lichess.ovh';
 
@@ -11,15 +12,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing fen parameter' }, { status: 400 });
   }
 
-  // Token resolution: 1. Request header 'x-lichess-token' 2. Query param 'token' 3. Server env LICHESS_API_TOKEN
-  const clientToken = request.headers.get('x-lichess-token') || searchParams.get('token');
-  const serverToken = process.env.LICHESS_API_TOKEN;
-  const token = clientToken || serverToken || '';
+  if (fen.length > 120) {
+    return NextResponse.json({ error: 'Invalid fen parameter' }, { status: 400 });
+  }
+
+  // Token resolution: 1. the user's own token in the 'x-lichess-token' header,
+  // 2. the server's LICHESS_API_TOKEN, lent to signed-in users only.
+  const clientToken = request.headers.get('x-lichess-token')?.trim() || '';
+  let token = clientToken;
+  if (!token && process.env.LICHESS_API_TOKEN && (await getCurrentUser())) {
+    token = process.env.LICHESS_API_TOKEN;
+  }
 
   // Build target URL
   const targetParams = new URLSearchParams();
   for (const [key, value] of searchParams.entries()) {
-    if (key !== 'mode' && key !== 'token') {
+    if (key !== 'mode' && key !== 'token' && value.length <= 200) {
       targetParams.set(key, value);
     }
   }
@@ -37,11 +45,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const upstreamRes = await fetch(targetUrl, {
-      headers,
-      // Cache for 60 seconds on server if valid
-      next: { revalidate: 60 },
-    });
+    // No shared server cache: responses may be fetched with a user's own token.
+    const upstreamRes = await fetch(targetUrl, { headers, cache: 'no-store' });
 
     if (upstreamRes.status === 401) {
       return NextResponse.json(
@@ -57,10 +62,7 @@ export async function GET(request: NextRequest) {
     if (!upstreamRes.ok) {
       const errText = await upstreamRes.text().catch(() => '');
       return NextResponse.json(
-        {
-          error: `Upstream error ${upstreamRes.status}`,
-          details: errText.slice(0, 300),
-        },
+        { error: `Upstream error ${upstreamRes.status}`, details: errText.slice(0, 300) },
         { status: upstreamRes.status }
       );
     }
@@ -71,7 +73,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         error: 'Network error contacting Lichess Explorer',
-        details: err instanceof Error ? err.message : String(err),
       },
       { status: 502 }
     );

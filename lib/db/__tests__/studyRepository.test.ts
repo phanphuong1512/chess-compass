@@ -1,0 +1,153 @@
+import test, { describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { wrapNodeSqlite } from '../sqliteAdapter';
+import type { D1DatabaseLike } from '../d1';
+import {
+  deleteEdges,
+  deleteRepertoire,
+  getGraph,
+  insertDeviations,
+  listDeviations,
+  listRepertoires,
+  recordMoves,
+  RepertoireNotFoundError,
+  setDeviationTraining,
+  StudyValidationError,
+  updateEdges,
+  upsertCard,
+  upsertRepertoire,
+} from '../studyRepository';
+import { STARTING_FEN } from '../../chess/dag';
+
+const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let DatabaseSync: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  DatabaseSync = require('node:sqlite').DatabaseSync;
+} catch {
+  // node:sqlite needs Node >= 22.13
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function freshDb(beforeOwnership?: (raw: any) => void): D1DatabaseLike {
+  const raw = new DatabaseSync(':memory:');
+  raw.exec('PRAGMA foreign_keys = ON;');
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
+    if (file.startsWith('0001') && beforeOwnership) beforeOwnership(raw);
+    raw.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
+  }
+  return wrapNodeSqlite(raw);
+}
+
+describe('study repository (D1 schema from migrations/)', { skip: !DatabaseSync && 'node:sqlite unavailable' }, () => {
+  test('migration keeps existing rows as __legacy__', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let legacyRaw: any;
+    const db = freshDb((raw) => {
+      raw.exec(`INSERT INTO study_nodes (id, fen, created_at) VALUES ('n1', 'f1', 1), ('n2', 'f2', 1);
+        INSERT INTO study_edges (from_node_id, to_node_id, san, uci, repertoire_id, created_at)
+          VALUES ('n1', 'n2', 'e4', 'e2e4', 'rep_vienna', 1);
+        INSERT INTO study_cards (id, node_id, repertoire_id, due_date) VALUES ('card_n2_rep_vienna', 'n2', 'rep_vienna', 1);
+        INSERT INTO study_review_logs (card_id, rating, state, stability, difficulty, reviewed_at)
+          VALUES ('card_n2_rep_vienna', 3, 'review', 2, 5, 1);
+        INSERT INTO study_deviations (game_id, platform, player_username, player_color, deviation_ply, played_move, position_fen, repertoire_id, created_at)
+          VALUES ('g1', 'lichess', 'me', 'white', 3, 'Nf3', 'f', 'rep_vienna', 1);`);
+      legacyRaw = raw;
+    });
+    const legacy = await listRepertoires(db, '__legacy__');
+    assert.deepEqual(legacy.map((r) => r.id).sort(), ['rep_black_sicilian', 'rep_vienna', 'rep_white_e4']);
+    const graph = await getGraph(db, '__legacy__', 'rep_vienna');
+    assert.equal(graph.edges.length, 1);
+    assert.equal(graph.cards.length, 1);
+    assert.equal((await listRepertoires(db, 'alice')).length, 0);
+    assert.equal((await listDeviations(db, '__legacy__')).length, 1);
+    const logs = legacyRaw.prepare("SELECT user_id FROM study_review_logs").all();
+    assert.deepEqual(logs.map((r: { user_id: string }) => r.user_id), ['__legacy__']);
+    assert.equal(legacyRaw.prepare("SELECT name FROM sqlite_master WHERE name LIKE '_old_%'").all().length, 0);
+  });
+
+  test('two users can own the same repertoire id without seeing each other', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'rep_vienna', name: 'Alice Vienna', color: 'white' });
+    await upsertRepertoire(db, 'bob', { id: 'rep_vienna', name: 'Bob Vienna', color: 'white' });
+    await recordMoves(db, 'alice', 'rep_vienna', [{ fromFen: STARTING_FEN, san: 'e4', toFen: AFTER_E4 }]);
+
+    assert.deepEqual((await listRepertoires(db, 'alice')).map((r) => r.name), ['Alice Vienna']);
+    assert.deepEqual((await listRepertoires(db, 'bob')).map((r) => r.name), ['Bob Vienna']);
+    assert.equal((await getGraph(db, 'bob')).edges.length, 0);
+    assert.equal((await getGraph(db, 'bob')).nodes.length, 0, 'nodes of other users are not returned');
+    assert.equal((await getGraph(db, 'alice')).edges.length, 1);
+  });
+
+  test('one user cannot change or delete another user\'s data', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Mine', color: 'black' });
+    await recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'e4' }]);
+    await insertDeviations(db, 'alice', [
+      {
+        gameId: 'g1', platform: 'lichess', playerUsername: 'a', playerColor: 'black', deviationPly: 2,
+        playedMove: 'e5', preparedMove: 'c5', positionFen: AFTER_E4, isOpponentDeviation: false,
+        repertoireId: 'r1', addedToTraining: false, createdAt: 1,
+      },
+    ]);
+    const [dev] = await listDeviations(db, 'alice');
+
+    await deleteRepertoire(db, 'bob', 'r1');
+    await updateEdges(db, 'bob', [{ fromNodeId: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', san: 'e4', repertoireId: 'r1', sortOrder: 9 }]);
+    await deleteEdges(db, 'bob', 'r1', [{ fromNodeId: 'x', toNodeId: 'y', san: 'e4' }]);
+    await setDeviationTraining(db, 'bob', dev.id, true);
+    await assert.rejects(() => recordMoves(db, 'bob', 'r1', [{ fromFen: STARTING_FEN, san: 'd4' }]), RepertoireNotFoundError);
+    await assert.rejects(
+      () => upsertCard(db, 'bob', { id: 'card_x_r1', nodeId: 'x', repertoireId: 'r1', state: 'review', stability: 1, difficulty: 1, reps: 1, lapses: 0, dueDate: 1 }),
+      RepertoireNotFoundError
+    );
+
+    const graph = await getGraph(db, 'alice');
+    assert.equal((await listRepertoires(db, 'alice')).length, 1);
+    assert.equal(graph.edges.length, 1);
+    assert.equal(graph.edges[0].sortOrder, 0);
+    assert.equal((await listDeviations(db, 'alice'))[0].addedToTraining, false);
+  });
+
+  test('illegal or mismatched moves are rejected and nothing is stored', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Mine', color: 'white' });
+    await assert.rejects(() => recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'e5' }]), StudyValidationError);
+    await assert.rejects(
+      () => recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'e4', toFen: AFTER_E4_E5 }]),
+      StudyValidationError
+    );
+    assert.equal((await getGraph(db, 'alice')).edges.length, 0);
+  });
+
+  test('sibling moves get increasing sort order; deleting a repertoire removes its data', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Mine', color: 'white' });
+    await recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'e4' }]);
+    await recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'd4' }]);
+    const { edges, cards } = await getGraph(db, 'alice', 'r1');
+    assert.deepEqual(edges.map((e) => [e.san, e.sortOrder]), [['e4', 0], ['d4', 1]]);
+    assert.equal(cards.length, 2);
+
+    await upsertCard(db, 'alice', { ...cards[0], reps: 1, state: 'review' }, { rating: 3, reviewedAt: 5 });
+    await deleteRepertoire(db, 'alice', 'r1');
+    const after = await getGraph(db, 'alice');
+    assert.equal(after.edges.length + after.cards.length, 0);
+  });
+
+  test('upsert keeps created_at and rejects bad input', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'A', color: 'white', createdAt: 100 });
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'B', color: 'white', createdAt: 999 });
+    const [rep] = await listRepertoires(db, 'alice');
+    assert.equal(rep.name, 'B');
+    assert.equal(rep.createdAt, 100);
+    await assert.rejects(() => upsertRepertoire(db, 'alice', { id: 'r2', name: 'x', color: 'red' }), StudyValidationError);
+  });
+});

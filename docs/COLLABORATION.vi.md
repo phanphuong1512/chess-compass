@@ -42,9 +42,35 @@ Sửa bug nhỏ / chỉnh style / refactor không đổi hành vi: không cần 
 ## Tránh conflict
 
 - Đầu mỗi phiên: `npm run spec:list` để xem người kia đang làm gì.
-- File "nóng" — báo nhau trước khi sửa: `types/chess.ts`, `schema.sql`,
+- File "nóng" — báo nhau trước khi sửa: `types/chess.ts`, `migrations/`,
   `lib/db/index.ts`, `package.json`, `app/study/page.tsx`, `AGENTS.md`.
 - Muốn đổi luật chung → sửa `AGENTS.md` qua PR riêng, không sửa trong `CLAUDE.md`/`GEMINI.md`.
+
+## Database (D1) và dữ liệu theo người dùng
+
+- Schema nằm trong `migrations/` (mỗi thay đổi là một file mới `NNNN_ten.sql`, không sửa file đã chạy).
+- Mỗi repertoire/nước đi/thẻ ôn/deviation thuộc về đúng một tài khoản Google (`user_id`).
+  Chưa đăng nhập thì app chỉ lưu trong trình duyệt (IndexedDB).
+- Chạy migration (người làm, không để agent chạy với `--remote`):
+
+```bash
+npx wrangler d1 migrations apply chess-compass-db --local
+```
+
+```bash
+npx wrangler d1 migrations apply chess-compass-db --remote
+```
+
+- Dữ liệu có từ trước migration `0001` thuộc chủ `__legacy__`. Để nhận về tài khoản của bạn:
+  đăng nhập Google một lần, xem id bằng lệnh dưới, điền vào `scripts/claim-legacy-data.sql` rồi chạy file đó.
+
+```bash
+npx wrangler d1 execute chess-compass-db --remote --command "SELECT id, email FROM users"
+```
+
+```bash
+npx wrangler d1 execute chess-compass-db --remote --file scripts/claim-legacy-data.sql
+```
 
 ## Nâng cấp OpenSpec
 

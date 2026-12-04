@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   // Extract studyId (and optional chapterId) from URLs like:
   // https://lichess.org/study/abcdefgh or https://lichess.org/study/abcdefgh/ijklmnop or bare 8-char ID
-  const match = rawUrl.match(/(?:lichess\.org\/study\/)?([A-Za-z0-9]{8})(?:\/([A-Za-z0-9]{8}))?/);
+  const match = rawUrl.match(/^(?:https?:\/\/)?(?:(?:www\.)?lichess\.org\/study\/)?([A-Za-z0-9]{8})(?:\/([A-Za-z0-9]{8}))?\/?(?:[?#].*)?$/);
   if (!match) {
     return NextResponse.json(
       { error: 'Invalid Lichess study URL format. Expected https://lichess.org/study/XXXXXXXX' },
@@ -49,9 +49,10 @@ export async function GET(request: NextRequest) {
     const pgn = await res.text();
     return NextResponse.json({ success: true, pgn, studyId, chapterId });
   } catch (err) {
+    console.error('Lichess study fetch error:', err);
     return NextResponse.json(
-      { error: 'Failed to fetch Lichess study PGN', details: String(err) },
-      { status: 500 }
+      { error: 'Failed to fetch Lichess study PGN' },
+      { status: 502 }
     );
   }
 }

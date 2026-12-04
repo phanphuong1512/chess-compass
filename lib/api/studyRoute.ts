@@ -1,0 +1,33 @@
+import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth';
+import { getD1Database, type D1DatabaseLike } from '@/lib/db/d1';
+import { RepertoireNotFoundError, StudyValidationError } from '@/lib/db/studyRepository';
+
+type Handler = (ctx: { db: D1DatabaseLike; userId: string }) => Promise<NextResponse>;
+
+/**
+ * Wraps an /api/study/* handler: 401 without a session, 503 without D1,
+ * 400/404 for validation and ownership errors, 500 (no internal details) otherwise.
+ */
+export async function withStudyUser(label: string, handler: Handler): Promise<NextResponse> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  const db = await getD1Database();
+  if (!db) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  }
+  try {
+    return await handler({ db, userId: user.id });
+  } catch (err) {
+    if (err instanceof RepertoireNotFoundError) {
+      return NextResponse.json({ error: 'repertoire_not_found', repertoireId: err.repertoireId }, { status: 404 });
+    }
+    if (err instanceof StudyValidationError || err instanceof SyntaxError) {
+      return NextResponse.json({ error: err instanceof SyntaxError ? 'Invalid JSON body' : err.message }, { status: 400 });
+    }
+    console.error(`${label} error:`, err);
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
+}

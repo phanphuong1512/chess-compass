@@ -9,6 +9,23 @@ export interface AuthUser {
 
 export const COOKIE_NAME = 'cc_session';
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+export const OAUTH_STATE_COOKIE = 'cc_oauth_state';
+export const OAUTH_STATE_MAX_AGE_SECONDS = 10 * 60;
+
+/** 32 random bytes, hex-encoded, for the OAuth `state` parameter. */
+export function createOAuthState(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Constant-time comparison of the returned `state` with the cookie value. */
+export function isValidOAuthState(returned: string | null | undefined, expected: string | null | undefined): boolean {
+  if (!returned || !expected || returned.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < returned.length; i++) diff |= returned.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
 
 function getSecretKey(secret: string): Uint8Array {
   if (!secret) throw new Error('AUTH_SECRET is not configured');

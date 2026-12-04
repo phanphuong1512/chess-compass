@@ -11,6 +11,8 @@ export interface D1DatabaseLike {
   exec(query: string): Promise<unknown>;
 }
 
+import { wrapNodeSqlite } from './sqliteAdapter';
+
 let localNodeSqliteDb: unknown = null;
 
 function getLocalNodeSqlite(): D1DatabaseLike | null {
@@ -38,47 +40,7 @@ function getLocalNodeSqlite(): D1DatabaseLike | null {
     if (!localNodeSqliteDb) return null;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rawDb = localNodeSqliteDb as any;
-
-    return {
-      prepare(query: string): D1PreparedStatement {
-        let boundArgs: unknown[] = [];
-        return {
-          bind(...args: unknown[]) {
-            boundArgs = args;
-            return this;
-          },
-          async all<T = unknown>() {
-            const stmt = rawDb.prepare(query);
-            const rows = stmt.all(...boundArgs);
-            return { results: rows as T[], success: true };
-          },
-          async run() {
-            const stmt = rawDb.prepare(query);
-            stmt.run(...boundArgs);
-            return { success: true };
-          },
-          async first<T = unknown>(colName?: string) {
-            const stmt = rawDb.prepare(query);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const row = stmt.get(...boundArgs) as any;
-            if (!row) return null;
-            if (colName) return (row[colName] ?? null) as T;
-            return row as T;
-          },
-        };
-      },
-      async batch(statements: D1PreparedStatement[]) {
-        const results = [];
-        for (const s of statements) {
-          results.push(await s.all());
-        }
-        return results;
-      },
-      async exec(query: string) {
-        return rawDb.exec(query);
-      },
-    };
+    return wrapNodeSqlite(localNodeSqliteDb as any);
   } catch (err) {
     console.error('Failed to initialize local node:sqlite wrapper:', err);
     return null;
