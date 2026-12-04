@@ -34,6 +34,13 @@ import {
   Plus,
   LayoutGrid,
   SlidersHorizontal,
+  Flame as FlameIcon,
+  UserSearch,
+  MessageSquare,
+  Info,
+  Hammer,
+  PanelLeftOpen,
+  Search as SearchIcon,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
@@ -63,6 +70,10 @@ import BuildFromGamesModal from '@/components/study/BuildFromGamesModal';
 import ChessbookBuilderPanel from '@/components/study/ChessbookBuilderPanel';
 import SrsSettingsModal from '@/components/study/SrsSettingsModal';
 import LiveEngineBar from '@/components/study/LiveEngineBar';
+import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
+import InlineStudyDock from '@/components/study/InlineStudyDock';
+import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
+import BlunderReviewView from '@/components/study/BlunderReviewView';
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG } from '@/lib/chess/pgnParser';
@@ -71,6 +82,15 @@ import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { ensureDefaultRepertoire } from '@/lib/chess/seed';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
+import {
+  computeHeatmapSquares,
+  enrichCandidatesWithChessFlareMetrics,
+  DEFAULT_USER_ELO,
+  USER_ELO_STORAGE_KEY,
+  eloToChessbookBracket,
+} from '@/lib/chess/chessflareHeuristics';
+import { rankPositionMoves } from '@/lib/chess/chessbookBuilder';
+import type { IndexedOpponentSample } from '@/lib/chess/opponentScout';
 import { db } from '@/lib/db/index';
 import {
   fetchRepertoiresFromD1,
@@ -134,8 +154,16 @@ export default function StudyPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [screenMode, setScreenMode] = useState<'dashboard' | 'repertoire'>('dashboard');
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
-  const [sideTab, setSideTab] = useState<'builder' | 'moves' | 'lines' | 'tree' | 'explorer'>('builder');
+  const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'explorer' | 'info'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
+
+  // ChessFlare Screener Workspace state
+  const [chaptersOpen, setChaptersOpen] = useState(true);
+  const [bottomDockOpen, setBottomDockOpen] = useState(true);
+  const [heatmapEnabled, setHeatmapEnabled] = useState(false);
+  const [selectedBoardSquare, setSelectedBoardSquare] = useState<string | null>(null);
+  const [hoverPreviewUci, setHoverPreviewUci] = useState<string | null>(null);
+  const [scoutedOpponentSample, setScoutedOpponentSample] = useState<IndexedOpponentSample | null>(null);
 
   // Repertoires & Modals
   const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
@@ -222,19 +250,28 @@ export default function StudyPage() {
       ? liveEngine.positionEval ?? engineEval
       : engineEval;
 
-  // Dynamic suggested arrows: repertoire main move (green) + SF 19 NNUE best move (blue)
+  // Dynamic suggested arrows: hover preview (yellow/amber) + repertoire main move (green) + SF 19 NNUE best move (blue)
   const boardArrows = useMemo(() => {
     const arrows: Array<{ from: string; to: string; color: string }> = [];
+    if (hoverPreviewUci && hoverPreviewUci.length >= 4) {
+      arrows.push({
+        from: hoverPreviewUci.slice(0, 2),
+        to: hoverPreviewUci.slice(2, 4),
+        color: '#22C55E',
+      });
+    }
     const currentNodeEdges = allEdges.filter(
       (e) => e.fromNodeId === currentNodeId && e.repertoireId === activeRepertoireId
     );
     if (currentNodeEdges.length > 0) {
       const topEdge = currentNodeEdges[0];
-      arrows.push({
-        from: topEdge.uci.slice(0, 2),
-        to: topEdge.uci.slice(2, 4),
-        color: '#10B981',
-      });
+      if (!arrows.some((a) => a.from === topEdge.uci.slice(0, 2) && a.to === topEdge.uci.slice(2, 4))) {
+        arrows.push({
+          from: topEdge.uci.slice(0, 2),
+          to: topEdge.uci.slice(2, 4),
+          color: '#10B981',
+        });
+      }
     }
     if (liveEngineActive && liveEngine.settings.enabled && liveEngine.settings.showArrows) {
       for (const engArrow of liveEngine.bestMoveArrows) {
@@ -245,6 +282,7 @@ export default function StudyPage() {
     }
     return arrows;
   }, [
+    hoverPreviewUci,
     allEdges,
     currentNodeId,
     activeRepertoireId,
@@ -253,6 +291,54 @@ export default function StudyPage() {
     liveEngine.settings.showArrows,
     liveEngine.bestMoveArrows,
   ]);
+
+  // Reset square selection & hover preview whenever position changes
+  useEffect(() => {
+    setSelectedBoardSquare(null);
+    setHoverPreviewUci(null);
+  }, [currentFen]);
+
+  // ChessFlare On-Board Heatmap Tags (only computed when heatmapEnabled === true)
+  const boardHeatmapTags = useMemo(() => {
+    if (!heatmapEnabled) return null;
+    return computeHeatmapSquares(
+      currentFen,
+      selectedBoardSquare,
+      effectiveEngineEval,
+      liveEngine.lines
+    );
+  }, [heatmapEnabled, currentFen, selectedBoardSquare, effectiveEngineEval, liveEngine.lines]);
+
+  // Bottom reply chips for InlineStudyDock Graph view
+  const dockCandidateMoves = useMemo(() => {
+    if (!activeRepertoire || viewMode !== 'board') return [];
+    let elo = DEFAULT_USER_ELO;
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = Number(localStorage.getItem(USER_ELO_STORAGE_KEY));
+        if (Number.isFinite(stored) && stored >= 400) elo = stored;
+      } catch {}
+    }
+    const base = rankPositionMoves(
+      currentFen,
+      0.08,
+      activeRepertoire.color,
+      dag,
+      activeRepertoire.id,
+      null,
+      eloToChessbookBracket(elo),
+      effectiveEngineEval
+    );
+    return enrichCandidatesWithChessFlareMetrics(
+      base,
+      currentFen,
+      elo,
+      dag,
+      activeRepertoire.id,
+      activeRepertoire.color,
+      effectiveEngineEval
+    );
+  }, [activeRepertoire, viewMode, currentFen, dag, effectiveEngineEval]);
 
   // Load repertoires and graph from Cloudflare D1 database (with IndexedDB fallback)
   const refreshDatabase = useCallback(async () => {
@@ -1135,6 +1221,8 @@ export default function StudyPage() {
                     ? 'My Repertoire'
                     : studyNavTab === 'games'
                     ? 'Your games'
+                    : studyNavTab === 'blunder-review'
+                    ? 'Blunder Review'
                     : studyNavTab === 'statistics'
                     ? 'Statistics'
                     : studyNavTab === 'explorer'
@@ -1216,6 +1304,23 @@ export default function StudyPage() {
                   <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
                   <span>SRS</span>
                 </button>
+
+                {/* Chapters Toggle Button when collapsed or on compact screens */}
+                {viewMode === 'board' && (
+                  <button
+                    type="button"
+                    onClick={() => setChaptersOpen((v) => !v)}
+                    className={`hidden md:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.7rem] font-bold transition-colors cursor-pointer ${
+                      chaptersOpen
+                        ? 'bg-amber-400/15 border-amber-400/30 text-amber-300'
+                        : 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
+                    }`}
+                    title="Toggle Chapters sidebar"
+                  >
+                    <PanelLeftOpen className="h-3.5 w-3.5" />
+                    <span>Chapters</span>
+                  </button>
+                )}
 
                 {/* Flip Board */}
                 <button
@@ -1303,137 +1408,228 @@ export default function StudyPage() {
               />
             ) : viewMode === 'board' && activeRepertoire ? (
               <div className="h-full flex flex-col lg:flex-row overflow-hidden bg-[#0B0F17]">
-                {/* Left/Center: Interactive ChessBoard + EvalBar + Navigation */}
-                <div className="flex-1 flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto">
-                  <div className="w-full max-w-[500px] flex flex-col gap-2.5">
-                    {/* Top board status: Turn, Eval, Engine Pill */}
-                    <div className="flex items-center justify-between px-1">
-                      <div className="flex items-center gap-2">
-                        <TurnIndicatorBadge
-                          turn={(() => {
-                            try {
-                              return new Chess(currentFen).turn() === 'w' ? 'white' : 'black';
-                            } catch {
-                              return 'white';
-                            }
-                          })()}
-                          label={(() => {
-                            try {
-                              return new Chess(currentFen).turn() === 'w' ? 'White to move' : 'Black to move';
-                            } catch {
-                              return 'White to move';
-                            }
-                          })()}
-                        />
-                        <span className="text-[0.68rem] font-bold text-gray-400 capitalize">
-                          {activeRepertoire.color} Repertoire
-                        </span>
-                      </div>
-                      {effectiveEngineScore && (
-                        <div className="flex items-center gap-1.5 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-xs font-mono font-bold text-gray-300">
-                          <span>Eval:</span>
-                          <span className={effectiveEngineScore.value >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                            {effectiveEngineScore.type === 'mate'
-                              ? `${effectiveEngineScore.value > 0 ? '+' : '-'}M${Math.abs(effectiveEngineScore.value)}`
-                              : `${effectiveEngineScore.value >= 0 ? '+' : ''}${(effectiveEngineScore.value / 100).toFixed(2)}`}
+                {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn this study" CTA */}
+                {chaptersOpen && (
+                  <div className="hidden lg:block w-[248px] shrink-0 h-full overflow-hidden">
+                    <StudyChaptersSidebar
+                      repertoire={activeRepertoire}
+                      allEdges={allEdges}
+                      repertoireLines={repertoireLines}
+                      currentFen={currentFen}
+                      moveHistory={moveHistory}
+                      onSelectLine={handleSelectLine}
+                      onJumpToPath={handleJumpToPath}
+                      onStartTraining={(filterIds) =>
+                        handleStartTrainingWithMode('learn', filterIds)
+                      }
+                      onCollapse={() => setChaptersOpen(false)}
+                    />
+                  </div>
+                )}
+
+                {/* Pane 2 & 3 (Center): Board + EvalBar + Floating Action Icons + Bottom Reading/Graph Dock */}
+                <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+                  <div className="flex-1 flex flex-col items-center justify-center p-2.5 sm:p-4 overflow-y-auto min-h-0">
+                    <div
+                      className={`w-full flex flex-col gap-2 ${
+                        bottomDockOpen
+                          ? 'max-w-[min(450px,calc(100dvh-340px))]'
+                          : 'max-w-[min(520px,calc(100dvh-160px))]'
+                      }`}
+                    >
+                      {/* Top board status: Turn, Eval, Opening */}
+                      <div className="flex items-center justify-between px-1 gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <TurnIndicatorBadge
+                            turn={(() => {
+                              try {
+                                return new Chess(currentFen).turn() === 'w' ? 'white' : 'black';
+                              } catch {
+                                return 'white';
+                              }
+                            })()}
+                            label={(() => {
+                              try {
+                                return new Chess(currentFen).turn() === 'w' ? 'White to move' : 'Black to move';
+                              } catch {
+                                return 'White to move';
+                              }
+                            })()}
+                          />
+                          <span className="text-[0.68rem] font-bold text-gray-400 capitalize truncate">
+                            {activeRepertoire.color} Study
                           </span>
-                          {(liveEngineActive && liveEngine.settings.enabled ? liveEngine.isAnalyzing : isEvaluatingFen) ? (
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Evaluating with Stockfish 19 NNUE..." />
-                          ) : effectiveEngineEval?.depth ? (
-                            <span className="text-[0.6rem] text-gray-500">d{effectiveEngineEval.depth}</span>
-                          ) : null}
                         </div>
-                      )}
-                    </div>
-
-                    {/* ChessBoard + Vertical EvalBar */}
-                    <div className="flex items-stretch gap-2.5">
-                      <div className="w-6 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
-                        <EvalBar score={effectiveEngineScore} orientation={orientation} />
-                      </div>
-                      <div className="flex-1 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
-                        <ChessBoard
-                          fen={currentFen}
-                          orientation={orientation}
-                          onMove={handleMove}
-                          interactive={true}
-                          lastMove={lastMove}
-                          arrows={boardArrows}
-                          showCoordinates={true}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Bottom Controls: Navigation Stepper & Action Buttons */}
-                    <div className="flex items-center justify-between pt-1">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={navigateFirst}
-                          className="rounded-lg bg-white/5 p-2 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                          title="First Move (Home)"
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={navigatePrev}
-                          className="rounded-lg bg-white/5 p-2 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                          title="Previous Move (Left)"
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={navigateNext}
-                          className="rounded-lg bg-white/5 p-2 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                          title="Next Move (Right)"
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={navigateLast}
-                          className="rounded-lg bg-white/5 p-2 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                          title="Last Move (End)"
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
+                        {effectiveEngineScore && (
+                          <div className="flex items-center gap-1.5 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-xs font-mono font-bold text-gray-300 shrink-0">
+                            <span>Eval:</span>
+                            <span className={effectiveEngineScore.value >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                              {effectiveEngineScore.type === 'mate'
+                                ? `${effectiveEngineScore.value > 0 ? '+' : '-'}M${Math.abs(effectiveEngineScore.value)}`
+                                : `${effectiveEngineScore.value >= 0 ? '+' : ''}${(effectiveEngineScore.value / 100).toFixed(2)}`}
+                            </span>
+                            {(liveEngineActive && liveEngine.settings.enabled ? liveEngine.isAnalyzing : isEvaluatingFen) ? (
+                              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Evaluating with Stockfish 19 NNUE..." />
+                            ) : effectiveEngineEval?.depth ? (
+                              <span className="text-[0.6rem] text-gray-500">d{effectiveEngineEval.depth}</span>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCurrentFen(STARTING_FEN);
-                            setMoveHistory([]);
-                            setCurrentMoveIndex(-1);
-                          }}
-                          className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                          title="Reset Board"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Reset</span>
-                        </button>
+                      {/* EvalBar + ChessBoard + ChessFlare Vertical Floating Board Controls */}
+                      <div className="flex items-stretch gap-2">
+                        <div className="w-5 sm:w-6 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
+                          <EvalBar score={effectiveEngineScore} orientation={orientation} />
+                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTrainingFilterNodeIds(null);
-                            setIsTraining(true);
-                          }}
-                          className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-500 px-3.5 py-1.5 text-xs font-bold text-stone-950 transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer shadow-md"
-                        >
-                          <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
-                          <span>Train This</span>
-                        </button>
+                        <div className="flex-1 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
+                          <ChessBoard
+                            fen={currentFen}
+                            orientation={orientation}
+                            onMove={handleMove}
+                            onSelectSquare={setSelectedBoardSquare}
+                            interactive={true}
+                            lastMove={lastMove}
+                            arrows={boardArrows}
+                            heatmapTags={boardHeatmapTags}
+                            showCoordinates={true}
+                          />
+                        </div>
+
+                        {/* ChessFlare Floating Vertical Action Icons beside Board */}
+                        <div className="flex flex-col gap-1.5 shrink-0 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setHeatmapEnabled((v) => !v)}
+                            className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+                              heatmapEnabled
+                                ? 'bg-amber-400/20 border-amber-400/50 text-amber-300 shadow-sm'
+                                : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+                            }`}
+                            title={
+                              heatmapEnabled
+                                ? 'Disable On-Board Eval Heatmap'
+                                : 'Enable On-Board Eval Heatmap (ChessFlare)'
+                            }
+                          >
+                            <FlameIcon className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+                            className="h-8 w-8 rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Flip Board (F)"
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSideTab('builder')}
+                            className="h-8 w-8 rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-amber-300 hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Open Builder Lookup"
+                          >
+                            <SearchIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Bottom Compact Navigation Bar */}
+                      <div className="flex items-center justify-between pt-0.5">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={navigateFirst}
+                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            title="First Move (Home)"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={navigatePrev}
+                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Previous Move (Left)"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={navigateNext}
+                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Next Move (Right)"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={navigateLast}
+                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Last Move (End)"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCurrentFen(STARTING_FEN);
+                              setMoveHistory([]);
+                              setCurrentMoveIndex(-1);
+                            }}
+                            className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Reset Board"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Reset</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTrainingFilterNodeIds(null);
+                              setIsTraining(true);
+                            }}
+                            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1 text-xs font-extrabold text-stone-950 transition-all cursor-pointer shadow-sm lg:hidden"
+                          >
+                            <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
+                            <span>Learn Study</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
+
+                  {/* Center-Bottom Docked Reading | Graph + Next line to prepare */}
+                  <div className="hidden md:block">
+                    <InlineStudyDock
+                      dag={dag}
+                      repertoireId={activeRepertoire.id}
+                      repertoireColor={activeRepertoire.color}
+                      allEdges={allEdges}
+                      currentFen={currentFen}
+                      moveHistory={moveHistory}
+                      currentMoveIndex={currentMoveIndex}
+                      candidateMoves={dockCandidateMoves}
+                      collapsed={!bottomDockOpen}
+                      onToggleCollapse={() => setBottomDockOpen((v) => !v)}
+                      onJumpToMoveIndex={navigateToMove}
+                      onSelectGraphPath={(edges, targetFen) => {
+                        setMoveHistory(edges);
+                        setCurrentMoveIndex(edges.length - 1);
+                        setCurrentFen(targetFen);
+                      }}
+                      onJumpToGap={(gap) => handleJumpToPath(gap.movePath, gap.fen)}
+                      onPlayMove={handleExplorerMove}
+                      onHoverMove={setHoverPreviewUci}
+                    />
+                  </div>
                 </div>
 
-                {/* Right: Live SF 19 NNUE Bar + Chessbook Builder & Scoresheet Tabs */}
-                <div className="w-full lg:w-[440px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[460px] lg:h-full">
+                {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}
+                <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[460px] lg:h-full">
                   {/* Live Stockfish 19 NNUE + Lichess 94MB Cloud Bar */}
                   <LiveEngineBar
                     engine={liveEngine}
@@ -1444,73 +1640,46 @@ export default function StudyPage() {
                     className="m-2.5 mb-1.5 shrink-0"
                   />
 
-                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-2 shrink-0 overflow-x-auto">
-                    <button
-                      type="button"
-                      onClick={() => setSideTab('builder')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        sideTab === 'builder'
-                          ? 'border-amber-400 text-amber-300'
-                          : 'border-transparent text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      Builder
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSideTab('moves')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        sideTab === 'moves'
-                          ? 'border-amber-400 text-amber-300'
-                          : 'border-transparent text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      Moves ({moveHistory.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSideTab('lines')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        sideTab === 'lines'
-                          ? 'border-amber-400 text-amber-300'
-                          : 'border-transparent text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      Lines ({repertoireLines.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSideTab('tree')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        sideTab === 'tree'
-                          ? 'border-amber-400 text-amber-300'
-                          : 'border-transparent text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      Tree
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSideTab('explorer')}
-                      className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        sideTab === 'explorer'
-                          ? 'border-amber-400 text-amber-300'
-                          : 'border-transparent text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      Explorer
-                    </button>
+                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-1.5 shrink-0 overflow-x-auto">
+                    {[
+                      { id: 'builder' as const, label: 'Builder', icon: Hammer },
+                      { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
+                      { id: 'comments' as const, label: 'Comments', icon: MessageSquare },
+                      { id: 'explorer' as const, label: 'Explorer', icon: Globe },
+                      { id: 'info' as const, label: 'Info', icon: Info },
+                    ].map((tab) => {
+                      const Icon = tab.icon;
+                      const isActive = sideTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setSideTab(tab.id)}
+                          className={`flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                            isActive
+                              ? 'border-amber-400 text-amber-300'
+                              : 'border-transparent text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-3">
-                    {sideTab === 'builder' ? (
+                    {sideTab === 'builder' || sideTab === 'comments' || sideTab === 'info' ? (
                       <ChessbookBuilderPanel
+                        mode={sideTab === 'comments' ? 'comments' : sideTab === 'info' ? 'info' : 'builder'}
                         repertoire={activeRepertoire}
                         dag={dag}
                         currentFen={currentFen}
                         moveHistory={moveHistory}
                         currentMoveIndex={currentMoveIndex}
                         engineEval={effectiveEngineEval}
+                        scoutedOpponent={scoutedOpponentSample}
+                        onOpenOpponentScout={() => setSideTab('opponent')}
                         onPlayMove={handleExplorerMove}
                         onJumpToPath={handleJumpToPath}
                         onDeleteMove={handleDeleteMove}
@@ -1521,40 +1690,19 @@ export default function StudyPage() {
                           setTrainingFilterNodeIds(null);
                           setIsTraining(true);
                         }}
+                        onHoverMove={setHoverPreviewUci}
                       />
-                    ) : sideTab === 'moves' ? (
-                      <MoveList
-                        moves={moveHistory}
-                        currentMoveIndex={currentMoveIndex}
-                        onSelectMove={navigateToMove}
-                      />
-                    ) : sideTab === 'lines' ? (
-                      <RepertoireLinesList
-                        lines={repertoireLines}
-                        onSelectLine={handleSelectLine}
-                        onTrainLine={handleTrainLine}
+                    ) : sideTab === 'opponent' ? (
+                      <OpponentScoutPanel
                         currentFen={currentFen}
-                      />
-                    ) : sideTab === 'tree' ? (
-                      <RepertoireTree
-                        repertoires={repertoires}
-                        activeRepertoireId={activeRepertoireId}
-                        treeData={treeData}
-                        onSelectRepertoire={(id) => {
-                          setActiveRepertoireId(id);
-                          const sel = repertoires.find((r) => r.id === id);
-                          if (sel) setOrientation(sel.color);
-                          setCurrentFen(STARTING_FEN);
-                          setMoveHistory([]);
-                          setCurrentMoveIndex(-1);
-                        }}
-                        onSelectNode={handleSelectNode}
-                        onCreateRepertoire={() => setShowNewRepertoireModal(true)}
-                        onDeleteRepertoire={async (id) => {
-                          await deleteRepertoireFromD1(id);
-                          await refreshDatabase();
-                        }}
-                        selectedNodeId={currentNodeId}
+                        repertoireId={activeRepertoire.id}
+                        repertoireColor={activeRepertoire.color}
+                        dag={dag}
+                        sample={scoutedOpponentSample}
+                        onSampleLoaded={setScoutedOpponentSample}
+                        onPlayMove={handleExplorerMove}
+                        onBatchAddMoves={handleBatchAddMoves}
+                        onHoverMove={setHoverPreviewUci}
                       />
                     ) : (
                       <ExplorerPanel fen={currentFen} onSelectMove={handleExplorerMove} />
@@ -1602,6 +1750,8 @@ export default function StudyPage() {
               allNodes={allNodes}
               onAddToTraining={handleAddDeviationToTraining}
             />
+          ) : studyNavTab === 'blunder-review' ? (
+            <BlunderReviewView />
           ) : studyNavTab === 'statistics' ? (
             <StatisticsDashboard
               repertoires={repertoires}

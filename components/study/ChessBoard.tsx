@@ -17,9 +17,16 @@ export interface ClassificationBadge {
   icon?: string;
 }
 
+export interface BoardHeatmapTag {
+  square: string;
+  label: string;
+  color: string;
+}
+
 interface ChessBoardProps {
   fen: string;
   onMove?: (move: { from: string; to: string; san: string; promotion?: string }) => void;
+  onSelectSquare?: (square: string | null) => void;
   orientation?: 'white' | 'black';
   interactive?: boolean;
   lastMove?: { from: string; to: string } | null;
@@ -27,6 +34,7 @@ interface ChessBoardProps {
   showCoordinates?: boolean;
   classificationBadge?: ClassificationBadge | null;
   pieceBadges?: ClassificationBadge[] | null;
+  heatmapTags?: BoardHeatmapTag[] | null;
   correctSquares?: [string, string] | null;
   incorrectSquares?: [string, string] | null;
   alternativeSquares?: [string, string] | null;
@@ -36,6 +44,7 @@ interface ChessBoardProps {
 export default function ChessBoard({
   fen,
   onMove,
+  onSelectSquare,
   orientation = 'white',
   interactive = true,
   lastMove = null,
@@ -43,6 +52,7 @@ export default function ChessBoard({
   showCoordinates = true,
   classificationBadge = null,
   pieceBadges = null,
+  heatmapTags = null,
   correctSquares = null,
   incorrectSquares = null,
   alternativeSquares = null,
@@ -185,6 +195,11 @@ export default function ChessBoard({
           after: handleAfterMove,
         },
       },
+      events: {
+        select: (key) => {
+          onSelectSquare?.(key ?? null);
+        },
+      },
       drawable: {
         enabled: true,
         visible: true,
@@ -197,7 +212,7 @@ export default function ChessBoard({
     } else {
       groundRef.current.set(config);
     }
-  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, autoShapes, handleAfterMove]);
+  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, autoShapes, handleAfterMove, onSelectSquare]);
 
   // Helper to convert algebraic square ("e4") to percentage CSS coordinates
   const getSquareStyle = useCallback(
@@ -324,6 +339,26 @@ export default function ChessBoard({
             >
               {b.glyph || (b.icon === 'crown' ? '♛' : b.icon === 'flag' ? '⚑' : b.icon === 'clock' ? '⏱' : '')}
             </div>
+          </div>
+        );
+      })}
+
+      {/* ChessFlare On-Board Move Evaluation Heatmap Badges */}
+      {heatmapTags?.map((tag) => {
+        const pos = getSquareStyle(tag.square);
+        if (!pos) return null;
+        return (
+          <div
+            key={`heatmap-${tag.square}`}
+            className="pointer-events-none absolute z-30 flex items-start justify-end p-0.5"
+            style={pos}
+          >
+            <span
+              className="rounded px-1 py-[1px] font-mono text-[9px] sm:text-[10px] font-black leading-none text-stone-950 shadow-md ring-1 ring-black/40"
+              style={{ backgroundColor: tag.color }}
+            >
+              {tag.label}
+            </span>
           </div>
         );
       })}

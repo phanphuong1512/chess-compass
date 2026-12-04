@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Compass,
   Sparkles,
@@ -17,6 +17,10 @@ import {
   MessageSquare,
   GraduationCap,
   ChevronRight,
+  ChevronDown,
+  BarChart3,
+  UserSearch,
+  Info,
 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import type {
@@ -25,6 +29,7 @@ import type {
   ExplorerResult,
   MoveAnnotation,
   NAGSymbol,
+  ImportedGame,
 } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import { queryExplorer, getSavedLichessToken } from '@/lib/api/lichess';
@@ -32,22 +37,40 @@ import { lookupOpeningByFen } from '@/lib/chess/openings';
 import type { PositionEngineEval } from '@/lib/chess/stockfish';
 import {
   CHESSBOOK_DEPTH_PRESETS,
-  CHESSBOOK_RATING_BRACKETS,
   computeRepertoireCoverage,
   rankPositionMoves,
   generateMiddlegamePlans,
   computeAutoFillMoves,
   type RepertoireGap,
-  type CandidateMoveRecommendation,
 } from '@/lib/chess/chessbookBuilder';
+import {
+  CHESSFLARE_ELO_RANGES,
+  USER_ELO_STORAGE_KEY,
+  DEFAULT_USER_ELO,
+  buildUserEloRange,
+  eloToChessbookBracket,
+  HEURISTIC_BADGE_META,
+  enrichCandidatesWithChessFlareMetrics,
+  analyzeMoveHeuristics,
+  type ChessFlareBadgeId,
+} from '@/lib/chess/chessflareHeuristics';
+import {
+  normalizeFen4,
+  type IndexedOpponentSample,
+} from '@/lib/chess/opponentScout';
+import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
+import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
 
 interface ChessbookBuilderPanelProps {
+  mode?: 'builder' | 'comments' | 'info';
   repertoire: Repertoire;
   dag: RepertoireDAG;
   currentFen: string;
   moveHistory: RepertoireEdge[];
   currentMoveIndex: number;
   engineEval?: PositionEngineEval | null;
+  scoutedOpponent?: IndexedOpponentSample | null;
+  onOpenOpponentScout?: () => void;
   onPlayMove: (san: string) => void;
   onJumpToPath: (
     path: Array<{ fromFen: string; toFen: string; san: string; uci: string }>,
@@ -60,6 +83,7 @@ interface ChessbookBuilderPanelProps {
     moves: Array<{ fromFen: string; toFen: string; san: string; uci: string }>
   ) => Promise<void>;
   onStartTraining: () => void;
+  onHoverMove?: (uci: string | null) => void;
 }
 
 const NAG_OPTIONS: Array<{ symbol: NAGSymbol; title: string; color: string }> = [
@@ -71,13 +95,42 @@ const NAG_OPTIONS: Array<{ symbol: NAGSymbol; title: string; color: string }> = 
   { symbol: '??', title: 'Blunder', color: 'text-rose-400 border-rose-400/40 bg-rose-500/15' },
 ];
 
+function formatCompactGames(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  if (n < 1000) return String(Math.round(n));
+  if (n < 10000) return `${(n / 1000).toFixed(1)}k`;
+  return `${Math.round(n / 1000)}k`;
+}
+
+function HeuristicBadgePill({ badgeId }: { badgeId: ChessFlareBadgeId | null }) {
+  if (!badgeId) return null;
+  const meta = HEURISTIC_BADGE_META[badgeId];
+  if (!meta) return null;
+  return (
+    <span
+      title={meta.description}
+      className="inline-flex items-center gap-1 rounded-full px-1.5 py-[1px] text-[10px] font-bold leading-tight shrink-0"
+      style={{
+        color: meta.color,
+        backgroundColor: `${meta.color}1F`,
+      }}
+    >
+      <ClassificationIcon classification={meta.quality} size={11} />
+      <span>{meta.label}</span>
+    </span>
+  );
+}
+
 export default function ChessbookBuilderPanel({
+  mode = 'builder',
   repertoire,
   dag,
   currentFen,
   moveHistory,
   currentMoveIndex,
   engineEval,
+  scoutedOpponent,
+  onOpenOpponentScout,
   onPlayMove,
   onJumpToPath,
   onDeleteMove,
@@ -85,15 +138,69 @@ export default function ChessbookBuilderPanel({
   onAnnotateMove,
   onBatchAddMoves,
   onStartTraining,
+  onHoverMove,
 }: ChessbookBuilderPanelProps) {
   const [targetGames, setTargetGames] = useState<number>(50);
-  const [ratingBracket, setRatingBracket] = useState<string>('1600-1800');
+  const [userElo, setUserElo] = useState<number>(DEFAULT_USER_ELO);
+  const [selectedEloBucketId, setSelectedEloBucketId] = useState<string | null>(null); // null => My Elo
+  const [eloInputDraft, setEloInputDraft] = useState<string>(String(DEFAULT_USER_ELO));
+  const [pickerOpen, setPickerOpen] = useState(false);
+
   const [liveExplorer, setLiveExplorer] = useState<ExplorerResult | null>(null);
   const [isFilling, setIsFilling] = useState(false);
   const [fillMessage, setFillMessage] = useState<string | null>(null);
   const [copiedPgn, setCopiedPgn] = useState(false);
 
-  // Move annotation state for current selected move
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  // Hydrate persisted user Elo
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = Number(localStorage.getItem(USER_ELO_STORAGE_KEY));
+      if (Number.isFinite(saved) && saved >= 300 && saved <= 3500) {
+        setUserElo(Math.round(saved));
+        setEloInputDraft(String(Math.round(saved)));
+      }
+    } catch {}
+  }, []);
+
+  // Close Elo source dropdown on outside click
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!pickerRef.current?.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [pickerOpen]);
+
+  const activeBucket = useMemo(() => {
+    if (!selectedEloBucketId) return null;
+    return CHESSFLARE_ELO_RANGES.find((b) => b.id === selectedEloBucketId) ?? null;
+  }, [selectedEloBucketId]);
+
+  const effectiveElo = activeBucket
+    ? Math.round((activeBucket.minElo + activeBucket.maxElo) / 2)
+    : userElo;
+
+  const ratingBracket = activeBucket
+    ? activeBucket.chessbookBracket
+    : eloToChessbookBracket(userElo);
+
+  const lichessRatings = useMemo(() => {
+    if (activeBucket) return activeBucket.lichessRatings;
+    const closest = CHESSFLARE_ELO_RANGES.reduce((best, cur) => {
+      const midA = (best.minElo + best.maxElo) / 2;
+      const midB = (cur.minElo + cur.maxElo) / 2;
+      return Math.abs(midB - userElo) < Math.abs(midA - userElo) ? cur : best;
+    }, CHESSFLARE_ELO_RANGES[3]);
+    return closest.lichessRatings;
+  }, [activeBucket, userElo]);
+
+  // Active move edge (for Comments & Info views)
   const activeEdge =
     currentMoveIndex >= 0 && currentMoveIndex < moveHistory.length
       ? moveHistory[currentMoveIndex]
@@ -114,23 +221,20 @@ export default function ChessbookBuilderPanel({
     const token = getSavedLichessToken();
     if (!token) return;
 
-    const bracket = CHESSBOOK_RATING_BRACKETS.find((b) => b.id === ratingBracket);
-    queryExplorer(currentFen, { ratings: bracket?.lichessRatings ?? [1600, 1800] })
+    queryExplorer(currentFen, { ratings: lichessRatings })
       .then((res) => {
         if (!cancelled && res.moves?.length > 0) {
           setLiveExplorer(res);
         }
       })
-      .catch(() => {
-        // Ignore auth / network failure — chessbookBuilder falls back to rich local opening book
-      });
+      .catch(() => {});
 
     return () => {
       cancelled = true;
     };
-  }, [currentFen, ratingBracket]);
+  }, [currentFen, lichessRatings]);
 
-  // Recompute coverage report whenever DAG, targetGames, or ratingBracket changes
+  // Recompute coverage report whenever DAG, targetGames, or Elo bracket changes
   const coverage = useMemo(() => {
     return computeRepertoireCoverage(
       dag,
@@ -144,18 +248,22 @@ export default function ChessbookBuilderPanel({
   const currentNodeId = fenToNodeId(currentFen);
   const currentIncidence = coverage.nodeIncidenceMap.get(currentNodeId) ?? 0.05;
 
-  const turnColor = useMemo(() => {
+  const { turnColor, moveNumber } = useMemo(() => {
     try {
-      return new Chess(currentFen).turn() === 'w' ? 'white' : 'black';
+      const c = new Chess(currentFen);
+      return {
+        turnColor: (c.turn() === 'w' ? 'white' : 'black') as 'white' | 'black',
+        moveNumber: c.moveNumber(),
+      };
     } catch {
-      return 'white';
+      return { turnColor: 'white' as const, moveNumber: 1 };
     }
   }, [currentFen]);
 
   const isMyTurn = turnColor === repertoire.color;
   const openingInfo = useMemo(() => lookupOpeningByFen(currentFen), [currentFen]);
 
-  const candidateMoves: CandidateMoveRecommendation[] = useMemo(() => {
+  const baseCandidates = useMemo(() => {
     return rankPositionMoves(
       currentFen,
       currentIncidence,
@@ -168,9 +276,88 @@ export default function ChessbookBuilderPanel({
     );
   }, [currentFen, currentIncidence, repertoire.color, dag, repertoire.id, liveExplorer, ratingBracket, engineEval]);
 
+  const candidateMoves = useMemo(() => {
+    return enrichCandidatesWithChessFlareMetrics(
+      baseCandidates,
+      currentFen,
+      effectiveElo,
+      dag,
+      repertoire.id,
+      repertoire.color,
+      engineEval,
+      liveExplorer
+    );
+  }, [
+    baseCandidates,
+    currentFen,
+    effectiveElo,
+    dag,
+    repertoire.id,
+    repertoire.color,
+    engineEval,
+    liveExplorer,
+  ]);
+
   const middlegamePlans = useMemo(() => {
     return generateMiddlegamePlans(currentFen, repertoire.color);
   }, [currentFen, repertoire.color]);
+
+  // Coach Position Suggestion from user's own imported games (ChessFlare CoachPositionSuggestion)
+  const personalGameNovelty = useMemo(() => {
+    if (typeof window === 'undefined' || isMyTurn) return null;
+    try {
+      const raw = localStorage.getItem('cc_imported_games');
+      if (!raw) return null;
+      const games = JSON.parse(raw) as ImportedGame[];
+      if (!Array.isArray(games) || games.length === 0) return null;
+
+      const targetKey = normalizeFen4(currentFen);
+      const savedSans = new Set(
+        dag.getEdgesFrom(currentNodeId, repertoire.id).map((e) => e.san)
+      );
+      const oppCounts = new Map<string, { san: string; uci: string; count: number }>();
+
+      for (const g of games.slice(0, 40)) {
+        if (!g.pgn) continue;
+        const c = new Chess();
+        try {
+          c.loadPgn(g.pgn);
+        } catch {
+          continue;
+        }
+        const hist = c.history({ verbose: true });
+        for (const mv of hist) {
+          if (normalizeFen4(mv.before) === targetKey && !savedSans.has(mv.san)) {
+            const cur = oppCounts.get(mv.san) ?? {
+              san: mv.san,
+              uci: `${mv.from}${mv.to}${mv.promotion || ''}`,
+              count: 0,
+            };
+            cur.count++;
+            oppCounts.set(mv.san, cur);
+            break;
+          }
+        }
+      }
+
+      const sorted = Array.from(oppCounts.values()).sort((a, b) => b.count - a.count);
+      return sorted[0] ?? null;
+    } catch {
+      return null;
+    }
+  }, [currentFen, isMyTurn, dag, currentNodeId, repertoire.id]);
+
+  const handleSaveUserElo = (nextElo: number) => {
+    const clamped = Math.min(3200, Math.max(400, Math.round(nextElo)));
+    setUserElo(clamped);
+    setEloInputDraft(String(clamped));
+    setSelectedEloBucketId(null);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(USER_ELO_STORAGE_KEY, String(clamped));
+      } catch {}
+    }
+  };
 
   const handleJumpToGap = (gap: RepertoireGap) => {
     onJumpToPath(gap.movePath, gap.fen);
@@ -222,6 +409,22 @@ export default function ChessbookBuilderPanel({
     });
   };
 
+  const handleGenerateCoachNote = () => {
+    if (!activeEdge) return;
+    // Analyze from parent FEN of activeEdge
+    const parentNode = dag.getNode(activeEdge.fromNodeId);
+    const parentFen = parentNode?.fen ?? currentFen;
+    const analysis = analyzeMoveHeuristics({
+      fen: parentFen,
+      sanOrUci: activeEdge.san,
+      rankIndex: activeEdge.sortOrder ?? 0,
+      cpFromSide: engineEval?.scoreCp ?? null,
+    });
+    const opening = lookupOpeningByFen(currentFen);
+    const prefix = opening ? `[${opening.name}] ` : '';
+    setCommentDraft(`${prefix}${analysis.insightTitle}: ${analysis.coachDescription}`);
+  };
+
   const handleCopyPgn = async () => {
     const pgn = dag.exportToPgn(repertoire);
     try {
@@ -242,118 +445,687 @@ export default function ChessbookBuilderPanel({
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <div className="flex flex-col gap-3.5 text-white">
-      {/* 1. Coverage & Gap Control Header (Chessbook Model) */}
-      <div className="rounded-xl border border-white/10 bg-[#0B0F17]/90 p-3.5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+  // =========================================================================
+  // MODE: COMMENTS TAB (Coach Insights, Strategic Plans & Move Annotations)
+  // =========================================================================
+  if (mode === 'comments') {
+    return (
+      <div className="flex flex-col gap-3.5 text-white">
+        {activeEdge ? (
+          <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-amber-400" />
+                <span className="text-xs font-extrabold text-white">
+                  Comment on {activeEdge.san}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleGenerateCoachNote}
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-2 py-1 text-[11px] font-bold text-amber-300 cursor-pointer"
+                title="Generate strategic explanation for this move"
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>Auto-Explain</span>
+              </button>
+            </div>
+
+            {/* NAG Quality Symbols */}
+            <div className="flex flex-wrap gap-1">
+              {NAG_OPTIONS.map((opt) => {
+                const active = activeEdge.annotation?.nag === opt.symbol;
+                return (
+                  <button
+                    key={opt.symbol}
+                    type="button"
+                    onClick={() => handleToggleNag(opt.symbol)}
+                    title={opt.title}
+                    className={`rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold transition-all cursor-pointer ${
+                      active
+                        ? opt.color
+                        : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.symbol}
+                  </button>
+                );
+              })}
+            </div>
+
+            <textarea
+              rows={4}
+              value={commentDraft}
+              onChange={(e) => setCommentDraft(e.target.value)}
+              placeholder="Write ideas, key squares, tactical plans, or click Auto-Explain..."
+              className="w-full rounded-xl border border-white/10 bg-[#141B29] p-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/70 resize-none leading-relaxed"
+            />
+
+            <button
+              type="button"
+              onClick={handleSaveComment}
+              disabled={savingComment}
+              className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2 text-xs font-extrabold text-stone-950 transition-colors cursor-pointer"
+            >
+              {savingComment ? 'Saving comment...' : 'Save Note'}
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-4 text-center text-xs text-gray-400">
+            Select or play a move on the board to add annotations and NAG symbols.
+          </div>
+        )}
+
+        {/* Strategic Plans */}
+        <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.05] p-3.5 space-y-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+            <Lightbulb className="h-3.5 w-3.5" />
+            <span>Middlegame Plans ({repertoire.color})</span>
+          </div>
+          <ul className="space-y-1.5">
+            {middlegamePlans.map((plan, idx) => (
+              <li
+                key={idx}
+                className="flex items-start gap-2 text-xs text-gray-300 leading-snug"
+              >
+                <Sparkles className="h-3 w-3 text-sky-400 shrink-0 mt-0.5" />
+                <span>{plan}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // MODE: INFORMATION TAB (Repertoire Stats, Line Actions, PGN Export)
+  // =========================================================================
+  if (mode === 'info') {
+    const repEdges = dag.getAllEdges(repertoire.id);
+    return (
+      <div className="flex flex-col gap-3.5 text-white">
+        <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3.5 space-y-3">
           <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-amber-400 shrink-0" />
+            <Info className="h-4 w-4 text-amber-400 shrink-0" />
             <div>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                Repertoire Builder
-              </h3>
-              <p className="text-[0.65rem] text-gray-400">
-                Chessbook self-build & gap coverage
+              <h3 className="text-sm font-extrabold text-white">{repertoire.name}</h3>
+              <p className="text-[11px] text-gray-400 capitalize">
+                Playing as {repertoire.color} · {openingInfo ? `${openingInfo.eco} ${openingInfo.name}` : 'Opening Study'}
               </p>
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="text-base font-black text-emerald-400 tabular-nums">
-              {coverage.coveragePercent}%
-            </span>
-            <span className="block text-[0.6rem] text-gray-400">covered</span>
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="rounded-lg bg-white/[0.04] p-2 text-center">
+              <span className="block text-[10px] text-gray-400 uppercase font-bold">
+                Moves
+              </span>
+              <span className="text-sm font-black text-white tabular-nums">
+                {repEdges.length}
+              </span>
+            </div>
+            <div className="rounded-lg bg-white/[0.04] p-2 text-center">
+              <span className="block text-[10px] text-gray-400 uppercase font-bold">
+                Coverage
+              </span>
+              <span className="text-sm font-black text-emerald-400 tabular-nums">
+                {coverage.coveragePercent}%
+              </span>
+            </div>
+            <div className="rounded-lg bg-white/[0.04] p-2 text-center">
+              <span className="block text-[10px] text-gray-400 uppercase font-bold">
+                Gaps Left
+              </span>
+              <span className="text-sm font-black text-amber-300 tabular-nums">
+                {coverage.gaps.length}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Coverage progress bar */}
-        <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+        {/* Active Edge Quick Actions */}
+        {activeEdge && (
+          <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3 space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+              Current Move: <span className="text-white font-mono">{activeEdge.san}</span>
+            </p>
+            <div className="flex items-center gap-2">
+              {activeEdge.sortOrder > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onPromoteMove(activeEdge)}
+                  className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-amber-400/15 border border-amber-400/30 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/25 cursor-pointer"
+                >
+                  <Star className="h-3.5 w-3.5" />
+                  <span>Make Main Line</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onDeleteMove(activeEdge)}
+                className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/30 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Line</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Export PGN */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyPgn}
+            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
+          >
+            {copiedPgn ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            <span>{copiedPgn ? 'Copied PGN!' : 'Copy PGN'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadPgn}
+            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export .pgn</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // MODE: BUILDER TAB (Exact ChessFlare MostPlayedPanel + BuilderSourcePicker)
+  // =========================================================================
+  const myEloLabel = `My Elo (${userElo.toLocaleString()})`;
+  const activePickerLabel = activeBucket
+    ? `${activeBucket.label} Elo`
+    : myEloLabel;
+  const userEloRange = buildUserEloRange(userElo);
+
+  const builderHeadline = isMyTurn
+    ? moveNumber === 1 && turnColor === 'white'
+      ? 'How would you like to start the game?'
+      : 'What do you play against this move?'
+    : 'Prepare against the most likely move at your Elo';
+
+  return (
+    <div className="flex flex-col gap-3 text-white">
+      {/* 1. Dynamic Context Headline (ChessFlare MostPlayedPanel) */}
+      <div className="space-y-2">
+        <p className="text-xs font-bold text-gray-200 px-0.5">{builderHeadline}</p>
+
+        {/* BuilderSourcePicker Card ("My Elo (1,800)" + Elo Bucket Selector + Opponent Link) */}
+        <div ref={pickerRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setPickerOpen((o) => !o)}
+            className="w-full flex items-center gap-2.5 rounded-xl border border-amber-400/30 bg-[#181E2C] hover:border-amber-400/55 px-3 py-2 text-left transition-colors cursor-pointer"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-amber-400/15 text-amber-300 shrink-0">
+              <BarChart3 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-bold text-white truncate tabular-nums">
+                {activePickerLabel}
+              </span>
+              {scoutedOpponent && (
+                <span className="block text-[10px] text-amber-300/90 truncate">
+                  Scout active: {scoutedOpponent.opponent.username}
+                </span>
+              )}
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 text-gray-400 transition-transform ${
+                pickerOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {pickerOpen && (
+            <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl border border-white/15 bg-[#151B28] p-3 shadow-2xl space-y-3">
+              {/* My Elo Card */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                  <span>Against an Elo range</span>
+                  <span className="text-amber-300 font-mono">
+                    {userEloRange.label}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEloBucketId(null);
+                      setPickerOpen(false);
+                    }}
+                    className={`flex-1 flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                      !selectedEloBucketId
+                        ? 'border-amber-400 bg-amber-400/15 text-amber-200'
+                        : 'border-white/10 bg-white/5 text-gray-200 hover:bg-white/10'
+                    }`}
+                  >
+                    <span>{myEloLabel}</span>
+                    {!selectedEloBucketId && <Check className="h-3.5 w-3.5 text-amber-300" />}
+                  </button>
+                  <input
+                    type="number"
+                    min={400}
+                    max={3200}
+                    step={50}
+                    value={eloInputDraft}
+                    onChange={(e) => setEloInputDraft(e.target.value)}
+                    onBlur={() => handleSaveUserElo(Number(eloInputDraft) || DEFAULT_USER_ELO)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleSaveUserElo(Number(eloInputDraft) || DEFAULT_USER_ELO);
+                      }
+                    }}
+                    aria-label="Set your Elo"
+                    className="w-20 rounded-lg border border-white/15 bg-[#0B0F17] px-2 py-1.5 text-xs font-mono text-white text-center outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              {/* 6 ChessFlare Elo Range Grid */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {CHESSFLARE_ELO_RANGES.map((b) => {
+                  const isSel = selectedEloBucketId === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedEloBucketId(b.id);
+                        setPickerOpen(false);
+                      }}
+                      className={`rounded-lg border py-1.5 px-1.5 text-[11px] font-bold tabular-nums transition-colors cursor-pointer ${
+                        isSel
+                          ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                          : 'border-white/10 bg-white/[0.04] text-gray-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {b.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Opponent Scout shortcut */}
+              {onOpenOpponentScout && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickerOpen(false);
+                    onOpenOpponentScout();
+                  }}
+                  className="w-full flex items-center justify-between rounded-lg border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-2 text-xs font-bold text-amber-200 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <UserSearch className="h-3.5 w-3.5 text-amber-300" />
+                    <span>
+                      {scoutedOpponent
+                        ? `Inspect ${scoutedOpponent.opponent.username}'s moves`
+                        : 'Prepare against a specific opponent'}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 2. Personal Coach Novelty Banner (ChessFlare CoachPositionSuggestion) */}
+      {personalGameNovelty && (
+        <button
+          type="button"
+          onMouseEnter={() => onHoverMove?.(personalGameNovelty.uci)}
+          onMouseLeave={() => onHoverMove?.(null)}
+          onClick={() => {
+            onHoverMove?.(null);
+            onPlayMove(personalGameNovelty.san);
+          }}
+          className="w-full flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 to-amber-500/5 hover:border-amber-400/60 px-3 py-2 text-left transition-all cursor-pointer"
+        >
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              Prepare for this move (from your games)
+            </span>
+            <div className="flex items-center gap-2 mt-0.5 text-xs">
+              <span className="font-mono font-extrabold text-white">
+                {personalGameNovelty.san}
+              </span>
+              <span className="text-gray-400">
+                Seen in <strong className="text-amber-300">{personalGameNovelty.count}</strong> game
+                {personalGameNovelty.count > 1 ? 's' : ''}
+              </span>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-300 shrink-0">
+            <Plus className="h-3.5 w-3.5" /> Add
+          </span>
+        </button>
+      )}
+
+      {/* 3. ChessFlare 4-Column Candidate Moves Table */}
+      <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 overflow-hidden">
+        {isMyTurn ? (
+          /* USER TURN: Move | Played % | Eval | Winrate */
+          <div className="grid grid-cols-[minmax(0,1fr)_56px_46px_84px] gap-1 px-2.5 py-2 border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+            <span>Move</span>
+            <span className="text-center">Played %</span>
+            <span className="text-center">Eval</span>
+            <span className="text-center">Winrate</span>
+          </div>
+        ) : (
+          /* OPPONENT TURN: Move | Games | Probability | Coverage (Matches Screenshot!) */
+          <div className="grid grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+            <span>Move</span>
+            <span className="text-left">Games</span>
+            <span className="text-left text-amber-400">Probability</span>
+            <span className="text-left">Coverage</span>
+          </div>
+        )}
+
+        <div className="divide-y divide-white/[0.05] max-h-[300px] overflow-y-auto">
+          {candidateMoves.map((m) => {
+            const openingOrInsight = m.openingLabel || m.heuristic.insightTitle;
+            const evalText =
+              m.mate !== undefined && m.mate !== null && m.mate !== 0
+                ? `${m.mate > 0 ? '+' : '-'}M${Math.abs(m.mate)}`
+                : m.evalCp !== undefined
+                ? `${m.evalCp > 0 ? '+' : ''}${(m.evalCp / 100).toFixed(1)}`
+                : '-';
+
+            if (!isMyTurn) {
+              return (
+                <div
+                  key={m.san}
+                  onMouseEnter={() => onHoverMove?.(m.uci)}
+                  onMouseLeave={() => onHoverMove?.(null)}
+                  onClick={() => {
+                    onHoverMove?.(null);
+                    onPlayMove(m.san);
+                  }}
+                  className="grid grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 items-center px-2.5 py-2 text-xs hover:bg-white/[0.05] transition-colors cursor-pointer"
+                >
+                  {/* Col 1: Move + Quality Icon + Opening/Insight + Heuristic Badge */}
+                  <div className="min-w-0 space-y-0.5 pr-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className="font-extrabold text-sm text-white">
+                        <SanMoveFigurine san={m.san} color={turnColor} size={13} />
+                      </span>
+                      <ClassificationIcon classification={m.heuristic.quality} size={13} />
+                    </div>
+                    <p className="text-[11px] text-gray-400 truncate leading-tight">
+                      {openingOrInsight}
+                    </p>
+                    {m.heuristic.badge && (
+                      <div className="pt-0.5">
+                        <HeuristicBadgePill badgeId={m.heuristic.badge} />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Col 2: Games % + compact count + bar */}
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-[11px] font-bold text-gray-100 tabular-nums whitespace-nowrap">
+                      {m.playRatePct.toFixed(1).replace(/\.0$/, '')}%{' '}
+                      <span className="text-[9px] text-gray-500 font-normal">
+                        ({formatCompactGames(m.totalGames)})
+                      </span>
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gray-400"
+                        style={{ width: `${Math.min(100, m.playRatePct)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Col 3: Human Probability % + amber bar */}
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-[11px] font-bold text-amber-400 tabular-nums whitespace-nowrap">
+                      {m.humanProbabilityPct.toFixed(1).replace(/\.0$/, '')}%
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-amber-400"
+                        style={{ width: `${Math.min(100, m.humanProbabilityPct)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Col 4: Subtree Coverage % + bar */}
+                  <div className="min-w-0 space-y-1">
+                    <div
+                      className={`text-[11px] font-bold tabular-nums whitespace-nowrap ${
+                        m.replyCoverageState === 'ready'
+                          ? 'text-emerald-400'
+                          : m.replyCoverageState === 'partial'
+                          ? 'text-gray-200'
+                          : 'text-gray-500'
+                      }`}
+                    >
+                      {m.replyCoveragePct}%
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          m.replyCoverageState === 'ready'
+                            ? 'bg-emerald-400'
+                            : 'bg-gray-300'
+                        }`}
+                        style={{ width: `${m.replyCoveragePct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            // USER TURN ROW
+            return (
+              <div
+                key={m.san}
+                onMouseEnter={() => onHoverMove?.(m.uci)}
+                onMouseLeave={() => onHoverMove?.(null)}
+                onClick={() => {
+                  onHoverMove?.(null);
+                  onPlayMove(m.san);
+                }}
+                className={`grid grid-cols-[minmax(0,1fr)_56px_46px_84px] gap-1 items-center px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+                  m.isSavedInRepertoire
+                    ? 'bg-emerald-500/[0.08] hover:bg-emerald-500/[0.15]'
+                    : 'hover:bg-white/[0.05]'
+                }`}
+              >
+                {/* Col 1: Move + Quality + Insight/Badge + Saved/Actions */}
+                <div className="min-w-0 space-y-0.5 pr-1">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span
+                      className={`font-extrabold text-sm ${
+                        m.isMainLineInRepertoire
+                          ? 'text-amber-300'
+                          : m.isSavedInRepertoire
+                          ? 'text-emerald-300'
+                          : 'text-white'
+                      }`}
+                    >
+                      <SanMoveFigurine san={m.san} color={turnColor} size={13} />
+                    </span>
+                    <ClassificationIcon classification={m.heuristic.quality} size={13} />
+                    {m.isSavedInRepertoire && m.savedEdge && (
+                      <div className="ml-auto flex items-center gap-0.5 shrink-0">
+                        {!m.isMainLineInRepertoire && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onPromoteMove(m.savedEdge!);
+                            }}
+                            className="p-0.5 rounded hover:bg-amber-400/20 text-amber-300"
+                            title="Promote to Main Line"
+                          >
+                            <Star className="h-3 w-3" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteMove(m.savedEdge!);
+                          }}
+                          className="p-0.5 rounded hover:bg-rose-500/20 text-rose-400"
+                          title="Delete move"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-400 truncate leading-tight">
+                    {openingOrInsight}
+                  </p>
+                  {m.heuristic.badge && (
+                    <div className="pt-0.5">
+                      <HeuristicBadgePill badgeId={m.heuristic.badge} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Col 2: Played % */}
+                <div className="text-center font-mono text-[11px] text-gray-200 tabular-nums">
+                  {m.playRatePct > 0 ? `${Math.round(m.playRatePct)}%` : '—'}
+                </div>
+
+                {/* Col 3: Eval Pill */}
+                <div className="flex justify-center">
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                      evalText === '-'
+                        ? 'text-gray-500'
+                        : (m.evalCp ?? 0) >= 0
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : 'bg-rose-500/15 text-rose-300'
+                    }`}
+                  >
+                    {evalText}
+                  </span>
+                </div>
+
+                {/* Col 4: White / Draw / Black Winrate Bar */}
+                <div className="flex flex-col gap-0.5 px-0.5">
+                  <div className="h-2 w-full rounded overflow-hidden flex bg-white/10">
+                    <div
+                      className="bg-slate-100 h-full"
+                      style={{ width: `${m.whiteWinPct}%` }}
+                    />
+                    <div
+                      className="bg-gray-500 h-full"
+                      style={{ width: `${m.drawPct}%` }}
+                    />
+                    <div
+                      className="bg-stone-900 h-full"
+                      style={{ width: `${m.blackWinPct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[9px] font-mono text-gray-400">
+                    <span>{Math.round(m.whiteWinPct)}%</span>
+                    <span>{Math.round(m.blackWinPct)}%</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 4. Compact Chessbook Coverage & Auto-Fill Footer */}
+      <div className="rounded-xl border border-white/10 bg-[#0B0F17]/90 p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Compass className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-200">
+              Coverage:{' '}
+              <span className="text-emerald-400">{coverage.coveragePercent}%</span>
+            </span>
+          </div>
+
+          <select
+            value={targetGames}
+            onChange={(e) => setTargetGames(Number(e.target.value))}
+            aria-label="Target gap frequency"
+            className="rounded-md border border-white/10 bg-[#141B29] px-2 py-0.5 text-[11px] font-semibold text-gray-300 outline-none focus:border-amber-400 cursor-pointer"
+          >
+            {CHESSBOOK_DEPTH_PRESETS.map((p) => (
+              <option key={p.id} value={p.targetGames}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
             style={{ width: `${Math.max(4, coverage.coveragePercent)}%` }}
           />
         </div>
 
-        {/* Target Depth + Rating Bracket Selectors */}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[0.6rem] uppercase font-bold text-gray-400 mb-1">
-              Target Depth
-            </label>
-            <select
-              value={targetGames}
-              onChange={(e) => setTargetGames(Number(e.target.value))}
-              className="w-full rounded-lg border border-white/10 bg-[#141B29] px-2 py-1.5 text-[0.7rem] font-semibold text-gray-200 outline-none focus:border-amber-400/70 cursor-pointer"
-            >
-              {CHESSBOOK_DEPTH_PRESETS.map((p) => (
-                <option key={p.id} value={p.targetGames}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[0.6rem] uppercase font-bold text-gray-400 mb-1">
-              Opponent Elo
-            </label>
-            <select
-              value={ratingBracket}
-              onChange={(e) => setRatingBracket(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-[#141B29] px-2 py-1.5 text-[0.7rem] font-semibold text-gray-200 outline-none focus:border-amber-400/70 cursor-pointer"
-            >
-              {CHESSBOOK_RATING_BRACKETS.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Biggest Gap CTA + Auto-fill */}
         {coverage.biggestGap ? (
-          <div className="space-y-2 pt-0.5">
+          <div className="grid grid-cols-1 gap-1.5">
             <button
               type="button"
               onClick={() => handleJumpToGap(coverage.biggestGap!)}
-              className="w-full flex items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 hover:bg-amber-400/25 px-3 py-2 text-left transition-all cursor-pointer group"
+              className="w-full flex items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 px-2.5 py-1.5 text-left transition-colors cursor-pointer"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[0.72rem] font-extrabold text-amber-300">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <div className="flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
                   <span className="truncate">
-                    Jump to biggest gap (1 in {coverage.biggestGap.expectedEveryNGames} games)
+                    Biggest gap: 1 in {coverage.biggestGap.expectedEveryNGames} games
                   </span>
                 </div>
-                <p className="text-[0.65rem] text-gray-300 truncate mt-0.5 font-mono">
-                  {coverage.biggestGap.formattedLine} · {coverage.gaps.length} gaps left
+                <p className="text-[10px] text-gray-400 font-mono truncate">
+                  {coverage.biggestGap.formattedLine}
                 </p>
               </div>
-              <ChevronRight className="h-4 w-4 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="h-3.5 w-3.5 text-amber-300 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={handleAutoFillGaps}
               disabled={isFilling}
-              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 transition-colors disabled:opacity-50 cursor-pointer"
             >
               <Wand2 className="h-3.5 w-3.5" />
-              <span>{isFilling ? 'Auto-filling repertoire...' : 'Auto-fill top gaps with Book & Engine'}</span>
+              <span>
+                {isFilling
+                  ? 'Auto-filling gaps...'
+                  : 'Auto-fill top gaps with Book & SF 19'}
+              </span>
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-bold">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>All {targetGames}-game gaps covered!</span>
-            </div>
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              All {targetGames}-game gaps covered!
+            </span>
             <button
               type="button"
               onClick={onStartTraining}
-              className="flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-[0.68rem] font-extrabold text-gray-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-stone-950 hover:bg-emerald-400 cursor-pointer"
             >
               <GraduationCap className="h-3 w-3" /> Train
             </button>
@@ -361,298 +1133,10 @@ export default function ChessbookBuilderPanel({
         )}
 
         {fillMessage && (
-          <p className="text-[0.68rem] font-semibold text-emerald-400 text-center">
+          <p className="text-[11px] font-semibold text-emerald-400 text-center">
             {fillMessage}
           </p>
         )}
-      </div>
-
-      {/* 2. Opening Header & Turn Context */}
-      <div className="flex items-center justify-between px-1">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`inline-block h-2 w-2 rounded-full shrink-0 ${
-                isMyTurn ? 'bg-emerald-400' : 'bg-sky-400'
-              }`}
-            />
-            <span className="text-xs font-bold text-white truncate">
-              {isMyTurn
-                ? 'Your turn — Choose a move to save'
-                : "Opponent's turn — Common replies"}
-            </span>
-          </div>
-          {openingInfo && (
-            <p className="text-[0.66rem] text-amber-300/90 font-medium truncate mt-0.5">
-              {openingInfo.eco} · {openingInfo.name}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* 3. Chessbook Moves Table */}
-      <div className="rounded-xl border border-white/10 bg-[#0B0F17]/70 overflow-hidden">
-        <div className="grid grid-cols-12 gap-1 px-2.5 py-1.5 border-b border-white/[0.06] text-[0.6rem] font-bold uppercase tracking-wider text-gray-400">
-          <div className="col-span-4">Move</div>
-          <div className="col-span-2 text-right">{isMyTurn ? 'Play %' : 'Seen'}</div>
-          <div className="col-span-4 text-center">{isMyTurn ? 'Win / Draw' : 'Coverage'}</div>
-          <div className="col-span-2 text-right">{isMyTurn ? 'Save' : 'Step'}</div>
-        </div>
-
-        <div className="divide-y divide-white/[0.04] max-h-[260px] overflow-y-auto">
-          {candidateMoves.map((m) => (
-            <div
-              key={m.san}
-              onClick={() => onPlayMove(m.san)}
-              className={`grid grid-cols-12 gap-1 items-center px-2.5 py-2 text-xs transition-colors cursor-pointer ${
-                m.isSavedInRepertoire
-                  ? 'bg-emerald-500/[0.08] hover:bg-emerald-500/[0.14]'
-                  : 'hover:bg-white/[0.05]'
-              }`}
-            >
-              {/* SAN + badge */}
-              <div className="col-span-4 flex items-center gap-1.5 min-w-0">
-                <span
-                  className={`font-mono font-extrabold ${
-                    m.isMainLineInRepertoire
-                      ? 'text-amber-300'
-                      : m.isSavedInRepertoire
-                      ? 'text-emerald-300'
-                      : 'text-white'
-                  }`}
-                >
-                  {m.san}
-                </span>
-                {m.evalCp !== undefined &&
-                  engineEval?.topLines?.some((l) => l.moveSan === m.san) && (
-                    <span
-                      className={`font-mono text-[0.6rem] font-bold px-1 rounded ${
-                        m.evalCp >= 0
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-rose-500/15 text-rose-300'
-                      }`}
-                    >
-                      {m.evalCp >= 0 ? '+' : ''}
-                      {(m.evalCp / 100).toFixed(1)}
-                    </span>
-                  )}
-                {m.recommendationBadge && isMyTurn && (
-                  <span
-                    className={`rounded px-1 py-0.2 text-[0.55rem] font-bold truncate ${
-                      m.recommendationBadge === 'Saved'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : m.recommendationBadge === 'Top Choice'
-                        ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
-                        : 'bg-sky-500/15 text-sky-300'
-                    }`}
-                  >
-                    {m.recommendationBadge}
-                  </span>
-                )}
-              </div>
-
-              {/* Popularity / Expected in 1 in X */}
-              <div className="col-span-2 text-right font-mono text-[0.68rem] text-gray-300">
-                {isMyTurn
-                  ? m.playRatePct > 0
-                    ? `${Math.round(m.playRatePct)}%`
-                    : '—'
-                  : `1:${m.expectedInNGames}`}
-              </div>
-
-              {/* W/D/L bar OR Opponent Coverage badge */}
-              <div className="col-span-4 px-1">
-                {!isMyTurn ? (
-                  <div className="flex justify-center">
-                    {m.opponentResponseCovered ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[0.6rem] font-bold text-emerald-300">
-                        <Check className="h-2.5 w-2.5" /> Covered
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[0.6rem] font-bold text-amber-300">
-                        Needs reply
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-0.5">
-                    <div className="h-2 w-full rounded-full overflow-hidden flex bg-white/10 text-[0px]">
-                      <div
-                        className="bg-gray-200 h-full"
-                        style={{ width: `${m.whiteWinPct}%` }}
-                      />
-                      <div
-                        className="bg-gray-500 h-full"
-                        style={{ width: `${m.drawPct}%` }}
-                      />
-                      <div
-                        className="bg-gray-800 h-full"
-                        style={{ width: `${m.blackWinPct}%` }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-[0.55rem] font-mono text-gray-400">
-                      <span>{Math.round(m.whiteWinPct)}%</span>
-                      <span>{Math.round(m.blackWinPct)}%</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Quick Actions */}
-              <div className="col-span-2 flex items-center justify-end gap-1">
-                {m.isSavedInRepertoire && m.savedEdge ? (
-                  <>
-                    {!m.isMainLineInRepertoire && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onPromoteMove(m.savedEdge!);
-                        }}
-                        className="p-1 rounded hover:bg-amber-400/20 text-amber-300"
-                        title="Promote to Main Line"
-                      >
-                        <Star className="h-3 w-3" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteMove(m.savedEdge!);
-                      }}
-                      className="p-1 rounded hover:bg-rose-500/20 text-rose-400"
-                      title="Delete move & sub-line"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPlayMove(m.san);
-                    }}
-                    className="inline-flex items-center gap-0.5 rounded-md bg-white/10 hover:bg-amber-400 hover:text-gray-950 px-1.5 py-0.5 text-[0.65rem] font-bold text-gray-200 transition-colors"
-                    title="Add to repertoire"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Middlegame Plans (Chessbook plan_sentences) */}
-      <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.05] p-3 space-y-2">
-        <div className="flex items-center gap-1.5 text-[0.68rem] font-extrabold uppercase tracking-wider text-sky-300">
-          <Lightbulb className="h-3.5 w-3.5" />
-          <span>Strategic Plans ({repertoire.color})</span>
-        </div>
-        <ul className="space-y-1.5">
-          {middlegamePlans.map((plan, idx) => (
-            <li
-              key={idx}
-              className="flex items-start gap-2 text-[0.7rem] text-gray-300 leading-snug"
-            >
-              <Sparkles className="h-3 w-3 text-sky-400 shrink-0 mt-0.5" />
-              <span>{plan}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* 5. Move Annotation & PGN Export Bar */}
-      {activeEdge && (
-        <div className="rounded-xl border border-white/10 bg-[#0B0F17]/70 p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[0.68rem] font-bold text-gray-300">
-              <MessageSquare className="h-3.5 w-3.5 text-amber-400" />
-              <span>Annotate move: {activeEdge.san}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              {activeEdge.sortOrder > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onPromoteMove(activeEdge)}
-                  className="rounded-md bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 text-[0.62rem] font-bold text-amber-300 hover:bg-amber-400/25 cursor-pointer"
-                >
-                  Make Main Line
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onDeleteMove(activeEdge)}
-                className="rounded-md bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[0.62rem] font-bold text-rose-300 hover:bg-rose-500/25 cursor-pointer"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-
-          {/* NAG Quick Buttons */}
-          <div className="flex flex-wrap gap-1">
-            {NAG_OPTIONS.map((opt) => {
-              const active = activeEdge.annotation?.nag === opt.symbol;
-              return (
-                <button
-                  key={opt.symbol}
-                  type="button"
-                  onClick={() => handleToggleNag(opt.symbol)}
-                  title={opt.title}
-                  className={`rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold transition-all cursor-pointer ${
-                    active
-                      ? opt.color
-                      : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {opt.symbol}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex gap-1.5">
-            <input
-              type="text"
-              value={commentDraft}
-              onChange={(e) => setCommentDraft(e.target.value)}
-              placeholder="Add move note or plan..."
-              className="flex-1 rounded-lg border border-white/10 bg-[#141B29] px-2.5 py-1.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/70"
-            />
-            <button
-              type="button"
-              onClick={handleSaveComment}
-              disabled={savingComment}
-              className="rounded-lg bg-amber-400/20 border border-amber-400/40 px-2.5 py-1 text-[0.68rem] font-bold text-amber-300 hover:bg-amber-400/30 cursor-pointer"
-            >
-              {savingComment ? '...' : 'Save'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Export PGN Actions */}
-      <div className="flex items-center gap-2 pt-0.5">
-        <button
-          type="button"
-          onClick={handleCopyPgn}
-          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-[0.7rem] font-semibold text-gray-300 transition-colors cursor-pointer"
-        >
-          {copiedPgn ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-          <span>{copiedPgn ? 'Copied PGN!' : 'Copy PGN'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={handleDownloadPgn}
-          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-[0.7rem] font-semibold text-gray-300 transition-colors cursor-pointer"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span>Export .pgn</span>
-        </button>
       </div>
     </div>
   );

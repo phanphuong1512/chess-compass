@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth/useAuth';
 export type StudyNavTab =
   | 'repertoire'
   | 'games'
+  | 'blunder-review'
   | 'puzzles'
   | 'statistics'
   | 'explorer'
@@ -63,6 +64,11 @@ export default function StudySidebar({
       id: 'games',
       label: 'Games',
       renderIcon: (active) => <Sword size={18} weight={active ? 'fill' : 'duotone'} />,
+    },
+    {
+      id: 'blunder-review',
+      label: 'Blunder Review',
+      renderIcon: (active) => <Fire size={18} weight={active ? 'fill' : 'duotone'} />,
     },
     {
       id: 'puzzles',
