@@ -340,7 +340,7 @@ export default function NewRepertoireModal({
                         setStudyError(null);
                       }}
                       placeholder="https://lichess.org/study/xxxxxxxx"
-                      className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
+                      className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
                     />
                     <button
                       type="button"

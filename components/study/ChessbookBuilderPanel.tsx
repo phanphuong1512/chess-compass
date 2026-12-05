@@ -705,14 +705,14 @@ export default function ChessbookBuilderPanel({
                       setSelectedEloBucketId(null);
                       setPickerOpen(false);
                     }}
-                    className={`flex-1 flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    className={`flex-1 min-w-0 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
                       !selectedEloBucketId
                         ? 'border-amber-400 bg-amber-400/15 text-amber-200'
                         : 'border-white/10 bg-white/5 text-gray-200 hover:bg-white/10'
                     }`}
                   >
-                    <span>{myEloLabel}</span>
-                    {!selectedEloBucketId && <Check className="h-3.5 w-3.5 text-amber-300" />}
+                    <span className="truncate">{myEloLabel}</span>
+                    {!selectedEloBucketId && <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />}
                   </button>
                   <input
                     type="number"
@@ -728,7 +728,7 @@ export default function ChessbookBuilderPanel({
                       }
                     }}
                     aria-label="Set your Elo"
-                    className="w-20 rounded-lg border border-white/15 bg-[#0B0F17] px-2 py-1.5 text-xs font-mono text-white text-center outline-none focus:border-amber-400"
+                    className="w-20 shrink-0 rounded-lg border border-white/15 bg-[#0B0F17] px-2 py-1.5 text-xs font-mono text-white text-center outline-none focus:border-amber-400"
                   />
                 </div>
               </div>
@@ -827,11 +827,11 @@ export default function ChessbookBuilderPanel({
           </div>
         ) : (
           /* OPPONENT TURN: Move | Games | Probability | Coverage (Matches Screenshot!) */
-          <div className="grid grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+          <div className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
             <span>Move</span>
             <span className="text-left">Games</span>
-            <span className="text-left text-amber-400">Probability</span>
-            <span className="text-left">Coverage</span>
+            <span className="text-left text-amber-400 truncate">Prob.</span>
+            <span className="text-left truncate">Cov.</span>
           </div>
         )}
 
@@ -855,7 +855,7 @@ export default function ChessbookBuilderPanel({
                     onHoverMove?.(null);
                     onPlayMove(m.san);
                   }}
-                  className="grid grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 items-center px-2.5 py-2 text-xs hover:bg-white/[0.05] transition-colors cursor-pointer"
+                  className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 items-center px-2.5 py-2 text-xs hover:bg-white/[0.05] transition-colors cursor-pointer"
                 >
                   {/* Col 1: Move + Quality Icon + Opening/Insight + Heuristic Badge */}
                   <div className="min-w-0 space-y-0.5 pr-1">

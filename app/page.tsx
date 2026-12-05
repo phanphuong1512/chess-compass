@@ -1407,10 +1407,10 @@ export default function StudyPage() {
                 }}
               />
             ) : viewMode === 'board' && activeRepertoire ? (
-              <div className="h-full flex flex-col lg:flex-row overflow-hidden bg-[#0B0F17]">
+              <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-[#0B0F17]">
                 {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn this study" CTA */}
                 {chaptersOpen && (
-                  <div className="hidden lg:block w-[248px] shrink-0 h-full overflow-hidden">
+                  <div className="hidden lg:block w-[240px] xl:w-[252px] shrink-0 h-full overflow-hidden">
                     <StudyChaptersSidebar
                       repertoire={activeRepertoire}
                       allEdges={allEdges}
@@ -1428,13 +1428,13 @@ export default function StudyPage() {
                 )}
 
                 {/* Pane 2 & 3 (Center): Board + EvalBar + Floating Action Icons + Bottom Reading/Graph Dock */}
-                <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+                <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
                   <div className="flex-1 flex flex-col items-center justify-center p-2.5 sm:p-4 overflow-y-auto min-h-0">
                     <div
                       className={`w-full flex flex-col gap-2 ${
                         bottomDockOpen
-                          ? 'max-w-[min(450px,calc(100dvh-340px))]'
-                          : 'max-w-[min(520px,calc(100dvh-160px))]'
+                          ? 'max-w-[min(460px,100%)] md:max-w-[min(440px,calc(100dvh-330px))]'
+                          : 'max-w-[min(520px,100%)] md:max-w-[min(520px,calc(100dvh-160px))]'
                       }`}
                     >
                       {/* Top board status: Turn, Eval, Opening */}
@@ -1478,12 +1478,12 @@ export default function StudyPage() {
                       </div>
 
                       {/* EvalBar + ChessBoard + ChessFlare Vertical Floating Board Controls */}
-                      <div className="flex items-stretch gap-2">
+                      <div className="flex items-stretch gap-2 min-w-0">
                         <div className="w-5 sm:w-6 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
                           <EvalBar score={effectiveEngineScore} orientation={orientation} />
                         </div>
 
-                        <div className="flex-1 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
+                        <div className="flex-1 min-w-0 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
                           <ChessBoard
                             fen={currentFen}
                             orientation={orientation}
@@ -1629,7 +1629,7 @@ export default function StudyPage() {
                 </div>
 
                 {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}
-                <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col h-[460px] lg:h-full">
+                <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col min-h-[520px] lg:min-h-0 lg:h-full">
                   {/* Live Stockfish 19 NNUE + Lichess 94MB Cloud Bar */}
                   <LiveEngineBar
                     engine={liveEngine}
@@ -1640,7 +1640,7 @@ export default function StudyPage() {
                     className="m-2.5 mb-1.5 shrink-0"
                   />
 
-                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-1.5 shrink-0 overflow-x-auto">
+                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-1 shrink-0">
                     {[
                       { id: 'builder' as const, label: 'Builder', icon: Hammer },
                       { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
@@ -1655,14 +1655,14 @@ export default function StudyPage() {
                           key={tab.id}
                           type="button"
                           onClick={() => setSideTab(tab.id)}
-                          className={`flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`flex flex-1 min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 text-[11px] font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                             isActive
                               ? 'border-amber-400 text-amber-300'
                               : 'border-transparent text-gray-400 hover:text-white'
                           }`}
                         >
                           <Icon className="h-3.5 w-3.5 shrink-0" />
-                          <span>{tab.label}</span>
+                          <span className="truncate">{tab.label}</span>
                         </button>
                       );
                     })}

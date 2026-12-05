@@ -181,8 +181,8 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
   return (
     <div className="flex flex-col gap-3 text-white">
       {/* Top Header */}
-      <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+        <div className="flex items-center gap-2 shrink-0">
           <Globe className="h-4 w-4 text-[#10B981]" />
           <h3 className="text-xs font-bold uppercase tracking-wider text-gray-200">
             Lichess Explorer
@@ -190,7 +190,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         </div>
 
         {/* Source Toggle: Masters vs Community */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <div className="flex items-center rounded-lg bg-black/40 border border-white/10 p-0.5">
             <button
               type="button"
@@ -234,18 +234,18 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       {/* Cloud Stockfish 19 94MB NNUE Evaluation Banner (Always live, Zero Auth needed) */}
       {cloudEval && cloudEval.pvs && cloudEval.pvs.length > 0 && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <Cpu className="h-4 w-4 text-emerald-400 shrink-0" />
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="font-bold text-white">SF 19</span>
-              <span className="text-[11px] text-gray-300">94MB</span>
+              <span className="hidden sm:inline text-[11px] text-gray-300">94MB</span>
               <span className="font-semibold text-emerald-400">NNUE</span>
               <span className="rounded bg-emerald-500/20 border border-emerald-500/35 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">
                 CLOUD
               </span>
               <span className="text-gray-400 font-mono text-[11px]">d{cloudEval.depth}</span>
-              <span className="font-mono font-bold text-white ml-1">
+              <span className="font-mono font-bold text-white ml-0.5">
                 {cloudEval.pvs[0].cp !== undefined
                   ? `${cloudEval.pvs[0].cp > 0 ? '+' : ''}${(cloudEval.pvs[0].cp / 100).toFixed(2)}`
                   : cloudEval.pvs[0].mate !== undefined
@@ -254,7 +254,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               </span>
             </div>
           </div>
-          <span className="text-[0.65rem] font-mono text-emerald-300/80 truncate max-w-[140px]">
+          <span className="text-[0.65rem] font-mono text-emerald-300/80 truncate max-w-[140px] shrink-0">
             {cloudEval.pvs[0].moves.split(' ').slice(0, 4).join(' ')}...
           </span>
         </div>

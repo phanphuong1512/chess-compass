@@ -444,7 +444,7 @@ export default function LiveEngineBar({
       className={`relative flex flex-col rounded-xl border border-white/10 bg-[#141A26] text-white shadow-sm ${className}`}
     >
       {/* Compact Header Row (Lichess + ChessAtlas SF 19 NNUE style) */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-[#1A2130] rounded-t-xl">
+      <div className="flex items-center gap-1.5 px-2.5 py-2 bg-[#1A2130] rounded-t-xl">
         {showToggle && (
           <TogglePill
             checked={settings.enabled}
@@ -454,27 +454,27 @@ export default function LiveEngineBar({
         )}
 
         <span
-          className={`text-lg font-extrabold tabular-nums min-w-[3rem] shrink-0 ${
+          className={`text-base sm:text-lg font-extrabold tabular-nums min-w-[2.6rem] shrink-0 ${
             settings.enabled ? getScoreTone(topLine) : 'text-gray-500'
           }`}
         >
           {scoreText}
         </span>
 
-        {/* Identity & Live Depth Telemetry */}
-        <div className="flex items-center gap-1.5 text-xs text-gray-400 flex-1 min-w-0">
-          <span className="font-bold text-gray-100 whitespace-nowrap">SF 19</span>
+        {/* Identity & Live Depth Telemetry (min-w-0 overflow-hidden guarantees zero overlap with right icons) */}
+        <div className="flex items-center gap-1 text-xs text-gray-400 flex-1 min-w-0 overflow-hidden">
+          <span className="font-bold text-gray-100 whitespace-nowrap shrink-0">SF 19</span>
           {isCloud && settings.enabled ? (
             <>
-              <span className="hidden sm:inline text-[11px] text-gray-400 whitespace-nowrap">
+              <span className="hidden 2xl:inline text-[11px] text-gray-400 whitespace-nowrap shrink-0">
                 94MB
               </span>
-              <span className="font-semibold text-emerald-400 whitespace-nowrap">
+              <span className="font-semibold text-emerald-400 whitespace-nowrap shrink-0">
                 NNUE
               </span>
             </>
           ) : (
-            <span className="font-semibold text-amber-400 whitespace-nowrap hidden sm:inline">
+            <span className="font-semibold text-amber-400 whitespace-nowrap shrink-0">
               NNUE
             </span>
           )}
@@ -484,7 +484,7 @@ export default function LiveEngineBar({
           )}
 
           {settings.enabled && topLine && (
-            <span className="text-gray-300 font-mono text-[11px] flex items-center gap-0.5 whitespace-nowrap">
+            <span className="text-gray-300 font-mono text-[11px] flex items-center gap-0.5 whitespace-nowrap shrink-0">
               d{topLine.depth}
               {isInfinite && (
                 <span className="text-amber-400 text-[11px] leading-none">∞</span>
@@ -494,14 +494,17 @@ export default function LiveEngineBar({
 
           {settings.enabled && isCloud && topLine && (
             <span
-              className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300 shrink-0"
+              className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 px-1 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300 shrink-0 whitespace-nowrap"
               title="Lichess Cloud Stockfish 19 94MB NNUE"
             >
-              <Cloud className="h-2.5 w-2.5" />
-              CLOUD
+              <Cloud className="h-2.5 w-2.5 shrink-0" />
+              <span>CLOUD</span>
             </span>
           )}
+        </div>
 
+        {/* Right Controls Cluster: [+ Infinite] [Settings] [Lines/Hide] */}
+        <div className="flex items-center gap-0.5 shrink-0">
           {settings.enabled && topLine && !isInfinite && (
             <button
               type="button"
@@ -509,147 +512,147 @@ export default function LiveEngineBar({
                 e.stopPropagation();
                 goInfinite();
               }}
-              className="h-5 w-5 flex items-center justify-center rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded-md hover:bg-white/10 text-gray-400 hover:text-white transition-colors shrink-0 cursor-pointer"
               title="Extend analysis to infinite depth"
               aria-label="Go infinite"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
           )}
-        </div>
 
-        {/* Engine Settings Button & Popover */}
-        <div className="relative shrink-0">
-          <button
-            ref={settingsBtnRef}
-            type="button"
-            onClick={() => setSettingsOpen((o) => !o)}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-              settingsOpen
-                ? 'bg-white/15 text-amber-300'
-                : 'text-gray-400 hover:text-white hover:bg-white/10'
-            }`}
-            title="Engine settings"
-            aria-label="Engine settings"
-          >
-            <Cpu className="h-4 w-4" />
-          </button>
-
-          {settingsOpen && (
-            <div
-              ref={popoverRef}
-              className="absolute right-0 top-full mt-2 w-72 p-4 rounded-xl border border-white/15 bg-[#19202F] shadow-2xl z-50 space-y-4"
+          {/* Engine Settings Button & Popover */}
+          <div className="relative shrink-0">
+            <button
+              ref={settingsBtnRef}
+              type="button"
+              onClick={() => setSettingsOpen((o) => !o)}
+              className={`h-6 w-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                settingsOpen
+                  ? 'bg-white/15 text-amber-300'
+                  : 'text-gray-400 hover:text-white hover:bg-white/10'
+              }`}
+              title="Engine settings"
+              aria-label="Engine settings"
             >
-              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                ENGINE SETTINGS
-              </p>
+              <Cpu className="h-3.5 w-3.5" />
+            </button>
 
-              {/* Depth */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-200">Depth</span>
-                  <span className="tabular-nums text-gray-400 font-mono">
-                    {settings.depth}
-                  </span>
+            {settingsOpen && (
+              <div
+                ref={popoverRef}
+                className="absolute right-0 top-full mt-2 w-72 p-4 rounded-xl border border-white/15 bg-[#19202F] shadow-2xl z-50 space-y-4"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                  ENGINE SETTINGS
+                </p>
+
+                {/* Depth */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-gray-200">Depth</span>
+                    <span className="tabular-nums text-gray-400 font-mono">
+                      {settings.depth}
+                    </span>
+                  </div>
+                  <RangeSlider
+                    min={10}
+                    max={30}
+                    step={1}
+                    value={settings.depth}
+                    onChange={(depth) => updateSettings({ depth })}
+                    ariaLabel="Engine depth"
+                  />
                 </div>
-                <RangeSlider
-                  min={10}
-                  max={30}
-                  step={1}
-                  value={settings.depth}
-                  onChange={(depth) => updateSettings({ depth })}
-                  ariaLabel="Engine depth"
-                />
-              </div>
 
-              {/* Lines */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-200">Lines</span>
-                  <span className="tabular-nums text-gray-400 font-mono">
-                    {settings.multiPv} / 5
-                  </span>
+                {/* Lines */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-gray-200">Lines</span>
+                    <span className="tabular-nums text-gray-400 font-mono">
+                      {settings.multiPv} / 5
+                    </span>
+                  </div>
+                  <RangeSlider
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={settings.multiPv}
+                    onChange={(multiPv) => updateSettings({ multiPv })}
+                    ariaLabel="Engine MultiPV lines"
+                  />
                 </div>
-                <RangeSlider
-                  min={1}
-                  max={5}
-                  step={1}
-                  value={settings.multiPv}
-                  onChange={(multiPv) => updateSettings({ multiPv })}
-                  ariaLabel="Engine MultiPV lines"
-                />
-              </div>
 
-              {/* Best-move arrows */}
-              <label className="flex items-center justify-between text-xs cursor-pointer">
-                <span className="font-medium text-gray-200">
-                  Best-move arrows on the board
-                </span>
-                <TogglePill
-                  checked={settings.showArrows}
-                  onChange={(showArrows) => updateSettings({ showArrows })}
-                  ariaLabel="Best-move arrows on the board"
-                />
-              </label>
-
-              {/* Cloud 94MB NNUE toggle */}
-              <label className="flex items-center justify-between text-xs cursor-pointer">
-                <span className="font-medium text-gray-200">
-                  Lichess 94MB Cloud NNUE
-                </span>
-                <TogglePill
-                  checked={settings.useCloud94Mb}
-                  onChange={(useCloud94Mb) => updateSettings({ useCloud94Mb })}
-                  ariaLabel="Use Lichess 94MB Cloud NNUE"
-                />
-              </label>
-
-              {/* Preview board size */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
+                {/* Best-move arrows */}
+                <label className="flex items-center justify-between text-xs cursor-pointer">
                   <span className="font-medium text-gray-200">
-                    Preview board size
+                    Best-move arrows on the board
                   </span>
-                  <span className="tabular-nums text-gray-400 font-mono">
-                    {settings.previewBoardSize}px
+                  <TogglePill
+                    checked={settings.showArrows}
+                    onChange={(showArrows) => updateSettings({ showArrows })}
+                    ariaLabel="Best-move arrows on the board"
+                  />
+                </label>
+
+                {/* Cloud 94MB NNUE toggle */}
+                <label className="flex items-center justify-between text-xs cursor-pointer">
+                  <span className="font-medium text-gray-200">
+                    Lichess 94MB Cloud NNUE
                   </span>
+                  <TogglePill
+                    checked={settings.useCloud94Mb}
+                    onChange={(useCloud94Mb) => updateSettings({ useCloud94Mb })}
+                    ariaLabel="Use Lichess 94MB Cloud NNUE"
+                  />
+                </label>
+
+                {/* Preview board size */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-gray-200">
+                      Preview board size
+                    </span>
+                    <span className="tabular-nums text-gray-400 font-mono">
+                      {settings.previewBoardSize}px
+                    </span>
+                  </div>
+                  <RangeSlider
+                    min={PREVIEW_BOARD_BOUNDS.min}
+                    max={PREVIEW_BOARD_BOUNDS.max}
+                    step={PREVIEW_BOARD_BOUNDS.step}
+                    value={settings.previewBoardSize}
+                    onChange={(previewBoardSize) =>
+                      updateSettings({ previewBoardSize })
+                    }
+                    ariaLabel="Preview board size"
+                  />
                 </div>
-                <RangeSlider
-                  min={PREVIEW_BOARD_BOUNDS.min}
-                  max={PREVIEW_BOARD_BOUNDS.max}
-                  step={PREVIEW_BOARD_BOUNDS.step}
-                  value={settings.previewBoardSize}
-                  onChange={(previewBoardSize) =>
-                    updateSettings({ previewBoardSize })
-                  }
-                  ariaLabel="Preview board size"
-                />
+
+                <p className="text-[11px] text-gray-400 leading-relaxed">
+                  Depth bounds the analysis; click + to extend to infinite.
+                  Changing the number of lines restarts the engine.
+                </p>
               </div>
+            )}
+          </div>
 
-              <p className="text-[11px] text-gray-400 leading-relaxed">
-                Depth bounds the analysis; click + to extend to infinite.
-                Changing the number of lines restarts the engine.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Collapsible Lines / Hide Toggle */}
-        <button
-          type="button"
-          onClick={() => setShowLines((v) => !v)}
-          disabled={!settings.enabled}
-          className={`text-xs text-gray-300 hover:text-white flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-white/10 shrink-0 cursor-pointer ${
-            !settings.enabled ? 'invisible pointer-events-none' : ''
-          }`}
-        >
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${
-              showLines ? 'rotate-180' : ''
+          {/* Collapsible Lines / Hide Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowLines((v) => !v)}
+            disabled={!settings.enabled}
+            className={`text-xs text-gray-300 hover:text-white flex items-center gap-1 transition-colors px-1.5 py-1 rounded-md hover:bg-white/10 shrink-0 cursor-pointer ${
+              !settings.enabled ? 'invisible pointer-events-none' : ''
             }`}
-          />
-          <span>{showLines ? 'Hide' : 'Lines'}</span>
-        </button>
+          >
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${
+                showLines ? 'rotate-180' : ''
+              }`}
+            />
+            <span>{showLines ? 'Hide' : 'Lines'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Collapsible MultiPV Body */}

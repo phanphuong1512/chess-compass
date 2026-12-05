@@ -508,7 +508,7 @@ export default function GamesDashboard({
                   initial={{ opacity: 0, scale: 0.95, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                  className="absolute right-0 top-11 z-50 w-72 rounded-2xl border border-white/10 bg-[#141B29] p-4 shadow-2xl text-white"
+                  className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-[#141B29] p-4 shadow-2xl text-white"
                 >
                   <span className="block text-[0.65rem] font-bold tracking-wider uppercase text-gray-400 mb-2.5">
                     SHOW GAMES FROM
@@ -531,18 +531,18 @@ export default function GamesDashboard({
                     {accounts.map((acc) => (
                       <div
                         key={acc.id}
-                        className="flex items-center justify-between rounded-xl p-2 px-3 hover:bg-white/5 transition-colors group"
+                        className="flex items-center justify-between gap-2 rounded-xl p-2 px-3 hover:bg-white/5 transition-colors group"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span className={`h-2 w-2 rounded-full ${acc.platform === 'lichess' ? 'bg-white' : 'bg-emerald-400'}`} />
-                          <div>
-                            <p className="text-xs font-bold text-white leading-tight">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <span className={`h-2 w-2 rounded-full shrink-0 ${acc.platform === 'lichess' ? 'bg-white' : 'bg-emerald-400'}`} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-white leading-tight truncate">
                               {acc.username}{' '}
                               <span className="font-normal text-gray-400 text-[0.7rem]">
                                 {acc.platform === 'lichess' ? 'Lichess' : 'Chess.Com'}
                               </span>
                             </p>
-                            <p className="text-[0.65rem] text-gray-500">
+                            <p className="text-[0.65rem] text-gray-500 truncate">
                               synced {formatTimeAgo(acc.lastSynced)}
                             </p>
                           </div>
@@ -551,7 +551,7 @@ export default function GamesDashboard({
                         <button
                           type="button"
                           onClick={() => handleDeleteAccount(acc.id)}
-                          className="text-gray-500 hover:text-red-400 transition-colors p-1"
+                          className="text-gray-500 hover:text-red-400 transition-colors p-1 shrink-0"
                           title="Delete account"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -562,11 +562,11 @@ export default function GamesDashboard({
 
                   {/* Add New Account Form */}
                   <div className="border-t border-white/[0.08] pt-3">
-                    <div className="flex gap-1.5 items-center">
+                    <div className="flex gap-1.5 items-center min-w-0">
                       <select
                         value={newPlatform}
                         onChange={(e) => setNewPlatform(e.target.value as any)}
-                        className="rounded-xl border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-xs text-white outline-none cursor-pointer"
+                        className="shrink-0 rounded-xl border border-white/10 bg-[#0B0F17] px-2 py-1.5 text-xs text-white outline-none cursor-pointer"
                       >
                         <option value="lichess">Lichess</option>
                         <option value="chesscom">Chess.com</option>
@@ -578,14 +578,14 @@ export default function GamesDashboard({
                         onChange={(e) => setNewUsername(e.target.value)}
                         placeholder="Username"
                         onKeyDown={(e) => e.key === 'Enter' && handleAddAccount()}
-                        className="flex-1 rounded-xl border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-xs text-white placeholder-gray-500 outline-none"
+                        className="flex-1 min-w-0 w-full rounded-xl border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/70"
                       />
 
                       <button
                         type="button"
                         onClick={handleAddAccount}
                         disabled={!newUsername.trim() || isAddingAccount}
-                        className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-400 text-black hover:bg-amber-300 disabled:opacity-50 transition-colors cursor-pointer"
+                        className="shrink-0 flex h-7 w-7 items-center justify-center rounded-xl bg-amber-400 text-black hover:bg-amber-300 disabled:opacity-50 transition-colors cursor-pointer"
                         title="Add account"
                       >
                         <Plus className="h-4 w-4" />
