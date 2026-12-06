@@ -94,9 +94,13 @@ export default function TrainingSession({
   const [trainingMode, setTrainingMode] = useState<'learn' | 'review' | 'overstudy'>(initialMode);
   const [lastSrsFeedback, setLastSrsFeedback] = useState<string | null>(null);
   const srsSettings = useMemo(() => loadSrsSettings(repertoireId), [repertoireId]);
+  const allCardsRef = useRef(allCards);
+  allCardsRef.current = allCards;
 
   // 1. Build discrete playable lines from the Repertoire DAG, prioritized by SRS mode
+  // Note: read allCards via ref so mid-session SRS card updates do not rebuild lines and reset stepIndex/phase.
   const trainingLines = useMemo(() => {
+    const cardsSnapshot = allCardsRef.current;
     let baseLines: RepertoireLine[] = [];
     if (providedLines && providedLines.length > 0) {
       baseLines = providedLines;
@@ -119,7 +123,7 @@ export default function TrainingSession({
     // Prioritize lines according to Learn (new) vs Review (due / lapsed) vs Overstudy
     if (baseLines.length > 1) {
       const cardByNode = new Map<string, FSRSCard>();
-      for (const c of allCards) {
+      for (const c of cardsSnapshot) {
         if (!repertoireId || !c.repertoireId || c.repertoireId === repertoireId) {
           cardByNode.set(c.nodeId, c);
         }
@@ -164,7 +168,7 @@ export default function TrainingSession({
     // Fallback: if baseLines is still empty, construct synthetic lines from cards
     if (baseLines.length === 0) {
       const synthLines: RepertoireLine[] = [];
-      for (const card of allCards) {
+      for (const card of cardsSnapshot) {
         const node = nodes.get(card.nodeId);
         const outEdges = edges.get(card.nodeId) || [];
         if (node && outEdges.length > 0) {
@@ -196,7 +200,7 @@ export default function TrainingSession({
     }
 
     return baseLines;
-  }, [providedLines, filterNodeIds, nodes, edges, allCards, repertoireId, orientation, trainingMode]);
+  }, [providedLines, filterNodeIds, nodes, edges, repertoireId, orientation, trainingMode]);
 
   // Session State
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
@@ -239,6 +243,11 @@ export default function TrainingSession({
   // FEN-derived turn ('white' | 'black')
   const currentTurn: 'white' | 'black' = currentFen.split(' ')[1] === 'w' ? 'white' : 'black';
   const isUserTurn = currentTurn === orientation || phase === 'retrying_missed';
+  const canUserPlay =
+    previewMoveIdx === null &&
+    tempBoardFen === null &&
+    isUserTurn &&
+    (phase === 'showing' || phase === 'incorrect' || phase === 'retrying_missed');
 
   // Displayed FEN on board (supports temporary wrong/alternative move snapback & breadcrumb preview)
   const displayedFen = useMemo(() => {
@@ -287,8 +296,30 @@ export default function TrainingSession({
     } catch {}
   }, []);
 
+  // Track delayed transition timers so line resets or unmounts cancel stale callbacks
+  const lineTimersRef = useRef<number[]>([]);
+
+  const clearLineTimers = useCallback(() => {
+    for (const id of lineTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    lineTimersRef.current = [];
+  }, []);
+
+  const scheduleLineTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      lineTimersRef.current = lineTimersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    lineTimersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => () => clearLineTimers(), [clearLineTimers]);
+
   // Reset or load line
   const loadLine = useCallback((lineIdx: number) => {
+    clearLineTimers();
     const line = trainingLines[lineIdx];
     if (!line) {
       setPhase('session_complete');
@@ -313,7 +344,7 @@ export default function TrainingSession({
     setAlternativeSquares(null);
     setPreviewMoveIdx(null);
     setPhase('showing');
-  }, [trainingLines]);
+  }, [trainingLines, clearLineTimers]);
 
   // When trainingLines change, load first line
   useEffect(() => {
@@ -329,7 +360,7 @@ export default function TrainingSession({
     (missedList: number[]) => {
       if (missedList.length > 0 && activeLine) {
         setPhase('preparing_retry');
-        setTimeout(() => {
+        scheduleLineTimer(() => {
           const firstMissedIdx = missedList[0];
           const targetMove = activeLine.moves[firstMissedIdx];
           if (targetMove) {
@@ -351,7 +382,7 @@ export default function TrainingSession({
         setLinesCompleted((l) => l + 1);
       }
     },
-    [activeLine]
+    [activeLine, scheduleLineTimer]
   );
 
   // =========================================================================
@@ -370,82 +401,90 @@ export default function TrainingSession({
       return;
     }
 
-    // Check if it's the opponent's turn to move
-    if (!isUserTurn) {
-      setPhase('opponent_thinking');
-
-      const opponentMove = activeLine.moves[stepIndex];
-      if (!opponentMove) {
-        finishOrRetryMissed(missedSteps);
-        return;
+    // Never leave the board stuck in opponent_thinking when it is already the user's turn
+    if (isUserTurn) {
+      if (phase === 'opponent_thinking') {
+        setPhase('showing');
       }
+      return;
+    }
 
-      const timer = setTimeout(() => {
+    // Check if it's the opponent's turn to move
+    setPhase('opponent_thinking');
+
+    const opponentMove = activeLine.moves[stepIndex];
+    if (!opponentMove) {
+      finishOrRetryMissed(missedSteps);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      try {
+        const chess = new Chess(currentFen);
+        let executed = null;
+
+        // Attempt SAN move first
         try {
-          const chess = new Chess(currentFen);
-          let executed = null;
-
-          // Attempt SAN move first
-          try {
-            executed = chess.move(opponentMove.san);
-          } catch {
-            // Fallback to UCI coordinates
-            if (opponentMove.uci && opponentMove.uci.length >= 4) {
-              executed = chess.move({
-                from: opponentMove.uci.slice(0, 2),
-                to: opponentMove.uci.slice(2, 4),
-                promotion: opponentMove.uci[4] || undefined,
-              });
-            }
+          executed = chess.move(opponentMove.san);
+        } catch {
+          // Fallback to UCI coordinates
+          if (opponentMove.uci && opponentMove.uci.length >= 4) {
+            executed = chess.move({
+              from: opponentMove.uci.slice(0, 2),
+              to: opponentMove.uci.slice(2, 4),
+              promotion: opponentMove.uci[4] || undefined,
+            });
           }
+        }
 
-          if (executed) {
-            triggerAudio(executed.san, !!executed.captured);
-            const nextFen = chess.fen();
-            setCurrentFen(nextFen);
-            setCorrectSquares(null);
+        if (executed) {
+          triggerAudio(executed.san, !!executed.captured);
+          const nextFen = chess.fen();
+          setCurrentFen(nextFen);
+          setCorrectSquares(null);
 
-            const fromSq = executed.from;
-            const toSq = executed.to;
-            setLastMoveHighlight({ from: fromSq, to: toSq });
-            setBoardArrows([
-              {
-                from: fromSq,
-                to: toSq,
-                color: '#3B82F6', // Blue highlight for opponent move
-              },
-            ]);
+          const fromSq = executed.from;
+          const toSq = executed.to;
+          setLastMoveHighlight({ from: fromSq, to: toSq });
+          setBoardArrows([
+            {
+              from: fromSq,
+              to: toSq,
+              color: '#3B82F6', // Blue highlight for opponent move
+            },
+          ]);
 
-            setPlayedMoves((prev) => [
-              ...prev,
-              {
-                san: executed.san,
-                uci: `${fromSq}${toSq}`,
-                turn: currentTurn,
-                isCorrect: true,
-                moveNumber: chess.moveNumber(),
-                fenAfter: nextFen,
-              },
-            ]);
+          setPlayedMoves((prev) => [
+            ...prev,
+            {
+              san: executed.san,
+              uci: `${fromSq}${toSq}`,
+              turn: currentTurn,
+              isCorrect: true,
+              moveNumber: chess.moveNumber(),
+              fenAfter: nextFen,
+            },
+          ]);
 
-            const nextStep = stepIndex + 1;
-            setStepIndex(nextStep);
+          const nextStep = stepIndex + 1;
+          setStepIndex(nextStep);
 
-            // Check if line finished after opponent's move
-            if (nextStep >= activeLine.moves.length) {
-              finishOrRetryMissed(missedSteps);
-            } else {
-              setPhase('showing');
-            }
+          // Check if line finished after opponent's move
+          if (nextStep >= activeLine.moves.length) {
+            finishOrRetryMissed(missedSteps);
+          } else {
+            setPhase('showing');
           }
-        } catch (err) {
-          console.warn('Opponent auto-move failed:', err);
+        } else {
           setPhase('showing');
         }
-      }, 380);
+      } catch (err) {
+        console.warn('Opponent auto-move failed:', err);
+        setPhase('showing');
+      }
+    }, 380);
 
-      return () => clearTimeout(timer);
-    }
+    return () => clearTimeout(timer);
   }, [isUserTurn, phase, activeLine, stepIndex, currentFen, currentTurn, triggerAudio, finishOrRetryMissed, missedSteps]);
 
   // =========================================================================
@@ -493,7 +532,7 @@ export default function TrainingSession({
             setAlternativeMoveBanner(
               `${move.san} is another move in your repertoire — try the move for this variation!`
             );
-            setTimeout(() => {
+            scheduleLineTimer(() => {
               setTempBoardFen(null);
               setAlternativeSquares(null);
             }, 1100);
@@ -538,13 +577,13 @@ export default function TrainingSession({
               const nextRetryIdx = retryQueueIdx + 1;
               const nextMissedStep = missedSteps[nextRetryIdx];
               const nextTarget = activeLine.moves[nextMissedStep];
-              setTimeout(() => {
+              scheduleLineTimer(() => {
                 setRetryQueueIdx(nextRetryIdx);
                 setCurrentFen(nextTarget?.fromFen || nextFen);
                 setCorrectSquares(null);
               }, 550);
             } else {
-              setTimeout(() => {
+              scheduleLineTimer(() => {
                 setCorrectSquares(null);
                 setPhase('line_complete');
                 setLinesCompleted((l) => l + 1);
@@ -605,8 +644,9 @@ export default function TrainingSession({
           if (nextStep >= activeLine.moves.length) {
             finishOrRetryMissed(updatedMissed);
           } else {
-            // Next turn will be opponent's turn -> triggers auto-response in useEffect
-            setPhase('opponent_thinking');
+            // Only enter opponent_thinking when the resulting FEN belongs to the opponent
+            const nextTurnIsUser = (nextFen.split(' ')[1] === 'w' ? 'white' : 'black') === orientation;
+            setPhase(nextTurnIsUser ? 'showing' : 'opponent_thinking');
           }
         } catch {
           playErrorSound();
@@ -634,7 +674,7 @@ export default function TrainingSession({
           if (executed) {
             setTempBoardFen(chess.fen());
             setIncorrectSquares([move.from, move.to]);
-            setTimeout(() => {
+            scheduleLineTimer(() => {
               setTempBoardFen(null);
               setIncorrectSquares(null);
             }, 600);
@@ -681,6 +721,7 @@ export default function TrainingSession({
       missedSteps,
       retryQueueIdx,
       repertoireId,
+      orientation,
       srsSettings,
       trainingMode,
       allCards,
@@ -688,6 +729,7 @@ export default function TrainingSession({
       triggerAudio,
       onUpdateCard,
       finishOrRetryMissed,
+      scheduleLineTimer,
     ]
   );
 
@@ -743,9 +785,14 @@ export default function TrainingSession({
         e.preventDefault();
         handleRestartLine();
       } else if (e.key === 'h' || e.key === 'H') {
-        if (isUserTurn && !showingHint) {
+        if (canUserPlay && !showingHint) {
           e.preventDefault();
           handleShowHint();
+        }
+      } else if (e.key === 's' || e.key === 'S') {
+        if (canUserPlay) {
+          e.preventDefault();
+          handleShowSolution();
         }
       } else if (e.key === 'Escape') {
         e.preventDefault();
@@ -755,7 +802,7 @@ export default function TrainingSession({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, isUserTurn, showingHint, handleNextLine, handleRestartLine, handleShowHint, onComplete]);
+  }, [phase, canUserPlay, showingHint, handleNextLine, handleRestartLine, handleShowHint, handleShowSolution, onComplete]);
 
   // Overall session accuracy
   const sessionAccuracy = totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : 100;
@@ -945,20 +992,8 @@ export default function TrainingSession({
             <ChessBoard
               fen={displayedFen}
               orientation={orientation}
-              onMove={
-                previewMoveIdx === null &&
-                tempBoardFen === null &&
-                isUserTurn &&
-                (phase === 'showing' || phase === 'incorrect' || phase === 'retrying_missed')
-                  ? handleMove
-                  : undefined
-              }
-              interactive={
-                previewMoveIdx === null &&
-                tempBoardFen === null &&
-                isUserTurn &&
-                (phase === 'showing' || phase === 'incorrect' || phase === 'retrying_missed')
-              }
+              onMove={canUserPlay ? handleMove : undefined}
+              interactive={canUserPlay}
               lastMove={lastMoveHighlight}
               arrows={effectiveArrows}
               correctSquares={correctSquares}
@@ -1182,7 +1217,7 @@ export default function TrainingSession({
                 <button
                   type="button"
                   onClick={handleShowHint}
-                  disabled={!isUserTurn || showingHint}
+                  disabled={!canUserPlay || showingHint}
                   className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                 >
                   <Lightbulb size={16} className="text-amber-400" />
@@ -1192,7 +1227,7 @@ export default function TrainingSession({
                 <button
                   type="button"
                   onClick={handleShowSolution}
-                  disabled={!isUserTurn}
+                  disabled={!canUserPlay}
                   className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                 >
                   <Eye size={16} className="text-blue-400" />
