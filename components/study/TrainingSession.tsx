@@ -34,8 +34,9 @@ import {
   isCardDueForReview,
   formatInterval,
 } from '@/lib/fsrs/scheduler';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, BookOpen, GitBranch, Layers } from 'lucide-react';
 import { fenToNodeId, STARTING_FEN, RepertoireDAG } from '@/lib/chess/dag';
+import { lookupOpeningByFen, getMasterBookData } from '@/lib/chess/openings';
 import {
   extractRepertoireLines,
   type RepertoireLine,
@@ -225,6 +226,7 @@ export default function TrainingSession({
 
   // Floating XP feedback state
   const [floatingXP, setFloatingXP] = useState<{ id: number; amount: number } | null>(null);
+  const [rightPanelTab, setRightPanelTab] = useState<'trail' | 'tree'>('trail');
 
   // Active line and position
   const activeLine: RepertoireLine | undefined = trainingLines[currentLineIndex];
@@ -262,6 +264,199 @@ export default function TrainingSession({
 
   // Expected move for the active step in the line
   const expectedMove: LineMove | undefined = activeLine?.moves[activeStepIndex];
+
+  // =========================================================================
+  // REPERTOIRE PREP CONTEXT: Opening/ECO, Coverage %, Move Ideas, Branches
+  // =========================================================================
+  const detectedOpening = useMemo(() => {
+    for (let i = playedMoves.length - 1; i >= 0; i--) {
+      const hit = lookupOpeningByFen(playedMoves[i].fenAfter);
+      if (hit) return hit;
+    }
+    if (activeLine && activeLine.moves.length > 0) {
+      const maxCheck = Math.min(activeStepIndex, activeLine.moves.length - 1);
+      for (let i = maxCheck; i >= 0; i--) {
+        const hit = lookupOpeningByFen(activeLine.moves[i].toFen);
+        if (hit) return hit;
+      }
+      for (let i = activeLine.moves.length - 1; i >= 0; i--) {
+        const hit = lookupOpeningByFen(activeLine.moves[i].toFen);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }, [playedMoves, activeLine, activeStepIndex]);
+
+  const { chapterCoverage, lineCoverageList } = useMemo(() => {
+    const userColorIsWhite = orientation === 'white';
+    const now = Date.now();
+    const cardByNode = new Map<string, FSRSCard>();
+    for (const c of allCards) {
+      if (!repertoireId || !c.repertoireId || c.repertoireId === repertoireId) {
+        cardByNode.set(c.nodeId, c);
+      }
+    }
+
+    const uniqueUserTargets = new Set<string>();
+    const lineStats = trainingLines.map((line) => {
+      const lineTargets = new Set<string>();
+      for (const m of line.moves) {
+        if (m.isWhite !== userColorIsWhite) continue;
+        const targetId = fenToNodeId(m.toFen);
+        lineTargets.add(targetId);
+        uniqueUserTargets.add(targetId);
+      }
+      let lMastered = 0;
+      let lDue = 0;
+      for (const tid of lineTargets) {
+        const card = cardByNode.get(tid);
+        if (card && card.reps > 0) {
+          if (isCardDueForReview(card, now)) lDue++;
+          else lMastered++;
+        }
+      }
+      const lTotal = lineTargets.size;
+      const lLearned = lMastered + lDue;
+      const lPct = lTotal > 0 ? Math.round((lLearned / lTotal) * 100) : 0;
+      return {
+        learned: lLearned,
+        total: lTotal,
+        pct: lPct,
+        isDue: lDue > 0,
+        isMastered: lTotal > 0 && lMastered === lTotal,
+      };
+    });
+
+    let mastered = 0;
+    let due = 0;
+    for (const tid of uniqueUserTargets) {
+      const card = cardByNode.get(tid);
+      if (card && card.reps > 0) {
+        if (isCardDueForReview(card, now)) due++;
+        else mastered++;
+      }
+    }
+    const total = uniqueUserTargets.size;
+    const learned = mastered + due;
+    const unseen = Math.max(0, total - learned);
+    const coveragePct = total > 0 ? Math.round((learned / total) * 100) : 0;
+
+    return {
+      chapterCoverage: { total, mastered, due, unseen, learned, coveragePct },
+      lineCoverageList: lineStats,
+    };
+  }, [allCards, trainingLines, orientation, repertoireId]);
+
+  const currentMoveContext = useMemo(() => {
+    const currentNodeId = fenToNodeId(currentFen);
+    const outEdges = (edges.get(currentNodeId) || []).filter(
+      (e) => !repertoireId || e.repertoireId === repertoireId
+    );
+    const matchingEdge = expectedMove
+      ? outEdges.find(
+          (e) =>
+            e.san === expectedMove.san ||
+            (e.uci && expectedMove.uci && e.uci.startsWith(expectedMove.uci.slice(0, 4)))
+        )
+      : undefined;
+
+    const currentNode = nodes.get(currentNodeId);
+    const targetNode = expectedMove ? nodes.get(fenToNodeId(expectedMove.toFen)) : undefined;
+
+    const nag = matchingEdge?.annotation?.nag;
+    const edgeComment = matchingEdge?.annotation?.comment?.trim() || '';
+    const targetComment = targetNode?.comments?.trim() || '';
+    const positionComment = currentNode?.comments?.trim() || '';
+
+    const bookStats = getMasterBookData(currentFen);
+    const bookMove =
+      expectedMove && bookStats
+        ? bookStats.moves.find(
+            (m) => m.san === expectedMove.san || (expectedMove.uci && m.uci === expectedMove.uci)
+          )
+        : undefined;
+
+    let bookSummary: {
+      san: string;
+      popularityPct: number;
+      whitePct: number;
+      drawPct: number;
+      blackPct: number;
+    } | null = null;
+
+    if (bookStats && bookMove && expectedMove) {
+      const totalGames = bookStats.white + bookStats.draws + bookStats.black;
+      const moveGames = bookMove.white + bookMove.draws + bookMove.black;
+      if (moveGames > 0) {
+        bookSummary = {
+          san: expectedMove.san,
+          popularityPct: totalGames > 0 ? Math.round((moveGames / totalGames) * 100) : 0,
+          whitePct: Math.round((bookMove.white / moveGames) * 100),
+          drawPct: Math.round((bookMove.draws / moveGames) * 100),
+          blackPct: Math.round((bookMove.black / moveGames) * 100),
+        };
+      }
+    }
+
+    const canRevealMoveNote =
+      trainingMode === 'learn' || showingHint || phase === 'line_complete' || !isUserTurn;
+
+    const safePositionComment =
+      positionComment &&
+      (canRevealMoveNote ||
+        !expectedMove ||
+        !positionComment.toLowerCase().includes(expectedMove.san.toLowerCase()))
+        ? positionComment
+        : '';
+
+    return {
+      nag,
+      edgeComment,
+      targetComment,
+      positionComment: safePositionComment,
+      bookSummary,
+      canRevealMoveNote,
+    };
+  }, [currentFen, edges, nodes, expectedMove, repertoireId, trainingMode, showingHint, phase, isUserTurn]);
+
+  const siblingBranches = useMemo(() => {
+    const currentNodeId = fenToNodeId(currentFen);
+    const outEdges = (edges.get(currentNodeId) || []).filter(
+      (e) => !repertoireId || e.repertoireId === repertoireId
+    );
+    if (outEdges.length <= 1) return [];
+
+    return outEdges.map((e) => {
+      const isActiveLineMove = Boolean(
+        expectedMove &&
+          (e.san === expectedMove.san ||
+            (e.uci && expectedMove.uci && e.uci.startsWith(expectedMove.uci.slice(0, 4))))
+      );
+      let lineIndex = trainingLines.findIndex((line) => {
+        const m = line.moves[activeStepIndex];
+        return (
+          m &&
+          fenToNodeId(m.fromFen) === currentNodeId &&
+          (m.san === e.san || (e.uci && m.uci && m.uci.startsWith(e.uci.slice(0, 4))))
+        );
+      });
+      if (lineIndex < 0) {
+        lineIndex = trainingLines.findIndex((line) =>
+          line.moves.some(
+            (m) =>
+              fenToNodeId(m.fromFen) === currentNodeId &&
+              (m.san === e.san || (e.uci && m.uci && m.uci.startsWith(e.uci.slice(0, 4))))
+          )
+        );
+      }
+      return {
+        san: e.san,
+        uci: e.uci,
+        isActiveLineMove,
+        lineIndex,
+      };
+    });
+  }, [currentFen, edges, repertoireId, expectedMove, trainingLines, activeStepIndex]);
 
   // Effective arrows on board (in 'learn' mode, automatically shows the guided arrow zn!)
   const effectiveArrows = useMemo(() => {
@@ -658,7 +853,9 @@ export default function TrainingSession({
         const nextAttempt = attemptsOnMove + 1;
         setAttemptsOnMove(nextAttempt);
         setAlternativeMoveBanner(null);
-        setWrongMoveFeedback(`Incorrect move: ${move.san} (Attempt ${nextAttempt})`);
+        setWrongMoveFeedback(
+          `Off-book: ${move.san} — not in your prepared line (try ${nextAttempt})`
+        );
 
         if (phase !== 'retrying_missed' && !missedSteps.includes(stepIndex)) {
           setMissedSteps((prev) => [...prev, stepIndex]);
@@ -703,7 +900,7 @@ export default function TrainingSession({
             createCard(targetNodeId, repertoireId);
           const { card: updated, log } = scheduleReview(card, 1, srsSettings);
           onUpdateCard(updated, log);
-          setLastSrsFeedback('Lapse logged · Retry -> Step 1 (1d)');
+          setLastSrsFeedback('Scheduled for 1d review');
         }
       }
     },
@@ -879,24 +1076,43 @@ export default function TrainingSession({
       </div>
 
       {/* Top Header Bar */}
-      <header className="px-4 sm:px-6 py-3 border-b border-white/[0.08] bg-[#0E131F] flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg">
+      <header className="px-4 sm:px-6 py-3 border-b border-white/[0.08] bg-[#0E131F] flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg shrink-0">
             <Target size={14} weight="duotone" />
             <span>
               Line {currentLineIndex + 1} / {trainingLines.length}
             </span>
           </div>
 
-          <div className="truncate">
+          {detectedOpening?.eco && (
+            <span className="hidden sm:inline-flex items-center rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[11px] font-mono font-extrabold text-amber-300 shrink-0">
+              {detectedOpening.eco}
+            </span>
+          )}
+
+          <div className="min-w-0 flex-1">
             <h2 className="text-xs sm:text-sm font-extrabold text-white truncate">
-              {activeLine?.title || chapterTitle || repertoireName || 'Repertoire Line'}
+              {detectedOpening?.name || activeLine?.title || chapterTitle || repertoireName || 'Repertoire Line'}
             </h2>
+            <p className="text-[11px] text-gray-400 truncate">
+              {repertoireName ? `${repertoireName} · ` : ''}
+              {activeLine?.title || chapterTitle || 'Main Line'}
+            </p>
           </div>
         </div>
 
-        {/* Center/Right Gamification: Mode Switcher + Streak + Floating XP + Exit */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Center/Right Controls: Coverage + Mode Switcher + SRS + Streak + Exit */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Chapter Coverage Pill */}
+          <div
+            className="hidden md:flex items-center gap-1.5 text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 px-2.5 py-1 rounded-lg"
+            title={`${chapterCoverage.learned} / ${chapterCoverage.total} repertoire positions prepped`}
+          >
+            <Layers className="h-3 w-3 text-emerald-400" />
+            <span>{chapterCoverage.coveragePct}% covered</span>
+          </div>
+
           {/* Guided Learn vs Recall Review Mode Toggle (ChessAtlas mode switcher) */}
           <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5 text-[11px] font-bold">
             <button
@@ -1028,85 +1244,228 @@ export default function TrainingSession({
           )}
         </div>
 
-        {/* Right Column: Training Panel (Coach narration, Breadcrumb notation, Action CTAs) */}
-        <div className="w-full lg:w-[420px] rounded-2xl border border-white/10 bg-[#0E131F] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xl">
-          <div className="flex flex-col gap-4">
-            {/* Mascot Coach Narration Speech Bubble */}
-            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
-              <div
-                className={`p-2 rounded-xl shrink-0 ${
-                  coachExpression === 'happy'
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : coachExpression === 'sad'
-                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                    : coachExpression === 'thinking'
-                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                    : 'bg-white/10 text-gray-300'
-                }`}
-              >
-                {coachExpression === 'happy' ? (
-                  <Smiley size={24} weight="fill" />
-                ) : coachExpression === 'sad' ? (
-                  <SmileySad size={24} weight="fill" />
-                ) : (
-                  <SmileyMeh size={24} weight="fill" />
+        {/* Right Column: Repertoire Prep Studio Panel */}
+        <div className="w-full lg:w-[460px] rounded-2xl border border-white/10 bg-[#0E131F] p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-xl">
+          <div className="flex flex-col gap-3.5">
+            {/* Chapter Prep Coverage Strip */}
+            <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.025] border border-white/[0.08] flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-gray-300 flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Chapter Prep Coverage</span>
+                </span>
+                <span className="font-mono font-bold text-white">
+                  {chapterCoverage.learned}/{chapterCoverage.total}{' '}
+                  <span className="text-emerald-400">({chapterCoverage.coveragePct}%)</span>
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-black/50 overflow-hidden flex">
+                {chapterCoverage.total > 0 && (
+                  <>
+                    <div
+                      className="h-full bg-emerald-500 transition-all duration-300"
+                      style={{
+                        width: `${(chapterCoverage.mastered / chapterCoverage.total) * 100}%`,
+                      }}
+                    />
+                    <div
+                      className="h-full bg-amber-400 transition-all duration-300"
+                      style={{
+                        width: `${(chapterCoverage.due / chapterCoverage.total) * 100}%`,
+                      }}
+                    />
+                  </>
                 )}
               </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2 mb-0.5">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
-                    {phase === 'retrying_missed' || phase === 'preparing_retry'
-                      ? 'Missed Move Drill'
-                      : trainingMode === 'learn'
-                      ? 'Guided Learn Coach'
-                      : 'Repertoire Recall'}
-                  </span>
-                  {phase === 'retrying_missed' && (
-                    <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-amber-300">
-                      Retry {retryQueueIdx + 1}/{missedSteps.length}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-                  {phase === 'preparing_retry' ? (
-                    <span className="text-amber-300">
-                      Let&apos;s retry {missedSteps.length} missed move{missedSteps.length > 1 ? 's' : ''} before completing this line!
-                    </span>
-                  ) : alternativeMoveBanner ? (
-                    <span className="text-amber-300">{alternativeMoveBanner}</span>
-                  ) : wrongMoveFeedback ? (
-                    <span className="text-rose-300">{wrongMoveFeedback}</span>
-                  ) : phase === 'line_complete' ? (
-                    <span className="text-emerald-300">
-                      Variation mastered! Every move in this line is locked into memory.
-                    </span>
-                  ) : phase === 'retrying_missed' ? (
-                    <span className="text-amber-200">
-                      Play the correct repertoire move from memory for this missed position.
-                    </span>
-                  ) : phase === 'opponent_thinking' ? (
-                    <span className="text-blue-300">
-                      Opponent is responding with {orientation === 'white' ? 'Black' : 'White'}...
-                    </span>
-                  ) : isUserTurn ? (
-                    <span>
-                      {trainingMode === 'learn' && expectedMove ? (
-                        <>
-                          Play <strong className="font-mono text-emerald-400">{expectedMove.san}</strong> on the board (step {stepIndex + 1}/{activeLine?.moves.length || 1})
-                        </>
-                      ) : (
-                        <>
-                          Your turn: Recall {orientation}&apos;s move (step {stepIndex + 1}/{activeLine?.moves.length || 1})
-                        </>
-                      )}
-                    </span>
-                  ) : (
-                    <span>Preparing next position...</span>
-                  )}
-                </p>
+              <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
+                <span className="text-emerald-400/90">{chapterCoverage.mastered} Mastered</span>
+                <span className="text-amber-300/90">{chapterCoverage.due} Due</span>
+                <span>{chapterCoverage.unseen} New</span>
               </div>
             </div>
+
+            {/* Opening Prep Coach Narration & Idea Box */}
+            <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`p-2 rounded-xl shrink-0 ${
+                    coachExpression === 'happy'
+                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      : coachExpression === 'sad'
+                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                      : coachExpression === 'thinking'
+                      ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                      : 'bg-white/10 text-gray-300'
+                  }`}
+                >
+                  {coachExpression === 'happy' ? (
+                    <Smiley size={24} weight="fill" />
+                  ) : coachExpression === 'sad' ? (
+                    <SmileySad size={24} weight="fill" />
+                  ) : (
+                    <SmileyMeh size={24} weight="fill" />
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 mb-0.5">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
+                      {phase === 'retrying_missed' || phase === 'preparing_retry'
+                        ? 'Missed Move Drill'
+                        : trainingMode === 'learn'
+                        ? 'Opening Prep Coach'
+                        : 'Repertoire Recall'}
+                    </span>
+                    {phase === 'retrying_missed' && (
+                      <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-amber-300">
+                        Retry {retryQueueIdx + 1}/{missedSteps.length}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+                    {phase === 'preparing_retry' ? (
+                      <span className="text-amber-300">
+                        Let&apos;s reinforce {missedSteps.length} tricky move{missedSteps.length > 1 ? 's' : ''} before wrapping up this line!
+                      </span>
+                    ) : alternativeMoveBanner ? (
+                      <span className="text-amber-300">{alternativeMoveBanner}</span>
+                    ) : wrongMoveFeedback ? (
+                      <span className="text-rose-300">{wrongMoveFeedback}</span>
+                    ) : phase === 'line_complete' ? (
+                      <span className="text-emerald-300">
+                        Variation prepped! Every move in this line is saved to memory.
+                      </span>
+                    ) : phase === 'retrying_missed' ? (
+                      <span className="text-amber-200">
+                        Recall your prepared repertoire move for this position.
+                      </span>
+                    ) : phase === 'opponent_thinking' ? (
+                      <span className="text-blue-300">
+                        Opponent is responding with {orientation === 'white' ? 'Black' : 'White'}...
+                      </span>
+                    ) : isUserTurn ? (
+                      <span>
+                        {trainingMode === 'learn' && expectedMove ? (
+                          <>
+                            Prep move: Play{' '}
+                            <strong className="font-mono text-emerald-400">
+                              {expectedMove.san}
+                              {currentMoveContext.nag ? currentMoveContext.nag : ''}
+                            </strong>{' '}
+                            <span className="text-gray-400 font-normal">
+                              (step {stepIndex + 1}/{activeLine?.moves.length || 1})
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            Your turn: Recall {orientation}&apos;s prep move{' '}
+                            <span className="text-gray-400 font-normal">
+                              (step {stepIndex + 1}/{activeLine?.moves.length || 1})
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    ) : (
+                      <span>Preparing next position...</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Prep Idea / Repertoire Note / Opening Book Context */}
+              {(() => {
+                const { canRevealMoveNote, edgeComment, targetComment, positionComment, bookSummary } =
+                  currentMoveContext;
+                const moveNote = canRevealMoveNote ? edgeComment || targetComment : '';
+                if (moveNote) {
+                  return (
+                    <div className="px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-start gap-2 text-[11px] text-emerald-100 leading-relaxed">
+                      <BookOpen className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{moveNote}</span>
+                    </div>
+                  );
+                }
+                if (positionComment) {
+                  return (
+                    <div className="px-2.5 py-2 rounded-lg bg-white/[0.04] border border-white/10 flex items-start gap-2 text-[11px] text-gray-200 leading-relaxed">
+                      <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
+                      <span>{positionComment}</span>
+                    </div>
+                  );
+                }
+                if (canRevealMoveNote && bookSummary) {
+                  return (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/[0.06] flex items-center justify-between gap-2 text-[11px] font-mono text-gray-300">
+                      <span className="flex items-center gap-1.5 truncate">
+                        <BookOpen className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                        <span className="truncate">
+                          Book: <strong className="text-white">{bookSummary.san}</strong> ({bookSummary.popularityPct}%)
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[10px] text-gray-400">
+                        {bookSummary.whitePct}%W / {bookSummary.drawPct}%D / {bookSummary.blackPct}%B
+                      </span>
+                    </div>
+                  );
+                }
+                if (detectedOpening) {
+                  return (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/[0.06] flex items-center gap-2 text-[11px] text-gray-300">
+                      <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <span className="truncate">
+                        <strong className="font-mono text-amber-300">{detectedOpening.eco}</strong> ·{' '}
+                        {detectedOpening.name}
+                      </span>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+            </div>
+
+            {/* Prepared Branches Strip when at a branching node */}
+            {siblingBranches.length > 1 && (
+              <div className="px-3 py-2 rounded-xl bg-white/[0.025] border border-white/[0.08] flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-gray-400">
+                  <span className="flex items-center gap-1.5">
+                    <GitBranch className="h-3 w-3 text-amber-400" />
+                    <span>Branches at this position ({siblingBranches.length})</span>
+                  </span>
+                  <span className="text-[10px] font-normal normal-case text-gray-500">Click to switch line</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {siblingBranches.map((branch) => {
+                    const canSwitch = !branch.isActiveLineMove && branch.lineIndex >= 0;
+                    return (
+                      <button
+                        key={`${branch.san}-${branch.uci}`}
+                        type="button"
+                        disabled={!canSwitch}
+                        onClick={() => {
+                          if (canSwitch) loadLine(branch.lineIndex);
+                        }}
+                        className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold transition-colors ${
+                          branch.isActiveLineMove
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            : canSwitch
+                            ? 'bg-white/5 hover:bg-amber-500/20 text-gray-300 hover:text-amber-200 border border-white/10 cursor-pointer'
+                            : 'bg-white/5 text-gray-500 border border-white/5'
+                        }`}
+                        title={
+                          branch.isActiveLineMove
+                            ? 'Current line move'
+                            : canSwitch
+                            ? `Switch to variation with ${branch.san}`
+                            : branch.san
+                        }
+                      >
+                        {branch.san}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Alternative Repertoire Move Banner (ChessAtlas Ca in useVariationPage-DuKpsf-3.js) */}
             {alternativeMoveBanner && (
@@ -1134,61 +1493,162 @@ export default function TrainingSession({
               </div>
             )}
 
-            {/* Move History Breadcrumb Trail (Interactive ChessAtlas es pills) */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-gray-400 px-1">
-                <span>Move Trail (click move to preview)</span>
-                <span className="font-mono">
-                  {stepIndex} / {activeLine?.moves.length || 0} moves
-                </span>
+            {/* 2-Tab Prep Body: Move Trail | Mini Variation Tree (Lines) */}
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setRightPanelTab('trail')}
+                  className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    rightPanelTab === 'trail'
+                      ? 'bg-white/10 text-white shadow-sm'
+                      : 'text-gray-400 hover:text-gray-200'
+                  }`}
+                >
+                  <span>Move Trail</span>
+                  <span className="font-mono text-[10px] text-gray-400">
+                    {stepIndex}/{activeLine?.moves.length || 0}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightPanelTab('tree')}
+                  className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    rightPanelTab === 'tree'
+                      ? 'bg-white/10 text-white shadow-sm'
+                      : 'text-gray-400 hover:text-gray-200'
+                  }`}
+                >
+                  <GitBranch className="h-3 w-3 text-emerald-400" />
+                  <span>Lines ({trainingLines.length})</span>
+                </button>
               </div>
-              <div className="flex flex-wrap items-center gap-1 p-2 rounded-xl bg-black/30 border border-white/[0.06] text-xs font-mono min-h-[52px]">
-                {playedMoves.length === 0 ? (
-                  <span className="text-gray-500 text-xs italic px-1">Starting position</span>
-                ) : (
-                  playedMoves.map((m, idx) => {
-                    const isPreviewed = previewMoveIdx === idx;
+
+              {rightPanelTab === 'trail' ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-1 p-2.5 rounded-xl bg-black/30 border border-white/[0.06] text-xs font-mono min-h-[60px] max-h-[160px] overflow-y-auto">
+                    {playedMoves.length === 0 ? (
+                      <span className="text-gray-500 text-xs italic px-1">
+                        Starting position — make the first move or watch opponent open
+                      </span>
+                    ) : (
+                      playedMoves.map((m, idx) => {
+                        const isPreviewed = previewMoveIdx === idx;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setPreviewMoveIdx(isPreviewed ? null : idx)}
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                              isPreviewed
+                                ? 'bg-amber-400 text-stone-950 ring-2 ring-amber-300 shadow-sm'
+                                : m.turn === orientation
+                                ? m.isCorrect
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30'
+                                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30'
+                                : 'bg-blue-500/15 text-blue-300 border border-blue-500/25 hover:bg-blue-500/25'
+                            }`}
+                            title="Click to preview this position on the board"
+                          >
+                            {m.turn === 'white' ? `${Math.floor(idx / 2) + 1}. ` : ''}
+                            {m.san}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* SRS next-review feedback */}
+                  {lastSrsFeedback && (
+                    <div className="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 flex items-center justify-between text-[11px] font-mono text-gray-300">
+                      <span>Spaced Repetition</span>
+                      <span className="font-bold text-amber-300">{lastSrsFeedback}</span>
+                    </div>
+                  )}
+
+                  {/* Hint Box (if active) */}
+                  {showingHint && expectedMove && (
+                    <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-300 font-mono">
+                      <Lightbulb size={16} className="text-emerald-400 shrink-0" />
+                      <span>
+                        Hint: Prepared move is <strong>{expectedMove.san}</strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="max-h-[240px] overflow-y-auto flex flex-col gap-1.5 pr-0.5">
+                  {trainingLines.map((line, idx) => {
+                    const stats = lineCoverageList[idx] || {
+                      learned: 0,
+                      total: 0,
+                      pct: 0,
+                      isDue: false,
+                      isMastered: false,
+                    };
+                    const isActive = idx === currentLineIndex;
                     return (
                       <button
-                        key={idx}
+                        key={line.id || idx}
                         type="button"
-                        onClick={() => setPreviewMoveIdx(isPreviewed ? null : idx)}
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md font-semibold text-xs transition-all cursor-pointer ${
-                          isPreviewed
-                            ? 'bg-amber-400 text-stone-950 ring-2 ring-amber-300 shadow-sm'
-                            : m.turn === orientation
-                            ? m.isCorrect
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30'
-                            : 'bg-blue-500/15 text-blue-300 border border-blue-500/25 hover:bg-blue-500/25'
+                        onClick={() => loadLine(idx)}
+                        className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1 ${
+                          isActive
+                            ? 'bg-emerald-500/15 border-emerald-500/40'
+                            : 'bg-black/30 hover:bg-white/[0.05] border-white/[0.07]'
                         }`}
-                        title="Click to preview this position on the board"
                       >
-                        {m.turn === 'white' ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                        {m.san}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[10px] font-mono text-gray-500 shrink-0">
+                              #{idx + 1}
+                            </span>
+                            <span className="text-xs font-bold text-white truncate">
+                              {line.title}
+                            </span>
+                            {line.isMainLine && (
+                              <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.2 text-[9px] font-bold uppercase text-amber-300 shrink-0">
+                                Main
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                              stats.isMastered
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : stats.isDue
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'bg-white/5 text-gray-400'
+                            }`}
+                          >
+                            {stats.isMastered
+                              ? 'Mastered'
+                              : stats.isDue
+                              ? 'Due'
+                              : `${stats.pct}%`}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-mono text-gray-400 truncate">
+                          {line.formattedMoves}
+                        </p>
+                        <div className="h-1 w-full rounded-full bg-black/50 overflow-hidden">
+                          <div
+                            className={`h-full transition-all duration-300 ${
+                              stats.isMastered
+                                ? 'bg-emerald-500'
+                                : stats.isDue
+                                ? 'bg-amber-400'
+                                : 'bg-blue-400'
+                            }`}
+                            style={{ width: `${stats.pct}%` }}
+                          />
+                        </div>
                       </button>
                     );
-                  })
-                )}
-              </div>
+                  })}
+                </div>
+              )}
             </div>
-
-            {/* Hint Box (if active) & SRS next-review feedback */}
-            {lastSrsFeedback && (
-              <div className="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 flex items-center justify-between text-[11px] font-mono text-gray-300">
-                <span>Spaced Repetition</span>
-                <span className="font-bold text-amber-300">{lastSrsFeedback}</span>
-              </div>
-            )}
-
-            {showingHint && expectedMove && (
-              <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-300 font-mono">
-                <Lightbulb size={16} className="text-emerald-400 shrink-0" />
-                <span>
-                  Hint: Expected move is <strong>{expectedMove.san}</strong>
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Action CTAs and Navigation */}
