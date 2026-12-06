@@ -41,6 +41,8 @@ import {
   Hammer,
   PanelLeftOpen,
   Search as SearchIcon,
+  Upload,
+  Download,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
@@ -66,6 +68,7 @@ import RepertoireGraph from '@/components/study/RepertoireGraph';
 import RepertoireDashboard from '@/components/study/RepertoireDashboard';
 import RepertoireDetail from '@/components/study/RepertoireDetail';
 import NewRepertoireModal from '@/components/study/NewRepertoireModal';
+import PgnImportExportModal from '@/components/study/PgnImportExportModal';
 import BuildFromGamesModal from '@/components/study/BuildFromGamesModal';
 import ChessbookBuilderPanel from '@/components/study/ChessbookBuilderPanel';
 import SrsSettingsModal from '@/components/study/SrsSettingsModal';
@@ -76,7 +79,8 @@ import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import BlunderReviewView from '@/components/study/BlunderReviewView';
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
-import { importPgnToRepertoireDAG } from '@/lib/chess/pgnParser';
+import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
+import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { ensureDefaultRepertoire } from '@/lib/chess/seed';
@@ -169,6 +173,11 @@ export default function StudyPage() {
   const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
   const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
   const [showNewRepertoireModal, setShowNewRepertoireModal] = useState(false);
+  const [pgnModalState, setPgnModalState] = useState<{
+    open: boolean;
+    tab: 'import' | 'export';
+    repertoireId?: string;
+  }>({ open: false, tab: 'import' });
   const [showBuildFromGamesModal, setShowBuildFromGamesModal] = useState(false);
   const [showSrsSettingsModal, setShowSrsSettingsModal] = useState(false);
 
@@ -297,6 +306,31 @@ export default function StudyPage() {
     setSelectedBoardSquare(null);
     setHoverPreviewUci(null);
   }, [currentFen]);
+
+  // Live ECO Opening & Book-Move Recognition across the active board move sequence
+  const boardPathFens = useMemo(() => {
+    if (moveHistory.length === 0 || currentMoveIndex < 0) return [currentFen];
+    const slice = moveHistory.slice(0, currentMoveIndex + 1);
+    const fens: string[] = [STARTING_FEN];
+    for (const edge of slice) {
+      const node = nodesMap.get(edge.toNodeId);
+      if (node?.fen) {
+        fens.push(node.fen);
+      } else {
+        break;
+      }
+    }
+    if (fens.length === 1) return [currentFen];
+    if (fenToNodeId(fens[fens.length - 1]) !== fenToNodeId(currentFen)) {
+      return [currentFen];
+    }
+    return fens;
+  }, [moveHistory, currentMoveIndex, nodesMap, currentFen]);
+
+  const liveOpening = useMemo(
+    () => lookupOpeningByMoveHistory(boardPathFens),
+    [boardPathFens]
+  );
 
   // ChessFlare On-Board Heatmap Tags (only computed when heatmapEnabled === true)
   const boardHeatmapTags = useMemo(() => {
@@ -604,15 +638,21 @@ export default function StudyPage() {
         await createRepertoireInD1(newRep);
 
         // If PGN text is provided, parse and import all moves into the repertoire!
-        if (repData.pgnText && repData.pgnText.trim()) {
-          const { nodes, edges } = await importPgnToRepertoireDAG(repData.pgnText, newRep.id, dag);
+        let nextBoardFen = STARTING_FEN;
+        let nextHistory: RepertoireEdge[] = [];
 
-          // Persist all nodes to Dexie
+        if (repData.pgnText && repData.pgnText.trim()) {
+          const tempDag = new RepertoireDAG();
+          const { nodes, edges } = await importPgnToRepertoireDAG(repData.pgnText, newRep.id, tempDag);
+
+          const rootNodeId = fenToNodeId(STARTING_FEN);
+          if (!nodes.some((n) => n.id === rootNodeId)) {
+            await db.nodes.put({ id: rootNodeId, fen: STARTING_FEN, comments: '', annotations: [] });
+          }
           for (const n of nodes) {
             await db.nodes.put(n);
           }
 
-          // Persist all edges and create SRS cards
           const movesToSave: Array<{
             fromFen: string;
             toFen: string;
@@ -621,14 +661,19 @@ export default function StudyPage() {
             sortOrder: number;
             annotation?: MoveAnnotation;
           }> = [];
+          const seenEdgeKeys = new Set<string>();
 
           for (let idx = 0; idx < edges.length; idx++) {
             const e = edges[idx];
+            const eKey = `${e.fromNodeId}:${e.san}:${e.toNodeId}`;
+            if (seenEdgeKeys.has(eKey)) continue;
+            seenEdgeKeys.add(eKey);
+
             await db.edges.put(e);
             await db.cards.put(createCard(e.toNodeId, newRep.id));
 
-            const nodeBefore = dag.getNode(e.fromNodeId);
-            const nodeAfter = dag.getNode(e.toNodeId);
+            const nodeBefore = tempDag.getNode(e.fromNodeId);
+            const nodeAfter = tempDag.getNode(e.toNodeId);
             if (nodeBefore && nodeAfter) {
               movesToSave.push({
                 fromFen: nodeBefore.fen,
@@ -645,22 +690,33 @@ export default function StudyPage() {
             await batchRecordMovesInD1(movesToSave, newRep.id);
           }
         } else if (repData.firstMove) {
-          const chess = new Chess();
-          const moveRes = chess.move(repData.firstMove);
-          if (moveRes) {
-            await recordMoveInD1({
-              fromFen: STARTING_FEN,
-              toFen: chess.fen(),
-              san: repData.firstMove,
-              uci: moveRes.from + moveRes.to,
-              repertoireId: newRep.id,
-            });
-          }
+          const tempDag = new RepertoireDAG();
+          const { node, edge } = tempDag.addMove(STARTING_FEN, repData.firstMove, newRep.id);
+          const rootNode = tempDag.getNode(fenToNodeId(STARTING_FEN));
+          if (rootNode) await db.nodes.put(rootNode);
+          await db.nodes.put(node);
+          await db.edges.put(edge);
+          await db.cards.put(createCard(edge.toNodeId, newRep.id));
+
+          nextBoardFen = node.fen;
+          nextHistory = [edge];
+
+          await recordMoveInD1({
+            fromFen: STARTING_FEN,
+            toFen: node.fen,
+            san: edge.san,
+            uci: edge.uci,
+            repertoireId: newRep.id,
+            sortOrder: 0,
+          });
         }
 
         await refreshDatabase();
         setActiveRepertoireId(newRep.id);
         setOrientation(repData.color);
+        setCurrentFen(nextBoardFen);
+        setMoveHistory(nextHistory);
+        setCurrentMoveIndex(nextHistory.length - 1);
         setStudyNavTab('repertoire');
         setScreenMode('repertoire');
         setViewMode('board');
@@ -669,6 +725,75 @@ export default function StudyPage() {
       }
     },
     [refreshDatabase]
+  );
+
+  // Merge PGN into an existing repertoire (Chessbook Import & Merge flow)
+  const handleImportPgnIntoRepertoire = useCallback(
+    async (pgnText: string, targetRepId: string) => {
+      const existingRepEdges = allEdges.filter((e) => e.repertoireId === targetRepId);
+      const existingEdgeKeys = new Set(
+        existingRepEdges.map((e) => `${e.fromNodeId}:${e.san}:${e.toNodeId}`)
+      );
+      const existingCardTargets = new Set(
+        allCards
+          .filter((c) => !c.repertoireId || c.repertoireId === targetRepId)
+          .map((c) => c.nodeId)
+      );
+
+      const tempDag = new RepertoireDAG(allNodes, existingRepEdges);
+      const { nodes, edges } = await importPgnToRepertoireDAG(pgnText, targetRepId, tempDag);
+
+      for (const n of nodes) {
+        await db.nodes.put(n);
+      }
+
+      const movesToSave: Array<{
+        fromFen: string;
+        toFen: string;
+        san: string;
+        uci: string;
+        sortOrder: number;
+        annotation?: MoveAnnotation;
+      }> = [];
+
+      for (let idx = 0; idx < edges.length; idx++) {
+        const e = edges[idx];
+        const edgeKey = `${e.fromNodeId}:${e.san}:${e.toNodeId}`;
+        if (existingEdgeKeys.has(edgeKey)) continue;
+        existingEdgeKeys.add(edgeKey);
+
+        await db.edges.put(e);
+        if (!existingCardTargets.has(e.toNodeId)) {
+          existingCardTargets.add(e.toNodeId);
+          await db.cards.put(createCard(e.toNodeId, targetRepId));
+        }
+
+        const nb = tempDag.getNode(e.fromNodeId);
+        const na = tempDag.getNode(e.toNodeId);
+        if (nb && na) {
+          movesToSave.push({
+            fromFen: nb.fen,
+            toFen: na.fen,
+            san: e.san,
+            uci: e.uci,
+            sortOrder: e.sortOrder ?? idx,
+            annotation: e.annotation,
+          });
+        }
+      }
+
+      if (movesToSave.length > 0) {
+        await batchRecordMovesInD1(movesToSave, targetRepId);
+      }
+      await refreshDatabase();
+
+      const preview = previewPgnImport(pgnText);
+      return {
+        addedMoves: movesToSave.length,
+        detectedOpenings: preview.detectedOpenings.map((o) => `${o.eco} ${o.name}`),
+      };
+    },
+    [allNodes, allEdges, allCards, refreshDatabase]
   );
 
   // Add course from library (supports multi-variation PGN courses!)
@@ -1294,6 +1419,42 @@ export default function StudyPage() {
                   </button>
                 </div>
 
+                {/* Import & Export PGN Quick Controls */}
+                {activeRepertoire && (
+                  <div className="hidden sm:flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPgnModalState({
+                          open: true,
+                          tab: 'import',
+                          repertoireId: activeRepertoire.id,
+                        })
+                      }
+                      className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[0.7rem] font-bold text-gray-300 hover:text-amber-300 hover:bg-white/10 transition-colors cursor-pointer"
+                      title="Import & merge PGN or Lichess Study"
+                    >
+                      <Upload className="h-3.5 w-3.5 text-amber-400" />
+                      <span>Import</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPgnModalState({
+                          open: true,
+                          tab: 'export',
+                          repertoireId: activeRepertoire.id,
+                        })
+                      }
+                      className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[0.7rem] font-bold text-gray-300 hover:text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
+                      title="Export repertoire to PGN (Chessbook trim/full)"
+                    >
+                      <Download className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Export</span>
+                    </button>
+                  </div>
+                )}
+
                 {/* SRS Schedule Quick Button */}
                 <button
                   type="button"
@@ -1390,6 +1551,9 @@ export default function StudyPage() {
                 }}
                 onOpenCreateModal={() => setShowNewRepertoireModal(true)}
                 onOpenBuildFromGames={() => setShowBuildFromGamesModal(true)}
+                onOpenPgnModal={(repId, tab) =>
+                  setPgnModalState({ open: true, tab, repertoireId: repId })
+                }
                 onStartReview={(repId) => {
                   if (repId) {
                     setActiveRepertoireId(repId);
@@ -1474,6 +1638,34 @@ export default function StudyPage() {
                               <span className="text-[0.6rem] text-gray-500">d{effectiveEngineEval.depth}</span>
                             ) : null}
                           </div>
+                        )}
+                      </div>
+
+                      {/* Universal 3,865-Line ECO Opening & Book-Move Recognition Banner */}
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-[#121724] border border-white/[0.08]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                          {liveOpening ? (
+                            <span className="text-[11px] font-semibold text-gray-200 truncate">
+                              <strong className="font-mono text-amber-300 mr-1.5">
+                                {liveOpening.eco}
+                              </strong>
+                              {liveOpening.name}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-medium text-gray-400 truncate">
+                              Starting Position · Play or import moves
+                            </span>
+                          )}
+                        </div>
+                        {liveOpening?.inBook || fenToNodeId(currentFen) === fenToNodeId(STARTING_FEN) ? (
+                          <span className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-300">
+                            BOOK
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded bg-white/5 border border-white/10 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-gray-400">
+                            Out of book
+                          </span>
                         )}
                       </div>
 
@@ -1690,6 +1882,13 @@ export default function StudyPage() {
                           setTrainingFilterNodeIds(null);
                           setIsTraining(true);
                         }}
+                        onOpenPgnModal={(tab) =>
+                          setPgnModalState({
+                            open: true,
+                            tab,
+                            repertoireId: activeRepertoire.id,
+                          })
+                        }
                         onHoverMove={setHoverPreviewUci}
                       />
                     ) : sideTab === 'opponent' ? (
@@ -1797,6 +1996,18 @@ export default function StudyPage() {
           setShowNewRepertoireModal(false);
           setShowBuildFromGamesModal(true);
         }}
+      />
+
+      {/* PGN Import & Export Modal (Chessbook Trim / Full + Merge) */}
+      <PgnImportExportModal
+        isOpen={pgnModalState.open}
+        initialTab={pgnModalState.tab}
+        repertoire={
+          repertoires.find((r) => r.id === pgnModalState.repertoireId) || activeRepertoire
+        }
+        dag={dag}
+        onClose={() => setPgnModalState((prev) => ({ ...prev, open: false }))}
+        onImportPgn={handleImportPgnIntoRepertoire}
       />
 
       {/* Build Repertoire From Games Modal */}

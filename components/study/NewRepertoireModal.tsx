@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -11,7 +11,9 @@ import {
   FileText,
   Sparkles,
   ChevronRight,
-  Check
+  Check,
+  BookOpen,
+  Hammer,
 } from 'lucide-react';
 import {
   ChessKnightIcon,
@@ -19,7 +21,8 @@ import {
   ChessKingIcon,
   ChessBishopIcon,
 } from '@/components/icons/ChessPieceIcons';
-import type { ChessColor, Repertoire } from '@/types/chess';
+import type { ChessColor } from '@/types/chess';
+import { previewPgnImport } from '@/lib/chess/pgnParser';
 
 interface NewRepertoireModalProps {
   isOpen: boolean;
@@ -27,6 +30,7 @@ interface NewRepertoireModalProps {
   onCreate: (data: {
     name: string;
     color: ChessColor;
+    firstMove?: string;
     coverStyle?: string;
     pgnText?: string;
   }) => Promise<void>;
@@ -54,12 +58,23 @@ export default function NewRepertoireModal({
   const [name, setName] = useState('');
   const [color, setColor] = useState<ChessColor>('white');
   const [selectedCover, setSelectedCover] = useState('vienna');
+  const [createMode, setCreateMode] = useState<'scratch' | 'pgn'>('scratch');
+  const [firstMove, setFirstMove] = useState<string>('');
   const [pgnSource, setPgnSource] = useState<'paste' | 'lichess' | 'file'>('paste');
   const [pgnText, setPgnText] = useState('');
   const [studyUrl, setStudyUrl] = useState('');
   const [fetchingStudy, setFetchingStudy] = useState(false);
   const [studyError, setStudyError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const pgnPreview = useMemo(() => previewPgnImport(pgnText), [pgnText]);
+
+  // Auto-fill repertoire name from PGN [Opening] / [Event] / ECO detection if name is blank
+  useEffect(() => {
+    if (createMode === 'pgn' && !name.trim() && pgnPreview.primaryTitle) {
+      setName(pgnPreview.primaryTitle);
+    }
+  }, [createMode, pgnPreview.primaryTitle, name]);
 
   if (!isOpen) return null;
 
@@ -85,22 +100,27 @@ export default function NewRepertoireModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    let finalPgn = createMode === 'pgn' ? pgnText.trim() : '';
+    if (createMode === 'pgn' && pgnSource === 'lichess' && studyUrl.trim() && !finalPgn) {
+      const fetched = await fetchLichessStudyPgn(studyUrl);
+      if (fetched) finalPgn = fetched.trim();
+    }
+
+    const fallbackTitle = finalPgn ? previewPgnImport(finalPgn).primaryTitle : undefined;
+    const finalName = name.trim() || fallbackTitle;
+    if (!finalName) return;
 
     setIsSubmitting(true);
     try {
-      let finalPgn = pgnText.trim();
-      if (pgnSource === 'lichess' && studyUrl.trim() && !finalPgn) {
-        const fetched = await fetchLichessStudyPgn(studyUrl);
-        if (fetched) finalPgn = fetched.trim();
-      }
       await onCreate({
-        name: name.trim(),
+        name: finalName,
         color,
+        firstMove: createMode === 'scratch' && color === 'white' && firstMove ? firstMove : undefined,
         coverStyle: selectedCover,
         pgnText: finalPgn || undefined,
       });
       setName('');
+      setFirstMove('');
       setPgnText('');
       setStudyUrl('');
       setStudyError(null);
@@ -189,10 +209,10 @@ export default function NewRepertoireModal({
               />
             </div>
 
-            {/* Type Selector (Radio pills) */}
+            {/* Side Selector (2 clean options: White | Black) */}
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Type</label>
-              <div className="grid grid-cols-3 gap-2">
+              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Side</label>
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setColor('white')}
@@ -217,15 +237,6 @@ export default function NewRepertoireModal({
                 >
                   <span className="h-2.5 w-2.5 rounded-full bg-gray-900 border border-gray-600 shrink-0" />
                   Black repertoire
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setColor('white')}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-gray-400 hover:border-white/20 hover:text-white transition-colors cursor-pointer"
-                >
-                  <Sparkles className="h-3 w-3 text-purple-400" />
-                  Games & puzzles
                 </button>
               </div>
             </div>
@@ -271,107 +282,202 @@ export default function NewRepertoireModal({
               </div>
             </div>
 
-            {/* PGN (Optional) */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-gray-300">PGN (optional)</label>
-                <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-[0.65rem]">
-                  <button
-                    type="button"
-                    onClick={() => setPgnSource('paste')}
-                    className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
-                      pgnSource === 'paste'
-                        ? 'bg-amber-400/20 text-amber-300 font-semibold'
-                        : 'text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    <Clipboard className="h-2.5 w-2.5" /> Paste
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPgnSource('lichess')}
-                    className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
-                      pgnSource === 'lichess'
-                        ? 'bg-amber-400/20 text-amber-300 font-semibold'
-                        : 'text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    <LinkIcon className="h-2.5 w-2.5" /> Lichess study
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPgnSource('file')}
-                    className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
-                      pgnSource === 'file'
-                        ? 'bg-amber-400/20 text-amber-300 font-semibold'
-                        : 'text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    <FileText className="h-2.5 w-2.5" /> File
-                  </button>
-                </div>
+            {/* Creation Method: Start from Scratch vs Import PGN / Lichess Study */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-black/30 p-1">
+                <button
+                  type="button"
+                  onClick={() => setCreateMode('scratch')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    createMode === 'scratch'
+                      ? 'bg-amber-400 text-stone-950 shadow-sm'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <Hammer className="h-3.5 w-3.5" />
+                  <span>Start from scratch</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreateMode('pgn')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    createMode === 'pgn'
+                      ? 'bg-amber-400 text-stone-950 shadow-sm'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Import PGN / Study</span>
+                </button>
               </div>
 
-              {pgnSource === 'file' ? (
-                <label className="flex flex-col items-center justify-center h-28 rounded-xl border border-dashed border-white/20 bg-black/30 hover:border-amber-400/50 hover:bg-black/40 transition-colors cursor-pointer">
-                  <Upload className="h-5 w-5 text-gray-400 mb-1" />
-                  <span className="text-xs text-gray-300 font-medium">Upload .pgn file</span>
-                  <span className="text-[0.65rem] text-gray-500 mt-0.5">Drag & drop or browse</span>
-                  <input
-                    type="file"
-                    accept=".pgn,.txt"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                  {pgnText && (
-                    <span className="mt-1 text-[0.65rem] text-emerald-400 font-medium">
-                      ✓ File loaded ({pgnText.length} characters)
-                    </span>
-                  )}
-                </label>
-              ) : pgnSource === 'lichess' ? (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={studyUrl}
-                      onChange={(e) => {
-                        setStudyUrl(e.target.value);
-                        setStudyError(null);
-                      }}
-                      placeholder="https://lichess.org/study/xxxxxxxx"
-                      className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
-                    />
-                    <button
-                      type="button"
-                      disabled={!studyUrl.trim() || fetchingStudy}
-                      onClick={() => fetchLichessStudyPgn(studyUrl)}
-                      className="rounded-xl bg-amber-400/20 border border-amber-400/40 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/30 disabled:opacity-40 cursor-pointer shrink-0"
-                    >
-                      {fetchingStudy ? 'Loading...' : 'Load PGN'}
-                    </button>
-                  </div>
-                  {studyError && (
-                    <p className="text-[0.68rem] text-rose-400 font-medium">{studyError}</p>
-                  )}
-                  {pgnText && !studyError && (
-                    <p className="text-[0.68rem] text-emerald-400 font-medium">
-                      ✓ Loaded study PGN ({pgnText.length} characters)
+              {createMode === 'scratch' ? (
+                <div className="rounded-xl border border-white/10 bg-black/25 p-3 space-y-2">
+                  {color === 'white' ? (
+                    <>
+                      <span className="block text-[11px] font-semibold text-gray-300">
+                        Optional first move quick-pick
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { value: '', label: 'Empty board' },
+                          { value: 'e4', label: '1. e4' },
+                          { value: 'd4', label: '1. d4' },
+                          { value: 'Nf3', label: '1. Nf3' },
+                          { value: 'c4', label: '1. c4' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => setFirstMove(opt.value)}
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-mono font-bold transition-colors cursor-pointer ${
+                              firstMove === opt.value
+                                ? 'border-amber-400 bg-amber-400/20 text-amber-300'
+                                : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-[11px] text-gray-400 leading-relaxed">
+                      Starts with a clean board so you can build responses move-by-move using the Chessbook Builder, Opening Explorer (all 3,865 ECO lines), or Stockfish 19 NNUE.
                     </p>
                   )}
                 </div>
               ) : (
-                <textarea
-                  value={pgnText}
-                  onChange={(e) => setPgnText(e.target.value)}
-                  placeholder="Paste one or more PGN games&#10;e.g. 1. e4 e5 2. Nc3 Nf6 3. Bc4..."
-                  rows={4}
-                  className="w-full rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs text-gray-200 placeholder-gray-500 outline-none focus:border-amber-400/80 resize-none"
-                />
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-gray-300">PGN Source</label>
+                    <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-[0.65rem]">
+                      <button
+                        type="button"
+                        onClick={() => setPgnSource('paste')}
+                        className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                          pgnSource === 'paste'
+                            ? 'bg-amber-400/20 text-amber-300 font-semibold'
+                            : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        <Clipboard className="h-2.5 w-2.5" /> Paste
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPgnSource('lichess')}
+                        className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                          pgnSource === 'lichess'
+                            ? 'bg-amber-400/20 text-amber-300 font-semibold'
+                            : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        <LinkIcon className="h-2.5 w-2.5" /> Lichess study
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPgnSource('file')}
+                        className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                          pgnSource === 'file'
+                            ? 'bg-amber-400/20 text-amber-300 font-semibold'
+                            : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        <FileText className="h-2.5 w-2.5" /> File
+                      </button>
+                    </div>
+                  </div>
+
+                  {pgnSource === 'file' ? (
+                    <label className="flex flex-col items-center justify-center h-28 rounded-xl border border-dashed border-white/20 bg-black/30 hover:border-amber-400/50 hover:bg-black/40 transition-colors cursor-pointer">
+                      <Upload className="h-5 w-5 text-gray-400 mb-1" />
+                      <span className="text-xs text-gray-300 font-medium">Upload .pgn file</span>
+                      <span className="text-[0.65rem] text-gray-500 mt-0.5">Drag & drop or browse</span>
+                      <input
+                        type="file"
+                        accept=".pgn,.txt"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                      {pgnText && (
+                        <span className="mt-1 text-[0.65rem] text-emerald-400 font-medium">
+                          ✓ File loaded ({pgnText.length} characters)
+                        </span>
+                      )}
+                    </label>
+                  ) : pgnSource === 'lichess' ? (
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={studyUrl}
+                          onChange={(e) => {
+                            setStudyUrl(e.target.value);
+                            setStudyError(null);
+                          }}
+                          placeholder="https://lichess.org/study/xxxxxxxx"
+                          className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
+                        />
+                        <button
+                          type="button"
+                          disabled={!studyUrl.trim() || fetchingStudy}
+                          onClick={() => fetchLichessStudyPgn(studyUrl)}
+                          className="rounded-xl bg-amber-400/20 border border-amber-400/40 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/30 disabled:opacity-40 cursor-pointer shrink-0"
+                        >
+                          {fetchingStudy ? 'Loading...' : 'Load PGN'}
+                        </button>
+                      </div>
+                      {studyError && (
+                        <p className="text-[0.68rem] text-rose-400 font-medium">{studyError}</p>
+                      )}
+                      {pgnText && !studyError && (
+                        <p className="text-[0.68rem] text-emerald-400 font-medium">
+                          ✓ Loaded study PGN ({pgnText.length} characters)
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <textarea
+                      value={pgnText}
+                      onChange={(e) => setPgnText(e.target.value)}
+                      placeholder="Paste one or more PGN games&#10;e.g. 1. e4 e5 2. Nc3 Nf6 3. Bc4..."
+                      rows={4}
+                      className="w-full rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs text-gray-200 placeholder-gray-500 outline-none focus:border-amber-400/80 resize-none"
+                    />
+                  )}
+
+                  {pgnPreview.totalMoves > 0 && (
+                    <div className="mt-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-emerald-300">
+                        <span className="font-bold flex items-center gap-1">
+                          <Sparkles className="h-3 w-3" />
+                          <span>
+                            {pgnPreview.chapterCount} ch · {pgnPreview.totalMoves} moves · {pgnPreview.variationCount} lines
+                          </span>
+                        </span>
+                      </div>
+                      {pgnPreview.detectedOpenings.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {pgnPreview.detectedOpenings.slice(0, 4).map((op) => (
+                            <span
+                              key={`${op.eco}-${op.name}`}
+                              className="inline-flex items-center gap-1 rounded bg-black/40 border border-white/10 px-1.5 py-0.5 text-[10px] text-gray-200"
+                            >
+                              <BookOpen className="h-2.5 w-2.5 text-amber-400 shrink-0" />
+                              <span className="font-mono font-bold text-amber-300">{op.eco}</span>
+                              <span className="truncate max-w-[180px]">{op.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <span className="block text-[0.65rem] text-gray-500 mt-1">
+                    Each game becomes a chapter with automatic ECO recognition.
+                  </span>
+                </div>
               )}
-              <span className="block text-[0.65rem] text-gray-500 mt-1">
-                Each game becomes a chapter.
-              </span>
             </div>
 
             {/* Modal Actions */}
@@ -385,7 +491,7 @@ export default function NewRepertoireModal({
               </button>
               <button
                 type="submit"
-                disabled={!name.trim() || isSubmitting}
+                disabled={(!name.trim() && !(createMode === 'pgn' && (pgnText.trim() || studyUrl.trim()))) || isSubmitting}
                 className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-2 text-xs font-bold text-gray-950 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 cursor-pointer shadow-md"
               >
                 {isSubmitting ? 'Creating...' : 'Create'}

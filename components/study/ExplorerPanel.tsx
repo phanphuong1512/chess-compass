@@ -25,7 +25,7 @@ import {
   getSavedLichessToken,
   LichessAuthError,
 } from '@/lib/api/lichess';
-import { getMasterBookData } from '@/lib/chess/openings';
+import { getMasterBookData, enrichExplorerResultWithEcoBook } from '@/lib/chess/openings';
 
 interface ExplorerPanelProps {
   fen: string;
@@ -107,7 +107,8 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         data = await queryExplorer(fen, { ratings: selectedRatings });
       }
 
-      setResult(data);
+      const enriched = enrichExplorerResultWithEcoBook(fen, data);
+      setResult(enriched);
       setAuthRequired(false);
       setUsingOfflineBook(false);
     } catch (err) {
@@ -516,15 +517,25 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               )}
             </div>
           ) : (
-            <p className="py-4 text-center text-xs text-gray-500 italic">
-              Không có ván cờ nào trong cơ sở dữ liệu ở thế cờ này.
-            </p>
+            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-center space-y-1.5">
+              <p className="text-xs text-gray-500 italic">
+                Không có ván cờ nào trong cơ sở dữ liệu ở thế cờ này.
+              </p>
+              {result.opening && (
+                <div className="flex items-center justify-center gap-1.5 text-xs text-[#8B5CF6] font-semibold">
+                  <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {result.opening.eco} · {result.opening.name}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Moves Table */}
           {result.moves.length > 0 && (
             <div className="text-xs">
-              <div className="grid grid-cols-[2.5rem_1.2fr_2.5rem_1.8fr] gap-x-1 px-1.5 pb-1 text-[0.65rem] font-bold uppercase text-gray-400 border-b border-white/10 mb-1">
+              <div className="grid grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] gap-x-1.5 px-1.5 pb-1 text-[0.65rem] font-bold uppercase text-gray-400 border-b border-white/10 mb-1">
                 <span>Nước đi</span>
                 <span>Số ván</span>
                 <span>Avg Elo</span>
@@ -539,15 +550,36 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                       key={move.san}
                       type="button"
                       onClick={() => onSelectMove?.(move.san)}
-                      className="grid w-full grid-cols-[2.5rem_1.2fr_2.5rem_1.8fr] items-center gap-x-1 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white/10 group cursor-pointer"
+                      className="grid w-full grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] items-center gap-x-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white/10 group cursor-pointer"
                     >
-                      <span className="font-mono font-bold text-white group-hover:text-[#10B981]">
-                        {move.san}
-                      </span>
-                      <span className="text-gray-300 text-[0.7rem] font-mono">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-mono font-bold text-white group-hover:text-[#10B981]">
+                            {move.san}
+                          </span>
+                          {move.isBookMove && (
+                            <span
+                              className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1 py-0 text-[9px] font-mono font-bold text-emerald-300"
+                              title={
+                                move.opening
+                                  ? `${move.opening.eco} · ${move.opening.name}`
+                                  : 'Official ECO Book Move'
+                              }
+                            >
+                              BOOK
+                            </span>
+                          )}
+                        </div>
+                        {move.opening && (
+                          <p className="text-[10px] text-gray-400 truncate leading-tight">
+                            {move.opening.eco} · {move.opening.name}
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-gray-300 text-[0.7rem] font-mono tabular-nums truncate">
                         {stats.total.toLocaleString()}
                       </span>
-                      <span className="text-gray-400 text-[0.7rem] font-mono">
+                      <span className="text-gray-400 text-[0.7rem] font-mono tabular-nums">
                         {move.averageRating || '—'}
                       </span>
                       <div className="flex h-2.5 w-full overflow-hidden rounded-full border border-white/10 bg-black/40">

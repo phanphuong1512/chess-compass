@@ -388,18 +388,29 @@ export default function StudyChaptersSidebar({
                           key={line.id}
                           type="button"
                           onClick={() => onSelectLine(line)}
-                          className={`w-full text-left rounded-md px-2 py-1 text-[11px] truncate transition-colors cursor-pointer ${
+                          className={`w-full flex items-center justify-between gap-1.5 text-left rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer ${
                             isSelected
                               ? 'bg-amber-400/20 text-amber-200 font-bold'
                               : 'text-gray-400 hover:text-gray-200 hover:bg-white/[0.04]'
                           }`}
-                          title={line.moves.map((m) => m.san).join(' ')}
+                          title={
+                            line.openingName
+                              ? `${line.eco} ${line.openingName} · ${line.moves.map((m) => m.san).join(' ')}`
+                              : line.moves.map((m) => m.san).join(' ')
+                          }
                         >
-                          {line.title ||
-                            line.moves
-                              .slice(0, 5)
-                              .map((m) => m.san)
-                              .join(' ')}
+                          <span className="truncate min-w-0">
+                            {line.title ||
+                              line.moves
+                                .slice(0, 5)
+                                .map((m) => m.san)
+                                .join(' ')}
+                          </span>
+                          {line.eco && (
+                            <span className="shrink-0 rounded bg-white/5 px-1 py-0.2 text-[9px] font-mono text-amber-300/90">
+                              {line.eco}
+                            </span>
+                          )}
                         </button>
                       );
                     })}

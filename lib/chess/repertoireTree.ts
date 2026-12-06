@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import type { RepertoireEdge, RepertoireNode, FSRSCard } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
+import { lookupOpeningByFen } from './openings';
 
 export interface LineMove {
   fromFen: string;
@@ -19,6 +20,8 @@ export interface RepertoireLine {
   nodeIds: string[];
   isMainLine: boolean;
   leafNodeId: string;
+  eco?: string;
+  openingName?: string;
 }
 
 export interface RepertoireChapter {
@@ -113,18 +116,34 @@ export function extractRepertoireLines(
         const isMainLine = lines.length === 0 || branchSteps.length === 0;
         const lastMove = lineMoves[lineMoves.length - 1];
 
+        // Recognize deepest official ECO opening along the line
+        let detectedEco: string | undefined;
+        let detectedOpeningName: string | undefined;
+        for (let i = lineMoves.length - 1; i >= 0; i--) {
+          const hit = lookupOpeningByFen(lineMoves[i].toFen);
+          if (hit) {
+            detectedEco = hit.eco;
+            detectedOpeningName = hit.name;
+            break;
+          }
+        }
+
         let title = 'Main Line';
         if (!isMainLine && branchSteps.length > 0) {
           if (branchSteps.length === 1) {
             const b = branchSteps[0];
-            title = `Line after ${b.moveNumber}${b.isWhite ? '.' : '...'} ${b.edge.san}`;
+            title = detectedOpeningName
+              ? `${detectedOpeningName} (${b.moveNumber}${b.isWhite ? '.' : '...'} ${b.edge.san})`
+              : `Line after ${b.moveNumber}${b.isWhite ? '.' : '...'} ${b.edge.san}`;
           } else {
             title = branchSteps
               .map((b) => `${b.moveNumber}${b.isWhite ? '.' : '...'} ${b.edge.san}`)
               .join(' · ');
           }
         } else if (!isMainLine && lastMove) {
-          title = `Line with ${lastMove.moveNumber}${lastMove.isWhite ? '.' : '...'} ${lastMove.san}`;
+          title =
+            detectedOpeningName ||
+            `Line with ${lastMove.moveNumber}${lastMove.isWhite ? '.' : '...'} ${lastMove.san}`;
         }
 
         lines.push({
@@ -135,6 +154,8 @@ export function extractRepertoireLines(
           nodeIds,
           isMainLine,
           leafNodeId: currentNodeId,
+          eco: detectedEco,
+          openingName: detectedOpeningName,
         });
       }
       return;
@@ -240,44 +261,55 @@ export function buildRepertoireChapters(
           title = 'Modern & Pirc Defenses';
           subtitle = 'Hypermodern setups';
         } else {
+          const fallbackHit = moves[1] ? lookupOpeningByFen(moves[1].toFen) : null;
           groupKey = reply;
-          title = `Replies with 1...${reply}`;
-          subtitle = 'Sidelines & Alternatives';
+          title = fallbackHit ? `1. ${moves[0].san} ${reply} · ${fallbackHit.name}` : `Replies with 1...${reply}`;
+          subtitle = fallbackHit ? `ECO ${fallbackHit.eco}` : 'Sidelines & Alternatives';
         }
       } else if (moves.length >= 1) {
+        const hit1 = lookupOpeningByFen(moves[0].toFen);
         keyMoves = [moves[0].san];
         groupKey = moves[0].san;
-        title = `Starter: ${moves[0].san}`;
-        subtitle = 'First move lines';
+        title = hit1 ? `1. ${moves[0].san} · ${hit1.name}` : `Starter: ${moves[0].san}`;
+        subtitle = hit1 ? `ECO ${hit1.eco}` : 'First move lines';
       }
     } else {
       // Black repertoire: group by White's first move (moves[0])
       if (moves.length >= 1) {
         const first = moves[0].san;
+        const earlyHit = moves[1] ? lookupOpeningByFen(moves[1].toFen) : lookupOpeningByFen(moves[0].toFen);
         if (first === 'e4') {
           groupKey = 'e4';
           title = 'Against 1. e4 (King’s Pawn)';
-          subtitle = moves[1] ? `Defending with 1...${moves[1].san}` : 'Main defense';
+          subtitle = earlyHit
+            ? `${earlyHit.eco} · ${earlyHit.name}`
+            : moves[1]
+            ? `Defending with 1...${moves[1].san}`
+            : 'Main defense';
           keyMoves = moves.slice(0, 2).map((m) => m.san);
         } else if (first === 'd4') {
           groupKey = 'd4';
           title = 'Against 1. d4 (Queen’s Pawn)';
-          subtitle = moves[1] ? `Replying with 1...${moves[1].san}` : 'Classical structures';
+          subtitle = earlyHit
+            ? `${earlyHit.eco} · ${earlyHit.name}`
+            : moves[1]
+            ? `Replying with 1...${moves[1].san}`
+            : 'Classical structures';
           keyMoves = moves.slice(0, 2).map((m) => m.san);
         } else if (first === 'c4') {
           groupKey = 'c4';
           title = 'Against 1. c4 (English Opening)';
-          subtitle = 'Flank combat';
+          subtitle = earlyHit ? `${earlyHit.eco} · ${earlyHit.name}` : 'Flank combat';
           keyMoves = moves.slice(0, 2).map((m) => m.san);
         } else if (first === 'Nf3') {
           groupKey = 'Nf3';
           title = 'Against 1. Nf3 (Réti Opening)';
-          subtitle = 'Flexible preparations';
+          subtitle = earlyHit ? `${earlyHit.eco} · ${earlyHit.name}` : 'Flexible preparations';
           keyMoves = moves.slice(0, 2).map((m) => m.san);
         } else {
           groupKey = first;
-          title = `Against 1. ${first}`;
-          subtitle = 'Flank and unconventional systems';
+          title = earlyHit ? `Against 1. ${first} · ${earlyHit.name}` : `Against 1. ${first}`;
+          subtitle = earlyHit ? `ECO ${earlyHit.eco}` : 'Flank and unconventional systems';
           keyMoves = [first];
         }
       }

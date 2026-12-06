@@ -1,6 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import type { RepertoireNode, RepertoireEdge, NAGSymbol, MoveAnnotation } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
+import { lookupOpeningByFen } from './openings';
 
 export interface PgnToken {
   type: 'openParen' | 'closeParen' | 'comment' | 'nag' | 'moveNumber' | 'move' | 'result';
@@ -59,18 +60,24 @@ export function tokenizePgn(pgnBody: string): PgnToken[] {
       continue;
     }
 
-    // Comments {...}
+    // Comments {...} (strip noisy clock/eval/emt metadata tags, keep readable prose)
     if (ch === '{') {
       const end = clean.indexOf('}', idx);
+      const rawComment =
+        end !== -1 ? clean.slice(idx + 1, end) : clean.slice(idx + 1);
+      const cleanedComment = rawComment
+        .replace(/\[%(?:clk|eval|emt)\s+[^\]]*\]/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleanedComment) {
+        tokens.push({ type: 'comment', value: cleanedComment });
+      }
       if (end !== -1) {
-        tokens.push({ type: 'comment', value: clean.slice(idx + 1, end).trim() });
         idx = end + 1;
+        continue;
       } else {
-        const rest = clean.slice(idx + 1).trim();
-        if (rest) tokens.push({ type: 'comment', value: rest });
         break;
       }
-      continue;
     }
 
     // NAG annotations ($1, $2, etc.)
@@ -125,9 +132,25 @@ export function tokenizePgn(pgnBody: string): PgnToken[] {
       tokens.push({ type: 'move', value: san });
       idx += moveMatch[1].length;
 
-      // Suffix annotations (?, !, ??, !?, ?!)
+      // Parse suffix annotations (!!, ??, !?, ?!, !, ?) into standard NAG codes
+      const suffixStart = idx;
       while (idx < clean.length && /[!?]/.test(clean[idx])) {
         idx++;
+      }
+      if (idx > suffixStart) {
+        const suffix = clean.slice(suffixStart, idx);
+        const suffixToNag: Record<string, number> = {
+          '!': 1,
+          '?': 2,
+          '!!': 3,
+          '??': 4,
+          '!?': 5,
+          '?!': 6,
+        };
+        const nagCode = suffixToNag[suffix];
+        if (nagCode) {
+          tokens.push({ type: 'nag', value: nagCode });
+        }
       }
       continue;
     }
@@ -354,7 +377,7 @@ export async function importPgnToRepertoireDAG(
 
   for (let cIdx = 0; cIdx < chapterTexts.length; cIdx++) {
     const ch = chapterTexts[cIdx];
-    const parsed = parseChapterTree(ch.body);
+    const parsed = parseChapterTree(ch.body, ch.headers.FEN || STARTING_FEN);
     parsed.headers = ch.headers;
     parsed.title =
       ch.headers.Chapter ||
@@ -388,5 +411,80 @@ export async function importPgnToRepertoireDAG(
     nodes: createdNodes,
     edges: createdEdges,
     chapters: parsedChapters,
+  };
+}
+
+export interface PgnImportPreview {
+  chapterCount: number;
+  totalMoves: number;
+  variationCount: number;
+  detectedOpenings: Array<{ eco: string; name: string }>;
+  primaryTitle?: string;
+}
+
+/**
+ * Parses PGN text purely in-memory to preview chapters, moves, variations,
+ * and all automatically recognized ECO openings before importing into a repertoire.
+ */
+export function previewPgnImport(pgnText: string): PgnImportPreview {
+  if (!pgnText || !pgnText.trim()) {
+    return { chapterCount: 0, totalMoves: 0, variationCount: 0, detectedOpenings: [] };
+  }
+
+  const chapterTexts = splitPgnIntoChapters(pgnText);
+  let totalMoves = 0;
+  let variationCount = 0;
+  const seenOpenings = new Map<string, { eco: string; name: string }>();
+  let primaryTitle: string | undefined;
+
+  for (let i = 0; i < chapterTexts.length; i++) {
+    const ch = chapterTexts[i];
+    if (!primaryTitle) {
+      const cand = ch.headers.Opening || ch.headers.Chapter || ch.headers.Event;
+      if (cand && cand !== '?' && cand !== 'N/A') {
+        primaryTitle = cand;
+      }
+    }
+
+    const parsed = parseChapterTree(ch.body, ch.headers.FEN || STARTING_FEN);
+    totalMoves += parsed.allNodes.length;
+    if (parsed.rootNodes.length > 0) variationCount += parsed.rootNodes.length;
+    for (const node of parsed.allNodes) {
+      if (node.children.length > 1) {
+        variationCount += node.children.length - 1;
+      }
+    }
+
+    // Scan backwards from deepest nodes to recognize the chapter's specific ECO opening(s)
+    let chapterFoundOpening: { eco: string; name: string } | null = null;
+    for (let j = parsed.allNodes.length - 1; j >= 0; j--) {
+      const hit = lookupOpeningByFen(parsed.allNodes[j].fenAfter);
+      if (hit) {
+        if (!chapterFoundOpening) chapterFoundOpening = hit;
+        // Also collect leaf branch openings where a node has no children
+        if (parsed.allNodes[j].children.length === 0) {
+          seenOpenings.set(`${hit.eco}:${hit.name}`, hit);
+        }
+      }
+    }
+    if (chapterFoundOpening) {
+      seenOpenings.set(
+        `${chapterFoundOpening.eco}:${chapterFoundOpening.name}`,
+        chapterFoundOpening
+      );
+    }
+  }
+
+  const detectedOpenings = Array.from(seenOpenings.values());
+  if (!primaryTitle && detectedOpenings.length > 0) {
+    primaryTitle = detectedOpenings[0].name;
+  }
+
+  return {
+    chapterCount: chapterTexts.length,
+    totalMoves,
+    variationCount: Math.max(variationCount, totalMoves > 0 ? 1 : 0),
+    detectedOpenings,
+    primaryTitle,
   };
 }
