@@ -628,8 +628,12 @@ export async function evaluateBatchWithStockfish(
     while (localCursor < cloudMisses.length) {
       const idx = localCursor++;
       const fen = cloudMisses[idx];
-      const evalItem = await evaluateFenWithStockfish(fen);
-      results.set(fen, evalItem);
+      try {
+        const evalItem = await evaluateFenWithStockfish(fen);
+        results.set(fen, evalItem);
+      } catch {
+        // Ignore individual position error so batch always completes
+      }
       completed++;
       if (onProgress) onProgress(completed, total);
     }

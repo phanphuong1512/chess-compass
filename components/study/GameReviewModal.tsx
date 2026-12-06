@@ -289,26 +289,40 @@ export default function GameReviewModal({
   const [retryStatus, setRetryStatus] = useState<'asking' | 'solved' | 'played' | 'wrong' | 'revealed'>('asking');
   const [retryResults, setRetryResults] = useState<Record<number, boolean>>({});
 
-  // Check in-memory cache synchronously for instant zero-wait opening
+  // Check in-memory cache once per game prop so mid-flight cache writes never re-trigger useEffect
   const cacheKey = getGameReviewKey(game);
-  const initialCached = gameReviewMemoryCache.get(cacheKey) || null;
+  const initialCached = useMemo(
+    () => gameReviewMemoryCache.get(cacheKey) || null,
+    [cacheKey]
+  );
 
   // Real Engine Analysis State
   const [reviewResult, setReviewResult] = useState<GameReviewResult | null>(initialCached);
   const [isLoading, setIsLoading] = useState(!initialCached);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [progressPercent, setProgressPercent] = useState(initialCached ? 100 : 0);
   const [progressText, setProgressText] = useState(
     initialCached ? 'Analysis ready' : 'Initializing Stockfish 19 NNUE engine...'
   );
 
+  const mountedRef = useRef(true);
+  const analysisRunIdRef = useRef(0);
   const moveListRef = useRef<HTMLDivElement>(null);
   const activeMoveButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Execute or Load Stockfish Analysis
   const runAnalysis = React.useCallback(
     (force = false) => {
-      let isMounted = true;
+      const runId = ++analysisRunIdRef.current;
       setIsLoading(true);
+      setAnalysisError(null);
       setProgressPercent(15);
       setProgressText(force ? 'Re-analyzing with Stockfish 19 NNUE...' : 'Loading game analysis...');
 
@@ -318,7 +332,7 @@ export default function GameReviewModal({
         dag,
         activeRepertoire ?? undefined,
         (pct, msg) => {
-          if (isMounted) {
+          if (mountedRef.current && analysisRunIdRef.current === runId) {
             setProgressPercent(pct);
             setProgressText(msg);
           }
@@ -326,19 +340,17 @@ export default function GameReviewModal({
         force
       )
         .then((res) => {
-          if (isMounted) {
-            setReviewResult(res);
-            setIsLoading(false);
-          }
+          if (!mountedRef.current || analysisRunIdRef.current !== runId) return;
+          setReviewResult(res);
+          setProgressPercent(100);
+          setIsLoading(false);
         })
         .catch((err) => {
           console.error('Failed to analyze game with Stockfish:', err);
-          if (isMounted) setIsLoading(false);
+          if (!mountedRef.current || analysisRunIdRef.current !== runId) return;
+          setAnalysisError(err instanceof Error ? err.message : 'Engine analysis failed');
+          setIsLoading(false);
         });
-
-      return () => {
-        isMounted = false;
-      };
     },
     [game, userColor, dag, activeRepertoire]
   );
@@ -346,17 +358,19 @@ export default function GameReviewModal({
   useEffect(() => {
     // If cached review has the telltale bugged 99.9% score, automatically re-analyze
     if (initialCached && initialCached.whiteAccuracy >= 99.8 && initialCached.blackAccuracy >= 99.8) {
-      invalidateGameReview(game);
-      return runAnalysis(true);
+      invalidateGameReview(game).finally(() => {
+        if (mountedRef.current) runAnalysis(true);
+      });
+      return;
     }
     // If not already in memory cache, run analysis
     if (!initialCached) {
-      return runAnalysis(false);
+      runAnalysis(false);
     }
   }, [initialCached, runAnalysis, game]);
 
-  const handleForceReanalyze = () => {
-    invalidateGameReview(game);
+  const handleForceReanalyze = async () => {
+    await invalidateGameReview(game);
     runAnalysis(true);
   };
 
@@ -862,6 +876,24 @@ export default function GameReviewModal({
                 />
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* FALLBACK ERROR STATE: Retry if engine analysis failed                     */}
+        {/* ========================================================================= */}
+        {!isLoading && !reviewResult && (
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3">
+            <p className="text-sm font-bold text-rose-300">
+              {analysisError || 'Could not complete engine review.'}
+            </p>
+            <button
+              type="button"
+              onClick={handleForceReanalyze}
+              className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs px-4 py-2 cursor-pointer"
+            >
+              Retry Engine Analysis
+            </button>
           </div>
         )}
 
