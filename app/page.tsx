@@ -43,6 +43,7 @@ import {
   Search as SearchIcon,
   Upload,
   Download,
+  Trash2,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
@@ -1764,6 +1765,18 @@ export default function StudyPage() {
                         </div>
 
                         <div className="flex items-center gap-2">
+                          {currentMoveIndex >= 0 && moveHistory[currentMoveIndex] && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMove(moveHistory[currentMoveIndex])}
+                              className="flex items-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition-colors cursor-pointer"
+                              title={`Delete ${moveHistory[currentMoveIndex].san} and its branch`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Delete {moveHistory[currentMoveIndex].san}</span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -1815,6 +1828,8 @@ export default function StudyPage() {
                       }}
                       onJumpToGap={(gap) => handleJumpToPath(gap.movePath, gap.fen)}
                       onPlayMove={handleExplorerMove}
+                      onDeleteMove={handleDeleteMove}
+                      onPromoteMove={handlePromoteMove}
                       onHoverMove={setHoverPreviewUci}
                     />
                   </div>
