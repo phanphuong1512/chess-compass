@@ -4,6 +4,7 @@ import { fetchLichessGames, fetchLichessUser } from '@/lib/api/lichess';
 import { STARTING_FEN } from '@/lib/chess/dag';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
 import type { ImportedGame } from '@/types/chess';
+import { normalizeTermination, parsePgnExtras, type Termination } from '@/lib/chess/dossier/pgnExtras';
 
 export type OpponentPlatform = 'chesscom' | 'lichess';
 export type OpponentCadence = 'all' | 'bullet' | 'blitz' | 'rapid' | 'classical';
@@ -53,6 +54,30 @@ export interface OpponentGameSummary {
   opening: string | null;
   url: string | null;
   moves: OpponentMoveStep[];
+  /** Fields below feed the dossier; optional so older cached samples still load. */
+  termination?: Termination;
+  otherRating?: number | null;
+  /** Seconds left on the mover's clock after each ply. */
+  clocks?: number[] | null;
+  clockInitial?: number | null;
+  clockIncrement?: number | null;
+  startedAt?: number | null;
+  /** Evaluation after each ply, White's point of view; null entries are unknown. */
+  evals?: Array<PlyEval | null> | null;
+  /** Platform accuracy of the scouted player, when the platform provides it. */
+  accuracy?: number | null;
+}
+
+export interface PlyEval {
+  cp: number | null;
+  mate: number | null;
+}
+
+export interface FetchOpponentOptions {
+  /** Lichess: number of games to download. */
+  maxGames?: number;
+  /** Chess.com: number of monthly archives to download. */
+  months?: number;
 }
 
 export interface IndexedOpponentSample {
@@ -205,6 +230,25 @@ function indexSingleImportedGame(
   }
 
   const headers = chess.getHeaders();
+  const extras = parsePgnExtras(raw.pgn, steps.length);
+  const termination = normalizeTermination(raw.termination, raw.pgn, {
+    checkmate: chess.isCheckmate(),
+    stalemate: chess.isStalemate(),
+    insufficient: chess.isInsufficientMaterial(),
+    repetition: chess.isThreefoldRepetition(),
+  });
+  const evals: Array<PlyEval | null> | null =
+    Array.isArray(raw.rawAnalysis) && raw.rawAnalysis.length > 0
+      ? steps.map((_, i) => {
+          const a = raw.rawAnalysis?.[i];
+          if (!a) return null;
+          const cp = typeof a.eval === 'number' ? a.eval : null;
+          const mate = typeof a.mate === 'number' ? a.mate : null;
+          return cp === null && mate === null ? null : { cp, mate };
+        })
+      : null;
+  const otherRatingRaw = side === 'w' ? raw.blackRating : raw.whiteRating;
+  const accuracyRaw = raw.accuracies ? (side === 'w' ? raw.accuracies.white : raw.accuracies.black) : undefined;
   if (!detectedOpening && headers.Opening) {
     detectedOpening = headers.Opening;
   }
@@ -228,6 +272,14 @@ function indexSingleImportedGame(
     opening: detectedOpening,
     url,
     moves: steps,
+    termination,
+    otherRating: typeof otherRatingRaw === 'number' && otherRatingRaw > 0 ? otherRatingRaw : null,
+    clocks: extras.clocks,
+    clockInitial: extras.clockInitial,
+    clockIncrement: extras.clockIncrement,
+    startedAt: extras.startedAt,
+    evals,
+    accuracy: typeof accuracyRaw === 'number' ? accuracyRaw : null,
   };
 }
 
@@ -321,7 +373,8 @@ export function indexOpponentGames(
 export async function fetchAndIndexOpponent(
   platform: OpponentPlatform,
   username: string,
-  cadence: OpponentCadence = 'blitz'
+  cadence: OpponentCadence = 'blitz',
+  options: FetchOpponentOptions = {}
 ): Promise<IndexedOpponentSample> {
   const clean = username.trim();
   if (!clean) {
@@ -333,7 +386,7 @@ export async function fetchAndIndexOpponent(
 
   if (platform === 'chesscom') {
     const [rawGames, profile] = await Promise.all([
-      fetchChessComGames(clean, 3),
+      fetchChessComGames(clean, Math.min(24, Math.max(1, options.months ?? 3))),
       fetchChessComProfile(clean),
     ]);
     games = rawGames;
@@ -352,7 +405,9 @@ export async function fetchAndIndexOpponent(
     }
   } else {
     const [rawGames, user] = await Promise.all([
-      fetchLichessGames(clean, 60),
+      fetchLichessGames(clean, Math.min(1000, Math.max(10, options.maxGames ?? 60)), {
+        perfType: cadence === 'all' ? undefined : cadence,
+      }),
       fetchLichessUser(clean),
     ]);
     games = rawGames;

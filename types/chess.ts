@@ -220,6 +220,8 @@ export interface ImportedGame {
   opening?: string;
   url?: string;
   accuracies?: { white: number; black: number };
+  /** Raw end-of-game reason from the platform (Lichess `status`, Chess.com result code). */
+  termination?: string;
   rawAnalysis?: Array<{
     eval?: number;
     mate?: number;

@@ -122,6 +122,8 @@ export async function fetchChessComGames(
           timeControl: game.time_control,
           date: new Date(game.end_time * 1000).toISOString().split('T')[0],
           accuracies: game.accuracies,
+          termination:
+            game.white.result === 'win' ? game.black.result : game.black.result === 'win' ? game.white.result : game.white.result,
         });
       }
     } catch {

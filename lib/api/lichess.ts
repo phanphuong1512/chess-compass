@@ -274,9 +274,15 @@ export async function fetchLichessUser(username: string): Promise<LichessUser | 
 }
 
 // Fetch recent games from Lichess (Real NDJSON stream)
+export interface LichessGamesOptions {
+  /** Lichess speed filter, e.g. 'blitz'. Omit for every speed. */
+  perfType?: 'bullet' | 'blitz' | 'rapid' | 'classical' | 'correspondence';
+}
+
 export async function fetchLichessGames(
   username: string,
-  max: number = 50
+  max: number = 50,
+  options: LichessGamesOptions = {}
 ): Promise<ImportedGame[]> {
   const token = getSavedLichessToken();
   const headers: Record<string, string> = {
@@ -288,7 +294,9 @@ export async function fetchLichessGames(
   }
 
   const response = await fetch(
-    `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?max=${max}&pgnInJson=true&opening=true&rated=true&evals=true&accuracy=true`,
+    `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?max=${max}&pgnInJson=true&opening=true&rated=true&evals=true&accuracy=true&clocks=true${
+      options.perfType ? `&perfType=${options.perfType}` : ''
+    }`,
     { headers }
   );
 
@@ -341,6 +349,7 @@ export async function fetchLichessGames(
         date: new Date(Number(raw.createdAt ?? Date.now())).toISOString().split('T')[0],
         opening: opening?.name,
         accuracies: whiteAcc && blackAcc ? { white: whiteAcc, black: blackAcc } : undefined,
+        termination: typeof raw.status === 'string' ? raw.status : undefined,
         rawAnalysis: Array.isArray(raw.analysis) ? (raw.analysis as any[]) : undefined,
       });
     } catch {
