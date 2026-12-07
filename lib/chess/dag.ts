@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import type { Repertoire, RepertoireNode, RepertoireEdge, MoveAnnotation, NAGSymbol } from '@/types/chess';
+import { lookupOpeningByFen } from './openings';
 
 // Normalize FEN by stripping half-move clock and full-move number
 // This ensures transpositions converge to the same node
@@ -304,63 +305,149 @@ export class RepertoireDAG {
     }
   }
 
-  // Export an entire repertoire to standard PGN with variations (RAV) and comments/NAGs
-  exportToPgn(repertoire: Repertoire): string {
+  // Export an entire repertoire to standard PGN with Chessbook trim/full transposition handling, RAV variations, and ECO headers
+  exportToPgn(
+    repertoire: Repertoire,
+    options: { format?: 'trim' | 'full'; includeComments?: boolean } = {}
+  ): string {
+    const format = options.format ?? 'trim';
+    const includeComments = options.includeComments ?? true;
     const rootId = fenToNodeId(STARTING_FEN);
-    const visited = new Set<string>();
+    const expandedNodes = new Set<string>();
+
+    const getMergedComment = (edge: RepertoireEdge): string => {
+      if (!includeComments) return '';
+      const edgeComment = edge.annotation?.comment?.trim() || '';
+      const targetNodeComment = this.nodes.get(edge.toNodeId)?.comments?.trim() || '';
+      const combined =
+        edgeComment && targetNodeComment && edgeComment !== targetNodeComment
+          ? `${edgeComment} — ${targetNodeComment}`
+          : edgeComment || targetNodeComment;
+      return combined.replace(/[{}]/g, '').trim();
+    };
+
+    const formatMoveToken = (
+      edge: RepertoireEdge,
+      ply: number,
+      needNum: boolean,
+      extraComment?: string
+    ): { text: string; hasComment: boolean } => {
+      const moveNum = Math.floor(ply / 2) + 1;
+      const isWhite = ply % 2 === 0;
+      const prefix = isWhite ? `${moveNum}. ` : needNum ? `${moveNum}... ` : '';
+      const nag =
+        includeComments && edge.annotation?.nag
+          ? ` $${NAG_TO_CODE[edge.annotation.nag] ?? 1}`
+          : '';
+      const baseComment = getMergedComment(edge);
+      const commentText = extraComment
+        ? baseComment
+          ? `${baseComment} (${extraComment})`
+          : extraComment
+        : baseComment;
+      const comment = commentText ? ` {${commentText}}` : '';
+      return {
+        text: `${prefix}${edge.san}${nag}${comment}`,
+        hasComment: Boolean(commentText),
+      };
+    };
 
     const formatBranch = (
       nodeId: string,
       ply: number,
-      forceMoveNumber: boolean
+      forceMoveNumber: boolean,
+      pathVisited: Set<string>
     ): string => {
-      if (visited.has(`${nodeId}:${ply}`) || ply > 80) return '';
-      visited.add(`${nodeId}:${ply}`);
+      if (ply > 80) return '';
 
       const edges = this.getEdgesFrom(nodeId, repertoire.id);
       if (edges.length === 0) return '';
 
+      const [mainEdge, ...sidelines] = edges;
       const parts: string[] = [];
-      const mainEdge = edges[0];
-      const moveNum = Math.floor(ply / 2) + 1;
-      const isWhite = ply % 2 === 0;
 
-      const formatMoveText = (edge: RepertoireEdge, needNum: boolean): string => {
-        const prefix = isWhite ? `${moveNum}. ` : needNum ? `${moveNum}... ` : '';
-        const nag = edge.annotation?.nag ? ` $${NAG_TO_CODE[edge.annotation.nag] ?? 1}` : '';
-        const comment = edge.annotation?.comment?.trim()
-          ? ` {${edge.annotation.comment.trim().replace(/[{}]/g, '')}}`
-          : '';
-        return `${prefix}${edge.san}${nag}${comment}`;
-      };
+      const mainIsCycle = pathVisited.has(mainEdge.toNodeId);
+      const mainAlreadyExpanded =
+        format === 'trim' && expandedNodes.has(mainEdge.toNodeId);
+      const mainTok = formatMoveToken(
+        mainEdge,
+        ply,
+        forceMoveNumber,
+        mainAlreadyExpanded ? 'Transposes' : undefined
+      );
+      parts.push(mainTok.text);
 
-      parts.push(formatMoveText(mainEdge, forceMoveNumber));
+      let hadSideline = false;
+      for (const alt of sidelines) {
+        if (pathVisited.has(alt.toNodeId)) continue;
+        const altAlreadyExpanded = format === 'trim' && expandedNodes.has(alt.toNodeId);
+        const altTok = formatMoveToken(
+          alt,
+          ply,
+          true,
+          altAlreadyExpanded ? 'Transposes' : undefined
+        );
 
-      // Sidelines in parentheses after the main move at the same ply
-      for (let i = 1; i < edges.length; i++) {
-        const alt = edges[i];
-        const altMoveText = formatMoveText(alt, true);
-        const altCont = formatBranch(alt.toNodeId, ply + 1, !isWhite);
-        parts.push(`(${altMoveText}${altCont ? ` ${altCont}` : ''})`);
+        let altCont = '';
+        if (!altAlreadyExpanded) {
+          const altPath = new Set(pathVisited);
+          altPath.add(alt.toNodeId);
+          expandedNodes.add(alt.toNodeId);
+          altCont = formatBranch(alt.toNodeId, ply + 1, altTok.hasComment, altPath);
+        }
+
+        parts.push(`(${altTok.text}${altCont ? ` ${altCont}` : ''})`);
+        hadSideline = true;
       }
 
-      const mainCont = formatBranch(
-        mainEdge.toNodeId,
-        ply + 1,
-        edges.length > 1 || !isWhite ? (edges.length > 1 ? true : false) : false
-      );
-      if (mainCont) parts.push(mainCont);
+      if (!mainIsCycle && !mainAlreadyExpanded) {
+        const nextPath = new Set(pathVisited);
+        nextPath.add(mainEdge.toNodeId);
+        expandedNodes.add(mainEdge.toNodeId);
+        // After a comment or RAV variation, Black's next move requires `N...` numbering
+        const nextNeedsNumber = mainTok.hasComment || hadSideline;
+        const mainCont = formatBranch(
+          mainEdge.toNodeId,
+          ply + 1,
+          nextNeedsNumber,
+          nextPath
+        );
+        if (mainCont) parts.push(mainCont);
+      }
 
       return parts.join(' ');
     };
 
-    const body = formatBranch(rootId, 0, true);
+    const rootVisited = new Set<string>([rootId]);
+    expandedNodes.add(rootId);
+    const body = formatBranch(rootId, 0, true, rootVisited);
+
+    // Detect deepest ECO opening along mainline
+    let detectedEco: { eco: string; name: string } | null = null;
+    const mainline = this.getMainLine(STARTING_FEN, 40, repertoire.id);
+    for (let i = mainline.length - 1; i >= 0; i--) {
+      const node = this.nodes.get(mainline[i].toNodeId);
+      if (node) {
+        const hit = lookupOpeningByFen(node.fen);
+        if (hit) {
+          detectedEco = hit;
+          break;
+        }
+      }
+    }
+
     const headers = [
       `[Event "${repertoire.name.replace(/"/g, "'")}"]`,
       `[Site "ChessCompass"]`,
       `[Date "${new Date(repertoire.createdAt || Date.now()).toISOString().slice(0, 10).replace(/-/g, '.')}"]`,
       `[White "${repertoire.color === 'white' ? 'Player' : 'Opponent'}"]`,
       `[Black "${repertoire.color === 'black' ? 'Player' : 'Opponent'}"]`,
+      ...(detectedEco
+        ? [
+            `[ECO "${detectedEco.eco}"]`,
+            `[Opening "${detectedEco.name.replace(/"/g, "'")}"]`,
+          ]
+        : []),
       `[Result "*"]`,
     ];
 

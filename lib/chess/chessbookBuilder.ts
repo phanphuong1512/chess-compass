@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import type { ChessColor, ExplorerResult, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from './dag';
-import { getMasterBookData, lookupOpeningByFen } from './openings';
+import { getMasterBookData, lookupOpeningByFen, getBookMovesForPosition } from './openings';
 import { evaluatePosition } from './eval';
 import type { PositionEngineEval } from './stockfish';
 
@@ -451,6 +451,17 @@ export function rankPositionMoves(
       candidateMap.set(
         m.san,
         buildCandidate(m.san, m.uci, m.white, m.draws, m.black)
+      );
+    }
+  }
+
+  // 1b. Ensure every theoretical 3,865-line ECO book move at this position is included
+  const ecoBookMoves = getBookMovesForPosition(fen);
+  for (const bm of ecoBookMoves) {
+    if (!candidateMap.has(bm.san)) {
+      candidateMap.set(
+        bm.san,
+        buildCandidate(bm.san, bm.uci, bm.white, bm.draws, bm.black)
       );
     }
   }

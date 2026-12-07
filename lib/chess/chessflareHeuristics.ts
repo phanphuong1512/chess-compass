@@ -1,7 +1,7 @@
 import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
 import type { ChessColor, ExplorerResult } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId } from './dag';
-import { getMasterBookData, lookupOpeningByFen } from './openings';
+import { getMasterBookData, lookupOpeningByFen, lookupOpeningAfterMove } from './openings';
 import type { PositionEngineEval } from './stockfish';
 import type { CandidateMoveRecommendation } from './chessbookBuilder';
 import type { LiveEngineLine } from './useStockfishLive';
@@ -519,6 +519,8 @@ export interface ChessFlareEnrichedCandidate extends CandidateMoveRecommendation
   replyCoveragePct: number; // 0..100
   replyCoverageState: 'none' | 'partial' | 'ready';
   openingLabel: string | null;
+  ecoCode: string | null;
+  isBookMove: boolean;
   heuristic: MoveHeuristicAnalysis;
 }
 
@@ -606,10 +608,13 @@ export function enrichCandidatesWithChessFlareMetrics(
     const cpSide =
       engineInfo?.cp ?? (m.evalCp !== undefined ? m.evalCp * turnSign : null);
 
-    // Compute subtree coverage after this move
+    // Compute subtree coverage + universal 3,865-line ECO book recognition
     let replyCoveragePct = 0;
     let replyCoverageState: 'none' | 'partial' | 'ready' = 'none';
-    let openingLabel: string | null = null;
+    const bookHit = lookupOpeningAfterMove(currentFen, m.san);
+    let openingLabel: string | null = bookHit?.name ?? null;
+    let ecoCode: string | null = bookHit?.eco ?? null;
+    let isBookMove = Boolean(bookHit);
 
     try {
       const childBoard = new Chess(currentFen);
@@ -617,8 +622,14 @@ export function enrichCandidatesWithChessFlareMetrics(
       if (mv) {
         const afterFen = childBoard.fen();
         const afterNodeId = fenToNodeId(afterFen);
-        const openingAfter = lookupOpeningByFen(afterFen);
-        openingLabel = openingAfter?.name ?? null;
+        if (!openingLabel) {
+          const openingAfter = lookupOpeningByFen(afterFen);
+          if (openingAfter) {
+            openingLabel = openingAfter.name;
+            ecoCode = openingAfter.eco;
+            isBookMove = true;
+          }
+        }
 
         const isCurrentUserTurn = (turn === 'w' ? 'white' : 'black') === repertoireColor;
         const childEdges = dag.getEdgesFrom(afterNodeId, repertoireId);
@@ -716,6 +727,8 @@ export function enrichCandidatesWithChessFlareMetrics(
       replyCoveragePct,
       replyCoverageState,
       openingLabel,
+      ecoCode,
+      isBookMove,
       heuristic,
     };
   });

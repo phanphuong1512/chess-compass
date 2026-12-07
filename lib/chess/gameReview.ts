@@ -1379,10 +1379,14 @@ export async function analyzeFullGameAsync(
   if (!hasEmbeddedPgnEvals) {
     evalMap = await evaluateBatchWithStockfish(Array.from(allUniqueFens), (completed, total) => {
       if (onProgress) {
-        const pct = Math.round((completed / total) * 100);
+        const pct = Math.min(96, Math.round((completed / total) * 96));
         onProgress(pct, `Analyzing position with Stockfish MultiPV=2 (${completed}/${total})...`);
       }
     });
+  }
+
+  if (onProgress) {
+    onProgress(98, 'Classifying moves & computing accuracy...');
   }
 
   // 2b. Pre-scan Opening Book prefix (ChessAtlas `bookEnd` using expanded book + user Repertoire DAG)
@@ -1686,8 +1690,15 @@ export async function analyzeFullGameAsync(
     isRealStockfish: true,
   };
 
-  // Persist into IndexedDB (Dexie) and Memory Cache
-  await saveGameReview(game, userColor, result);
+  // Persist into IndexedDB (Dexie) with timeout guard so a stalled IDB transaction never blocks UI
+  await Promise.race([
+    saveGameReview(game, userColor, result),
+    new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+  ]);
+
+  if (onProgress) {
+    onProgress(100, 'Analysis complete');
+  }
 
   return result;
 }

@@ -138,6 +138,8 @@ export interface ExplorerMove {
   draws: number;
   black: number;
   averageRating: number;
+  opening?: { eco: string; name: string } | null;
+  isBookMove?: boolean;
 }
 
 export interface ExplorerGame {

@@ -8,6 +8,8 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  Trash2,
+  Star,
 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import type { ChessColor, RepertoireEdge } from '@/types/chess';
@@ -33,6 +35,8 @@ interface InlineStudyDockProps {
   onSelectGraphPath: (edges: RepertoireEdge[], targetFen: string) => void;
   onJumpToGap: (gap: RepertoireGap) => void;
   onPlayMove: (san: string) => void;
+  onDeleteMove?: (edge: RepertoireEdge) => void | Promise<void>;
+  onPromoteMove?: (edge: RepertoireEdge) => void | Promise<void>;
   onHoverMove?: (uci: string | null) => void;
 }
 
@@ -78,6 +82,8 @@ export default function InlineStudyDock({
   onSelectGraphPath,
   onJumpToGap,
   onPlayMove,
+  onDeleteMove,
+  onPromoteMove,
   onHoverMove,
 }: InlineStudyDockProps) {
   const [dockTab, setDockTab] = useState<'graph' | 'reading'>('graph');
@@ -85,6 +91,10 @@ export default function InlineStudyDock({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const currentNodeId = fenToNodeId(currentFen);
+  const activeEdge =
+    currentMoveIndex >= 0 && currentMoveIndex < moveHistory.length
+      ? moveHistory[currentMoveIndex]
+      : null;
 
   const coverage = useMemo(() => {
     return computeRepertoireCoverage(
@@ -316,6 +326,36 @@ export default function InlineStudyDock({
             <GitBranch className="h-3.5 w-3.5 text-amber-400" />
             <span>Graph</span>
           </button>
+
+          {activeEdge && (onDeleteMove || onPromoteMove) && (
+            <div className="flex items-center gap-1 ml-1.5 pl-2 border-l border-white/10">
+              <span className="hidden lg:inline text-[11px] font-mono font-bold text-gray-300">
+                {activeEdge.san}
+              </span>
+              {activeEdge.sortOrder > 0 && onPromoteMove && (
+                <button
+                  type="button"
+                  onClick={() => onPromoteMove(activeEdge)}
+                  className="flex items-center gap-1 rounded bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 transition-colors cursor-pointer"
+                  title={`Promote ${activeEdge.san} to Main Line`}
+                >
+                  <Star className="h-3 w-3" />
+                  <span className="hidden xl:inline">Main</span>
+                </button>
+              )}
+              {onDeleteMove && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteMove(activeEdge)}
+                  className="flex items-center gap-1 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 transition-colors cursor-pointer"
+                  title={`Delete ${activeEdge.san} and its branch`}
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span className="hidden xl:inline">Delete</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
@@ -439,10 +479,8 @@ export default function InlineStudyDock({
                     const prefix = n.isWhite ? `${n.moveNumber}. ` : `${n.moveNumber}.. `;
 
                     return (
-                      <button
+                      <div
                         key={n.key}
-                        type="button"
-                        onClick={() => onSelectGraphPath(n.edgesFromRoot, n.fen)}
                         style={{
                           position: 'absolute',
                           left: n.x,
@@ -450,30 +488,49 @@ export default function InlineStudyDock({
                           width: PILL_W,
                           height: PILL_H,
                         }}
-                        className={`flex items-center justify-center gap-0.5 rounded-[4px] px-1 text-[10px] border transition-all cursor-pointer truncate ${
-                          isCurrent
-                            ? 'bg-amber-500 text-stone-950 border-amber-200 font-extrabold shadow-md ring-2 ring-amber-400/40'
-                            : isActivePath
-                            ? 'bg-amber-500/80 text-stone-950 border-amber-300/70 font-bold'
-                            : n.isWhite
-                            ? 'bg-slate-100 text-stone-950 border-white/60 font-bold hover:brightness-95'
-                            : 'bg-[#1A2130] text-gray-100 border-white/15 font-bold hover:border-white/35'
-                        }`}
-                        title={`${prefix}${n.san}`}
+                        className="group"
                       >
-                        <span className="opacity-70 text-[9px] shrink-0">{prefix}</span>
-                        <SanMoveFigurine
-                          san={n.san}
-                          color={n.isWhite ? 'white' : 'black'}
-                          size={10}
-                        />
-                        {n.isGapNode && (
-                          <span
-                            className="ml-0.5 h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0"
-                            title="Unprepared gap"
+                        <button
+                          type="button"
+                          onClick={() => onSelectGraphPath(n.edgesFromRoot, n.fen)}
+                          className={`w-full h-full flex items-center justify-center gap-0.5 rounded-[4px] px-1 text-[10px] border transition-all cursor-pointer truncate ${
+                            isCurrent
+                              ? 'bg-amber-500 text-stone-950 border-amber-200 font-extrabold shadow-md ring-2 ring-amber-400/40'
+                              : isActivePath
+                              ? 'bg-amber-500/80 text-stone-950 border-amber-300/70 font-bold'
+                              : n.isWhite
+                              ? 'bg-slate-100 text-stone-950 border-white/60 font-bold hover:brightness-95'
+                              : 'bg-[#1A2130] text-gray-100 border-white/15 font-bold hover:border-white/35'
+                          }`}
+                          title={`${prefix}${n.san}`}
+                        >
+                          <span className="opacity-70 text-[9px] shrink-0">{prefix}</span>
+                          <SanMoveFigurine
+                            san={n.san}
+                            color={n.isWhite ? 'white' : 'black'}
+                            size={10}
                           />
+                          {n.isGapNode && (
+                            <span
+                              className="ml-0.5 h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0"
+                              title="Unprepared gap"
+                            />
+                          )}
+                        </button>
+                        {n.edge && onDeleteMove && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteMove(n.edge!);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-rose-300/50 flex items-center justify-center text-[9px] font-black shadow-md transition-opacity cursor-pointer"
+                            title={`Delete ${prefix}${n.san} & branch`}
+                          >
+                            ×
+                          </button>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -531,43 +588,67 @@ export default function InlineStudyDock({
                     >
                       <span className="text-gray-500">{row.moveNum}.</span>
                       {row.white ? (
-                        <button
-                          type="button"
-                          onClick={() => onJumpToMoveIndex(row.white!.index)}
-                          className={`text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
-                            currentMoveIndex === row.white.index
-                              ? 'bg-amber-400 text-stone-950 font-extrabold'
-                              : 'text-gray-100 hover:bg-white/10'
-                          }`}
-                        >
-                          <SanMoveFigurine san={row.white.edge.san} color="white" size={12} />
-                          {row.white.edge.annotation?.nag && (
-                            <span className="text-amber-300 font-bold text-[10px]">
-                              {row.white.edge.annotation.nag}
-                            </span>
+                        <div className="group flex items-center gap-1 pr-1">
+                          <button
+                            type="button"
+                            onClick={() => onJumpToMoveIndex(row.white!.index)}
+                            className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                              currentMoveIndex === row.white.index
+                                ? 'bg-amber-400 text-stone-950 font-extrabold'
+                                : 'text-gray-100 hover:bg-white/10'
+                            }`}
+                          >
+                            <SanMoveFigurine san={row.white.edge.san} color="white" size={12} />
+                            {row.white.edge.annotation?.nag && (
+                              <span className="text-amber-300 font-bold text-[10px]">
+                                {row.white.edge.annotation.nag}
+                              </span>
+                            )}
+                          </button>
+                          {onDeleteMove && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteMove(row.white!.edge)}
+                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 text-rose-400 transition-opacity cursor-pointer"
+                              title={`Delete ${row.white.edge.san}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
                           )}
-                        </button>
+                        </div>
                       ) : (
                         <span className="text-gray-600 px-2">...</span>
                       )}
 
                       {row.black ? (
-                        <button
-                          type="button"
-                          onClick={() => onJumpToMoveIndex(row.black!.index)}
-                          className={`text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
-                            currentMoveIndex === row.black.index
-                              ? 'bg-amber-400 text-stone-950 font-extrabold'
-                              : 'text-gray-200 hover:bg-white/10'
-                          }`}
-                        >
-                          <SanMoveFigurine san={row.black.edge.san} color="black" size={12} />
-                          {row.black.edge.annotation?.nag && (
-                            <span className="text-amber-300 font-bold text-[10px]">
-                              {row.black.edge.annotation.nag}
-                            </span>
+                        <div className="group flex items-center gap-1 pr-1">
+                          <button
+                            type="button"
+                            onClick={() => onJumpToMoveIndex(row.black!.index)}
+                            className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                              currentMoveIndex === row.black.index
+                                ? 'bg-amber-400 text-stone-950 font-extrabold'
+                                : 'text-gray-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <SanMoveFigurine san={row.black.edge.san} color="black" size={12} />
+                            {row.black.edge.annotation?.nag && (
+                              <span className="text-amber-300 font-bold text-[10px]">
+                                {row.black.edge.annotation.nag}
+                              </span>
+                            )}
+                          </button>
+                          {onDeleteMove && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteMove(row.black!.edge)}
+                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 text-rose-400 transition-opacity cursor-pointer"
+                              title={`Delete ${row.black.edge.san}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
                           )}
-                        </button>
+                        </div>
                       ) : (
                         <span />
                       )}

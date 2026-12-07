@@ -19,6 +19,8 @@ import {
   AlertCircle,
   HelpCircle,
   ArrowRight,
+  Upload,
+  Download,
 } from 'lucide-react';
 import { Compass, Target as PhosphorTarget } from '@phosphor-icons/react';
 import { ChessKingIcon, ChessKnightIcon, ChessPawnIcon } from '@/components/icons/ChessPieceIcons';
@@ -32,6 +34,7 @@ interface RepertoireDashboardProps {
   onSelectRepertoire: (id: string) => void;
   onOpenCreateModal: () => void;
   onOpenBuildFromGames?: () => void;
+  onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
   onStartReview?: (repertoireId?: string) => void;
   onDrillMistakes?: () => void;
 }
@@ -68,6 +71,7 @@ export default function RepertoireDashboard({
   onSelectRepertoire,
   onOpenCreateModal,
   onOpenBuildFromGames,
+  onOpenPgnModal,
   onStartReview,
   onDrillMistakes,
 }: RepertoireDashboardProps) {
@@ -218,22 +222,51 @@ export default function RepertoireDashboard({
         </div>
 
         {/* Bottom Row */}
-        <div className="mt-4 flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-white/[0.04]">
-          <span className="font-medium text-gray-300">
+        <div className="mt-4 flex items-center justify-between gap-2 text-xs text-gray-400 pt-2 border-t border-white/[0.04]">
+          <span className="font-medium text-gray-300 truncate">
             {stats.learnedCount > 0
               ? `${stats.learnedCount}/${stats.totalLines} learned`
               : `0/${stats.totalLines} learned`}
           </span>
 
-          {stats.dueCount > 0 ? (
-            <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[0.65rem] font-bold text-amber-300 border border-amber-400/30">
-              <RotateCcw className="h-2.5 w-2.5" /> {stats.dueCount} due
-            </span>
-          ) : stats.learnedCount > 0 ? (
-            <span className="flex items-center gap-1 text-[0.7rem] text-emerald-400 font-medium">
-              <RotateCcw className="h-3 w-3" /> {stats.learnedCount}
-            </span>
-          ) : null}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {stats.dueCount > 0 ? (
+              <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[0.65rem] font-bold text-amber-300 border border-amber-400/30">
+                <RotateCcw className="h-2.5 w-2.5" /> {stats.dueCount} due
+              </span>
+            ) : stats.learnedCount > 0 ? (
+              <span className="flex items-center gap-1 text-[0.7rem] text-emerald-400 font-medium">
+                <RotateCcw className="h-3 w-3" /> {stats.learnedCount}
+              </span>
+            ) : null}
+
+            {onOpenPgnModal && (
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenPgnModal(rep.id, 'import');
+                  }}
+                  className="p-1 rounded-md text-gray-400 hover:text-amber-300 hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Import PGN into repertoire"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenPgnModal(rep.id, 'export');
+                  }}
+                  className="p-1 rounded-md text-gray-400 hover:text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Export repertoire to PGN"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
