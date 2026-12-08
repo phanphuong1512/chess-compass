@@ -16,12 +16,14 @@ import {
   Lightning,
   CaretDown,
   SignOut,
+  Crosshair,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
 
 export type StudyNavTab =
   | 'repertoire'
   | 'games'
+  | 'scout'
   | 'blunder-review'
   | 'puzzles'
   | 'statistics'
@@ -64,6 +66,11 @@ export default function StudySidebar({
       id: 'games',
       label: 'Games',
       renderIcon: (active) => <Sword size={18} weight={active ? 'fill' : 'duotone'} />,
+    },
+    {
+      id: 'scout',
+      label: 'Opponent Scout',
+      renderIcon: (active) => <Crosshair size={18} weight={active ? 'fill' : 'duotone'} />,
     },
     {
       id: 'blunder-review',

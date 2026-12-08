@@ -40,9 +40,8 @@ import {
   type OpponentMoveStat,
 } from '@/lib/chess/opponentScout';
 import { ChessPawnIcon } from '@/components/icons/ChessPieceIcons';
-import { buildDossier } from '@/lib/chess/dossier';
-import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
-import type { OpponentGameSummary, PlyEval, FetchOpponentOptions } from '@/lib/chess/opponentScout';
+import type { FetchOpponentOptions } from '@/lib/chess/opponentScout';
+import { useOpponentDossier } from '@/components/study/useOpponentDossier';
 import OpponentDossierModal, { PlanList } from '@/components/study/OpponentDossierModal';
 
 interface OpponentScoutPanelProps {
@@ -59,43 +58,13 @@ interface OpponentScoutPanelProps {
   onHoverMove?: (uci: string | null) => void;
 }
 
-type SampleDepth = 'quick' | 'deep' | 'max';
+export type SampleDepth = 'quick' | 'deep' | 'max';
 
-const DEPTHS: Array<{ id: SampleDepth; label: string; lichess: number; chesscom: number }> = [
+export const DEPTHS: Array<{ id: SampleDepth; label: string; lichess: number; chesscom: number }> = [
   { id: 'quick', label: 'Quick', lichess: 100, chesscom: 3 },
   { id: 'deep', label: 'Deep', lichess: 300, chesscom: 6 },
   { id: 'max', label: 'Max', lichess: 1000, chesscom: 12 },
 ];
-
-const SCAN_GAMES = 10;
-const SCAN_PLIES = 50;
-const MY_NAMES_KEY = 'cc_dossier_my_names_v1';
-
-function loadMyName(platform: OpponentPlatform): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    const saved = JSON.parse(localStorage.getItem(MY_NAMES_KEY) || '{}') as Record<string, unknown>;
-    if (typeof saved[platform] === 'string') return saved[platform] as string;
-    const accounts = JSON.parse(localStorage.getItem('cc_connected_accounts') || '[]') as unknown;
-    if (Array.isArray(accounts)) {
-      const hit = accounts.find(
-        (a): a is { platform: string; username: string } =>
-          !!a && typeof a === 'object' && (a as { platform?: unknown }).platform === platform &&
-          typeof (a as { username?: unknown }).username === 'string'
-      );
-      if (hit) return hit.username;
-    }
-  } catch {}
-  return '';
-}
-
-function saveMyName(platform: OpponentPlatform, name: string) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(MY_NAMES_KEY) || '{}') as Record<string, string>;
-    saved[platform] = name;
-    localStorage.setItem(MY_NAMES_KEY, JSON.stringify(saved));
-  } catch {}
-}
 
 const CADENCES: Array<{ id: OpponentCadence; label: string }> = [
   { id: 'all', label: 'All' },
@@ -125,11 +94,8 @@ export default function OpponentScoutPanel({
 
   const [subTab, setSubTab] = useState<'moves' | 'profile' | 'games' | 'dossier'>('moves');
   const [depth, setDepth] = useState<SampleDepth>('quick');
-  const [evalOverrides, setEvalOverrides] = useState<Map<string, Array<PlyEval | null>>>(new Map());
   const [showDossier, setShowDossier] = useState(false);
-  const [myName, setMyName] = useState('');
-  const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
+  const { dossier, myName, setMyName, runEngineScan, scanProgress, scanError } = useOpponentDossier(sample);
   const [gameFilter, setGameFilter] = useState<
     | { kind: 'move'; san: string; gameIds: Set<string> }
     | { kind: 'opening'; name: string }
@@ -165,7 +131,6 @@ export default function OpponentScoutPanel({
       const fetchOptions: FetchOpponentOptions =
         targetPlatform === 'lichess' ? { maxGames: preset.lichess } : { months: preset.chesscom };
       const indexed = await fetchAndIndexOpponent(targetPlatform, clean, targetCadence, fetchOptions);
-      setEvalOverrides(new Map());
       const updated = persistSavedOpponent(indexed.opponent);
       setSavedOpponents(updated);
       onSampleLoaded(indexed);
@@ -200,55 +165,6 @@ export default function OpponentScoutPanel({
     }
   };
 
-  const samplePlatform = sample?.opponent.platform;
-  useEffect(() => {
-    if (samplePlatform) setMyName(loadMyName(samplePlatform));
-  }, [samplePlatform]);
-
-  const dossierGames = useMemo((): OpponentGameSummary[] => {
-    if (!sample) return [];
-    if (evalOverrides.size === 0) return sample.games;
-    return sample.games.map((g) => (evalOverrides.has(g.id) ? { ...g, evals: evalOverrides.get(g.id) } : g));
-  }, [sample, evalOverrides]);
-
-  const dossier = useMemo(() => {
-    if (!sample || dossierGames.length === 0) return null;
-    return buildDossier(
-      dossierGames,
-      { username: sample.opponent.username, platform: sample.opponent.platform, latestRating: sample.opponent.rating },
-      { userName: myName }
-    );
-  }, [sample, dossierGames, myName]);
-
-  const handleMyNameChange = (name: string) => {
-    setMyName(name);
-    if (samplePlatform) saveMyName(samplePlatform, name);
-  };
-
-  const runEngineScan = async () => {
-    if (!sample || scanProgress) return;
-    setScanError(null);
-    const plan = planEngineScan(dossierGames, SCAN_GAMES, SCAN_PLIES);
-    if (plan.fens.length === 0) return;
-    setScanProgress({ done: 0, total: plan.fens.length });
-    try {
-      const { evaluateBatchWithStockfish } = await import('@/lib/chess/stockfish');
-      const results = await evaluateBatchWithStockfish(plan.fens, (done, total) => setScanProgress({ done, total }));
-      setEvalOverrides((prev) => {
-        const next = new Map(prev);
-        for (const id of plan.gameIds) {
-          const game = sample.games.find((g) => g.id === id);
-          if (!game) continue;
-          next.set(id, evalsFromPositions(game, (fen) => results.get(fen), SCAN_PLIES));
-        }
-        return next;
-      });
-    } catch {
-      setScanError('Engine scan failed. Try again in a moment.');
-    } finally {
-      setScanProgress(null);
-    }
-  };
 
   const currentNodeId = fenToNodeId(currentFen);
 
@@ -901,11 +817,11 @@ export default function OpponentScoutPanel({
       {showDossier && dossier && (
         <OpponentDossierModal
           dossier={dossier}
-          repertoireColor={repertoireColor}
+          repertoireTargets={[{ id: repertoireId, name: 'current repertoire', color: repertoireColor }]}
           userName={myName}
-          onUserNameChange={handleMyNameChange}
+          onUserNameChange={setMyName}
           onClose={() => setShowDossier(false)}
-          onAddLine={(moves, label) => handleAddContinuation(moves, label)}
+          onAddLine={(moves) => handleAddContinuation(moves, `vs ${sample?.opponent.username ?? 'opponent'}`)}
           onEngineScan={runEngineScan}
           scanProgress={scanProgress}
         />

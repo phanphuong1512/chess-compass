@@ -28,8 +28,10 @@ blurred, locked or gated behind a plan.**
 - Optional engine scan: evaluates the opponent's moves in recent games without evaluations
   (Chess.com) with the existing cloud-eval + Stockfish pipeline, so mistake sections also
   work for Chess.com.
-- UI: a new "Dossier" tab in the Opponent Scout panel with the game plan, and a full-screen
-  dossier view with all sections. Target lines can be added to the current repertoire.
+- UI: an **Opponent Scout** entry in the main sidebar opens a full-page scout (search by
+  username, then the whole dossier, like chessstalker.com). Inside a repertoire, the Opponent
+  tab gains a "Dossier" sub-tab with the game plan and a full-screen dossier view. Target lines
+  can be added to any repertoire of the matching colour.
 
 Out of scope: storing dossiers on the server, comparing two opponents, Twin Bot, sharing.
 
@@ -45,8 +47,10 @@ _None._ (Game import gains optional fields; existing deviation-detection behavio
 
 ## Impact
 
-- New: `lib/chess/dossier/*`, `components/study/OpponentDossier*.tsx`, tests.
+- New: `lib/chess/dossier/*`, `components/study/OpponentDossierModal.tsx`, `ScoutView.tsx`,
+  `useOpponentDossier.ts`, tests.
 - Changed: `lib/chess/opponentScout.ts`, `lib/api/lichess.ts`, `lib/api/chesscom.ts`,
-  `components/study/OpponentScoutPanel.tsx`, `types/chess.ts` (hot file: one optional field).
+  `components/study/OpponentScoutPanel.tsx`, `components/study/StudySidebar.tsx`,
+  `app/page.tsx` (hot file: new nav tab), `types/chess.ts` (hot file: one optional field).
 - No D1 or Dexie schema change, no new dependency. Data stays in the browser; nothing about the
   scouted player is stored on the server.

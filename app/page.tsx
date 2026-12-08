@@ -55,6 +55,7 @@ import StatisticsDashboard from '@/components/study/StatisticsDashboard';
 import PuzzlesView from '@/components/study/PuzzlesView';
 import LibraryView from '@/components/study/LibraryView';
 import LeaderboardView from '@/components/study/LeaderboardView';
+import ScoutView from '@/components/study/ScoutView';
 import AchievementsView from '@/components/study/AchievementsView';
 
 import ChessBoard from '@/components/study/ChessBoard';
@@ -1158,20 +1159,24 @@ export default function StudyPage() {
   );
 
   const handleBatchAddMoves = useCallback(
-    async (moves: Array<{ fromFen: string; toFen: string; san: string; uci: string }>) => {
-      if (!activeRepertoireId || moves.length === 0) return;
+    async (
+      moves: Array<{ fromFen: string; toFen: string; san: string; uci: string }>,
+      targetRepertoireId?: string
+    ) => {
+      const repertoireId = targetRepertoireId ?? activeRepertoireId;
+      if (!repertoireId || moves.length === 0) return;
       const newNodes: RepertoireNode[] = [];
       const newEdges: RepertoireEdge[] = [];
       const newCards: FSRSCard[] = [];
 
       for (const m of moves) {
         try {
-          const { node, edge, isTransposition } = dag.addMove(m.fromFen, m.san, activeRepertoireId);
+          const { node, edge, isTransposition } = dag.addMove(m.fromFen, m.san, repertoireId);
           await db.nodes.put(node);
           if (!isTransposition) newNodes.push(node);
           await db.edges.put(edge);
           newEdges.push(edge);
-          const card = createCard(edge.toNodeId, activeRepertoireId);
+          const card = createCard(edge.toNodeId, repertoireId);
           if (!allCards.some((c) => c.id === card.id)) {
             await db.cards.put(card);
             newCards.push(card);
@@ -1195,7 +1200,7 @@ export default function StudyPage() {
 
       await batchRecordMovesInD1(
         moves.map((m, idx) => ({ ...m, sortOrder: idx })),
-        activeRepertoireId
+        repertoireId
       );
     },
     [activeRepertoireId, dag, allCards]
@@ -1347,6 +1352,8 @@ export default function StudyPage() {
                     ? 'My Repertoire'
                     : studyNavTab === 'games'
                     ? 'Your games'
+                    : studyNavTab === 'scout'
+                    ? 'Opponent Scout'
                     : studyNavTab === 'blunder-review'
                     ? 'Blunder Review'
                     : studyNavTab === 'statistics'
@@ -1963,6 +1970,13 @@ export default function StudyPage() {
               allEdges={allEdges}
               allNodes={allNodes}
               onAddToTraining={handleAddDeviationToTraining}
+            />
+          ) : studyNavTab === 'scout' ? (
+            <ScoutView
+              repertoires={repertoires}
+              sample={scoutedOpponentSample}
+              onSampleLoaded={setScoutedOpponentSample}
+              onAddLine={(moves, repertoireId) => handleBatchAddMoves(moves, repertoireId)}
             />
           ) : studyNavTab === 'blunder-review' ? (
             <BlunderReviewView />

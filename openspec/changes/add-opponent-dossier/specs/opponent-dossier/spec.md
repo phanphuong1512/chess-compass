@@ -11,6 +11,17 @@ The system SHALL build an opponent dossier in the browser from the games loaded 
 - **WHEN** any dossier section has data
 - **THEN** all of its figures are shown in full, without blur, lock or plan requirement
 
+### Requirement: Opponent Scout is reachable from the main sidebar
+The system SHALL offer an "Opponent Scout" entry in the main sidebar that opens a page where the user enters a Chess.com or Lichess username, time control and sample size, and then sees the full dossier without opening a repertoire.
+
+#### Scenario: Scout from the sidebar
+- **WHEN** the user clicks "Opponent Scout" in the sidebar and scouts a username
+- **THEN** the page shows the player's profile summary followed by every dossier section
+
+#### Scenario: Add a prep line to a chosen repertoire
+- **WHEN** the user adds a prep line from the sidebar scout page
+- **THEN** the line is added to the repertoire they picked among those of the matching colour
+
 ### Requirement: Opening exploit and avoid lists
 The system SHALL list, per colour of the opponent, the openings where the opponent scores worst (exploit) and best (avoid), using score = (wins + ½ draws) / games, only for openings with at least the minimum number of games, and SHALL flag entries with fewer than 6 games as low sample.
 

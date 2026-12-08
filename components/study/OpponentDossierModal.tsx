@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   BrainCircuit,
+  CheckCircle2,
   Clock,
   Crosshair,
   ExternalLink,
@@ -35,15 +36,25 @@ import type {
 type Side = 'w' | 'b';
 type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
 
-interface Props {
+export interface RepertoireTarget {
+  id: string;
+  name: string;
+  color: ChessColor;
+}
+
+export interface DossierBodyProps {
   dossier: OpponentDossier;
-  repertoireColor: ChessColor;
+  /** Repertoires a prep line can be added to; filtered by colour per line. */
+  repertoireTargets: RepertoireTarget[];
   userName: string;
   onUserNameChange: (name: string) => void;
-  onClose: () => void;
-  onAddLine: (moves: MoveInput, label: string) => Promise<void>;
+  onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
   onEngineScan: () => Promise<void>;
   scanProgress: { done: number; total: number } | null;
+}
+
+interface Props extends DossierBodyProps {
+  onClose: () => void;
 }
 
 const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
@@ -56,7 +67,7 @@ function scoreTone(score: number | null | undefined): string {
   return 'text-gray-200';
 }
 
-function ResultBar({ t }: { t: Tally }) {
+export function ResultBar({ t }: { t: Tally }) {
   if (t.games === 0) return <div className="h-1.5 rounded-full bg-white/5" />;
   const w = (t.wins / t.games) * 100;
   const d = (t.draws / t.games) * 100;
@@ -69,7 +80,7 @@ function ResultBar({ t }: { t: Tally }) {
   );
 }
 
-function TallyText({ t }: { t: Tally }) {
+export function TallyText({ t }: { t: Tally }) {
   return (
     <span className="font-mono text-[11px] tabular-nums text-gray-400">
       {t.games}g · {t.wins}W {t.draws}D {t.losses}L ·{' '}
@@ -207,36 +218,44 @@ const TERMINATION_LABEL: Record<string, string> = {
   other: 'Other',
 };
 
-export default function OpponentDossierModal({
+export function DossierNav({ className = '' }: { className?: string }) {
+  return (
+    <nav className={`flex gap-1 overflow-x-auto ${className}`} aria-label="Dossier sections">
+      {NAV.map((n) => (
+        <a
+          key={n.id}
+          href={`#dossier-${n.id}`}
+          className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-gray-400 hover:bg-white/5 hover:text-white"
+        >
+          {n.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function DossierBody({
   dossier: d,
-  repertoireColor,
+  repertoireTargets,
   userName,
   onUserNameChange,
-  onClose,
   onAddLine,
   onEngineScan,
   scanProgress,
-}: Props) {
+}: DossierBodyProps) {
   const [showAllPlan, setShowAllPlan] = useState(false);
   const [addingLine, setAddingLine] = useState<string | null>(null);
-  const repertoireSide: Side = repertoireColor === 'black' ? 'b' : 'w';
-
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const [lineTarget, setLineTarget] = useState<Record<string, string>>({});
+  const [addedLines, setAddedLines] = useState<Record<string, string>>({});
 
   const allLines = useMemo(() => [...d.targetLines.w, ...d.targetLines.b], [d.targetLines]);
 
-  const addLine = async (line: TargetLine, key: string) => {
+  const addLine = async (line: TargetLine, key: string, repertoireId: string) => {
     setAddingLine(key);
     try {
-      await onAddLine(line.moves, `vs ${d.username}`);
+      await onAddLine(line.moves, repertoireId);
+      const name = repertoireTargets.find((r) => r.id === repertoireId)?.name ?? 'repertoire';
+      setAddedLines((prev) => ({ ...prev, [key]: name }));
     } finally {
       setAddingLine(null);
     }
@@ -249,45 +268,8 @@ export default function OpponentDossierModal({
       .map(([k, n]) => `${TERMINATION_LABEL[k] ?? k} ${n}`)
       .join(' · ') || '—';
 
-  if (!mounted) return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-stretch justify-center bg-black/70 sm:p-4" role="dialog" aria-modal="true" aria-label={`Dossier on ${d.username}`}>
-      <div className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[#0B0F17] shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:border sm:border-white/10">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/5 px-4 py-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Crosshair className="h-4 w-4 shrink-0 text-amber-400" />
-              <h2 className="truncate text-base font-bold tracking-tight text-white">Dossier: {d.username}</h2>
-              {d.latestRating && (
-                <span className="rounded bg-white/10 px-1.5 font-mono text-[11px] tabular-nums text-gray-300">{d.latestRating}</span>
-              )}
-            </div>
-            <p className="mt-0.5 font-mono text-[11px] tabular-nums text-gray-500">
-              {d.overall.games} games ({d.sides.w.games} as White, {d.sides.b.games} as Black)
-              {d.dateRange ? ` · ${d.dateRange.from} → ${d.dateRange.to}` : ''} · score {d.overall.score}%
-            </p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Close dossier">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Section nav */}
-        <nav className="flex gap-1 overflow-x-auto border-b border-white/5 px-3 py-2" aria-label="Dossier sections">
-          {NAV.map((n) => (
-            <a
-              key={n.id}
-              href={`#dossier-${n.id}`}
-              className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-gray-400 hover:bg-white/5 hover:text-white"
-            >
-              {n.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
+  return (
+    <div className="space-y-3">
           <p className="text-[11px] text-gray-500">
             All figures are {d.username}&apos;s results. <span className="text-emerald-300">Green</span> = opportunity for you,{' '}
             <span className="text-rose-300">red</span> = danger. Entries need at least {d.minGames} games.
@@ -454,7 +436,9 @@ export default function OpponentDossierModal({
                 {allLines.map((line, idx) => {
                   const key = `${line.opponentSide}-${idx}`;
                   const yourSide: Side = line.opponentSide === 'w' ? 'b' : 'w';
-                  const canAdd = yourSide === repertoireSide;
+                  const targets = repertoireTargets.filter((r) => (r.color === 'black' ? 'b' : 'w') === yourSide);
+                  const targetId = lineTarget[key] ?? targets[0]?.id ?? '';
+                  const canAdd = targets.length > 0 && targetId !== '';
                   return (
                     <div key={key} className="flex flex-col gap-2 rounded-lg bg-white/[0.03] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
@@ -465,16 +449,42 @@ export default function OpponentDossierModal({
                           {line.score !== null ? ` · full line: ${line.games} games, ${line.score}%` : ''}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        disabled={!canAdd || addingLine !== null}
-                        onClick={() => addLine(line, key)}
-                        title={canAdd ? 'Add to the current repertoire' : `Open a ${sideName(yourSide)} repertoire to add this line`}
-                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/10 disabled:opacity-40"
-                      >
-                        {addingLine === key ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-                        Add to repertoire
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {targets.length > 1 && (
+                          <select
+                            value={targetId}
+                            onChange={(e) => setLineTarget((prev) => ({ ...prev, [key]: e.target.value }))}
+                            aria-label="Repertoire to add to"
+                            className="max-w-[160px] rounded-lg border border-white/10 bg-[#0B0F17] px-2 py-1.5 text-[11px] text-gray-200 outline-none focus:border-amber-400"
+                          >
+                            {targets.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!canAdd || addingLine !== null}
+                          onClick={() => addLine(line, key, targetId)}
+                          title={
+                            canAdd
+                              ? `Add to ${targets.find((r) => r.id === targetId)?.name ?? 'repertoire'}`
+                              : `Create a ${sideName(yourSide)} repertoire to add this line`
+                          }
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/10 disabled:opacity-40"
+                        >
+                          {addingLine === key ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : addedLines[key] ? (
+                            <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                          ) : (
+                            <Plus className="h-3 w-3" />
+                          )}
+                          {addedLines[key] ? 'Added' : targets.length === 1 ? `Add to ${targets[0].name}` : 'Add to repertoire'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -722,6 +732,50 @@ export default function OpponentDossierModal({
               </div>
             </div>
           </Section>
+    </div>
+  );
+}
+
+export default function OpponentDossierModal({ onClose, ...bodyProps }: Props) {
+  const d = bodyProps.dossier;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-stretch justify-center bg-black/70 sm:p-4" role="dialog" aria-modal="true" aria-label={`Dossier on ${d.username}`}>
+      <div className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[#0B0F17] shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:border sm:border-white/10">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-white/5 px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Crosshair className="h-4 w-4 shrink-0 text-amber-400" />
+              <h2 className="truncate text-base font-bold tracking-tight text-white">Dossier: {d.username}</h2>
+              {d.latestRating && (
+                <span className="rounded bg-white/10 px-1.5 font-mono text-[11px] tabular-nums text-gray-300">{d.latestRating}</span>
+              )}
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] tabular-nums text-gray-500">
+              {d.overall.games} games ({d.sides.w.games} as White, {d.sides.b.games} as Black)
+              {d.dateRange ? ` · ${d.dateRange.from} → ${d.dateRange.to}` : ''} · score {d.overall.score}%
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Close dossier">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <DossierNav className="border-b border-white/5 px-3 py-2" />
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+          <DossierBody {...bodyProps} />
         </div>
       </div>
     </div>,

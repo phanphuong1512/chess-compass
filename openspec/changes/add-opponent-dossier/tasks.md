@@ -18,6 +18,7 @@
 - [x] 3.1 "Dossier" tab in Opponent Scout with game plan summary
 - [x] 3.2 Full dossier view with every section; add target line to repertoire
 - [x] 3.3 Check desktop and mobile widths
+- [x] 3.4 Sidebar "Opponent Scout" page with search and full dossier; add lines to any repertoire
 
 ## 4. Done
 
