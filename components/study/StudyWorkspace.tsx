@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 
 import StudySidebar, { type StudyNavTab } from '@/components/study/StudySidebar';
@@ -55,37 +56,38 @@ import {
   pathnameToStudyTab,
   studyTabToPath,
 } from '@/lib/navigation/routes';
-import GamesDashboard from '@/components/study/GamesDashboard';
-import StatisticsDashboard from '@/components/study/StatisticsDashboard';
-import PuzzlesView from '@/components/study/PuzzlesView';
-import LibraryView from '@/components/study/LibraryView';
-import LeaderboardView from '@/components/study/LeaderboardView';
-import ScoutView from '@/components/study/ScoutView';
-import AchievementsView from '@/components/study/AchievementsView';
 
 import ChessBoard from '@/components/study/ChessBoard';
 import EvalBar from '@/components/study/EvalBar';
 import MoveList from '@/components/study/MoveList';
 import RepertoireTree from '@/components/study/RepertoireTree';
 import RepertoireLinesList from '@/components/study/RepertoireLinesList';
-import TrainingSession from '@/components/study/TrainingSession';
 import ExplorerPanel from '@/components/study/ExplorerPanel';
-import ExplorerView from '@/components/study/ExplorerView';
 import DeviationDashboard from '@/components/study/DeviationDashboard';
 import RepertoireGraph from '@/components/study/RepertoireGraph';
 import RepertoireDashboard from '@/components/study/RepertoireDashboard';
 import RepertoireDetail from '@/components/study/RepertoireDetail';
 import NewRepertoireModal from '@/components/study/NewRepertoireModal';
-import PgnImportExportModal from '@/components/study/PgnImportExportModal';
-import BuildFromGamesModal from '@/components/study/BuildFromGamesModal';
 import ChessbookBuilderPanel from '@/components/study/ChessbookBuilderPanel';
-import SrsSettingsModal from '@/components/study/SrsSettingsModal';
 import LiveEngineBar from '@/components/study/LiveEngineBar';
 import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
 import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
-import MistakeReviewView from '@/components/study/MistakeReviewView';
 import OnboardingView from '@/components/study/OnboardingView';
+
+const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
+const StatisticsDashboard = dynamic(() => import('@/components/study/StatisticsDashboard'));
+const PuzzlesView = dynamic(() => import('@/components/study/PuzzlesView'));
+const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
+const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
+const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
+const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
+const TrainingSession = dynamic(() => import('@/components/study/TrainingSession'));
+const ExplorerView = dynamic(() => import('@/components/study/ExplorerView'));
+const MistakeReviewView = dynamic(() => import('@/components/study/MistakeReviewView'));
+const PgnImportExportModal = dynamic(() => import('@/components/study/PgnImportExportModal'));
+const BuildFromGamesModal = dynamic(() => import('@/components/study/BuildFromGamesModal'));
+const SrsSettingsModal = dynamic(() => import('@/components/study/SrsSettingsModal'));
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';

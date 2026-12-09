@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 const EXPLORER_BASE = 'https://explorer.lichess.ovh';
 
 export async function GET(request: NextRequest) {
@@ -68,7 +70,9 @@ export async function GET(request: NextRequest) {
     }
 
     const data = await upstreamRes.json();
-    return NextResponse.json(data);
+    return NextResponse.json(data, {
+      headers: { 'Cache-Control': 'no-store, private' },
+    });
   } catch (err) {
     return NextResponse.json(
       {

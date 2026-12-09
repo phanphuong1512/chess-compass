@@ -3,7 +3,10 @@ import '@fontsource-variable/archivo/wdth.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Chess Compass: opening repertoire trainer',
+  title: {
+    default: 'Chess Compass: opening repertoire trainer',
+    template: '%s · Chess Compass',
+  },
   description: 'Build a transposition-aware opening repertoire, drill it with spaced repetition, and scout opponents from their real games.',
 };
 

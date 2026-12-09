@@ -1,3 +1,3 @@
-export default function WorkspaceRoutePage() {
+export default function WorkspaceHomePage() {
   return null;
 }
