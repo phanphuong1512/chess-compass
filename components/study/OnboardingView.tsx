@@ -1,6 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
+import { errorText } from '@/lib/i18n';
 import {
   ArrowLeft,
   ArrowRight,
@@ -95,6 +97,7 @@ export default function OnboardingView({
   onOpenBuildFromGames,
   onOpenScout,
 }: OnboardingViewProps) {
+  const { t, tp } = useI18n();
   const [lichessUsername, setLichessUsername] = useState('');
   const [chesscomUsername, setChesscomUsername] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -129,7 +132,7 @@ export default function OnboardingView({
 
     setIsAnalyzing(true);
     setErrorMessage(null);
-    setStatusMessage('Fetching your recent public games...');
+    setStatusMessage(t('Fetching your recent public games…'));
 
     const fetchedGames: ImportedGame[] = [];
     const errors: string[] = [];
@@ -145,7 +148,7 @@ export default function OnboardingView({
             })
             .catch((err) => {
               errors.push(
-                err instanceof Error ? err.message : `Could not fetch Lichess games for ${lichessUsername.trim()}`
+                errorText(err, t, 'Could not fetch the Lichess games.')
               );
             })
         );
@@ -159,7 +162,7 @@ export default function OnboardingView({
             })
             .catch((err) => {
               errors.push(
-                err instanceof Error ? err.message : `Could not fetch Chess.com games for ${chesscomUsername.trim()}`
+                errorText(err, t, 'Could not fetch the Chess.com games.')
               );
             })
         );
@@ -171,12 +174,12 @@ export default function OnboardingView({
         setErrorMessage(
           errors.length > 0
             ? errors.join(' · ')
-            : 'No public games were found for that username. Check the spelling and try again.'
+            : t('No public games were found for that username. Check the spelling and try again.')
         );
         return;
       }
 
-      setStatusMessage(`Scanning ${fetchedGames.length} games across 3,865 ECO openings...`);
+      setStatusMessage(tp(fetchedGames.length, 'Scanning {n} game…', 'Scanning {n} games…'));
       persistConnectedAccounts(lichessUsername, chesscomUsername);
       const summary = summarizeOpeningInsights(fetchedGames, [
         lichessUsername,
@@ -184,7 +187,7 @@ export default function OnboardingView({
       ]);
       setInsights(summary);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to analyze games.');
+      setErrorMessage(errorText(err, t, 'Could not analyse the games.'));
     } finally {
       setIsAnalyzing(false);
       setStatusMessage(null);
@@ -205,8 +208,8 @@ export default function OnboardingView({
                   setErrorMessage(null);
                 }}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-sunken text-fg-2 transition-colors hover:border-line-strong hover:text-fg cursor-pointer"
-                aria-label="Back to account connection"
-                title="Back"
+                aria-label={t('Back to account connection')}
+                title={t('Back')}
               >
                 <ArrowLeft size={16} />
               </button>
@@ -222,7 +225,7 @@ export default function OnboardingView({
 
             <span className="hidden sm:block h-4 w-px bg-line" aria-hidden="true" />
             <div className="hidden sm:flex items-center gap-2.5 text-xs text-fg-2 tabular-nums">
-              <span>Step {activeStep} of 2</span>
+              <span>{t('Step {n} of 2', { n: activeStep })}</span>
               <span className="flex items-center gap-1" aria-hidden="true">
                 <span className="h-1.5 w-5 rounded-full bg-ink" />
                 <span
@@ -238,8 +241,8 @@ export default function OnboardingView({
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to Paper light theme' : 'Switch to Carbon dark theme'}
-              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-label={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
+              title={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-canvas/50 text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg cursor-pointer"
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
@@ -252,7 +255,7 @@ export default function OnboardingView({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised hover:text-ink cursor-pointer"
               >
                 <SignIn size={15} weight="bold" className="text-ink" aria-hidden="true" />
-                <span>I already have an account</span>
+                <span>{t('I already have an account')}</span>
               </button>
             ) : (
               <button
@@ -281,16 +284,16 @@ export default function OnboardingView({
               <div className="space-y-6">
                 <div className="space-y-2">
                   <h1 className="font-narrow text-2xl sm:text-3xl font-bold tracking-tight text-fg leading-tight">
-                    Let&apos;s get some insight about you
+                    {t('Let’s see what your games say')}
                   </h1>
                   <p className="max-w-[52ch] text-sm text-fg-2 leading-relaxed">
-                    Enter your Lichess or Chess.com username to scan recent public games, spot the openings costing you points, and choose what to train first.
+                    {t('Enter your Lichess or Chess.com username to scan recent public games, spot the openings costing you points, and choose what to train first.')}
                   </p>
                 </div>
 
                 <div className="space-y-3.5">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-fg-2">Lichess username</span>
+                    <span className="text-xs font-medium text-fg-2">{t('Lichess username')}</span>
                     <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
                       <span className="flex items-center pr-2.5 border-r border-line text-fg">
                         <LichessLogoIcon size={19} />
@@ -302,7 +305,7 @@ export default function OnboardingView({
                           setLichessUsername(e.target.value);
                           setErrorMessage(null);
                         }}
-                        placeholder="e.g. DrNykterstein"
+                        placeholder={t('e.g. DrNykterstein')}
                         autoComplete="off"
                         spellCheck={false}
                         className="w-full bg-transparent text-sm sm:text-base font-medium text-fg placeholder:text-fg-3 outline-none"
@@ -311,7 +314,7 @@ export default function OnboardingView({
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-fg-2">Chess.com username</span>
+                    <span className="text-xs font-medium text-fg-2">{t('Chess.com username')}</span>
                     <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
                       <span className="flex items-center pr-2.5 border-r border-line">
                         <ChessComLogoIcon size={19} />
@@ -323,7 +326,7 @@ export default function OnboardingView({
                           setChesscomUsername(e.target.value);
                           setErrorMessage(null);
                         }}
-                        placeholder="e.g. MagnusCarlsen"
+                        placeholder={t('e.g. MagnusCarlsen')}
                         autoComplete="off"
                         spellCheck={false}
                         className="w-full bg-transparent text-sm sm:text-base font-medium text-fg placeholder:text-fg-3 outline-none"
@@ -334,7 +337,7 @@ export default function OnboardingView({
 
                 <p className="flex items-center gap-2 text-xs text-fg-2">
                   <Check size={15} weight="bold" className="shrink-0 text-win" aria-hidden="true" />
-                  <span>Only your public games are scanned. We never ask for a password.</span>
+                  <span>{t('Only your public games are scanned. We never ask for a password.')}</span>
                 </p>
 
                 {errorMessage && (
@@ -362,12 +365,12 @@ export default function OnboardingView({
                   {isAnalyzing ? (
                     <>
                       <CircleNotch size={16} weight="bold" className="animate-spin" aria-hidden="true" />
-                      <span>Analyzing your games...</span>
+                      <span>{t('Analyzing your games...')}</span>
                     </>
                   ) : (
                     <>
                       <MagnifyingGlass size={16} weight="bold" aria-hidden="true" />
-                      <span>Analyze my games</span>
+                      <span>{t('Analyze my games')}</span>
                     </>
                   )}
                 </button>
@@ -379,7 +382,7 @@ export default function OnboardingView({
                   onClick={onSkip}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-canvas/50 px-4 py-2.5 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised hover:text-ink cursor-pointer"
                 >
-                  <span>Skip for now</span>
+                  <span>{t('Skip for now')}</span>
                   <ArrowRight size={14} weight="bold" aria-hidden="true" />
                 </button>
 
@@ -389,20 +392,20 @@ export default function OnboardingView({
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-canvas/50 px-4 py-2.5 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised hover:text-ink cursor-pointer"
                 >
                   <UploadSimple size={15} weight="bold" className="text-ink" aria-hidden="true" />
-                  <span>I already have a repertoire</span>
+                  <span>{t('I already have a repertoire')}</span>
                 </button>
               </div>
             </form>
 
             {/* Right Pane: Ruled Tournament Scoresheet Specimen (no nested cards) */}
             <aside
-              aria-label="Sample scoresheet preview"
+              aria-label={t('Sample scoresheet preview')}
               className="lg:col-span-5 flex flex-col justify-between divide-y divide-line border-t border-line bg-sunken/40 lg:border-t-0 lg:border-l"
             >
               <div className="flex items-center justify-between gap-2 px-6 py-4">
-                <h2 className="text-sm font-semibold text-fg">What your scan produces</h2>
+                <h2 className="text-sm font-semibold text-fg">{t('What your scan produces')}</h2>
                 <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-2xs font-medium text-fg-3">
-                  Sample scoresheet
+                  {t('Sample scoresheet')}
                 </span>
               </div>
 
@@ -412,9 +415,9 @@ export default function OnboardingView({
                   <thead>
                     <tr className="border-b border-line bg-sunken/70 text-2xs font-medium text-fg-3">
                       <th scope="col" className="w-10 py-2 pl-6 pr-2 font-medium">#</th>
-                      <th scope="col" className="px-3 py-2 font-medium">White</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Black</th>
-                      <th scope="col" className="py-2 pl-3 pr-6 text-right font-medium">Verdict</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{t('White')}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{t('Black')}</th>
+                      <th scope="col" className="py-2 pl-3 pr-6 text-right font-medium">{t('Verdict')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/70">
@@ -422,19 +425,19 @@ export default function OnboardingView({
                       <td className="py-2 pl-6 pr-2 text-fg-3">1.</td>
                       <td className="px-3 py-2 font-medium text-fg">e4</td>
                       <td className="px-3 py-2 font-medium text-fg">c5</td>
-                      <td className="py-2 pl-3 pr-6 text-right text-fg-3">Book</td>
+                      <td className="py-2 pl-3 pr-6 text-right text-fg-3">{t('Book')}</td>
                     </tr>
                     <tr>
                       <td className="py-2 pl-6 pr-2 text-fg-3">2.</td>
                       <td className="px-3 py-2 font-medium text-fg">Nf3</td>
                       <td className="px-3 py-2 font-medium text-fg">d6</td>
-                      <td className="py-2 pl-3 pr-6 text-right text-fg-3">Book</td>
+                      <td className="py-2 pl-3 pr-6 text-right text-fg-3">{t('Book')}</td>
                     </tr>
                     <tr>
                       <td className="py-2 pl-6 pr-2 text-fg-3">3.</td>
                       <td className="px-3 py-2 font-medium text-fg">d4</td>
                       <td className="px-3 py-2 font-medium text-fg">cxd4</td>
-                      <td className="py-2 pl-3 pr-6 text-right text-fg-3">Book</td>
+                      <td className="py-2 pl-3 pr-6 text-right text-fg-3">{t('Book')}</td>
                     </tr>
                     <tr>
                       <td className="py-2 pl-6 pr-2 text-fg-3">4.</td>
@@ -442,7 +445,7 @@ export default function OnboardingView({
                         <span className="mark-move rounded-xs px-1.5 py-0.5 font-semibold">Bc4</span>
                       </td>
                       <td className="px-3 py-2 font-medium text-fg">Nf6</td>
-                      <td className="py-2 pl-3 pr-6 text-right font-semibold text-loss">Leak −0.9</td>
+                      <td className="py-2 pl-3 pr-6 text-right font-semibold text-loss">{t('Leak {n}', { n: '−0.9' })}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -451,7 +454,7 @@ export default function OnboardingView({
               {/* Sample ECO Breakdown */}
               <div className="flex-1 space-y-4 px-6 py-5">
                 <p className="text-xs text-fg-2 leading-relaxed">
-                  Games are grouped by ECO opening family so your weakest lines stand out before you build a repertoire:
+                  {t('Games are grouped by ECO opening family so your weakest lines stand out before you build a repertoire:')}
                 </p>
 
                 <div className="space-y-3.5">
@@ -462,7 +465,7 @@ export default function OnboardingView({
                         Sicilian Defense
                       </span>
                       <span className="shrink-0 font-semibold text-loss tabular-nums">
-                        33% · 18 games
+                        {t('{score}% · {n} games', { score: 33, n: 18 })}
                       </span>
                     </div>
                     <ResultBar wins={5} draws={2} losses={11} height={6} perspective="your" />
@@ -475,7 +478,7 @@ export default function OnboardingView({
                         Italian Game
                       </span>
                       <span className="shrink-0 font-semibold text-win tabular-nums">
-                        69% · 24 games
+                        {t('{score}% · {n} games', { score: 69, n: 24 })}
                       </span>
                     </div>
                     <ResultBar wins={15} draws={3} losses={6} height={6} perspective="your" />
@@ -485,11 +488,11 @@ export default function OnboardingView({
 
               {/* Bottom Workflow Strip */}
               <div className="px-6 py-4 bg-sunken/60 text-xs text-fg-2 flex flex-wrap items-center justify-between gap-2">
-                <span>Empty library by default</span>
+                <span>{t('Empty library by default')}</span>
                 <span className="text-fg-3" aria-hidden="true">·</span>
-                <span>DAG transpositions</span>
+                <span>{t('Transposition-aware repertoire')}</span>
                 <span className="text-fg-3" aria-hidden="true">·</span>
-                <span>FSRS-6 drills</span>
+                <span>{t('FSRS-6 spaced repetition')}</span>
               </div>
             </aside>
           </div>
@@ -499,12 +502,10 @@ export default function OnboardingView({
             <div className="flex flex-wrap items-start justify-between gap-6 p-6 sm:p-8">
               <div className="space-y-1.5">
                 <h1 className="font-narrow text-2xl sm:text-3xl font-bold tracking-tight text-fg tabular-nums">
-                  {insights.totalGames} recent games analyzed
+                  {tp(insights.totalGames, '{n} recent game analysed', '{n} recent games analysed')}
                 </h1>
                 <p className="text-sm text-fg-2">
-                  Overall score:{' '}
-                  <span className="font-semibold text-fg tabular-nums">{insights.scorePct}%</span>{' '}
-                  across {insights.wins} wins, {insights.draws} draws, and {insights.losses} losses.
+                  {t('Overall score: {score}% from {w} wins, {d} draws and {l} losses.', { score: insights.scorePct, w: insights.wins, d: insights.draws, l: insights.losses })}
                 </p>
               </div>
 
@@ -516,9 +517,9 @@ export default function OnboardingView({
                   perspective="your"
                 />
                 <div className="flex justify-between text-xs tabular-nums text-fg-2">
-                  <span className="font-medium text-win">{insights.wins} wins</span>
-                  <span>{insights.draws} draws</span>
-                  <span className="font-medium text-loss">{insights.losses} losses</span>
+                  <span className="font-medium text-win">{t('{n} wins', { n: insights.wins })}</span>
+                  <span>{t('{n} draws', { n: insights.draws })}</span>
+                  <span className="font-medium text-loss">{t('{n} losses', { n: insights.losses })}</span>
                 </div>
               </div>
             </div>
@@ -526,8 +527,8 @@ export default function OnboardingView({
             {insights.weakestOpenings.length > 0 ? (
               <div>
                 <div className="px-6 py-3 bg-sunken/50 border-b border-line flex items-center justify-between text-xs">
-                  <h2 className="font-semibold text-fg">Openings where you drop the most points</h2>
-                  <span className="text-fg-3 tabular-nums">Ranked by score</span>
+                  <h2 className="font-semibold text-fg">{t('Openings where you drop the most points')}</h2>
+                  <span className="text-fg-3 tabular-nums">{t('Ranked by score')}</span>
                 </div>
                 <div className="divide-y divide-line">
                   {insights.weakestOpenings.map((op) => (
@@ -542,7 +543,7 @@ export default function OnboardingView({
                               ? 'bg-side-w border-line-strong'
                               : 'bg-side-b border-line-strong'
                           }`}
-                          title={`Playing as ${op.color}`}
+                          title={op.color === 'white' ? t('Playing White') : t('Playing Black')}
                         />
                         <div className="min-w-0">
                           <p className="font-semibold text-fg truncate">
@@ -550,7 +551,7 @@ export default function OnboardingView({
                             {op.name}
                           </p>
                           <p className="mt-0.5 text-fg-2 truncate tabular-nums">
-                            As {op.color} · {op.games} {op.games === 1 ? 'game' : 'games'} ({op.wins}W / {op.draws}D / {op.losses}L)
+                            {op.color === 'white' ? t('As White') : t('As Black')} · {tp(op.games, '{n} game', '{n} games')} ({t('{w}W / {d}D / {l}L', { w: op.wins, d: op.draws, l: op.losses })})
                           </p>
                         </div>
                       </div>
@@ -563,7 +564,7 @@ export default function OnboardingView({
               </div>
             ) : (
               <div className="px-6 py-8 text-sm text-fg-2">
-                No major opening leaks stood out in this sample. Build a repertoire from your games or browse the Library to start drilling.
+                {t('No major opening leaks stood out in this sample. Build a repertoire from your games or browse the Library to start drilling.')}
               </div>
             )}
 
@@ -574,7 +575,7 @@ export default function OnboardingView({
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong cursor-pointer"
               >
                 <Sparkle size={16} weight="fill" aria-hidden="true" />
-                <span>Build from my games</span>
+                <span>{t('Build from my games')}</span>
               </button>
               <button
                 type="button"
@@ -582,7 +583,7 @@ export default function OnboardingView({
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-ink hover:bg-raised cursor-pointer"
               >
                 <BookOpen size={16} weight="bold" className="text-ink" aria-hidden="true" />
-                <span>Browse Library</span>
+                <span>{t('Browse Library')}</span>
               </button>
               <button
                 type="button"
@@ -590,14 +591,14 @@ export default function OnboardingView({
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-ink hover:bg-raised cursor-pointer"
               >
                 <Crosshair size={16} weight="bold" className="text-ink" aria-hidden="true" />
-                <span>Open Scout</span>
+                <span>{t('Open Scout')}</span>
               </button>
               <button
                 type="button"
                 onClick={onSkip}
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:border-ink hover:text-fg cursor-pointer"
               >
-                <span>Go to workspace</span>
+                <span>{t('Go to workspace')}</span>
                 <ArrowRight size={15} weight="bold" aria-hidden="true" />
               </button>
             </div>
