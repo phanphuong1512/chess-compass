@@ -450,16 +450,11 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          {/* Header Icon */}
-          <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[#141B29] border border-white/10 shrink-0">
-            <History className="h-5 w-5 text-amber-400" />
-            <div className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-[#0B0F17]" />
-          </div>
 
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white">Your games</h1>
-            <p className="text-xs text-gray-400 mt-0.5">
-              {games.length > 0 ? `${games.length} games` : '200 games'} · synced {formatTimeAgo(lastSyncTime)}
+            <h2 className="font-narrow text-2xl font-bold text-fg">Your games</h2>
+            <p className="text-xs text-fg-2 mt-0.5">
+              {games.length > 0 ? `${games.length} games, synced ${formatTimeAgo(lastSyncTime)}` : 'No games synced yet'}
             </p>
           </div>
         </div>
@@ -471,9 +466,9 @@ export default function GamesDashboard({
             type="button"
             onClick={() => syncGames()}
             disabled={isSyncing}
-            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-gray-300 ${isSyncing ? 'animate-spin text-amber-400' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-fg ${isSyncing ? 'animate-spin text-ink' : ''}`} />
             <span>Sync</span>
           </button>
 
@@ -481,9 +476,9 @@ export default function GamesDashboard({
           <button
             type="button"
             onClick={() => setShowPgnModal(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
           >
-            <Upload className="h-3.5 w-3.5 text-gray-300" />
+            <Upload className="h-3.5 w-3.5 text-fg" />
             <span>Import PGN</span>
           </button>
 
@@ -492,11 +487,11 @@ export default function GamesDashboard({
             <button
               type="button"
               onClick={() => setShowAccountsDropdown(!showAccountsDropdown)}
-              className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors active:scale-[0.98] cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
             >
-              <Settings2 className="h-3.5 w-3.5 text-gray-300" />
+              <Settings2 className="h-3.5 w-3.5 text-fg" />
               <span>Accounts</span>
-              <span className="rounded-md bg-amber-400/20 px-1 py-0.2 text-[0.6rem] font-bold text-amber-300">
+              <span className="rounded-md bg-ink/20 px-1 py-0.2 text-2xs font-bold text-ink">
                 All
               </span>
             </button>
@@ -508,9 +503,9 @@ export default function GamesDashboard({
                   initial={{ opacity: 0, scale: 0.95, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                  className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-[#141B29] p-4 shadow-2xl text-white"
+                  className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
                 >
-                  <span className="block text-[0.65rem] font-bold tracking-wider uppercase text-gray-400 mb-2.5">
+                  <span className="block text-2xs font-bold text-fg-2 mb-2.5">
                     SHOW GAMES FROM
                   </span>
 
@@ -520,10 +515,10 @@ export default function GamesDashboard({
                       setSelectedAccountId('all');
                       setShowAccountsDropdown(false);
                     }}
-                    className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2 px-3 hover:bg-white/10 transition-colors cursor-pointer mb-2"
+                    className="flex items-center gap-2.5 rounded-xl bg-fg/5 p-2 px-3 hover:bg-fg/10 transition-colors cursor-pointer mb-2"
                   >
-                    <Check className="h-4 w-4 text-amber-400" />
-                    <span className="text-xs font-semibold text-white">All accounts</span>
+                    <Check className="h-4 w-4 text-ink" />
+                    <span className="text-xs font-semibold text-fg">All accounts</span>
                   </div>
 
                   {/* Connected Accounts List */}
@@ -531,18 +526,18 @@ export default function GamesDashboard({
                     {accounts.map((acc) => (
                       <div
                         key={acc.id}
-                        className="flex items-center justify-between gap-2 rounded-xl p-2 px-3 hover:bg-white/5 transition-colors group"
+                        className="flex items-center justify-between gap-2 rounded-xl p-2 px-3 hover:bg-fg/5 transition-colors group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <span className={`h-2 w-2 rounded-full shrink-0 ${acc.platform === 'lichess' ? 'bg-white' : 'bg-emerald-400'}`} />
+                          <span className={`h-2 w-2 rounded-full shrink-0 ${acc.platform === 'lichess' ? 'bg-raised' : 'bg-win'}`} />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-white leading-tight truncate">
+                            <p className="text-xs font-bold text-fg leading-tight truncate">
                               {acc.username}{' '}
-                              <span className="font-normal text-gray-400 text-[0.7rem]">
+                              <span className="font-normal text-fg-2 text-2xs">
                                 {acc.platform === 'lichess' ? 'Lichess' : 'Chess.Com'}
                               </span>
                             </p>
-                            <p className="text-[0.65rem] text-gray-500 truncate">
+                            <p className="text-2xs text-fg-3 truncate">
                               synced {formatTimeAgo(acc.lastSynced)}
                             </p>
                           </div>
@@ -551,7 +546,7 @@ export default function GamesDashboard({
                         <button
                           type="button"
                           onClick={() => handleDeleteAccount(acc.id)}
-                          className="text-gray-500 hover:text-red-400 transition-colors p-1 shrink-0"
+                          className="text-fg-3 hover:text-loss transition-colors p-1 shrink-0"
                           title="Delete account"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -561,12 +556,14 @@ export default function GamesDashboard({
                   </div>
 
                   {/* Add New Account Form */}
-                  <div className="border-t border-white/[0.08] pt-3">
+                  <div className="border-t border-fg/[0.08] pt-3">
                     <div className="flex gap-1.5 items-center min-w-0">
                       <select
+                        aria-label="Platform"
+
                         value={newPlatform}
                         onChange={(e) => setNewPlatform(e.target.value as any)}
-                        className="shrink-0 rounded-xl border border-white/10 bg-[#0B0F17] px-2 py-1.5 text-xs text-white outline-none cursor-pointer"
+                        className="shrink-0 rounded-xl border border-fg/10 bg-canvas px-2 py-1.5 text-xs text-fg outline-none cursor-pointer"
                       >
                         <option value="lichess">Lichess</option>
                         <option value="chesscom">Chess.com</option>
@@ -578,14 +575,14 @@ export default function GamesDashboard({
                         onChange={(e) => setNewUsername(e.target.value)}
                         placeholder="Username"
                         onKeyDown={(e) => e.key === 'Enter' && handleAddAccount()}
-                        className="flex-1 min-w-0 w-full rounded-xl border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/70"
+                        className="flex-1 min-w-0 w-full rounded-xl border border-fg/10 bg-canvas px-2.5 py-1.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70"
                       />
 
                       <button
                         type="button"
                         onClick={handleAddAccount}
                         disabled={!newUsername.trim() || isAddingAccount}
-                        className="shrink-0 flex h-7 w-7 items-center justify-center rounded-xl bg-amber-400 text-black hover:bg-amber-300 disabled:opacity-50 transition-colors cursor-pointer"
+                        className="shrink-0 flex h-7 w-7 items-center justify-center rounded-xl bg-ink text-on-ink hover:bg-ink disabled:opacity-50 transition-colors cursor-pointer"
                         title="Add account"
                       >
                         <Plus className="h-4 w-4" />
@@ -602,12 +599,14 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       {/* FILTER BAR (SCREENSHOT 3) */}
       {/* ========================================================================= */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {/* Filter: Repertoire */}
         <select
+          aria-label="Filter by repertoire"
+
           value={filterRepertoire}
           onChange={(e) => setFilterRepertoire(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#141B29] px-3 py-1.5 text-xs text-gray-300 hover:text-white outline-none cursor-pointer"
+          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">Repertoire</option>
           {repertoires.map((r) => (
@@ -617,9 +616,11 @@ export default function GamesDashboard({
 
         {/* Filter: Color */}
         <select
+          aria-label="Filter by colour"
+
           value={filterColor}
           onChange={(e) => setFilterColor(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#141B29] px-3 py-1.5 text-xs text-gray-300 hover:text-white outline-none cursor-pointer"
+          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">Color</option>
           <option value="white">White</option>
@@ -628,9 +629,11 @@ export default function GamesDashboard({
 
         {/* Filter: Result */}
         <select
+          aria-label="Filter by result"
+
           value={filterResult}
           onChange={(e) => setFilterResult(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#141B29] px-3 py-1.5 text-xs text-gray-300 hover:text-white outline-none cursor-pointer"
+          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">Result</option>
           <option value="win">Wins</option>
@@ -640,9 +643,11 @@ export default function GamesDashboard({
 
         {/* Filter: Platform */}
         <select
+          aria-label="Filter by platform"
+
           value={filterPlatform}
           onChange={(e) => setFilterPlatform(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#141B29] px-3 py-1.5 text-xs text-gray-300 hover:text-white outline-none cursor-pointer"
+          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">Platform</option>
           <option value="lichess">Lichess</option>
@@ -651,9 +656,11 @@ export default function GamesDashboard({
 
         {/* Filter: Time Control */}
         <select
+          aria-label="Filter by time control"
+
           value={filterTimeControl}
           onChange={(e) => setFilterTimeControl(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#141B29] px-3 py-1.5 text-xs text-gray-300 hover:text-white outline-none cursor-pointer"
+          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">Time control</option>
           <option value="blitz">Blitz (3-5 min)</option>
@@ -663,9 +670,11 @@ export default function GamesDashboard({
 
         {/* Filter: Period */}
         <select
+          aria-label="Filter by period"
+
           value={filterPeriod}
           onChange={(e) => setFilterPeriod(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#141B29] px-3 py-1.5 text-xs text-gray-300 hover:text-white outline-none cursor-pointer"
+          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">Period</option>
           <option value="7d">Last 7 days</option>
@@ -676,23 +685,23 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       {/* GAMES TABLE LIST (SCREENSHOT 3) */}
       {/* ========================================================================= */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#141B29] overflow-hidden">
+      <div className="rounded-2xl border border-fg/[0.08] bg-surface overflow-hidden">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-3 px-5 py-3 text-[0.65rem] font-bold tracking-wider uppercase text-gray-500 border-b border-white/[0.06]">
-          <span className="col-span-4">PLAYERS</span>
-          <span className="col-span-2 text-center">RESULT</span>
-          <span className="col-span-3">REPERTOIRE</span>
-          <span className="col-span-1">DATE</span>
-          <span className="col-span-2 text-right">ACTION</span>
+        <div className="grid grid-cols-12 gap-3 px-5 py-3 text-2xs font-bold text-fg-3 border-b border-fg/[0.06]">
+          <span className="col-span-4">Players</span>
+          <span className="col-span-2 text-center">Result</span>
+          <span className="col-span-3">Repertoire</span>
+          <span className="col-span-1">Date</span>
+          <span className="col-span-2 text-right"><span className="sr-only">Action</span></span>
         </div>
 
         {/* Table Rows */}
-        <div className="divide-y divide-white/[0.04]">
+        <div className="divide-y divide-fg/[0.04]">
           {filteredGames.length === 0 ? (
-            <div className="py-12 text-center text-sm text-gray-400">
+            <div className="py-12 text-center text-sm text-fg-2">
               {isSyncing ? (
                 <div className="flex flex-col items-center gap-2">
-                  <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+                  <Loader2 className="h-6 w-6 animate-spin text-ink" />
                   <span>Syncing games from Lichess & Chess.com...</span>
                 </div>
               ) : (
@@ -712,17 +721,17 @@ export default function GamesDashboard({
               return (
                 <div
                   key={game.id}
-                  className="grid grid-cols-12 gap-3 px-5 py-3.5 items-center hover:bg-white/[0.03] transition-colors"
+                  className="grid grid-cols-12 gap-3 px-5 py-3.5 items-center hover:bg-fg/[0.03] transition-colors"
                 >
                   {/* Column 1: Time control & Players */}
                   <div className="col-span-4 flex items-center gap-3">
                     {/* Time control & Platform badge */}
                     <div className="text-center w-14 shrink-0">
-                      <Zap className="h-3 w-3 text-amber-400 mx-auto mb-0.5" />
-                      <span className="block text-[0.65rem] font-bold text-gray-300">
+                      <Zap className="h-3 w-3 text-ink mx-auto mb-0.5" />
+                      <span className="block text-2xs font-bold text-fg">
                         {game.timeControl || '5 min'}
                       </span>
-                      <span className="block text-[0.6rem] text-gray-500 capitalize">
+                      <span className="block text-2xs text-fg-3 capitalize">
                         {game.platform}
                       </span>
                     </div>
@@ -731,23 +740,23 @@ export default function GamesDashboard({
                     <div className="min-w-0">
                       {/* White player */}
                       <div className="flex items-center gap-1.5 text-xs truncate">
-                        <span className="h-2 w-2 rounded-full border border-gray-400 bg-white shrink-0" />
-                        <span className={`font-semibold truncate ${game.userColor === 'white' ? 'text-white' : 'text-gray-300'}`}>
+                        <span className="h-2 w-2 rounded-full border border-line-strong bg-raised shrink-0" />
+                        <span className={`font-semibold truncate ${game.userColor === 'white' ? 'text-fg' : 'text-fg'}`}>
                           {game.white}
                         </span>
                         {game.whiteRating ? (
-                          <span className="text-[0.65rem] text-gray-500">({game.whiteRating})</span>
+                          <span className="text-2xs text-fg-3">({game.whiteRating})</span>
                         ) : null}
                       </div>
 
                       {/* Black player */}
                       <div className="flex items-center gap-1.5 text-xs truncate mt-0.5">
-                        <span className="h-2 w-2 rounded-full border border-gray-400 bg-transparent shrink-0" />
-                        <span className={`font-semibold truncate ${game.userColor === 'black' ? 'text-white' : 'text-gray-300'}`}>
+                        <span className="h-2 w-2 rounded-full border border-line-strong bg-transparent shrink-0" />
+                        <span className={`font-semibold truncate ${game.userColor === 'black' ? 'text-fg' : 'text-fg'}`}>
                           {game.black}
                         </span>
                         {game.blackRating ? (
-                          <span className="text-[0.65rem] text-gray-500">({game.blackRating})</span>
+                          <span className="text-2xs text-fg-3">({game.blackRating})</span>
                         ) : null}
                       </div>
                     </div>
@@ -758,15 +767,15 @@ export default function GamesDashboard({
                     <div
                       className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                         isWin
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                          ? 'bg-win/20 text-win border border-win/30'
                           : isDraw
-                            ? 'bg-gray-500/20 text-gray-300 border border-gray-500/30'
-                            : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                            ? 'bg-fg-3/20 text-fg border border-line-strong/30'
+                            : 'bg-loss/20 text-loss border border-loss/30'
                       }`}
                     >
                       {isWin ? '+' : isDraw ? '=' : '−'}
                     </div>
-                    <span className="text-xs font-mono font-bold text-gray-300">
+                    <span className="text-xs font-mono font-bold text-fg">
                       {game.result}
                     </span>
                   </div>
@@ -774,47 +783,47 @@ export default function GamesDashboard({
                   {/* Column 3: Repertoire & Deviation Badges */}
                   <div className="col-span-3 flex flex-wrap items-center gap-1.5 min-w-0">
                     {isReviewed && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.62rem] font-bold text-emerald-400 border border-emerald-500/30">
-                        <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
+                      <span className="inline-flex items-center gap-1 rounded-md bg-win/15 px-1.5 py-0.5 text-2xs font-bold text-win border border-win/30">
+                        <CheckCircle2 className="h-3 w-3 text-win shrink-0" />
                         <span>Reviewed ({reviewMeta?.whiteAccuracy ?? 0}% / {reviewMeta?.blackAccuracy ?? 0}%)</span>
                       </span>
                     )}
 
                     {game.repertoireMatch?.status === 'off-book' ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-0.5 text-[0.65rem] font-semibold text-gray-400 border border-white/5">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-fg/5 px-2 py-0.5 text-2xs font-semibold text-fg-2 border border-fg/5">
                         ⊘ Off-book
                       </span>
                     ) : (
                       <>
-                        <span className="text-xs font-bold text-white truncate max-w-[140px] flex items-center" title={game.repertoireMatch?.repertoireName}>
-                          <BookOpen className="h-3 w-3 text-amber-400 shrink-0 inline mr-1" />
+                        <span className="text-xs font-bold text-fg truncate max-w-[140px] flex items-center" title={game.repertoireMatch?.repertoireName}>
+                          <BookOpen className="h-3 w-3 text-ink shrink-0 inline mr-1" />
                           <span className="truncate">{game.repertoireMatch?.repertoireName}</span>
                         </span>
 
                         {game.repertoireMatch?.status === 'opp-off-book' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-amber-300 border border-amber-500/30">
-                            <Lightbulb className="h-3 w-3 text-amber-300 shrink-0" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-ink/15 px-1.5 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
+                            <Lightbulb className="h-3 w-3 text-ink shrink-0" />
                             <span>Opp. off-book</span>
                           </span>
                         )}
 
                         {game.repertoireMatch?.status === 'mistake' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-rose-400 border border-rose-500/30">
-                            <AlertTriangle className="h-3 w-3 text-rose-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-loss/15 px-1.5 py-0.5 text-2xs font-semibold text-loss border border-loss/30">
+                            <AlertTriangle className="h-3 w-3 text-loss shrink-0" />
                             <span>Mistake</span>
                           </span>
                         )}
 
                         {game.repertoireMatch?.status === 'deviated' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-amber-400 border border-amber-500/30">
-                            <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-ink/15 px-1.5 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
+                            <AlertTriangle className="h-3 w-3 text-ink shrink-0" />
                             <span>Deviated</span>
                           </span>
                         )}
 
                         {game.repertoireMatch?.isTrained && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-emerald-400 border border-emerald-500/30">
-                            <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-win/15 px-1.5 py-0.5 text-2xs font-semibold text-win border border-win/30">
+                            <CheckCircle2 className="h-3 w-3 text-win shrink-0" />
                             <span>Trained</span>
                           </span>
                         )}
@@ -823,7 +832,7 @@ export default function GamesDashboard({
                   </div>
 
                   {/* Column 4: Date */}
-                  <div className="col-span-1 text-xs text-gray-400 font-mono flex items-center gap-1">
+                  <div className="col-span-1 text-xs text-fg-2 font-mono flex items-center gap-1">
                     <span>{game.date}</span>
                   </div>
 
@@ -836,10 +845,10 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
-                        className="flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-bold text-stone-950 transition-colors active:scale-[0.98] cursor-pointer shadow-xs"
+                        className="flex items-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                         title="Review ready to view instantly"
                       >
-                        <BarChart3 className="h-3.5 w-3.5 fill-stone-950" />
+                        <BarChart3 className="h-3.5 w-3.5 fill-canvas" />
                         <span>View Review</span>
                       </button>
                     ) : game.repertoireMatch?.status === 'mistake' || game.repertoireMatch?.status === 'deviated' ? (
@@ -849,9 +858,9 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(game.repertoireMatch?.deviationPly || 0);
                         }}
-                        className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
                       >
-                        <BarChart3 className="h-3.5 w-3.5 text-amber-400" />
+                        <BarChart3 className="h-3.5 w-3.5 text-ink" />
                         <span>Review Game</span>
                       </button>
                     ) : (
@@ -861,7 +870,7 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
-                        className="flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-bold text-stone-950 transition-colors active:scale-[0.98] cursor-pointer"
+                        className="flex items-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>Review Game</span>
@@ -881,34 +890,34 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       <AnimatePresence>
         {showPgnModal && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim backdrop-blur-md p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-[540px] rounded-2xl border border-white/10 bg-[#141B29] p-6 shadow-2xl text-white my-8"
+              className="relative w-full max-w-[540px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 type="button"
                 onClick={() => setShowPgnModal(false)}
-                className="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
 
               <div className="mb-4">
-                <h2 className="text-xl font-bold text-white tracking-tight">
+                <h2 className="text-xl font-bold text-fg tracking-tight">
                   Import games from PGN
                 </h2>
-                <p className="text-xs text-gray-400 mt-1 leading-snug">
+                <p className="text-xs text-fg-2 mt-1 leading-snug">
                   For games played anywhere else - Chessiverse, over the board, another site. They are checked against your repertoire like your synced games.
                 </p>
               </div>
 
               {/* PGN Textarea */}
               <div className="mb-3">
-                <span className="block text-[0.65rem] font-bold tracking-wider uppercase text-gray-400 mb-1">
+                <span className="block text-2xs font-bold text-fg-2 mb-1">
                   PGN
                 </span>
                 <textarea
@@ -916,14 +925,14 @@ export default function GamesDashboard({
                   onChange={(e) => setImportPgnText(e.target.value)}
                   placeholder="Paste one or more games, or upload a .pgn file below..."
                   rows={5}
-                  className="w-full rounded-xl border border-amber-500/40 bg-[#0B0F17] p-3 font-mono text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-ink/40 bg-canvas p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink"
                 />
               </div>
 
               {/* File Upload Line */}
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-5">
+              <div className="flex items-center justify-between text-xs text-fg-2 mb-5">
                 <span>{importPgnText ? 'Game detected in box' : 'No game detected yet.'}</span>
-                <label className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer transition-colors">
+                <label className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-fg/10 cursor-pointer transition-colors">
                   <span>Choose File</span>
                   <input
                     type="file"
@@ -943,36 +952,36 @@ export default function GamesDashboard({
 
               {/* Which side did you play? */}
               <div className="mb-5">
-                <span className="block text-xs font-bold text-white mb-2">
+                <span className="block text-xs font-bold text-fg mb-2">
                   Which side did you play?
                 </span>
                 <div className="grid grid-cols-3 gap-2.5">
                   {/* Option 1: White */}
                   <div
                     onClick={() => setImportSide('white')}
-                    className={`rounded-xl border p-3 text-center cursor-pointer transition-all ${
+                    className={`rounded-xl border p-3 text-center cursor-pointer transition ${
                       importSide === 'white'
-                        ? 'border-amber-400 bg-amber-400/10 text-white shadow-xs'
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20'
+                        ? 'border-ink bg-ink/10 text-fg'
+                        : 'border-fg/10 bg-fg/5 text-fg-2 hover:border-fg/20'
                     }`}
                   >
-                    <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full bg-white shadow-xs" />
-                    <span className="block text-xs font-bold text-white">White</span>
-                    <span className="block text-[0.62rem] text-gray-400">In every game</span>
+                    <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full bg-raised" />
+                    <span className="block text-xs font-bold text-fg">White</span>
+                    <span className="block text-2xs text-fg-2">In every game</span>
                   </div>
 
                   {/* Option 2: Black */}
                   <div
                     onClick={() => setImportSide('black')}
-                    className={`rounded-xl border p-3 text-center cursor-pointer transition-all ${
+                    className={`rounded-xl border p-3 text-center cursor-pointer transition ${
                       importSide === 'black'
-                        ? 'border-amber-400 bg-amber-400/10 text-white shadow-xs'
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20'
+                        ? 'border-ink bg-ink/10 text-fg'
+                        : 'border-fg/10 bg-fg/5 text-fg-2 hover:border-fg/20'
                     }`}
                   >
-                    <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full border border-gray-400 bg-transparent" />
-                    <span className="block text-xs font-bold text-white">Black</span>
-                    <span className="block text-[0.62rem] text-gray-400">In every game</span>
+                    <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full border border-line-strong bg-transparent" />
+                    <span className="block text-xs font-bold text-fg">Black</span>
+                    <span className="block text-2xs text-fg-2">In every game</span>
                   </div>
 
                   {/* Option 3: By Name */}
@@ -980,23 +989,23 @@ export default function GamesDashboard({
                     onClick={() => setImportSide('by_name')}
                     className={`rounded-xl border p-3 text-center cursor-pointer transition-colors ${
                       importSide === 'by_name'
-                        ? 'border-amber-400 bg-amber-400/10 text-white'
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20'
+                        ? 'border-ink bg-ink/10 text-fg'
+                        : 'border-fg/10 bg-fg/5 text-fg-2 hover:border-fg/20'
                     }`}
                   >
-                    <User className="mx-auto mb-1 h-3.5 w-3.5 text-gray-300" />
-                    <span className="block text-xs font-bold text-white">By name</span>
-                    <span className="block text-[0.62rem] text-gray-400">From the players</span>
+                    <User className="mx-auto mb-1 h-3.5 w-3.5 text-fg" />
+                    <span className="block text-xs font-bold text-fg">By name</span>
+                    <span className="block text-2xs text-fg-2">From the players</span>
                   </div>
                 </div>
               </div>
 
               {/* Bottom Actions */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.06]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-fg/[0.06]">
                 <button
                   type="button"
                   onClick={() => setShowPgnModal(false)}
-                  className="rounded-xl border border-white/10 bg-[#1E293B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#334155] transition-colors cursor-pointer"
+                  className="rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1004,7 +1013,7 @@ export default function GamesDashboard({
                   type="button"
                   onClick={handleImportPgn}
                   disabled={!importPgnText.trim()}
-                  className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-stone-950 transition-colors active:scale-[0.98] cursor-pointer"
+                  className="rounded-xl bg-ink hover:bg-ink disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                 >
                   Import
                 </button>

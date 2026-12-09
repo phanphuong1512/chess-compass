@@ -396,21 +396,18 @@ export default function BlunderReviewView() {
       : 0;
 
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5 text-white">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5 text-fg">
       {/* Top Bar: Title, Personal vs Curated Indicator, Cadence Filters */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/20 border border-rose-500/35 text-rose-400 shrink-0">
-            <Flame className="h-5 w-5" />
-          </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-white">Blunder Review</h1>
+              <h2 className="font-narrow text-2xl font-bold text-fg">Blunder review</h2>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
+                className={`rounded-full px-2 py-0.5 text-2xs font-bold border ${
                   personalDrills.length > 0
-                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                    : 'bg-amber-400/15 border-amber-400/35 text-amber-300'
+                    ? 'bg-win/15 border-win/35 text-win'
+                    : 'bg-ink/15 border-ink/35 text-ink'
                 }`}
               >
                 {personalDrills.length > 0
@@ -418,7 +415,7 @@ export default function BlunderReviewView() {
                   : 'Starter Drills'}
               </span>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-fg-2">
               Practice fixing your real game blunders and critical missed tactics.
             </p>
           </div>
@@ -426,7 +423,7 @@ export default function BlunderReviewView() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Cadence Filter Pills (ChessFlare BlunderReviewPage) */}
-          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#141B29] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-fg/10 bg-surface p-1">
             {(['all', 'bullet', 'blitz', 'rapid', 'classical'] as CadenceFilter[]).map(
               (c) => (
                 <button
@@ -440,8 +437,8 @@ export default function BlunderReviewView() {
                   }}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold capitalize transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none ${
                     cadenceFilter === c
-                      ? 'bg-amber-400 text-stone-950'
-                      : 'text-gray-400 hover:text-white'
+                      ? 'bg-ink text-on-ink'
+                      : 'text-fg-2 hover:text-fg'
                   }`}
                 >
                   {c} ({cadenceCounts[c]})
@@ -454,7 +451,7 @@ export default function BlunderReviewView() {
             type="button"
             onClick={handleScanSyncedGames}
             disabled={scanning}
-            className="flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-1.5 text-xs font-bold text-emerald-300 transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-xl border border-win/35 bg-win/15 hover:bg-win/25 px-3 py-1.5 text-xs font-bold text-win transition-colors cursor-pointer disabled:opacity-50"
           >
             {scanning ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -467,28 +464,28 @@ export default function BlunderReviewView() {
       </div>
 
       {scanMsg && (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-200">
+        <div className="rounded-xl border border-ink/30 bg-ink/10 px-4 py-2 text-xs font-semibold text-ink">
           {scanMsg}
         </div>
       )}
 
       {loadingDb ? (
-        <div className="py-16 flex items-center justify-center gap-2 text-sm text-gray-400">
-          <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
+        <div className="py-16 flex items-center justify-center gap-2 text-sm text-fg-2">
+          <Loader2 className="h-5 w-5 animate-spin text-ink" />
           <span>Loading your blunder queue...</span>
         </div>
       ) : active ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,520px)_1fr] gap-6 items-start">
           {/* Left: Board */}
-          <div className="rounded-2xl border border-white/10 bg-[#141B29] p-3 sm:p-4 shadow-2xl">
+          <div className="rounded-2xl border border-fg/10 bg-surface p-3 sm:p-4 shadow-2xl">
             <div className="flex items-center justify-between mb-2.5 px-1 text-xs">
-              <span className="font-bold text-gray-200">
-                Move {active.moveNumber} · {active.turn === 'white' ? 'White to play' : 'Black to play'}
+              <span className="font-bold text-fg">
+                Move {active.moveNumber}, {active.turn === 'white' ? 'White to play' : 'Black to play'}
               </span>
-              <span className="font-mono text-gray-400 capitalize">{active.cadence}</span>
+              <span className="font-mono text-fg-2 capitalize">{active.cadence}</span>
             </div>
 
-            <div className="aspect-square rounded-xl overflow-hidden border border-white/10">
+            <div className="aspect-square rounded-xl overflow-hidden border border-fg/10">
               <ChessBoard
                 fen={active.fenBefore}
                 orientation={active.turn}
@@ -525,34 +522,34 @@ export default function BlunderReviewView() {
 
           {/* Right: Progress + Coaching Feedback + Actions + SF19 Live Bar */}
           <div className="space-y-4">
-            <div className="rounded-2xl border border-white/10 bg-[#141B29] p-4 sm:p-5 space-y-4">
+            <div className="rounded-2xl border border-fg/10 bg-surface p-4 sm:p-5 space-y-4">
               {/* Session Progress */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-gray-300">
+                  <span className="font-bold text-fg">
                     Blunder {safeIdx + 1} of {visibleDrills.length}
                   </span>
-                  <span className="font-mono font-bold text-emerald-400">
+                  <span className="font-mono font-bold text-win">
                     {solvedCount}/{visibleDrills.length} fixed ({progressPct}%)
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-fg/10 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300"
+                    className="h-full transition duration-300"
                     style={{ width: `${Math.max(4, progressPct)}%` }}
                   />
                 </div>
               </div>
 
               {/* Game Card */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0F17] p-3 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-fg/10 bg-canvas p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">
+                  <p className="text-xs font-bold text-fg truncate">
                     {active.white} vs {active.black}
                   </p>
-                  <p className="text-[11px] text-gray-400 truncate">
-                    {active.opening || 'Critical Game Position'} · Played{' '}
-                    <span className="font-mono font-bold text-rose-400">
+                  <p className="text-2xs text-fg-2 truncate">
+                    {active.opening || 'Critical position'}. You played{' '}
+                    <span className="font-mono font-bold text-loss">
                       {active.playedSan}
                     </span>
                   </p>
@@ -562,37 +559,37 @@ export default function BlunderReviewView() {
 
               {/* Status Banner */}
               {phase === 'asking' || phase === 'hinted' ? (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3.5 space-y-1">
-                  <p className="text-sm font-extrabold text-amber-300">
+                <div className="rounded-xl border border-ink/30 bg-ink/10 p-3.5 space-y-1">
+                  <p className="text-sm font-extrabold text-ink">
                     Find the best move instead of {active.playedSan}
                   </p>
-                  <p className="text-xs text-gray-300">
+                  <p className="text-xs text-fg">
                     {phase === 'hinted'
                       ? `Hint: Look at moving the piece on ${active.bestUci.slice(0, 2).toUpperCase()}.`
                       : `Red arrow shows the ${active.classification} played in the game. Find the strongest continuation.`}
                   </p>
                 </div>
               ) : phase === 'wrong' ? (
-                <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5 flex items-start gap-2.5">
-                  <XCircle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-loss/35 bg-loss/10 p-3.5 flex items-start gap-2.5">
+                  <XCircle className="h-5 w-5 text-loss shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-extrabold text-rose-300">Not quite!</p>
-                    <p className="text-xs text-gray-300">
+                    <p className="text-sm font-extrabold text-loss">Not quite!</p>
+                    <p className="text-xs text-fg">
                       That misses the cleanest tactical idea. Retry or reveal a hint.
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-2 text-emerald-300 font-extrabold text-sm">
+                <div className="rounded-xl border border-win/35 bg-win/10 p-3.5 space-y-1.5">
+                  <div className="flex items-center gap-2 text-win font-extrabold text-sm">
                     <CheckCircle2 className="h-5 w-5 shrink-0" />
                     <span>
                       {phase === 'solved' ? 'Correct!' : 'Solution:'}{' '}
-                      <span className="font-mono text-white">{active.bestSan}</span>
+                      <span className="font-mono text-fg">{active.bestSan}</span>
                     </span>
                   </div>
                   {heuristicExplanation && (
-                    <p className="text-xs text-gray-200 leading-relaxed">
+                    <p className="text-xs text-fg leading-relaxed">
                       <strong>{heuristicExplanation.insightTitle}:</strong>{' '}
                       {heuristicExplanation.coachDescription}
                     </p>
@@ -608,23 +605,23 @@ export default function BlunderReviewView() {
                       type="button"
                       onClick={() => setPhase('hinted')}
                       disabled={phase === 'hinted'}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-40 py-2.5 text-xs font-bold text-gray-200 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 disabled:opacity-40 py-2.5 text-xs font-bold text-fg cursor-pointer"
                     >
-                      <Lightbulb className="h-4 w-4 text-amber-400" />
+                      <Lightbulb className="h-4 w-4 text-ink" />
                       <span>Hint</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setPhase('solution')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-200 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-2.5 text-xs font-bold text-fg cursor-pointer"
                     >
-                      <Flag className="h-4 w-4 text-rose-400" />
+                      <Flag className="h-4 w-4 text-loss" />
                       <span>Solution</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 py-2.5 text-xs font-bold text-white cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-fg/10 hover:bg-fg/15 py-2.5 text-xs font-bold text-fg cursor-pointer"
                     >
                       <span>Skip</span>
                       <ChevronRight className="h-4 w-4" />
@@ -635,7 +632,7 @@ export default function BlunderReviewView() {
                     <button
                       type="button"
                       onClick={() => setPhase('asking')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-200 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-2.5 text-xs font-bold text-fg cursor-pointer"
                     >
                       <RotateCcw className="h-4 w-4" />
                       <span>Retry</span>
@@ -643,7 +640,7 @@ export default function BlunderReviewView() {
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2.5 text-xs font-extrabold text-stone-950 transition-colors cursor-pointer"
+                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-win hover:bg-win py-2.5 text-xs font-extrabold text-on-ink transition-colors cursor-pointer"
                     >
                       <span>Next Blunder</span>
                       <ChevronRight className="h-4 w-4" />

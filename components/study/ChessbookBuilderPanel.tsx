@@ -89,12 +89,12 @@ interface ChessbookBuilderPanelProps {
 }
 
 const NAG_OPTIONS: Array<{ symbol: NAGSymbol; title: string; color: string }> = [
-  { symbol: '!', title: 'Good move', color: 'text-sky-400 border-sky-400/40 bg-sky-500/15' },
-  { symbol: '!!', title: 'Brilliant move', color: 'text-cyan-300 border-cyan-400/40 bg-cyan-500/15' },
-  { symbol: '!?', title: 'Interesting move', color: 'text-purple-300 border-purple-400/40 bg-purple-500/15' },
-  { symbol: '?!', title: 'Dubious move', color: 'text-amber-300 border-amber-400/40 bg-amber-500/15' },
-  { symbol: '?', title: 'Mistake', color: 'text-orange-300 border-orange-400/40 bg-orange-500/15' },
-  { symbol: '??', title: 'Blunder', color: 'text-rose-400 border-rose-400/40 bg-rose-500/15' },
+  { symbol: '!', title: 'Good move', color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '!!', title: 'Brilliant move', color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '!?', title: 'Interesting move', color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '?!', title: 'Dubious move', color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '?', title: 'Mistake', color: 'text-warn border-warn/40 bg-warn/15' },
+  { symbol: '??', title: 'Blunder', color: 'text-loss border-loss/40 bg-loss/15' },
 ];
 
 function formatCompactGames(n: number): string {
@@ -111,7 +111,7 @@ function HeuristicBadgePill({ badgeId }: { badgeId: ChessFlareBadgeId | null }) 
   return (
     <span
       title={meta.description}
-      className="inline-flex items-center gap-1 rounded-full px-1.5 py-[1px] text-[10px] font-bold leading-tight shrink-0"
+      className="inline-flex items-center gap-1 rounded-full px-1.5 py-[1px] text-2xs font-bold leading-tight shrink-0"
       style={{
         color: meta.color,
         backgroundColor: `${meta.color}1F`,
@@ -453,20 +453,20 @@ export default function ChessbookBuilderPanel({
   // =========================================================================
   if (mode === 'comments') {
     return (
-      <div className="flex flex-col gap-3.5 text-white">
+      <div className="flex flex-col gap-3.5 text-fg">
         {activeEdge ? (
-          <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3.5 space-y-3">
+          <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-amber-400" />
-                <span className="text-xs font-extrabold text-white">
+                <MessageSquare className="h-4 w-4 text-ink" />
+                <span className="text-xs font-extrabold text-fg">
                   Comment on {activeEdge.san}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleGenerateCoachNote}
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-2 py-1 text-[11px] font-bold text-amber-300 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-ink/15 hover:bg-ink/25 border border-ink/35 px-2 py-1 text-2xs font-bold text-ink cursor-pointer"
                 title="Generate strategic explanation for this move"
               >
                 <Sparkles className="h-3 w-3" />
@@ -484,10 +484,10 @@ export default function ChessbookBuilderPanel({
                     type="button"
                     onClick={() => handleToggleNag(opt.symbol)}
                     title={opt.title}
-                    className={`rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold transition-all cursor-pointer ${
+                    className={`rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold transition cursor-pointer ${
                       active
                         ? opt.color
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
+                        : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg'
                     }`}
                   >
                     {opt.symbol}
@@ -501,27 +501,27 @@ export default function ChessbookBuilderPanel({
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
               placeholder="Write ideas, key squares, tactical plans, or click Auto-Explain..."
-              className="w-full rounded-xl border border-white/10 bg-[#141B29] p-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/70 resize-none leading-relaxed"
+              className="w-full rounded-xl border border-fg/10 bg-surface p-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70 resize-none leading-relaxed"
             />
 
             <button
               type="button"
               onClick={handleSaveComment}
               disabled={savingComment}
-              className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2 text-xs font-extrabold text-stone-950 transition-colors cursor-pointer"
+              className="w-full rounded-xl bg-ink hover:bg-ink py-2 text-xs font-extrabold text-on-ink transition-colors cursor-pointer"
             >
               {savingComment ? 'Saving comment...' : 'Save Note'}
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-4 text-center text-xs text-gray-400">
+          <div className="rounded-xl border border-fg/10 bg-canvas/80 p-4 text-center text-xs text-fg-2">
             Select or play a move on the board to add annotations and NAG symbols.
           </div>
         )}
 
         {/* Strategic Plans */}
-        <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.05] p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+        <div className="rounded-xl border border-ink/20 bg-ink/[0.05] p-3.5 space-y-2">
+          <div className="flex items-center gap-1.5 text-2xs font-extrabold text-ink">
             <Lightbulb className="h-3.5 w-3.5" />
             <span>Middlegame Plans ({repertoire.color})</span>
           </div>
@@ -529,9 +529,9 @@ export default function ChessbookBuilderPanel({
             {middlegamePlans.map((plan, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-2 text-xs text-gray-300 leading-snug"
+                className="flex items-start gap-2 text-xs text-fg leading-snug"
               >
-                <Sparkles className="h-3 w-3 text-sky-400 shrink-0 mt-0.5" />
+                <Sparkles className="h-3 w-3 text-ink shrink-0 mt-0.5" />
                 <span>{plan}</span>
               </li>
             ))}
@@ -547,40 +547,40 @@ export default function ChessbookBuilderPanel({
   if (mode === 'info') {
     const repEdges = dag.getAllEdges(repertoire.id);
     return (
-      <div className="flex flex-col gap-3.5 text-white">
-        <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3.5 space-y-3">
+      <div className="flex flex-col gap-3.5 text-fg">
+        <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3.5 space-y-3">
           <div className="flex items-center gap-2">
-            <Info className="h-4 w-4 text-amber-400 shrink-0" />
+            <Info className="h-4 w-4 text-ink shrink-0" />
             <div>
-              <h3 className="text-sm font-extrabold text-white">{repertoire.name}</h3>
-              <p className="text-[11px] text-gray-400 capitalize">
-                Playing as {repertoire.color} · {openingInfo ? `${openingInfo.eco} ${openingInfo.name}` : 'Opening Study'}
+              <h3 className="text-sm font-extrabold text-fg">{repertoire.name}</h3>
+              <p className="text-2xs text-fg-2 capitalize">
+                Playing as {repertoire.color}: {openingInfo ? `${openingInfo.eco} ${openingInfo.name}` : 'Opening Study'}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-1">
-            <div className="rounded-lg bg-white/[0.04] p-2 text-center">
-              <span className="block text-[10px] text-gray-400 uppercase font-bold">
+            <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
+              <span className="block text-2xs text-fg-2 font-bold">
                 Moves
               </span>
-              <span className="text-sm font-black text-white tabular-nums">
+              <span className="text-sm font-black text-fg tabular-nums">
                 {repEdges.length}
               </span>
             </div>
-            <div className="rounded-lg bg-white/[0.04] p-2 text-center">
-              <span className="block text-[10px] text-gray-400 uppercase font-bold">
+            <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
+              <span className="block text-2xs text-fg-2 font-bold">
                 Coverage
               </span>
-              <span className="text-sm font-black text-emerald-400 tabular-nums">
+              <span className="text-sm font-black text-win tabular-nums">
                 {coverage.coveragePercent}%
               </span>
             </div>
-            <div className="rounded-lg bg-white/[0.04] p-2 text-center">
-              <span className="block text-[10px] text-gray-400 uppercase font-bold">
+            <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
+              <span className="block text-2xs text-fg-2 font-bold">
                 Gaps Left
               </span>
-              <span className="text-sm font-black text-amber-300 tabular-nums">
+              <span className="text-sm font-black text-ink tabular-nums">
                 {coverage.gaps.length}
               </span>
             </div>
@@ -589,16 +589,16 @@ export default function ChessbookBuilderPanel({
 
         {/* Active Edge Quick Actions */}
         {activeEdge && (
-          <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3 space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-              Current Move: <span className="text-white font-mono">{activeEdge.san}</span>
+          <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3 space-y-2">
+            <p className="text-2xs font-bold text-fg-2">
+              Current Move: <span className="text-fg font-mono">{activeEdge.san}</span>
             </p>
             <div className="flex items-center gap-2">
               {activeEdge.sortOrder > 0 && (
                 <button
                   type="button"
                   onClick={() => onPromoteMove(activeEdge)}
-                  className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-amber-400/15 border border-amber-400/30 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/25 cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-ink/15 border border-ink/30 py-1.5 text-xs font-bold text-ink hover:bg-ink/25 cursor-pointer"
                 >
                   <Star className="h-3.5 w-3.5" />
                   <span>Make Main Line</span>
@@ -607,7 +607,7 @@ export default function ChessbookBuilderPanel({
               <button
                 type="button"
                 onClick={() => onDeleteMove(activeEdge)}
-                className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/30 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-loss/15 border border-loss/30 py-1.5 text-xs font-bold text-loss hover:bg-loss/25 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete Line</span>
@@ -623,7 +623,7 @@ export default function ChessbookBuilderPanel({
               <button
                 type="button"
                 onClick={() => onOpenPgnModal('import')}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-2 text-xs font-bold text-amber-300 transition-colors cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-ink/30 bg-ink/10 hover:bg-ink/20 px-3 py-2 text-xs font-bold text-ink transition-colors cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span>Import PGN</span>
@@ -631,7 +631,7 @@ export default function ChessbookBuilderPanel({
               <button
                 type="button"
                 onClick={() => onOpenPgnModal('export')}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-400/10 hover:bg-emerald-400/20 px-3 py-2 text-xs font-bold text-emerald-300 transition-colors cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-win/30 bg-win/10 hover:bg-win/20 px-3 py-2 text-xs font-bold text-win transition-colors cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Export Options</span>
@@ -643,10 +643,10 @@ export default function ChessbookBuilderPanel({
             <button
               type="button"
               onClick={handleCopyPgn}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-semibold text-fg transition-colors cursor-pointer"
             >
               {copiedPgn ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <Check className="h-3.5 w-3.5 text-win" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -655,7 +655,7 @@ export default function ChessbookBuilderPanel({
             <button
               type="button"
               onClick={handleDownloadPgn}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-semibold text-fg transition-colors cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export .pgn</span>
@@ -682,45 +682,45 @@ export default function ChessbookBuilderPanel({
     : 'Prepare against the most likely move at your Elo';
 
   return (
-    <div className="flex flex-col gap-3 text-white">
+    <div className="flex flex-col gap-3 text-fg">
       {/* 1. Dynamic Context Headline (ChessFlare MostPlayedPanel) */}
       <div className="space-y-2">
-        <p className="text-xs font-bold text-gray-200 px-0.5">{builderHeadline}</p>
+        <p className="text-xs font-bold text-fg px-0.5">{builderHeadline}</p>
 
         {/* BuilderSourcePicker Card ("My Elo (1,800)" + Elo Bucket Selector + Opponent Link) */}
         <div ref={pickerRef} className="relative">
           <button
             type="button"
             onClick={() => setPickerOpen((o) => !o)}
-            className="w-full flex items-center gap-2.5 rounded-xl border border-amber-400/30 bg-[#181E2C] hover:border-amber-400/55 px-3 py-2 text-left transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 rounded-xl border border-ink/30 bg-surface hover:border-ink/55 px-3 py-2 text-left transition-colors cursor-pointer"
           >
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-amber-400/15 text-amber-300 shrink-0">
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-ink/15 text-ink shrink-0">
               <BarChart3 className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-white truncate tabular-nums">
+              <span className="block text-xs font-bold text-fg truncate tabular-nums">
                 {activePickerLabel}
               </span>
               {scoutedOpponent && (
-                <span className="block text-[10px] text-amber-300/90 truncate">
+                <span className="block text-2xs text-ink/90 truncate">
                   Scout active: {scoutedOpponent.opponent.username}
                 </span>
               )}
             </div>
             <ChevronDown
-              className={`h-4 w-4 text-gray-400 transition-transform ${
+              className={`h-4 w-4 text-fg-2 transition-transform ${
                 pickerOpen ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {pickerOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl border border-white/15 bg-[#151B28] p-3 shadow-2xl space-y-3">
+            <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl border border-fg/15 bg-raised p-3 shadow-2xl space-y-3">
               {/* My Elo Card */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                <div className="flex items-center justify-between text-2xs font-bold text-fg-2">
                   <span>Against an Elo range</span>
-                  <span className="text-amber-300 font-mono">
+                  <span className="text-ink font-mono">
                     {userEloRange.label}
                   </span>
                 </div>
@@ -733,12 +733,12 @@ export default function ChessbookBuilderPanel({
                     }}
                     className={`flex-1 min-w-0 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
                       !selectedEloBucketId
-                        ? 'border-amber-400 bg-amber-400/15 text-amber-200'
-                        : 'border-white/10 bg-white/5 text-gray-200 hover:bg-white/10'
+                        ? 'border-ink bg-ink/15 text-ink'
+                        : 'border-fg/10 bg-fg/5 text-fg hover:bg-fg/10'
                     }`}
                   >
                     <span className="truncate">{myEloLabel}</span>
-                    {!selectedEloBucketId && <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />}
+                    {!selectedEloBucketId && <Check className="h-3.5 w-3.5 text-ink shrink-0" />}
                   </button>
                   <input
                     type="number"
@@ -754,7 +754,7 @@ export default function ChessbookBuilderPanel({
                       }
                     }}
                     aria-label="Set your Elo"
-                    className="w-20 shrink-0 rounded-lg border border-white/15 bg-[#0B0F17] px-2 py-1.5 text-xs font-mono text-white text-center outline-none focus:border-amber-400"
+                    className="w-20 shrink-0 rounded-lg border border-fg/15 bg-canvas px-2 py-1.5 text-xs font-mono text-fg text-center outline-none focus:border-ink"
                   />
                 </div>
               </div>
@@ -771,10 +771,10 @@ export default function ChessbookBuilderPanel({
                         setSelectedEloBucketId(b.id);
                         setPickerOpen(false);
                       }}
-                      className={`rounded-lg border py-1.5 px-1.5 text-[11px] font-bold tabular-nums transition-colors cursor-pointer ${
+                      className={`rounded-lg border py-1.5 px-1.5 text-2xs font-bold tabular-nums transition-colors cursor-pointer ${
                         isSel
-                          ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                          : 'border-white/10 bg-white/[0.04] text-gray-300 hover:bg-white/10'
+                          ? 'border-ink bg-ink/20 text-ink'
+                          : 'border-fg/10 bg-fg/[0.04] text-fg hover:bg-fg/10'
                       }`}
                     >
                       {b.label}
@@ -791,10 +791,10 @@ export default function ChessbookBuilderPanel({
                     setPickerOpen(false);
                     onOpenOpponentScout();
                   }}
-                  className="w-full flex items-center justify-between rounded-lg border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-2 text-xs font-bold text-amber-200 transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between rounded-lg border border-ink/30 bg-ink/10 hover:bg-ink/20 px-3 py-2 text-xs font-bold text-ink transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <UserSearch className="h-3.5 w-3.5 text-amber-300" />
+                    <UserSearch className="h-3.5 w-3.5 text-ink" />
                     <span>
                       {scoutedOpponent
                         ? `Inspect ${scoutedOpponent.opponent.username}'s moves`
@@ -819,33 +819,33 @@ export default function ChessbookBuilderPanel({
             onHoverMove?.(null);
             onPlayMove(personalGameNovelty.san);
           }}
-          className="w-full flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 to-amber-500/5 hover:border-amber-400/60 px-3 py-2 text-left transition-all cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 rounded-xl border border-ink/35 hover:border-ink/60 px-3 py-2 text-left transition cursor-pointer"
         >
           <div className="min-w-0">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">
+            <span className="block text-2xs font-bold text-ink">
               Prepare for this move (from your games)
             </span>
             <div className="flex items-center gap-2 mt-0.5 text-xs">
-              <span className="font-mono font-extrabold text-white">
+              <span className="font-mono font-extrabold text-fg">
                 {personalGameNovelty.san}
               </span>
-              <span className="text-gray-400">
-                Seen in <strong className="text-amber-300">{personalGameNovelty.count}</strong> game
+              <span className="text-fg-2">
+                Seen in <strong className="text-ink">{personalGameNovelty.count}</strong> game
                 {personalGameNovelty.count > 1 ? 's' : ''}
               </span>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-300 shrink-0">
+          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-ink shrink-0">
             <Plus className="h-3.5 w-3.5" /> Add
           </span>
         </button>
       )}
 
       {/* 3. ChessFlare 4-Column Candidate Moves Table */}
-      <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 overflow-hidden">
+      <div className="rounded-xl border border-fg/10 bg-canvas/80 overflow-hidden">
         {isMyTurn ? (
           /* USER TURN: Move | Played % | Eval | Winrate */
-          <div className="grid grid-cols-[minmax(0,1fr)_56px_46px_84px] gap-1 px-2.5 py-2 border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+          <div className="grid grid-cols-[minmax(0,1fr)_56px_46px_84px] gap-1 px-2.5 py-2 border-b border-fg/[0.06] text-2xs font-bold text-fg-2 bg-fg/[0.02]">
             <span>Move</span>
             <span className="text-center">Played %</span>
             <span className="text-center">Eval</span>
@@ -853,15 +853,15 @@ export default function ChessbookBuilderPanel({
           </div>
         ) : (
           /* OPPONENT TURN: Move | Games | Probability | Coverage (Matches Screenshot!) */
-          <div className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+          <div className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-fg/[0.06] text-2xs font-bold text-fg-2 bg-fg/[0.02]">
             <span>Move</span>
             <span className="text-left">Games</span>
-            <span className="text-left text-amber-400 truncate">Prob.</span>
+            <span className="text-left text-ink truncate">Prob.</span>
             <span className="text-left truncate">Cov.</span>
           </div>
         )}
 
-        <div className="divide-y divide-white/[0.05] max-h-[300px] overflow-y-auto">
+        <div className="divide-y divide-fg/[0.05] max-h-[300px] overflow-y-auto">
           {candidateMoves.map((m) => {
             const openingOrInsight = m.openingLabel || m.heuristic.insightTitle;
             const evalText =
@@ -881,25 +881,25 @@ export default function ChessbookBuilderPanel({
                     onHoverMove?.(null);
                     onPlayMove(m.san);
                   }}
-                  className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 items-center px-2.5 py-2 text-xs hover:bg-white/[0.05] transition-colors cursor-pointer"
+                  className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 items-center px-2.5 py-2 text-xs hover:bg-fg/[0.05] transition-colors cursor-pointer"
                 >
                   {/* Col 1: Move + Quality Icon + BOOK pill + Opening/Insight + Heuristic Badge */}
                   <div className="min-w-0 space-y-0.5 pr-1">
                     <div className="flex items-center gap-1 min-w-0">
-                      <span className="font-extrabold text-sm text-white shrink-0">
+                      <span className="font-extrabold text-sm text-fg shrink-0">
                         <SanMoveFigurine san={m.san} color={turnColor} size={13} />
                       </span>
                       <ClassificationIcon classification={m.heuristic.quality} size={13} />
                       {m.isBookMove && (
                         <span
-                          className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1 py-0 text-[9px] font-mono font-bold text-emerald-300"
-                          title={m.ecoCode ? `${m.ecoCode} · ${m.openingLabel || ''}` : 'Official ECO Book Move'}
+                          className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
+                          title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : 'Official ECO Book Move'}
                         >
                           BOOK
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-gray-400 truncate leading-tight">
+                    <p className="text-2xs text-fg-2 truncate leading-tight">
                       {m.ecoCode && m.openingLabel ? `${m.ecoCode} · ${m.openingLabel}` : openingOrInsight}
                     </p>
                     {m.heuristic.badge && (
@@ -911,15 +911,15 @@ export default function ChessbookBuilderPanel({
 
                   {/* Col 2: Games % + compact count + bar */}
                   <div className="min-w-0 space-y-1">
-                    <div className="text-[11px] font-bold text-gray-100 tabular-nums whitespace-nowrap">
+                    <div className="text-2xs font-bold text-fg tabular-nums whitespace-nowrap">
                       {m.playRatePct.toFixed(1).replace(/\.0$/, '')}%{' '}
-                      <span className="text-[9px] text-gray-500 font-normal">
+                      <span className="text-2xs text-fg-3 font-normal">
                         ({formatCompactGames(m.totalGames)})
                       </span>
                     </div>
-                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-1 w-full rounded-full bg-fg/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gray-400"
+                        className="h-full rounded-full bg-fg-3"
                         style={{ width: `${Math.min(100, m.playRatePct)}%` }}
                       />
                     </div>
@@ -927,12 +927,12 @@ export default function ChessbookBuilderPanel({
 
                   {/* Col 3: Human Probability % + amber bar */}
                   <div className="min-w-0 space-y-1">
-                    <div className="text-[11px] font-bold text-amber-400 tabular-nums whitespace-nowrap">
+                    <div className="text-2xs font-bold text-ink tabular-nums whitespace-nowrap">
                       {m.humanProbabilityPct.toFixed(1).replace(/\.0$/, '')}%
                     </div>
-                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-1 w-full rounded-full bg-fg/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-amber-400"
+                        className="h-full rounded-full bg-ink"
                         style={{ width: `${Math.min(100, m.humanProbabilityPct)}%` }}
                       />
                     </div>
@@ -941,22 +941,22 @@ export default function ChessbookBuilderPanel({
                   {/* Col 4: Subtree Coverage % + bar */}
                   <div className="min-w-0 space-y-1">
                     <div
-                      className={`text-[11px] font-bold tabular-nums whitespace-nowrap ${
+                      className={`text-2xs font-bold tabular-nums whitespace-nowrap ${
                         m.replyCoverageState === 'ready'
-                          ? 'text-emerald-400'
+                          ? 'text-win'
                           : m.replyCoverageState === 'partial'
-                          ? 'text-gray-200'
-                          : 'text-gray-500'
+                          ? 'text-fg'
+                          : 'text-fg-3'
                       }`}
                     >
                       {m.replyCoveragePct}%
                     </div>
-                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-1 w-full rounded-full bg-fg/10 overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
                           m.replyCoverageState === 'ready'
-                            ? 'bg-emerald-400'
-                            : 'bg-gray-300'
+                            ? 'bg-win'
+                            : 'bg-fg'
                         }`}
                         style={{ width: `${m.replyCoveragePct}%` }}
                       />
@@ -978,8 +978,8 @@ export default function ChessbookBuilderPanel({
                 }}
                 className={`grid grid-cols-[minmax(0,1fr)_56px_46px_84px] gap-1 items-center px-2.5 py-2 text-xs transition-colors cursor-pointer ${
                   m.isSavedInRepertoire
-                    ? 'bg-emerald-500/[0.08] hover:bg-emerald-500/[0.15]'
-                    : 'hover:bg-white/[0.05]'
+                    ? 'bg-win/[0.08] hover:bg-win/[0.15]'
+                    : 'hover:bg-fg/[0.05]'
                 }`}
               >
                 {/* Col 1: Move + Quality + BOOK pill + Insight/Badge + Saved/Actions */}
@@ -988,10 +988,10 @@ export default function ChessbookBuilderPanel({
                     <span
                       className={`font-extrabold text-sm shrink-0 ${
                         m.isMainLineInRepertoire
-                          ? 'text-amber-300'
+                          ? 'text-ink'
                           : m.isSavedInRepertoire
-                          ? 'text-emerald-300'
-                          : 'text-white'
+                          ? 'text-win'
+                          : 'text-fg'
                       }`}
                     >
                       <SanMoveFigurine san={m.san} color={turnColor} size={13} />
@@ -999,8 +999,8 @@ export default function ChessbookBuilderPanel({
                     <ClassificationIcon classification={m.heuristic.quality} size={13} />
                     {m.isBookMove && (
                       <span
-                        className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1 py-0 text-[9px] font-mono font-bold text-emerald-300"
-                        title={m.ecoCode ? `${m.ecoCode} · ${m.openingLabel || ''}` : 'Official ECO Book Move'}
+                        className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
+                        title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : 'Official ECO Book Move'}
                       >
                         BOOK
                       </span>
@@ -1014,7 +1014,7 @@ export default function ChessbookBuilderPanel({
                               e.stopPropagation();
                               onPromoteMove(m.savedEdge!);
                             }}
-                            className="p-0.5 rounded hover:bg-amber-400/20 text-amber-300"
+                            className="p-0.5 rounded hover:bg-ink/20 text-ink"
                             title="Promote to Main Line"
                           >
                             <Star className="h-3 w-3" />
@@ -1026,7 +1026,7 @@ export default function ChessbookBuilderPanel({
                             e.stopPropagation();
                             onDeleteMove(m.savedEdge!);
                           }}
-                          className="p-0.5 rounded hover:bg-rose-500/20 text-rose-400"
+                          className="p-0.5 rounded hover:bg-loss/20 text-loss"
                           title="Delete move"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -1034,7 +1034,7 @@ export default function ChessbookBuilderPanel({
                       </div>
                     )}
                   </div>
-                  <p className="text-[11px] text-gray-400 truncate leading-tight">
+                  <p className="text-2xs text-fg-2 truncate leading-tight">
                     {m.ecoCode && m.openingLabel ? `${m.ecoCode} · ${m.openingLabel}` : openingOrInsight}
                   </p>
                   {m.heuristic.badge && (
@@ -1045,19 +1045,19 @@ export default function ChessbookBuilderPanel({
                 </div>
 
                 {/* Col 2: Played % */}
-                <div className="text-center font-mono text-[11px] text-gray-200 tabular-nums">
+                <div className="text-center font-mono text-2xs text-fg tabular-nums">
                   {m.playRatePct > 0 ? `${Math.round(m.playRatePct)}%` : '—'}
                 </div>
 
                 {/* Col 3: Eval Pill */}
                 <div className="flex justify-center">
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-2xs font-bold ${
                       evalText === '-'
-                        ? 'text-gray-500'
+                        ? 'text-fg-3'
                         : (m.evalCp ?? 0) >= 0
-                        ? 'bg-emerald-500/15 text-emerald-300'
-                        : 'bg-rose-500/15 text-rose-300'
+                        ? 'bg-win/15 text-win'
+                        : 'bg-loss/15 text-loss'
                     }`}
                   >
                     {evalText}
@@ -1066,21 +1066,21 @@ export default function ChessbookBuilderPanel({
 
                 {/* Col 4: White / Draw / Black Winrate Bar */}
                 <div className="flex flex-col gap-0.5 px-0.5">
-                  <div className="h-2 w-full rounded overflow-hidden flex bg-white/10">
+                  <div className="h-2 w-full rounded overflow-hidden flex border border-line bg-sunken">
                     <div
-                      className="bg-slate-100 h-full"
+                      className="bg-side-w h-full"
                       style={{ width: `${m.whiteWinPct}%` }}
                     />
                     <div
-                      className="bg-gray-500 h-full"
+                      className="bg-draw h-full"
                       style={{ width: `${m.drawPct}%` }}
                     />
                     <div
-                      className="bg-stone-900 h-full"
+                      className="bg-side-b h-full"
                       style={{ width: `${m.blackWinPct}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[9px] font-mono text-gray-400">
+                  <div className="flex justify-between text-2xs font-mono text-fg-2">
                     <span>{Math.round(m.whiteWinPct)}%</span>
                     <span>{Math.round(m.blackWinPct)}%</span>
                   </div>
@@ -1092,13 +1092,13 @@ export default function ChessbookBuilderPanel({
       </div>
 
       {/* 4. Compact Chessbook Coverage & Auto-Fill Footer */}
-      <div className="rounded-xl border border-white/10 bg-[#0B0F17]/90 p-3 space-y-2.5">
+      <div className="rounded-xl border border-fg/10 bg-canvas/90 p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Compass className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-200">
+            <Compass className="h-3.5 w-3.5 text-ink shrink-0" />
+            <span className="text-2xs font-extrabold text-fg">
               Coverage:{' '}
-              <span className="text-emerald-400">{coverage.coveragePercent}%</span>
+              <span className="text-win">{coverage.coveragePercent}%</span>
             </span>
           </div>
 
@@ -1106,7 +1106,7 @@ export default function ChessbookBuilderPanel({
             value={targetGames}
             onChange={(e) => setTargetGames(Number(e.target.value))}
             aria-label="Target gap frequency"
-            className="rounded-md border border-white/10 bg-[#141B29] px-2 py-0.5 text-[11px] font-semibold text-gray-300 outline-none focus:border-amber-400 cursor-pointer"
+            className="rounded-md border border-fg/10 bg-surface px-2 py-0.5 text-2xs font-semibold text-fg outline-none focus:border-ink cursor-pointer"
           >
             {CHESSBOOK_DEPTH_PRESETS.map((p) => (
               <option key={p.id} value={p.targetGames}>
@@ -1116,9 +1116,9 @@ export default function ChessbookBuilderPanel({
           </select>
         </div>
 
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
+            className="h-full rounded-full transition duration-500"
             style={{ width: `${Math.max(4, coverage.coveragePercent)}%` }}
           />
         </div>
@@ -1128,27 +1128,27 @@ export default function ChessbookBuilderPanel({
             <button
               type="button"
               onClick={() => handleJumpToGap(coverage.biggestGap!)}
-              className="w-full flex items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-2 rounded-lg border border-ink/35 bg-ink/10 hover:bg-ink/20 px-2.5 py-1.5 text-left transition-colors cursor-pointer"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                <div className="flex items-center gap-1 text-2xs font-bold text-ink">
                   <AlertTriangle className="h-3 w-3 shrink-0" />
                   <span className="truncate">
                     Biggest gap: 1 in {coverage.biggestGap.expectedEveryNGames} games
                   </span>
                 </div>
-                <p className="text-[10px] text-gray-400 font-mono truncate">
+                <p className="text-2xs text-fg-2 font-mono truncate">
                   {coverage.biggestGap.formattedLine}
                 </p>
               </div>
-              <ChevronRight className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 text-ink shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={handleAutoFillGaps}
               disabled={isFilling}
-              className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-win/30 bg-win/10 hover:bg-win/20 px-2.5 py-1.5 text-2xs font-bold text-win transition-colors disabled:opacity-50 cursor-pointer"
             >
               <Wand2 className="h-3.5 w-3.5" />
               <span>
@@ -1159,15 +1159,15 @@ export default function ChessbookBuilderPanel({
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-win/30 bg-win/10 px-2.5 py-1.5">
+            <span className="flex items-center gap-1.5 text-2xs font-bold text-win">
               <CheckCircle2 className="h-3.5 w-3.5" />
               All {targetGames}-game gaps covered!
             </span>
             <button
               type="button"
               onClick={onStartTraining}
-              className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-stone-950 hover:bg-emerald-400 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md bg-win px-2 py-0.5 text-2xs font-extrabold text-on-ink hover:bg-win cursor-pointer"
             >
               <GraduationCap className="h-3 w-3" /> Train
             </button>
@@ -1175,7 +1175,7 @@ export default function ChessbookBuilderPanel({
         )}
 
         {fillMessage && (
-          <p className="text-[11px] font-semibold text-emerald-400 text-center">
+          <p className="text-2xs font-semibold text-win text-center">
             {fillMessage}
           </p>
         )}

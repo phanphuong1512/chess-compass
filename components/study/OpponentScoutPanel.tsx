@@ -207,27 +207,27 @@ export default function OpponentScoutPanel({
   };
 
   return (
-    <div className="flex flex-col gap-3 text-white">
+    <div className="flex flex-col gap-3 text-fg">
       {/* Header & Active Opponent Selector */}
       {sample && !showSearchForm ? (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-3 flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-ink/30 bg-ink/[0.06] p-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-400/20 text-amber-300 font-black text-[11px] uppercase shrink-0">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-ink/20 text-ink font-black text-2xs shrink-0">
                 {sample.opponent.platform === 'chesscom' ? 'CC' : 'LI'}
               </span>
-              <span className="font-extrabold text-sm text-white truncate">
+              <span className="font-extrabold text-sm text-fg truncate">
                 {sample.opponent.username}
               </span>
               {sample.opponent.rating && (
-                <span className="rounded bg-white/10 px-1.5 py-0.2 text-[10px] font-mono text-gray-300">
+                <span className="rounded bg-fg/10 px-1.5 py-0.2 text-2xs font-mono text-fg">
                   {sample.opponent.rating}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-gray-400 mt-0.5">
+            <p className="text-2xs text-fg-2 mt-0.5">
               {sample.games.length} games · {sample.cadence} · Scouting{' '}
-              <strong className="text-gray-200">
+              <strong className="text-fg">
                 {opponentSide === 'w' ? 'White' : 'Black'}
               </strong>{' '}
               moves
@@ -244,7 +244,7 @@ export default function OpponentScoutPanel({
                 )
               }
               disabled={loading}
-              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg hover:text-fg transition-colors cursor-pointer"
               title="Refresh games"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -252,7 +252,7 @@ export default function OpponentScoutPanel({
             <button
               type="button"
               onClick={() => setShowSearchForm(true)}
-              className="rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 px-2 py-1 text-[11px] font-semibold text-gray-200 cursor-pointer"
+              className="rounded-lg bg-fg/5 hover:bg-fg/10 border border-fg/10 px-2 py-1 text-2xs font-semibold text-fg cursor-pointer"
             >
               Change
             </button>
@@ -263,14 +263,14 @@ export default function OpponentScoutPanel({
       {/* Saved Opponents Quick Pills */}
       {savedOpponents.length > 0 && showSearchForm && (
         <div className="space-y-1.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-0.5">
+          <p className="text-2xs font-bold text-fg-2 px-0.5">
             Recent Opponents
           </p>
           <div className="flex flex-wrap gap-1.5">
             {savedOpponents.map((item) => (
               <div
                 key={opponentKey(item)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 pl-2 pr-1 py-1 text-xs"
+                className="inline-flex items-center gap-1 rounded-lg border border-fg/10 bg-fg/5 pl-2 pr-1 py-1 text-xs"
               >
                 <button
                   type="button"
@@ -280,9 +280,9 @@ export default function OpponentScoutPanel({
                     setCadence(item.cadence);
                     runScout(item.platform, item.username, item.cadence);
                   }}
-                  className="font-semibold text-gray-200 hover:text-amber-300 cursor-pointer flex items-center gap-1"
+                  className="font-semibold text-fg hover:text-ink cursor-pointer flex items-center gap-1"
                 >
-                  <span className="text-[10px] uppercase text-gray-400">
+                  <span className="text-2xs text-fg-2">
                     {item.platform === 'chesscom' ? 'CC' : 'LI'}
                   </span>
                   <span>{item.username}</span>
@@ -290,7 +290,7 @@ export default function OpponentScoutPanel({
                 <button
                   type="button"
                   onClick={() => handleRemoveSaved(item)}
-                  className="p-0.5 rounded hover:bg-rose-500/20 text-gray-500 hover:text-rose-300 cursor-pointer"
+                  className="p-0.5 rounded hover:bg-loss/20 text-fg-3 hover:text-loss cursor-pointer"
                   aria-label="Remove saved opponent"
                 >
                   <X className="h-3 w-3" />
@@ -305,12 +305,12 @@ export default function OpponentScoutPanel({
       {(showSearchForm || !sample) && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-white/10 bg-[#0B0F17]/90 p-3.5 space-y-3"
+          className="rounded-xl border border-fg/10 bg-canvas/90 p-3.5 space-y-3"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <UserSearch className="h-4 w-4 text-amber-400 shrink-0" />
-              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              <UserSearch className="h-4 w-4 text-ink shrink-0" />
+              <span className="text-xs font-extrabold text-ink">
                 Prepare Against Opponent
               </span>
             </div>
@@ -318,7 +318,7 @@ export default function OpponentScoutPanel({
               <button
                 type="button"
                 onClick={() => setShowSearchForm(false)}
-                className="text-[11px] text-gray-400 hover:text-white cursor-pointer"
+                className="text-2xs text-fg-2 hover:text-fg cursor-pointer"
               >
                 Cancel
               </button>
@@ -328,19 +328,19 @@ export default function OpponentScoutPanel({
           {/* Platform & Cadence */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">
+              <label className="block text-2xs font-bold text-fg-2 mb-1">
                 Platform
               </label>
-              <div className="grid grid-cols-2 rounded-lg bg-[#141B29] border border-white/10 p-0.5">
+              <div className="grid grid-cols-2 rounded-lg bg-surface border border-fg/10 p-0.5">
                 {(['chesscom', 'lichess'] as OpponentPlatform[]).map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setPlatform(p)}
-                    className={`rounded-md py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer ${
                       platform === p
-                        ? 'bg-amber-400 text-stone-950'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink text-on-ink'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     {p === 'chesscom' ? 'Chess.com' : 'Lichess'}
@@ -350,13 +350,13 @@ export default function OpponentScoutPanel({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">
+              <label className="block text-2xs font-bold text-fg-2 mb-1">
                 Time Control
               </label>
               <select
                 value={cadence}
                 onChange={(e) => setCadence(e.target.value as OpponentCadence)}
-                className="w-full rounded-lg border border-white/10 bg-[#141B29] px-2 py-1.5 text-xs font-semibold text-gray-200 outline-none focus:border-amber-400 cursor-pointer"
+                className="w-full rounded-lg border border-fg/10 bg-surface px-2 py-1.5 text-xs font-semibold text-fg outline-none focus:border-ink cursor-pointer"
               >
                 {CADENCES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -369,17 +369,17 @@ export default function OpponentScoutPanel({
 
           {/* Sample size */}
           <div>
-            <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">
+            <label className="block text-2xs font-bold text-fg-2 mb-1">
               Sample size
             </label>
-            <div className="grid grid-cols-3 rounded-lg bg-[#141B29] border border-white/10 p-0.5">
+            <div className="grid grid-cols-3 rounded-lg bg-surface border border-fg/10 p-0.5">
               {DEPTHS.map((d) => (
                 <button
                   key={d.id}
                   type="button"
                   onClick={() => setDepth(d.id)}
-                  className={`rounded-md py-1 text-[11px] font-bold transition-colors cursor-pointer tabular-nums ${
-                    depth === d.id ? 'bg-amber-400 text-stone-950' : 'text-gray-400 hover:text-white'
+                  className={`rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer tabular-nums ${
+                    depth === d.id ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
                   }`}
                   title={platform === 'lichess' ? `${d.lichess} games` : `${d.chesscom} months of games`}
                 >
@@ -391,7 +391,7 @@ export default function OpponentScoutPanel({
 
           {/* Username Input */}
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-3.5 w-3.5 text-fg-3 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={username}
@@ -401,7 +401,7 @@ export default function OpponentScoutPanel({
                   ? 'Chess.com username (e.g. Hikaru)'
                   : 'Lichess username (e.g. DrNykterstein)'
               }
-              className="w-full rounded-lg border border-white/10 bg-[#141B29] pl-8 pr-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400"
+              className="w-full rounded-lg border border-fg/10 bg-surface pl-8 pr-3 py-2 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink"
             />
           </div>
 
@@ -417,8 +417,8 @@ export default function OpponentScoutPanel({
                 onClick={() => setUserSide(opt.side)}
                 className={`flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                   userSide === opt.side
-                    ? 'border-amber-400/60 bg-amber-400/15 text-amber-200'
-                    : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
+                    ? 'border-ink/60 bg-ink/15 text-ink'
+                    : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg'
                 }`}
               >
                 <ChessPawnIcon color={opt.color} size={14} />
@@ -431,7 +431,7 @@ export default function OpponentScoutPanel({
             <button
               type="submit"
               disabled={loading || !username.trim()}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 py-2 text-xs font-extrabold text-stone-950 transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-ink hover:bg-ink disabled:opacity-50 py-2 text-xs font-extrabold text-on-ink transition-colors cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -445,7 +445,7 @@ export default function OpponentScoutPanel({
               type="button"
               disabled={loading}
               onClick={() => handlePresetTry('chesscom', 'Hikaru', 'blitz')}
-              className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-[11px] font-semibold text-gray-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-2.5 py-2 text-2xs font-semibold text-fg hover:text-fg transition-colors cursor-pointer whitespace-nowrap"
               title="Quick demo with Hikaru's Chess.com blitz games"
             >
               Try Hikaru
@@ -453,7 +453,7 @@ export default function OpponentScoutPanel({
           </div>
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300">
+            <div className="flex items-start gap-2 rounded-lg border border-loss/30 bg-loss/10 px-2.5 py-2 text-xs text-loss">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -462,7 +462,7 @@ export default function OpponentScoutPanel({
       )}
 
       {addedFeedback && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
+        <div className="flex items-center gap-2 rounded-lg border border-win/30 bg-win/15 px-3 py-2 text-xs font-semibold text-win">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>{addedFeedback}</span>
         </div>
@@ -471,7 +471,7 @@ export default function OpponentScoutPanel({
       {/* Results Sub-Tabs: Moves | Profile | Games */}
       {sample && (
         <>
-          <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-[#0B0F17] p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-fg/10 bg-canvas p-1">
             {[
               { id: 'dossier' as const, label: 'Dossier', icon: Crosshair },
               { id: 'moves' as const, label: 'Moves', icon: ListChecks },
@@ -485,10 +485,10 @@ export default function OpponentScoutPanel({
                   key={t.id}
                   type="button"
                   onClick={() => setSubTab(t.id)}
-                  className={`flex min-w-0 items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`flex min-w-0 items-center justify-center gap-1 rounded-lg py-1.5 text-2xs font-bold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
-                      : 'text-gray-400 hover:text-white'
+                      ? 'bg-ink/20 text-ink border border-ink/30'
+                      : 'text-fg-2 hover:text-fg'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -500,34 +500,34 @@ export default function OpponentScoutPanel({
 
           {/* 0. DOSSIER TAB */}
           {subTab === 'dossier' && (
-            <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3 space-y-3">
+            <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3 space-y-3">
               {!dossier ? (
-                <p className="text-xs text-gray-400">No games to analyse.</p>
+                <p className="text-xs text-fg-2">No games to analyse.</p>
               ) : (
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-xs font-bold text-white">How to beat {dossier.username}</p>
-                      <p className="font-mono text-[10px] tabular-nums text-gray-500">
-                        {dossier.overall.games} games · score {dossier.overall.score}%
-                        {dossier.predictability.score !== null ? ` · predictability ${dossier.predictability.score}` : ''}
+                      <p className="text-xs font-bold text-fg">How to beat {dossier.username}</p>
+                      <p className="font-mono text-2xs tabular-nums text-fg-3">
+                        {dossier.overall.games} games, scoring {dossier.overall.score}%
+                        {dossier.predictability.score !== null ? `, predictability ${dossier.predictability.score}` : ''}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowDossier(true)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1.5 text-[11px] font-bold text-stone-950 hover:bg-amber-300 cursor-pointer"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-ink px-2.5 py-1.5 text-2xs font-bold text-on-ink hover:bg-ink cursor-pointer"
                     >
                       <Maximize2 className="h-3 w-3" />
                       Full dossier
                     </button>
                   </div>
                   {dossier.plan.length === 0 ? (
-                    <p className="text-xs text-gray-500">Not enough games for confident advice. Try a bigger sample.</p>
+                    <p className="text-xs text-fg-3">Not enough games for confident advice. Try a bigger sample.</p>
                   ) : (
                     <PlanList items={dossier.plan.slice(0, 5)} />
                   )}
-                  {scanError && <p className="text-[11px] text-rose-300">{scanError}</p>}
+                  {scanError && <p className="text-2xs text-loss">{scanError}</p>}
                 </>
               )}
             </div>
@@ -535,28 +535,28 @@ export default function OpponentScoutPanel({
 
           {/* 1. MOVES TAB */}
           {subTab === 'moves' && (
-            <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 overflow-hidden">
+            <div className="rounded-xl border border-fg/10 bg-canvas/80 overflow-hidden">
               {!isOpponentTurnNow ? (
                 <div className="p-4 text-center space-y-1">
-                  <p className="text-xs font-semibold text-gray-300">
+                  <p className="text-xs font-semibold text-fg">
                     It is currently your turn ({userSide === 'w' ? 'White' : 'Black'}).
                   </p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-2xs text-fg-3">
                     Play a move or switch side to see {sample.opponent.username}&apos;s responses here.
                   </p>
                 </div>
               ) : movesAtPosition.length === 0 ? (
                 <div className="p-4 text-center space-y-1">
-                  <p className="text-xs font-semibold text-gray-300">
+                  <p className="text-xs font-semibold text-fg">
                     No games found for {sample.opponent.username} in this position.
                   </p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-2xs text-fg-3">
                     Try stepping back or checking the Profile tab for their main openings.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-white/[0.06]">
-                  <div className="grid grid-cols-12 gap-1 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+                <div className="divide-y divide-fg/[0.06]">
+                  <div className="grid grid-cols-12 gap-1 px-3 py-1.5 text-2xs font-bold text-fg-2 bg-fg/[0.02]">
                     <div className="col-span-4">Move</div>
                     <div className="col-span-3 text-right">Played</div>
                     <div className="col-span-5 text-right">Score / Prep</div>
@@ -578,40 +578,40 @@ export default function OpponentScoutPanel({
                           onHoverMove?.(null);
                           onPlayMove(m.san);
                         }}
-                        className="grid grid-cols-12 gap-1 items-center px-3 py-2 text-xs hover:bg-white/[0.05] transition-colors cursor-pointer"
+                        className="grid grid-cols-12 gap-1 items-center px-3 py-2 text-xs hover:bg-fg/[0.05] transition-colors cursor-pointer"
                       >
                         <div className="col-span-4 flex items-center gap-1.5">
-                          <span className="font-mono font-extrabold text-white">
+                          <span className="font-mono font-extrabold text-fg">
                             {m.san}
                           </span>
                           {hasReply ? (
-                            <span className="rounded bg-emerald-500/20 border border-emerald-500/30 px-1 py-0.2 text-[9px] font-bold text-emerald-300">
+                            <span className="rounded bg-win/20 border border-win/30 px-1 py-0.2 text-2xs font-bold text-win">
                               Ready
                             </span>
                           ) : (
-                            <span className="rounded bg-amber-500/15 border border-amber-500/30 px-1 py-0.2 text-[9px] font-bold text-amber-300">
+                            <span className="rounded bg-ink/15 border border-ink/30 px-1 py-0.2 text-2xs font-bold text-ink">
                               Gap
                             </span>
                           )}
                         </div>
 
-                        <div className="col-span-3 text-right font-mono text-[11px] text-gray-200">
+                        <div className="col-span-3 text-right font-mono text-2xs text-fg">
                           {Math.round(m.sharePct)}%{' '}
-                          <span className="text-gray-500">({m.count})</span>
+                          <span className="text-fg-3">({m.count})</span>
                         </div>
 
                         <div className="col-span-5 flex items-center justify-end gap-1.5">
-                          <div className="w-16 h-1.5 rounded-full overflow-hidden flex bg-white/10">
+                          <div className="w-16 h-1.5 rounded-full overflow-hidden flex bg-fg/10">
                             <div
-                              className="bg-emerald-400 h-full"
+                              className="bg-win h-full"
                               style={{ width: `${m.winPct}%` }}
                             />
                             <div
-                              className="bg-gray-400 h-full"
+                              className="bg-fg-3 h-full"
                               style={{ width: `${m.drawPct}%` }}
                             />
                             <div
-                              className="bg-rose-500 h-full"
+                              className="bg-loss h-full"
                               style={{ width: `${m.lossPct}%` }}
                             />
                           </div>
@@ -626,7 +626,7 @@ export default function OpponentScoutPanel({
                               });
                               setSubTab('games');
                             }}
-                            className="text-[10px] font-semibold text-amber-300 hover:underline cursor-pointer"
+                            className="text-2xs font-semibold text-ink hover:underline cursor-pointer"
                           >
                             Games
                           </button>
@@ -644,39 +644,39 @@ export default function OpponentScoutPanel({
             <div className="space-y-3">
               {/* W/D/L Summary */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-2.5 text-center">
-                  <span className="block text-[10px] uppercase font-bold text-gray-400">
+                <div className="rounded-xl border border-fg/10 bg-canvas/80 p-2.5 text-center">
+                  <span className="block text-2xs font-bold text-fg-2">
                     Wins
                   </span>
-                  <span className="text-base font-black text-emerald-400 tabular-nums">
+                  <span className="text-base font-black text-win tabular-nums">
                     {profileSummary.results.win}
                   </span>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-2.5 text-center">
-                  <span className="block text-[10px] uppercase font-bold text-gray-400">
+                <div className="rounded-xl border border-fg/10 bg-canvas/80 p-2.5 text-center">
+                  <span className="block text-2xs font-bold text-fg-2">
                     Draws
                   </span>
-                  <span className="text-base font-black text-gray-300 tabular-nums">
+                  <span className="text-base font-black text-fg tabular-nums">
                     {profileSummary.results.draw}
                   </span>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-2.5 text-center">
-                  <span className="block text-[10px] uppercase font-bold text-gray-400">
+                <div className="rounded-xl border border-fg/10 bg-canvas/80 p-2.5 text-center">
+                  <span className="block text-2xs font-bold text-fg-2">
                     Losses
                   </span>
-                  <span className="text-base font-black text-rose-400 tabular-nums">
+                  <span className="text-base font-black text-loss tabular-nums">
                     {profileSummary.results.loss}
                   </span>
                 </div>
               </div>
 
               {/* Top Openings List */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 p-3 space-y-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+              <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3 space-y-2">
+                <p className="text-2xs font-bold text-fg-2">
                   Most Played Openings ({opponentSide === 'w' ? 'White' : 'Black'})
                 </p>
                 {profileSummary.openings.length === 0 ? (
-                  <p className="text-xs text-gray-500">No opening data recorded.</p>
+                  <p className="text-xs text-fg-3">No opening data recorded.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {profileSummary.openings.map((op) => (
@@ -687,14 +687,14 @@ export default function OpponentScoutPanel({
                           setGameFilter({ kind: 'opening', name: op.name });
                           setSubTab('games');
                         }}
-                        className="w-full flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center justify-between gap-2 rounded-lg bg-fg/[0.03] hover:bg-fg/[0.08] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
                       >
-                        <span className="text-xs font-semibold text-gray-200 truncate">
+                        <span className="text-xs font-semibold text-fg truncate">
                           {op.name}
                         </span>
-                        <span className="text-[11px] font-mono text-gray-400 shrink-0">
+                        <span className="text-2xs font-mono text-fg-2 shrink-0">
                           {op.count}g ·{' '}
-                          <span className="text-amber-300">{op.winRate}% W</span>
+                          <span className="text-ink">{op.winRate}% W</span>
                         </span>
                       </button>
                     ))}
@@ -708,24 +708,24 @@ export default function OpponentScoutPanel({
           {subTab === 'games' && (
             <div className="space-y-2">
               {gameFilter && (
-                <div className="flex items-center justify-between rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs">
-                  <span className="text-amber-200 font-semibold truncate">
+                <div className="flex items-center justify-between rounded-lg border border-ink/30 bg-ink/10 px-2.5 py-1.5 text-xs">
+                  <span className="text-ink font-semibold truncate">
                     Filtered:{' '}
                     {gameFilter.kind === 'move' ? gameFilter.san : gameFilter.name}
                   </span>
                   <button
                     type="button"
                     onClick={() => setGameFilter(null)}
-                    className="text-amber-300 hover:text-white cursor-pointer"
+                    className="text-ink hover:text-fg cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               )}
 
-              <div className="rounded-xl border border-white/10 bg-[#0B0F17]/80 divide-y divide-white/[0.06] max-h-[340px] overflow-y-auto">
+              <div className="rounded-xl border border-fg/10 bg-canvas/80 divide-y divide-fg/[0.06] max-h-[340px] overflow-y-auto">
                 {filteredGames.length === 0 ? (
-                  <p className="p-4 text-xs text-gray-500 text-center">
+                  <p className="p-4 text-xs text-fg-3 text-center">
                     No matching games for this side/filter.
                   </p>
                 ) : (
@@ -744,31 +744,31 @@ export default function OpponentScoutPanel({
                     return (
                       <div
                         key={g.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-white/[0.03]"
+                        className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-fg/[0.03]"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-black shrink-0 ${
+                              className={`inline-flex h-4 w-4 items-center justify-center rounded text-2xs font-black shrink-0 ${
                                 g.result === 'win'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  ? 'bg-win/20 text-win'
                                   : g.result === 'loss'
-                                  ? 'bg-rose-500/20 text-rose-300'
-                                  : 'bg-gray-500/20 text-gray-300'
+                                  ? 'bg-loss/20 text-loss'
+                                  : 'bg-fg-3/20 text-fg'
                               }`}
                             >
                               {g.result === 'win' ? 'W' : g.result === 'loss' ? 'L' : 'D'}
                             </span>
-                            <span className="font-bold text-gray-100 truncate">
+                            <span className="font-bold text-fg truncate">
                               vs {g.otherPlayer}
                             </span>
                             {g.rating && (
-                              <span className="text-[10px] font-mono text-gray-500">
+                              <span className="text-2xs font-mono text-fg-3">
                                 ({g.rating})
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-gray-400 truncate mt-0.5">
+                          <p className="text-2xs text-fg-2 truncate mt-0.5">
                             {g.playedAt}
                             {g.opening ? ` · ${g.opening}` : ''}
                           </p>
@@ -781,7 +781,7 @@ export default function OpponentScoutPanel({
                               onClick={() =>
                                 handleAddContinuation(importMoves, `vs ${g.otherPlayer}`)
                               }
-                              className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-2 py-1 text-[10px] font-bold text-amber-300 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-ink/15 hover:bg-ink/25 border border-ink/30 px-2 py-1 text-2xs font-bold text-ink cursor-pointer"
                               title={
                                 contFromHere.length > 0
                                   ? 'Add opponent continuation from current board position'
@@ -797,7 +797,7 @@ export default function OpponentScoutPanel({
                               href={g.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white"
+                              className="p-1 rounded hover:bg-fg/10 text-fg-2 hover:text-fg"
                               title="Open original game"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />

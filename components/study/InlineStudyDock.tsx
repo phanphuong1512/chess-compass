@@ -298,17 +298,17 @@ export default function InlineStudyDock({
   }, [moveHistory]);
 
   return (
-    <div className="shrink-0 border-t border-white/[0.08] bg-[#0E131E] flex flex-col">
+    <div className="shrink-0 border-t border-fg/[0.08] bg-surface flex flex-col">
       {/* Top Bar: Reading | Graph tabs + Next line to prepare CTA + Collapse */}
-      <div className="h-9 px-3 border-b border-white/[0.06] bg-[#0B0F17] flex items-center justify-between gap-2 shrink-0">
+      <div className="h-9 px-3 border-b border-fg/[0.06] bg-canvas flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setDockTab('reading')}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
               dockTab === 'reading'
-                ? 'bg-white/10 text-white'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-fg/10 text-fg'
+                : 'text-fg-2 hover:text-fg'
             }`}
           >
             <ListOrdered className="h-3.5 w-3.5" />
@@ -319,24 +319,24 @@ export default function InlineStudyDock({
             onClick={() => setDockTab('graph')}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
               dockTab === 'graph'
-                ? 'bg-white/10 text-white'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-fg/10 text-fg'
+                : 'text-fg-2 hover:text-fg'
             }`}
           >
-            <GitBranch className="h-3.5 w-3.5 text-amber-400" />
+            <GitBranch className="h-3.5 w-3.5 text-ink" />
             <span>Graph</span>
           </button>
 
           {activeEdge && (onDeleteMove || onPromoteMove) && (
-            <div className="flex items-center gap-1 ml-1.5 pl-2 border-l border-white/10">
-              <span className="hidden lg:inline text-[11px] font-mono font-bold text-gray-300">
+            <div className="flex items-center gap-1 ml-1.5 pl-2 border-l border-fg/10">
+              <span className="hidden lg:inline text-2xs font-mono font-bold text-fg">
                 {activeEdge.san}
               </span>
               {activeEdge.sortOrder > 0 && onPromoteMove && (
                 <button
                   type="button"
                   onClick={() => onPromoteMove(activeEdge)}
-                  className="flex items-center gap-1 rounded bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded bg-ink/15 hover:bg-ink/25 border border-ink/35 px-1.5 py-0.5 text-2xs font-bold text-ink transition-colors cursor-pointer"
                   title={`Promote ${activeEdge.san} to Main Line`}
                 >
                   <Star className="h-3 w-3" />
@@ -347,7 +347,7 @@ export default function InlineStudyDock({
                 <button
                   type="button"
                   onClick={() => onDeleteMove(activeEdge)}
-                  className="flex items-center gap-1 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded bg-loss/15 hover:bg-loss/25 border border-loss/35 px-1.5 py-0.5 text-2xs font-bold text-loss transition-colors cursor-pointer"
                   title={`Delete ${activeEdge.san} and its branch`}
                 >
                   <Trash2 className="h-3 w-3" />
@@ -359,9 +359,9 @@ export default function InlineStudyDock({
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
-          <span className="hidden sm:inline text-[11px] font-mono text-gray-400 truncate">
+          <span className="hidden sm:inline text-2xs font-mono text-fg-2 truncate">
             Coverage{' '}
-            <strong className="text-emerald-400">{coverage.coveragePercent}%</strong>
+            <strong className="text-win">{coverage.coveragePercent}%</strong>
             {coverage.gaps.length > 0 && (
               <> · {coverage.gaps.length} gaps</>
             )}
@@ -371,7 +371,7 @@ export default function InlineStudyDock({
             <button
               type="button"
               onClick={handleNextGap}
-              className="flex items-center gap-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 px-2.5 py-1 text-[11px] font-bold text-amber-300 transition-colors cursor-pointer shrink-0"
+              className="flex items-center gap-1.5 rounded-md bg-ink/15 hover:bg-ink/25 border border-ink/35 px-2.5 py-1 text-2xs font-bold text-ink transition-colors cursor-pointer shrink-0"
               title="Jump to next unprepared gap in your repertoire"
             >
               <Crosshair className="h-3.5 w-3.5" />
@@ -382,7 +382,7 @@ export default function InlineStudyDock({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1 rounded-md text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
             title={collapsed ? 'Expand study dock' : 'Collapse study dock'}
           >
             {collapsed ? (
@@ -401,7 +401,7 @@ export default function InlineStudyDock({
             <>
               <div
                 ref={scrollContainerRef}
-                className="flex-1 overflow-auto relative bg-[#0B0F17]/60"
+                className="flex-1 overflow-auto relative bg-canvas/60"
               >
                 <div
                   className="relative"
@@ -421,8 +421,8 @@ export default function InlineStudyDock({
                         width: COL_W,
                         height: '100%',
                         backgroundColor:
-                          colIdx % 2 === 1 ? 'rgba(255,255,255,0.02)' : 'transparent',
-                        borderRight: '1px solid rgba(255,255,255,0.03)',
+                          colIdx % 2 === 1 ? 'color-mix(in oklab, var(--fg) 3%, transparent)' : 'transparent',
+                        borderRight: '1px solid var(--line)',
                         pointerEvents: 'none',
                       }}
                     />
@@ -445,7 +445,7 @@ export default function InlineStudyDock({
                           key={`edge-${i}-${to.key}`}
                           d={`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`}
                           fill="none"
-                          stroke={isActive ? '#F59E0B' : 'rgba(148, 163, 184, 0.35)'}
+                          stroke={isActive ? 'var(--ink)' : 'var(--line-strong)'}
                           strokeWidth={isActive ? 2 : 1.25}
                         />
                       );
@@ -466,8 +466,8 @@ export default function InlineStudyDock({
                             left: n.x,
                             top: n.y + 3,
                           }}
-                          className={`h-4 w-4 rotate-45 rounded-[3px] bg-amber-500 border border-amber-300 transition-transform hover:scale-110 cursor-pointer ${
-                            isRootCurrent ? 'ring-2 ring-white/80' : ''
+                          className={`h-4 w-4 rotate-45 rounded-[3px] bg-ink border border-ink transition-transform hover:scale-110 cursor-pointer ${
+                            isRootCurrent ? 'ring-2 ring-fg/80' : ''
                           }`}
                           title="Starting Position"
                         />
@@ -493,18 +493,18 @@ export default function InlineStudyDock({
                         <button
                           type="button"
                           onClick={() => onSelectGraphPath(n.edgesFromRoot, n.fen)}
-                          className={`w-full h-full flex items-center justify-center gap-0.5 rounded-[4px] px-1 text-[10px] border transition-all cursor-pointer truncate ${
+                          className={`w-full h-full flex items-center justify-center gap-0.5 rounded-[4px] px-1 text-2xs border transition cursor-pointer truncate ${
                             isCurrent
-                              ? 'bg-amber-500 text-stone-950 border-amber-200 font-extrabold shadow-md ring-2 ring-amber-400/40'
+                              ? 'bg-ink text-on-ink border-ink font-extrabold ring-2 ring-ink/40'
                               : isActivePath
-                              ? 'bg-amber-500/80 text-stone-950 border-amber-300/70 font-bold'
+                              ? 'bg-ink/80 text-on-ink border-ink/70 font-bold'
                               : n.isWhite
-                              ? 'bg-slate-100 text-stone-950 border-white/60 font-bold hover:brightness-95'
-                              : 'bg-[#1A2130] text-gray-100 border-white/15 font-bold hover:border-white/35'
+                              ? 'bg-fg text-on-ink border-fg/60 font-bold hover:brightness-95'
+                              : 'bg-raised text-fg border-fg/15 font-bold hover:border-fg/35'
                           }`}
                           title={`${prefix}${n.san}`}
                         >
-                          <span className="opacity-70 text-[9px] shrink-0">{prefix}</span>
+                          <span className="opacity-70 text-2xs shrink-0">{prefix}</span>
                           <SanMoveFigurine
                             san={n.san}
                             color={n.isWhite ? 'white' : 'black'}
@@ -512,7 +512,7 @@ export default function InlineStudyDock({
                           />
                           {n.isGapNode && (
                             <span
-                              className="ml-0.5 h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0"
+                              className="ml-0.5 h-1.5 w-1.5 rounded-full bg-loss shrink-0"
                               title="Unprepared gap"
                             />
                           )}
@@ -524,7 +524,7 @@ export default function InlineStudyDock({
                               e.stopPropagation();
                               onDeleteMove(n.edge!);
                             }}
-                            className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-rose-300/50 flex items-center justify-center text-[9px] font-black shadow-md transition-opacity cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-loss hover:bg-loss text-fg border border-loss/50 flex items-center justify-center text-2xs font-black transition-opacity cursor-pointer"
                             title={`Delete ${prefix}${n.san} & branch`}
                           >
                             ×
@@ -538,9 +538,9 @@ export default function InlineStudyDock({
 
               {/* Bottom Candidate Reply Quick Chips (ChessFlare `c5 | d6 | f6` bar) */}
               {bottomReplyChips.length > 0 && (
-                <div className="px-3 py-1.5 border-t border-white/[0.06] bg-[#0E131E] flex items-center justify-center gap-1.5 overflow-x-auto shrink-0">
-                  <Sparkles className="h-3 w-3 text-amber-400 shrink-0" />
-                  <span className="text-[10px] text-gray-400 font-semibold mr-1 shrink-0">
+                <div className="px-3 py-1.5 border-t border-fg/[0.06] bg-surface flex items-center justify-center gap-1.5 overflow-x-auto shrink-0">
+                  <Sparkles className="h-3 w-3 text-ink shrink-0" />
+                  <span className="text-2xs text-fg-2 font-semibold mr-1 shrink-0">
                     Try next:
                   </span>
                   {bottomReplyChips.map((chip) => (
@@ -553,12 +553,12 @@ export default function InlineStudyDock({
                         onHoverMove?.(null);
                         onPlayMove(chip.san);
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-[#192131] hover:border-amber-400/60 hover:bg-amber-400/15 px-2 py-0.5 text-[11px] font-mono font-bold text-gray-100 transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 rounded-md border border-fg/15 bg-raised hover:border-ink/60 hover:bg-ink/15 px-2 py-0.5 text-2xs font-mono font-bold text-fg transition-colors cursor-pointer shrink-0"
                     >
-                      <span className="h-1.5 w-1.5 rounded-xs bg-amber-400" />
+                      <span className="h-1.5 w-1.5 rounded-xs bg-ink" />
                       <span>{chip.san}</span>
                       {chip.playRatePct > 0 && (
-                        <span className="text-[9px] text-gray-400 font-normal">
+                        <span className="text-2xs text-fg-2 font-normal">
                           {Math.round(chip.playRatePct)}%
                         </span>
                       )}
@@ -569,14 +569,14 @@ export default function InlineStudyDock({
             </>
           ) : (
             /* READING TAB (ChessFlare 2-column `# | White | Black` PGN table) */
-            <div className="flex-1 overflow-y-auto bg-[#0B0F17]/60">
+            <div className="flex-1 overflow-y-auto bg-canvas/60">
               {readingRows.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-gray-500">
+                <div className="h-full flex items-center justify-center text-xs text-fg-3">
                   Play a move on the board or pick a line to view the reading sheet.
                 </div>
               ) : (
-                <div className="divide-y divide-white/[0.04] text-xs font-mono">
-                  <div className="grid grid-cols-[40px_1fr_1fr] bg-white/[0.03] px-3 py-1 text-[10px] font-bold uppercase text-gray-400 sticky top-0">
+                <div className="divide-y divide-fg/[0.04] text-xs font-mono">
+                  <div className="grid grid-cols-[40px_1fr_1fr] bg-fg/[0.03] px-3 py-1 text-2xs font-bold text-fg-2 sticky top-0">
                     <span>#</span>
                     <span>White</span>
                     <span>Black</span>
@@ -584,9 +584,9 @@ export default function InlineStudyDock({
                   {readingRows.map((row) => (
                     <div
                       key={row.moveNum}
-                      className="grid grid-cols-[40px_1fr_1fr] items-center px-3 py-1 hover:bg-white/[0.02]"
+                      className="grid grid-cols-[40px_1fr_1fr] items-center px-3 py-1 hover:bg-fg/[0.02]"
                     >
-                      <span className="text-gray-500">{row.moveNum}.</span>
+                      <span className="text-fg-3">{row.moveNum}.</span>
                       {row.white ? (
                         <div className="group flex items-center gap-1 pr-1">
                           <button
@@ -594,13 +594,13 @@ export default function InlineStudyDock({
                             onClick={() => onJumpToMoveIndex(row.white!.index)}
                             className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
                               currentMoveIndex === row.white.index
-                                ? 'bg-amber-400 text-stone-950 font-extrabold'
-                                : 'text-gray-100 hover:bg-white/10'
+                                ? 'bg-ink text-on-ink font-extrabold'
+                                : 'text-fg hover:bg-fg/10'
                             }`}
                           >
                             <SanMoveFigurine san={row.white.edge.san} color="white" size={12} />
                             {row.white.edge.annotation?.nag && (
-                              <span className="text-amber-300 font-bold text-[10px]">
+                              <span className="text-ink font-bold text-2xs">
                                 {row.white.edge.annotation.nag}
                               </span>
                             )}
@@ -609,7 +609,7 @@ export default function InlineStudyDock({
                             <button
                               type="button"
                               onClick={() => onDeleteMove(row.white!.edge)}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 text-rose-400 transition-opacity cursor-pointer"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-loss/20 text-loss transition-opacity cursor-pointer"
                               title={`Delete ${row.white.edge.san}`}
                             >
                               <Trash2 className="h-3 w-3" />
@@ -617,7 +617,7 @@ export default function InlineStudyDock({
                           )}
                         </div>
                       ) : (
-                        <span className="text-gray-600 px-2">...</span>
+                        <span className="text-fg-3 px-2">...</span>
                       )}
 
                       {row.black ? (
@@ -627,13 +627,13 @@ export default function InlineStudyDock({
                             onClick={() => onJumpToMoveIndex(row.black!.index)}
                             className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
                               currentMoveIndex === row.black.index
-                                ? 'bg-amber-400 text-stone-950 font-extrabold'
-                                : 'text-gray-200 hover:bg-white/10'
+                                ? 'bg-ink text-on-ink font-extrabold'
+                                : 'text-fg hover:bg-fg/10'
                             }`}
                           >
                             <SanMoveFigurine san={row.black.edge.san} color="black" size={12} />
                             {row.black.edge.annotation?.nag && (
-                              <span className="text-amber-300 font-bold text-[10px]">
+                              <span className="text-ink font-bold text-2xs">
                                 {row.black.edge.annotation.nag}
                               </span>
                             )}
@@ -642,7 +642,7 @@ export default function InlineStudyDock({
                             <button
                               type="button"
                               onClick={() => onDeleteMove(row.black!.edge)}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 text-rose-400 transition-opacity cursor-pointer"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-loss/20 text-loss transition-opacity cursor-pointer"
                               title={`Delete ${row.black.edge.san}`}
                             >
                               <Trash2 className="h-3 w-3" />

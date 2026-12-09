@@ -53,9 +53,9 @@ function RangeSlider({
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return (
     <div className="relative flex items-center w-full h-5">
-      <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden pointer-events-none">
+      <div className="w-full h-1.5 rounded-full bg-fg/10 overflow-hidden pointer-events-none">
         <div
-          className="h-full bg-amber-400 rounded-full"
+          className="h-full bg-ink rounded-full"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -70,7 +70,7 @@ function RangeSlider({
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
       />
       <div
-        className="absolute w-3.5 h-3.5 rounded-full bg-white border-2 border-amber-400 shadow-md pointer-events-none -translate-x-1/2"
+        className="absolute w-3.5 h-3.5 rounded-full bg-raised border-2 border-ink pointer-events-none -translate-x-1/2"
         style={{ left: `${pct}%` }}
       />
     </div>
@@ -98,13 +98,13 @@ function TogglePill({
       }}
       className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
         checked
-          ? 'bg-amber-400 border-amber-300/60'
-          : 'bg-white/10 border-white/15 hover:bg-white/15'
+          ? 'bg-ink border-ink/60'
+          : 'bg-fg/10 border-fg/15 hover:bg-fg/15'
       }`}
     >
       <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform shadow-sm ${
-          checked ? 'translate-x-4 bg-stone-950' : 'translate-x-0.5 bg-gray-400'
+        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+          checked ? 'translate-x-4 bg-canvas' : 'translate-x-0.5 bg-fg-3'
         }`}
       />
     </button>
@@ -230,7 +230,7 @@ function PvMoveSequence({
       <div
         ref={rowRef}
         onMouseLeave={scheduleClose}
-        className={`flex-1 text-xs sm:text-[13px] flex flex-wrap gap-x-1.5 gap-y-0.5 items-center leading-5 ${
+        className={`flex-1 text-xs sm:text-sm flex flex-wrap gap-x-1.5 gap-y-0.5 items-center leading-5 ${
           expanded ? '' : 'max-h-5 overflow-hidden'
         }`}
       >
@@ -249,12 +249,12 @@ function PvMoveSequence({
             }
             className={`inline-flex items-center whitespace-nowrap transition-colors ${
               readOnly
-                ? 'text-gray-200'
-                : 'cursor-pointer text-gray-200 hover:text-amber-300'
-            } ${previewOpen && idx === clampedIdx ? 'text-amber-300 underline' : ''}`}
+                ? 'text-fg'
+                : 'cursor-pointer text-fg hover:text-ink'
+            } ${previewOpen && idx === clampedIdx ? 'text-ink underline' : ''}`}
           >
             {m.movePrefix && (
-              <span className="text-gray-400 mr-0.5 select-none">{m.movePrefix}</span>
+              <span className="text-fg-2 mr-0.5 select-none">{m.movePrefix}</span>
             )}
             <SanMoveFigurine
               san={m.san}
@@ -286,10 +286,10 @@ function PvMoveSequence({
               width: popoverStyle.width,
               zIndex: 250,
             }}
-            className="rounded-xl border border-white/15 bg-[#121724] p-1.5 shadow-2xl select-none"
+            className="rounded-xl border border-fg/15 bg-surface p-1.5 shadow-2xl select-none"
           >
             <div
-              className="rounded-lg overflow-hidden border border-white/10"
+              className="rounded-lg overflow-hidden border border-fg/10"
               style={{ width: previewBoardSize, height: previewBoardSize }}
             >
               <ChessBoard
@@ -301,9 +301,9 @@ function PvMoveSequence({
               />
             </div>
             <div className="flex items-center justify-between gap-2 pt-1.5 px-1 text-xs">
-              <span className="text-gray-300 font-medium flex items-center gap-1 whitespace-nowrap">
+              <span className="text-fg font-medium flex items-center gap-1 whitespace-nowrap">
                 {activeMove.movePrefix && (
-                  <span className="text-gray-500">{activeMove.movePrefix}</span>
+                  <span className="text-fg-3">{activeMove.movePrefix}</span>
                 )}
                 <SanMoveFigurine
                   san={activeMove.san}
@@ -323,7 +323,7 @@ function PvMoveSequence({
                       )
                     )
                   }
-                  className="p-1 rounded text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                  className="p-1 rounded text-fg-2 hover:text-fg hover:bg-fg/10 disabled:opacity-30 cursor-pointer"
                   title="Decrease preview board size"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
@@ -339,7 +339,7 @@ function PvMoveSequence({
                       )
                     )
                   }
-                  className="p-1 rounded text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                  className="p-1 rounded text-fg-2 hover:text-fg hover:bg-fg/10 disabled:opacity-30 cursor-pointer"
                   title="Increase preview board size"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
@@ -354,13 +354,13 @@ function PvMoveSequence({
 }
 
 function getScoreTone(line: LiveEngineLine | null): string {
-  if (!line) return 'text-gray-400';
+  if (!line) return 'text-fg-2';
   if (line.mate !== null && line.mate !== 0) {
-    return line.mate > 0 ? 'text-emerald-400' : 'text-rose-400';
+    return line.mate > 0 ? 'text-win' : 'text-loss';
   }
-  if (line.scoreCp >= 50) return 'text-emerald-400';
-  if (line.scoreCp <= -50) return 'text-rose-400';
-  return 'text-gray-200';
+  if (line.scoreCp >= 50) return 'text-win';
+  if (line.scoreCp <= -50) return 'text-loss';
+  return 'text-fg';
 }
 
 export default function LiveEngineBar({
@@ -441,10 +441,10 @@ export default function LiveEngineBar({
 
   return (
     <div
-      className={`relative flex flex-col rounded-xl border border-white/10 bg-[#141A26] text-white shadow-sm ${className}`}
+      className={`relative flex flex-col rounded-xl border border-fg/10 bg-surface text-fg ${className}`}
     >
       {/* Compact Header Row (Lichess + ChessAtlas SF 19 NNUE style) */}
-      <div className="flex items-center gap-1.5 px-2.5 py-2 bg-[#1A2130] rounded-t-xl">
+      <div className="flex items-center gap-1.5 px-2.5 py-2 bg-raised rounded-t-xl">
         {showToggle && (
           <TogglePill
             checked={settings.enabled}
@@ -455,50 +455,50 @@ export default function LiveEngineBar({
 
         <span
           className={`text-base sm:text-lg font-extrabold tabular-nums min-w-[2.6rem] shrink-0 ${
-            settings.enabled ? getScoreTone(topLine) : 'text-gray-500'
+            settings.enabled ? getScoreTone(topLine) : 'text-fg-3'
           }`}
         >
           {scoreText}
         </span>
 
         {/* Identity & Live Depth Telemetry (min-w-0 overflow-hidden guarantees zero overlap with right icons) */}
-        <div className="flex items-center gap-1 text-xs text-gray-400 flex-1 min-w-0 overflow-hidden">
-          <span className="font-bold text-gray-100 whitespace-nowrap shrink-0">SF 19</span>
+        <div className="flex items-center gap-1 text-xs text-fg-2 flex-1 min-w-0 overflow-hidden">
+          <span className="font-bold text-fg whitespace-nowrap shrink-0">SF 19</span>
           {isCloud && settings.enabled ? (
             <>
-              <span className="hidden 2xl:inline text-[11px] text-gray-400 whitespace-nowrap shrink-0">
+              <span className="hidden 2xl:inline text-2xs text-fg-2 whitespace-nowrap shrink-0">
                 94MB
               </span>
-              <span className="font-semibold text-emerald-400 whitespace-nowrap shrink-0">
+              <span className="font-semibold text-win whitespace-nowrap shrink-0">
                 NNUE
               </span>
             </>
           ) : (
-            <span className="font-semibold text-amber-400 whitespace-nowrap shrink-0">
+            <span className="font-semibold text-ink whitespace-nowrap shrink-0">
               NNUE
             </span>
           )}
 
           {settings.enabled && isAnalyzing && (
-            <Loader2 className="h-3 w-3 animate-spin text-amber-400 shrink-0" />
+            <Loader2 className="h-3 w-3 animate-spin text-ink shrink-0" />
           )}
 
           {settings.enabled && topLine && (
-            <span className="text-gray-300 font-mono text-[11px] flex items-center gap-0.5 whitespace-nowrap shrink-0">
+            <span className="text-fg font-mono text-2xs flex items-center gap-0.5 whitespace-nowrap shrink-0">
               d{topLine.depth}
               {isInfinite && (
-                <span className="text-amber-400 text-[11px] leading-none">∞</span>
+                <span className="text-ink text-2xs leading-none">∞</span>
               )}
             </span>
           )}
 
           {settings.enabled && isCloud && topLine && (
             <span
-              className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 px-1 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300 shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-0.5 rounded bg-win/15 border border-win/35 px-1 py-0.2 text-2xs font-extrabold text-win shrink-0 whitespace-nowrap"
               title="Lichess Cloud Stockfish 19 94MB NNUE"
             >
               <Cloud className="h-2.5 w-2.5 shrink-0" />
-              <span>CLOUD</span>
+              <span>Cloud</span>
             </span>
           )}
         </div>
@@ -512,7 +512,7 @@ export default function LiveEngineBar({
                 e.stopPropagation();
                 goInfinite();
               }}
-              className="h-6 w-6 flex items-center justify-center rounded-md hover:bg-white/10 text-gray-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+              className="h-6 w-6 flex items-center justify-center rounded-md hover:bg-fg/10 text-fg-2 hover:text-fg transition-colors shrink-0 cursor-pointer"
               title="Extend analysis to infinite depth"
               aria-label="Go infinite"
             >
@@ -528,8 +528,8 @@ export default function LiveEngineBar({
               onClick={() => setSettingsOpen((o) => !o)}
               className={`h-6 w-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
                 settingsOpen
-                  ? 'bg-white/15 text-amber-300'
-                  : 'text-gray-400 hover:text-white hover:bg-white/10'
+                  ? 'bg-fg/15 text-ink'
+                  : 'text-fg-2 hover:text-fg hover:bg-fg/10'
               }`}
               title="Engine settings"
               aria-label="Engine settings"
@@ -540,17 +540,17 @@ export default function LiveEngineBar({
             {settingsOpen && (
               <div
                 ref={popoverRef}
-                className="absolute right-0 top-full mt-2 w-72 p-4 rounded-xl border border-white/15 bg-[#19202F] shadow-2xl z-50 space-y-4"
+                className="absolute right-0 top-full mt-2 w-72 p-4 rounded-xl border border-fg/15 bg-raised shadow-2xl z-50 space-y-4"
               >
-                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                <p className="text-2xs font-bold text-fg-2">
                   ENGINE SETTINGS
                 </p>
 
                 {/* Depth */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-gray-200">Depth</span>
-                    <span className="tabular-nums text-gray-400 font-mono">
+                    <span className="font-medium text-fg">Depth</span>
+                    <span className="tabular-nums text-fg-2 font-mono">
                       {settings.depth}
                     </span>
                   </div>
@@ -567,8 +567,8 @@ export default function LiveEngineBar({
                 {/* Lines */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-gray-200">Lines</span>
-                    <span className="tabular-nums text-gray-400 font-mono">
+                    <span className="font-medium text-fg">Lines</span>
+                    <span className="tabular-nums text-fg-2 font-mono">
                       {settings.multiPv} / 5
                     </span>
                   </div>
@@ -584,7 +584,7 @@ export default function LiveEngineBar({
 
                 {/* Best-move arrows */}
                 <label className="flex items-center justify-between text-xs cursor-pointer">
-                  <span className="font-medium text-gray-200">
+                  <span className="font-medium text-fg">
                     Best-move arrows on the board
                   </span>
                   <TogglePill
@@ -596,7 +596,7 @@ export default function LiveEngineBar({
 
                 {/* Cloud 94MB NNUE toggle */}
                 <label className="flex items-center justify-between text-xs cursor-pointer">
-                  <span className="font-medium text-gray-200">
+                  <span className="font-medium text-fg">
                     Lichess 94MB Cloud NNUE
                   </span>
                   <TogglePill
@@ -609,10 +609,10 @@ export default function LiveEngineBar({
                 {/* Preview board size */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-gray-200">
+                    <span className="font-medium text-fg">
                       Preview board size
                     </span>
-                    <span className="tabular-nums text-gray-400 font-mono">
+                    <span className="tabular-nums text-fg-2 font-mono">
                       {settings.previewBoardSize}px
                     </span>
                   </div>
@@ -628,7 +628,7 @@ export default function LiveEngineBar({
                   />
                 </div>
 
-                <p className="text-[11px] text-gray-400 leading-relaxed">
+                <p className="text-2xs text-fg-2 leading-relaxed">
                   Depth bounds the analysis; click + to extend to infinite.
                   Changing the number of lines restarts the engine.
                 </p>
@@ -641,7 +641,7 @@ export default function LiveEngineBar({
             type="button"
             onClick={() => setShowLines((v) => !v)}
             disabled={!settings.enabled}
-            className={`text-xs text-gray-300 hover:text-white flex items-center gap-1 transition-colors px-1.5 py-1 rounded-md hover:bg-white/10 shrink-0 cursor-pointer ${
+            className={`text-xs text-fg hover:text-fg flex items-center gap-1 transition-colors px-1.5 py-1 rounded-md hover:bg-fg/10 shrink-0 cursor-pointer ${
               !settings.enabled ? 'invisible pointer-events-none' : ''
             }`}
           >
@@ -657,13 +657,13 @@ export default function LiveEngineBar({
 
       {/* Collapsible MultiPV Body */}
       {error ? (
-        <div className="px-3 py-2 text-xs text-rose-400 border-t border-white/[0.08]">
+        <div className="px-3 py-2 text-xs text-loss border-t border-fg/[0.08]">
           {error}
         </div>
       ) : settings.enabled ? (
         isReady ? (
           showLines ? (
-            <div className="border-t border-white/[0.08] max-h-48 overflow-y-auto divide-y divide-white/[0.06] rounded-b-xl">
+            <div className="border-t border-fg/[0.08] max-h-48 overflow-y-auto divide-y divide-fg/[0.06] rounded-b-xl">
               {slots.map((line, idx) => {
                 if (!line) {
                   return (
@@ -672,10 +672,10 @@ export default function LiveEngineBar({
                       className="flex items-center gap-2 px-3 py-1.5"
                       aria-hidden="true"
                     >
-                      <span className="w-11 shrink-0 text-xs font-semibold tabular-nums text-gray-500">
+                      <span className="w-11 shrink-0 text-xs font-semibold tabular-nums text-fg-3">
                         -
                       </span>
-                      <span className="h-4 flex-1 rounded bg-white/[0.04] animate-pulse" />
+                      <span className="h-4 flex-1 rounded bg-fg/[0.04] animate-pulse" />
                     </div>
                   );
                 }
@@ -690,10 +690,10 @@ export default function LiveEngineBar({
                 return (
                   <div
                     key={`pv-${line.multipv}`}
-                    className="flex items-start gap-2 px-3 py-1.5 hover:bg-white/[0.03] transition-colors"
+                    className="flex items-start gap-2 px-3 py-1.5 hover:bg-fg/[0.03] transition-colors"
                   >
                     <span
-                      className={`text-xs sm:text-[13px] font-bold tabular-nums w-11 shrink-0 leading-5 ${getScoreTone(
+                      className={`text-xs sm:text-sm font-bold tabular-nums w-11 shrink-0 leading-5 ${getScoreTone(
                         line
                       )}`}
                     >
@@ -717,7 +717,7 @@ export default function LiveEngineBar({
                         expanded={isExpanded}
                       />
                     ) : (
-                      <span className="flex-1 text-xs text-gray-500 leading-5">
+                      <span className="flex-1 text-xs text-fg-3 leading-5">
                         {isAnalyzing ? 'Calculating...' : 'Terminal position'}
                       </span>
                     )}
@@ -725,7 +725,7 @@ export default function LiveEngineBar({
                     <button
                       type="button"
                       onClick={() => toggleRowExpanded(idx)}
-                      className="shrink-0 p-0.5 rounded hover:bg-white/10 text-gray-500 hover:text-gray-200 transition-colors cursor-pointer"
+                      className="shrink-0 p-0.5 rounded hover:bg-fg/10 text-fg-3 hover:text-fg transition-colors cursor-pointer"
                       aria-label={isExpanded ? 'Collapse line' : 'Expand line'}
                     >
                       <ChevronDown
@@ -740,8 +740,8 @@ export default function LiveEngineBar({
             </div>
           ) : null
         ) : (
-          <div className="px-3 py-2 text-xs text-gray-400 flex items-center gap-2 border-t border-white/[0.08]">
-            <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
+          <div className="px-3 py-2 text-xs text-fg-2 flex items-center gap-2 border-t border-fg/[0.08]">
+            <Loader2 className="h-3 w-3 animate-spin text-ink" />
             <span>Loading Stockfish 19 NNUE...</span>
           </div>
         )

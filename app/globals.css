@@ -1,13 +1,116 @@
 @import "tailwindcss";
 @import "chessground/assets/chessground.base.css";
 @import "chessground/assets/chessground.cburnett.css";
-@import "chessground/assets/chessground.brown.css";
 
+/*
+ * Chess Compass design tokens: "Scoresheet".
+ * Paper (light) and Carbon (dark) share one set of semantic names; components only use
+ * the names, never raw colours. Theme follows the OS unless <html data-theme> pins it.
+ * See DESIGN.md for roles.
+ */
 :root {
-  --bg-primary: #0B0F17;
-  --bg-secondary: #111726;
-  --accent: #EAB308;
-  --accent-emerald: #10B981;
+  color-scheme: light;
+  --canvas: oklch(0.968 0.006 258);
+  --surface: oklch(0.995 0.002 258);
+  --raised: oklch(1 0 0);
+  --sunken: oklch(0.942 0.008 258);
+  --fg: oklch(0.25 0.035 266);
+  --fg-2: oklch(0.43 0.03 266);
+  --fg-3: oklch(0.53 0.026 266);
+  --line: oklch(0.895 0.01 260);
+  --line-strong: oklch(0.8 0.016 260);
+  --ink: oklch(0.48 0.19 266);
+  --ink-strong: oklch(0.41 0.19 266);
+  --on-ink: oklch(0.99 0.004 260);
+  --mark: oklch(0.925 0.135 102);
+  --on-mark: oklch(0.25 0.035 266);
+  --win: oklch(0.55 0.13 155);
+  --draw: oklch(0.64 0.02 262);
+  --loss: oklch(0.56 0.19 25);
+  --warn: oklch(0.66 0.15 62);
+  --rail: oklch(0.27 0.075 266);
+  --rail-fg: oklch(0.97 0.008 260);
+  --rail-fg-2: oklch(0.8 0.035 262);
+  --rail-hover: oklch(0.32 0.08 266);
+  --rail-active: oklch(0.37 0.095 266);
+  --scrim: oklch(0.2 0.03 266 / 0.45);
+  --board-light: #e6ebf2;
+  --board-dark: #8da2bf;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: oklch(0.175 0.02 266);
+  --surface: oklch(0.21 0.022 266);
+  --raised: oklch(0.245 0.024 266);
+  --sunken: oklch(0.155 0.018 266);
+  --fg: oklch(0.95 0.008 260);
+  --fg-2: oklch(0.79 0.02 262);
+  --fg-3: oklch(0.66 0.025 262);
+  --line: oklch(0.3 0.025 266);
+  --line-strong: oklch(0.4 0.03 266);
+  --ink: oklch(0.75 0.13 266);
+  --ink-strong: oklch(0.82 0.11 266);
+  --on-ink: oklch(0.18 0.03 266);
+  --mark: oklch(0.88 0.15 100);
+  --on-mark: oklch(0.2 0.03 266);
+  --win: oklch(0.73 0.14 155);
+  --draw: oklch(0.63 0.02 262);
+  --loss: oklch(0.7 0.16 25);
+  --warn: oklch(0.79 0.13 75);
+  --rail: oklch(0.135 0.022 266);
+  --rail-fg: oklch(0.95 0.008 260);
+  --rail-fg-2: oklch(0.74 0.03 262);
+  --rail-hover: oklch(0.19 0.03 266);
+  --rail-active: oklch(0.25 0.05 266);
+  --scrim: oklch(0.08 0.02 266 / 0.6);
+  --board-light: #c9d3e0;
+  --board-dark: #6f86a6;
+}
+
+@theme inline {
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-on-ink: var(--on-ink);
+  --color-mark: var(--mark);
+  --color-on-mark: var(--on-mark);
+  --color-win: var(--win);
+  --color-draw: var(--draw);
+  --color-loss: var(--loss);
+  --color-warn: var(--warn);
+  --color-rail: var(--rail);
+  --color-rail-fg: var(--rail-fg);
+  --color-rail-fg-2: var(--rail-fg-2);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-active: var(--rail-active);
+  --color-scrim: var(--scrim);
+  /* piece colours are content, identical in both themes */
+  --color-side-w: #f3f4f7;
+  --color-side-b: #262a34;
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@utility font-wide {
+  font-stretch: 100%;
+}
+
+@utility font-narrow {
+  font-stretch: 88%;
 }
 
 * {
@@ -20,17 +123,43 @@ body {
   height: 100dvh;
   margin: 0;
   padding: 0;
-  background-color: #0B0F17;
-  color: #F9FAFB;
+  background-color: var(--canvas);
+  color: var(--fg);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Taste Skill & Impeccable: Sleek subtle scrollbars instead of default heavy browser bars */
+body {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+/* Headings and figures use the semi-condensed cut of Archivo. */
+h1,
+h2,
+h3,
+h4 {
+  font-stretch: 88%;
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -38,30 +167,90 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in oklab, var(--fg) 18%, transparent);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background-color: color-mix(in oklab, var(--fg) 32%, transparent);
 }
 
-/* Impeccable Craft Floor: Themed browser surfaces */
+* {
+  scrollbar-color: color-mix(in oklab, var(--fg) 22%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+/* The highlighter: selection is the same canary mark used on key moves. */
 ::selection {
-  background-color: #F59E0B;
-  color: #0B0F17;
+  background-color: var(--mark);
+  color: var(--on-mark);
 }
 
-input, textarea {
-  caret-color: #F59E0B;
+input,
+textarea {
+  caret-color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid rgba(245, 158, 11, 0.6);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-h1, h2, h3, h4 {
-  text-wrap: balance;
+a {
+  text-underline-offset: 3px;
 }
 
+/* Native selects follow the theme on Windows dark mode. */
+select {
+  background-color: var(--surface);
+  color: var(--fg);
+}
+
+/* Board: blue-grey diagram squares in both themes, replacing chessground's brown texture. */
+.cg-wrap cg-board {
+  background-color: var(--board-light);
+  background-image: conic-gradient(
+    var(--board-dark) 90deg,
+    var(--board-light) 90deg 180deg,
+    var(--board-dark) 180deg 270deg,
+    var(--board-light) 270deg
+  );
+  background-size: 25% 25%;
+  background-position: 0 0;
+}
+
+.cg-wrap coords {
+  font-family: var(--font-sans);
+}
+
+.cg-wrap coords.ranks coord:nth-child(odd),
+.cg-wrap coords.files coord:nth-child(even) {
+  color: var(--board-light);
+}
+
+.cg-wrap coords.ranks coord:nth-child(even),
+.cg-wrap coords.files coord:nth-child(odd) {
+  color: var(--board-dark);
+}
+
+/* Highlighter mark for key moves in a move sheet. */
+.mark-move {
+  background: linear-gradient(transparent 12%, var(--mark) 12%, var(--mark) 88%, transparent 88%);
+  color: var(--on-mark);
+  border-radius: 2px;
+  padding-inline: 0.2em;
+  margin-inline: -0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

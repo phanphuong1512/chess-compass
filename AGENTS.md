@@ -79,7 +79,8 @@ Rules:
 ## 5. Working together (two people, two agents)
 
 - **Branches**: one branch per change, named `<owner>/<change-id>`
-  (e.g. `phuong/add-opening-explorer-cache`). Never commit to `main` directly.
+  (e.g. `phuong/add-opening-explorer-cache`). Exception: the repo owner has asked agents in
+  their own sessions to commit and push straight to `main` once `npm run check` passes.
   Rebase on `main` before opening a PR.
 - **Ownership**: an active change belongs to whoever created its branch. Announce it
   by pushing the proposal early (draft PR) so the other side sees it in `openspec list`.

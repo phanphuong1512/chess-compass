@@ -16,7 +16,7 @@ import {
   type SavedOpponent,
 } from '@/lib/chess/opponentScout';
 import { DEPTHS, type SampleDepth } from '@/components/study/OpponentScoutPanel';
-import { DossierBody, DossierNav, ResultBar, TallyText } from '@/components/study/OpponentDossierModal';
+import { DossierBody, DossierLegend, DossierNav, ResultBar, TallyText } from '@/components/study/OpponentDossierModal';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
 
 type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
@@ -37,6 +37,12 @@ const CADENCES: Array<{ id: OpponentCadence; label: string }> = [
 ];
 
 const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+function fmtDate(iso: string): string {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? iso : dateFmt.format(t);
+}
 
 export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLine }: ScoutViewProps) {
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
@@ -80,17 +86,14 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
   const showSearch = searching || !sample || !dossier;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 p-3 sm:p-6">
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
       {showSearch && (
-        <div className="mx-auto max-w-2xl space-y-4 pt-2 sm:pt-8">
-          <div className="space-y-1.5 text-center">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
-              <Crosshair className="h-5 w-5" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white [text-wrap:balance]">Know your opponent before the game</h1>
-            <p className="text-sm text-gray-400 [text-wrap:balance]">
-              Openings they lose with, structures they misplay, how they handle the clock and pressure, and a game plan to beat
-              them. Every section is free.
+        <div className="mx-auto max-w-2xl space-y-5 pt-2 sm:pt-10">
+          <div className="space-y-2">
+            <h1 className="font-narrow text-3xl font-bold text-fg">Know your opponent before the game</h1>
+            <p className="max-w-xl text-sm text-fg-2">
+              Enter a username. You get the openings they lose with, the structures they misplay, how they handle the clock, and a
+              ranked game plan, all from their recent games.
             </p>
           </div>
 
@@ -99,17 +102,18 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               e.preventDefault();
               run(platform, username, cadence);
             }}
-            className="space-y-3 rounded-xl border border-white/10 bg-[#141B29] p-4"
+            className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
           >
             <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="grid shrink-0 grid-cols-2 rounded-lg border border-white/10 bg-[#0B0F17] p-0.5">
+              <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label="Platform">
                 {(['chesscom', 'lichess'] as const).map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setPlatform(p)}
-                    className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                      platform === p ? 'bg-amber-400 text-stone-950' : 'text-gray-400 hover:text-white'
+                    aria-pressed={platform === p}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      platform === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     {platformLabel(p)}
@@ -117,24 +121,27 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                 ))}
               </div>
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
                 <input
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={`${platformLabel(platform)} username`}
+                  placeholder={`${platformLabel(platform)} username…`}
                   aria-label="Opponent username"
-                  className="w-full rounded-lg border border-white/10 bg-[#0B0F17] py-2 pl-9 pr-3 text-sm text-white placeholder-gray-500 outline-none focus:border-amber-400"
+                  name="opponent"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
                 />
               </div>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="space-y-1">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Time control</span>
+                <span className="block text-xs font-medium text-fg-2">Time control</span>
                 <select
                   value={cadence}
                   onChange={(e) => setCadence(e.target.value as OpponentCadence)}
-                  className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2 py-1.5 text-xs font-semibold text-gray-200 outline-none focus:border-amber-400"
+                  className="w-full rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-sm text-fg focus:border-ink"
                 >
                   {CADENCES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -144,18 +151,19 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                 </select>
               </label>
               <div className="space-y-1">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Sample size</span>
-                <div className="grid grid-cols-3 rounded-lg border border-white/10 bg-[#0B0F17] p-0.5">
+                <span className="block text-xs font-medium text-fg-2">Sample size</span>
+                <div className="grid grid-cols-3 rounded-lg bg-sunken p-0.5" role="group" aria-label="Sample size">
                   {DEPTHS.map((d) => (
                     <button
                       key={d.id}
                       type="button"
                       onClick={() => setDepth(d.id)}
-                      className={`rounded-md py-1 text-[11px] font-bold tabular-nums transition-colors ${
-                        depth === d.id ? 'bg-amber-400 text-stone-950' : 'text-gray-400 hover:text-white'
+                      aria-pressed={depth === d.id}
+                      className={`rounded-md py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                        depth === d.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                       }`}
                     >
-                      {d.label} · {platform === 'lichess' ? d.lichess : `${d.chesscom}mo`}
+                      {d.label.split(' ')[0]} <span className="font-normal text-fg-3">{platform === 'lichess' ? `${d.lichess} games` : `${d.chesscom} mo`}</span>
                     </button>
                   ))}
                 </div>
@@ -166,16 +174,16 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               <button
                 type="submit"
                 disabled={loading || !username.trim()}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-amber-400 py-2 text-sm font-bold text-stone-950 transition-colors hover:bg-amber-300 active:scale-[0.98] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
                 {loading ? 'Downloading and analysing games…' : 'Scout opponent'}
               </button>
               {sample && dossier && (
                 <button
                   type="button"
                   onClick={() => setSearching(false)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-semibold text-gray-200 hover:bg-white/10"
+                  className="rounded-lg border border-line px-3 text-xs font-semibold text-fg hover:bg-sunken"
                 >
                   Back to {sample.opponent.username}
                 </button>
@@ -183,7 +191,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <div role="alert" className="flex items-start gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-xs text-loss">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -192,10 +200,10 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
           {saved.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Recent opponents</p>
+              <p className="text-xs font-medium text-fg-2">Recent opponents</p>
               <div className="flex flex-wrap gap-1.5">
                 {saved.map((o) => (
-                  <span key={opponentKey(o)} className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 pl-2 pr-1 text-xs">
+                  <span key={opponentKey(o)} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface py-1 pl-2.5 pr-1 text-xs">
                     <button
                       type="button"
                       disabled={loading}
@@ -205,16 +213,17 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                         setCadence(o.cadence);
                         run(o.platform, o.username, o.cadence);
                       }}
-                      className="font-semibold text-gray-200 hover:text-amber-300"
+                      className="font-semibold text-fg hover:text-ink"
                     >
-                      <span className="mr-1 text-[10px] uppercase text-gray-500">{o.platform === 'chesscom' ? 'CC' : 'LI'}</span>
                       {o.username}
-                      <span className="ml-1 text-[10px] text-gray-500">{o.cadence}</span>
+                      <span className="ml-1.5 font-normal text-fg-3">
+                        {platformLabel(o.platform)}, {o.cadence}
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setSaved(removeSavedOpponent(o))}
-                      className="rounded p-0.5 text-gray-500 hover:bg-rose-500/20 hover:text-rose-300"
+                      className="rounded p-0.5 text-fg-3 hover:bg-loss/20 hover:text-loss"
                       aria-label={`Remove ${o.username}`}
                     >
                       <X className="h-3 w-3" />
@@ -229,22 +238,19 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
       {!showSearch && sample && dossier && (
         <>
-          {/* Profile header */}
-          <div className="rounded-xl border border-white/10 bg-[#141B29] p-4">
+          <section aria-label="Opponent summary" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
-                    {platformLabel(sample.opponent.platform)}
-                  </span>
-                  <h1 className="truncate text-xl font-bold tracking-tight text-white">{dossier.username}</h1>
-                  {dossier.latestRating && (
-                    <span className="rounded bg-white/10 px-1.5 font-mono text-xs tabular-nums text-gray-300">{dossier.latestRating}</span>
-                  )}
-                </div>
-                <p className="mt-1 font-mono text-[11px] tabular-nums text-gray-500">
+                <p className="text-xs text-fg-3">
+                  {platformLabel(sample.opponent.platform)}
+                  {dossier.latestRating ? <span className="tabular-nums">, rated {dossier.latestRating}</span> : null}
+                </p>
+                <h1 className="truncate font-narrow text-3xl font-bold text-fg" translate="no">
+                  {dossier.username}
+                </h1>
+                <p className="mt-0.5 text-xs tabular-nums text-fg-3">
                   {dossier.overall.games} {sample.cadence === 'all' ? '' : `${sample.cadence} `}games
-                  {dossier.dateRange ? ` · ${dossier.dateRange.from} → ${dossier.dateRange.to}` : ''}
+                  {dossier.dateRange ? `, ${fmtDate(dossier.dateRange.from)} to ${fmtDate(dossier.dateRange.to)}` : ''}
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -252,41 +258,53 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                   type="button"
                   disabled={loading}
                   onClick={() => run(sample.opponent.platform, sample.opponent.username, sample.cadence)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-white/10"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  Refresh
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  {loading ? 'Refreshing…' : 'Refresh'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSearching(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-stone-950 hover:bg-amber-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
                 >
-                  <Search className="h-3.5 w-3.5" />
+                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
                   Scout someone else
                 </button>
               </div>
             </div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <div className="mt-5 grid gap-5 sm:grid-cols-3">
               {[
                 { label: 'Overall', t: dossier.overall },
-                { label: 'As White', t: dossier.sides.w },
-                { label: 'As Black', t: dossier.sides.b },
+                { label: 'With White', t: dossier.sides.w },
+                { label: 'With Black', t: dossier.sides.b },
               ].map((x) => (
-                <div key={x.label} className="space-y-1 rounded-lg bg-white/[0.03] px-3 py-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-gray-200">{x.label}</span>
+                <div key={x.label}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                    <span className="text-sm text-fg-2">{x.label}</span>
+                    <span
+                      className={`font-narrow text-2xl font-bold tabular-nums ${
+                        x.t.games === 0 ? 'text-fg-3' : x.t.score <= 40 ? 'text-win' : x.t.score >= 60 ? 'text-loss' : 'text-fg'
+                      }`}
+                    >
+                      {x.t.games ? `${x.t.score}%` : '–'}
+                    </span>
+                  </div>
+                  <ResultBar t={x.t} height={10} />
+                  <div className="mt-1">
                     <TallyText t={x.t} />
                   </div>
-                  <ResultBar t={x.t} />
                 </div>
               ))}
             </div>
+          </section>
+
+          <div className="sticky top-0 z-10 -mx-3 border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
+            <DossierNav />
           </div>
+          <DossierLegend minGames={dossier.minGames} />
 
-          <DossierNav className="sticky top-0 z-10 -mx-1 rounded-xl border border-white/10 bg-[#0B0F17]/95 px-2 py-1.5 backdrop-blur" />
-
-          {scanError && <p className="text-xs text-rose-300">{scanError}</p>}
+          {scanError && <p className="text-xs text-loss">{scanError}</p>}
 
           <DossierBody
             dossier={dossier}

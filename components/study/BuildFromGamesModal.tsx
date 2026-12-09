@@ -514,20 +514,20 @@ export default function BuildFromGamesModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim backdrop-blur-md p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-[560px] rounded-2xl border border-white/10 bg-[#111827] p-6 shadow-2xl text-white my-8"
+          className="relative w-full max-w-[560px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top-Right Close Button */}
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -540,10 +540,10 @@ export default function BuildFromGamesModal({
             <div>
               {/* Header */}
               <div className="mb-6">
-                <h2 className="text-2xl font-bold tracking-tight text-white">
+                <h2 className="text-2xl font-bold tracking-tight text-fg">
                   Build a repertoire from your games
                 </h2>
-                <p className="text-sm text-gray-400 mt-1 leading-snug">
+                <p className="text-sm text-fg-2 mt-1 leading-snug">
                   We scan your recent games and turn the openings you play most into ready-to-train lines.
                 </p>
               </div>
@@ -552,14 +552,14 @@ export default function BuildFromGamesModal({
               <div className="space-y-3 mb-4">
                 {/* 1. Lichess Username Card */}
                 <div
-                  className={`rounded-2xl border transition-all p-3.5 px-4 flex items-center gap-3.5 ${
+                  className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
                     lichessUsername.trim()
-                      ? 'border-emerald-500/40 bg-[#0B0F17]'
-                      : 'border-white/10 bg-[#0B0F17]/70 focus-within:border-emerald-500/40'
+                      ? 'border-win/40 bg-canvas'
+                      : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
                   }`}
                 >
                   {/* Knight Icon Circle */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 border border-white/10 text-gray-300">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg/5 border border-fg/10 text-fg">
                     <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M19 20v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                       <path d="M12 4a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3z" />
@@ -568,7 +568,7 @@ export default function BuildFromGamesModal({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <span className="block text-[0.65rem] font-bold tracking-wider uppercase text-gray-400">
+                    <span className="block text-2xs font-bold text-fg-2">
                       LICHESS USERNAME
                     </span>
                     <input
@@ -578,13 +578,13 @@ export default function BuildFromGamesModal({
                       placeholder="e.g. magnuscarlsen"
                       disabled={isAnalyzing}
                       onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
-                      className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder-gray-600 mt-0.5"
+                      className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
                     />
                   </div>
 
                   {/* Green Checkmark Badge */}
                   {lichessUsername.trim() && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 shadow-xs">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
                       <Check className="h-4 w-4" />
                     </div>
                   )}
@@ -592,19 +592,19 @@ export default function BuildFromGamesModal({
 
                 {/* 2. Chess.com Username Card */}
                 <div
-                  className={`rounded-2xl border transition-all p-3.5 px-4 flex items-center gap-3.5 ${
+                  className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
                     chesscomUsername.trim()
-                      ? 'border-emerald-500/40 bg-[#0B0F17]'
-                      : 'border-white/10 bg-[#0B0F17]/70 focus-within:border-emerald-500/40'
+                      ? 'border-win/40 bg-canvas'
+                      : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
                   }`}
                 >
                   {/* Green Pawn Icon Circle */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                    <ChessPawnIcon color="black" size={22} className="text-emerald-400 fill-emerald-500" />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-win/10 border border-win/20 text-win">
+                    <ChessPawnIcon color="black" size={22} className="text-win fill-win" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <span className="block text-[0.65rem] font-bold tracking-wider uppercase text-gray-400">
+                    <span className="block text-2xs font-bold text-fg-2">
                       CHESS.COM USERNAME
                     </span>
                     <input
@@ -614,13 +614,13 @@ export default function BuildFromGamesModal({
                       placeholder="e.g. hikaru"
                       disabled={isAnalyzing}
                       onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
-                      className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder-gray-600 mt-0.5"
+                      className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
                     />
                   </div>
 
                   {/* Green Checkmark Badge */}
                   {chesscomUsername.trim() && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 shadow-xs">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
                       <Check className="h-4 w-4" />
                     </div>
                   )}
@@ -628,8 +628,8 @@ export default function BuildFromGamesModal({
               </div>
 
               {/* Security Note */}
-              <div className="flex items-center gap-2 text-xs text-gray-400 mb-6">
-                <Check className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 text-xs text-fg-2 mb-6">
+                <Check className="h-4 w-4 text-win shrink-0" />
                 <span>Only your public games are scanned. We never ask for a password.</span>
               </div>
 
@@ -638,11 +638,11 @@ export default function BuildFromGamesModal({
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-6 rounded-2xl border border-amber-500/30 bg-[#141B29] p-3.5 px-4 flex items-center justify-between shadow-md"
+                  className="mb-6 rounded-2xl border border-ink/30 bg-surface p-3.5 px-4 flex items-center justify-between"
                 >
                   <div className="flex items-center gap-3">
-                    <Loader2 className="h-5 w-5 animate-spin text-amber-400 shrink-0" />
-                    <span className="text-sm font-medium text-gray-200">
+                    <Loader2 className="h-5 w-5 animate-spin text-ink shrink-0" />
+                    <span className="text-sm font-medium text-fg">
                       {scannedGamesCount > 0
                         ? `Analyzing ${scannedGamesCount} games...`
                         : 'Connecting to Lichess & Chess.com...'}
@@ -651,7 +651,7 @@ export default function BuildFromGamesModal({
                   <button
                     type="button"
                     onClick={handleCancelAnalysis}
-                    className="text-xs text-gray-400 hover:text-white transition-colors cursor-pointer"
+                    className="text-xs text-fg-2 hover:text-fg transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -660,19 +660,19 @@ export default function BuildFromGamesModal({
 
               {/* Error Alert */}
               {error && (
-                <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-loss/30 bg-loss/10 p-3 text-xs text-loss">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-loss" />
                   <span>{error}</span>
                 </div>
               )}
 
               {/* Bottom Actions */}
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/[0.06]">
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-fg/[0.06]">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={isAnalyzing}
-                  className="rounded-xl border border-white/10 bg-[#1E293B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#334155] transition-colors cursor-pointer disabled:opacity-50"
+                  className="rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -680,16 +680,16 @@ export default function BuildFromGamesModal({
                   type="button"
                   onClick={handleAnalyzeGames}
                   disabled={isAnalyzing || (!lichessUsername.trim() && !chesscomUsername.trim())}
-                  className="flex items-center gap-2 rounded-xl bg-[#EAB308] hover:bg-[#FACC15] disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-[#0B0F17] shadow-lg transition-all active:scale-[0.98] cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-ink hover:bg-ink disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-on-ink transition active:scale-[0.98] cursor-pointer"
                 >
                   {isAnalyzing ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin text-[#0B0F17]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-on-ink" />
                       <span>Analyzing...</span>
                     </>
                   ) : (
                     <>
-                      <Search className="h-4 w-4 text-[#0B0F17]" />
+                      <Search className="h-4 w-4 text-on-ink" />
                       <span>Analyze my games</span>
                     </>
                   )}
@@ -703,26 +703,26 @@ export default function BuildFromGamesModal({
             <div>
               {/* Header */}
               <div className="mb-5">
-                <h2 className="text-2xl font-bold tracking-tight text-white">
+                <h2 className="text-2xl font-bold tracking-tight text-fg">
                   Pick the openings to keep
                 </h2>
-                <p className="text-xs text-gray-400 mt-1 leading-snug">
+                <p className="text-xs text-fg-2 mt-1 leading-snug">
                   Each opening becomes a chapter: the theory, then the continuation you play most. You get one repertoire per side.
                 </p>
               </div>
 
               {/* Openings List */}
-              <div className="max-h-[360px] overflow-y-auto space-y-2.5 pr-1.5 [scrollbar-width:thin] [scrollbar-color:#334155_transparent] mb-3">
+              <div className="max-h-[360px] overflow-y-auto space-y-2.5 pr-1.5 mb-3">
                 {detectedOpenings.map((opening) => {
                   const isSelected = selectedOpeningKeys.has(opening.key);
                   return (
                     <div
                       key={opening.key}
                       onClick={() => toggleOpeningSelection(opening.key)}
-                      className={`rounded-2xl border transition-all p-3.5 px-4 flex items-center justify-between gap-3 cursor-pointer ${
+                      className={`rounded-2xl border transition p-3.5 px-4 flex items-center justify-between gap-3 cursor-pointer ${
                         isSelected
-                          ? 'border-amber-500/50 bg-[#141B29] hover:border-amber-400'
-                          : 'border-white/10 bg-[#0F172A]/80 opacity-60 hover:opacity-100 hover:border-white/20'
+                          ? 'border-ink/50 bg-surface hover:border-ink'
+                          : 'border-fg/10 bg-surface/80 opacity-60 hover:opacity-100 hover:border-fg/20'
                       }`}
                     >
                       {/* Left: Gold Checkbox + Title */}
@@ -731,8 +731,8 @@ export default function BuildFromGamesModal({
                         <div
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors ${
                             isSelected
-                              ? 'bg-[#EAB308] text-[#0B0F17] font-bold shadow-xs'
-                              : 'border border-gray-600 bg-transparent'
+                              ? 'bg-ink text-on-ink font-bold'
+                              : 'border border-line bg-transparent'
                           }`}
                         >
                           {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
@@ -740,19 +740,19 @@ export default function BuildFromGamesModal({
 
                         {/* Title and Side */}
                         <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-white truncate max-w-[340px]" title={opening.name}>
+                          <h4 className="text-sm font-bold text-fg truncate max-w-[340px]" title={opening.name}>
                             {opening.name}
                           </h4>
-                          <div className="flex items-center gap-1.5 text-xs text-gray-400 mt-0.5">
+                          <div className="flex items-center gap-1.5 text-xs text-fg-2 mt-0.5">
                             {opening.side === 'white' ? (
                               <>
-                                <span className="inline-block h-2 w-2 rounded-full bg-white shadow-xs" />
-                                <span>as White · {opening.gamesCount} games</span>
+                                <span className="inline-block h-2 w-2 rounded-full bg-raised" />
+                                <span>As White, {opening.gamesCount} games</span>
                               </>
                             ) : (
                               <>
-                                <span className="inline-block h-2 w-2 rounded-full border border-gray-400 bg-transparent" />
-                                <span>as Black · {opening.gamesCount} games</span>
+                                <span className="inline-block h-2 w-2 rounded-full border border-line-strong bg-transparent" />
+                                <span>As Black, {opening.gamesCount} games</span>
                               </>
                             )}
                           </div>
@@ -761,10 +761,10 @@ export default function BuildFromGamesModal({
 
                       {/* Right: Score */}
                       <div className="text-right shrink-0 pl-2">
-                        <span className="block text-base font-extrabold text-white font-mono">
+                        <span className="block text-base font-extrabold text-fg font-mono">
                           {opening.scorePercent}%
                         </span>
-                        <span className="block text-[0.6rem] font-bold text-gray-400 tracking-wider uppercase">
+                        <span className="block text-2xs font-bold text-fg-2">
                           SCORE
                         </span>
                       </div>
@@ -776,22 +776,22 @@ export default function BuildFromGamesModal({
               {/* "I already know these lines" Card */}
               <div
                 onClick={() => setAlreadyKnow(!alreadyKnow)}
-                className="rounded-2xl border border-white/10 bg-[#111827] p-3.5 px-4 flex items-start gap-3.5 cursor-pointer hover:border-white/20 transition-colors mb-5"
+                className="rounded-2xl border border-fg/10 bg-surface p-3.5 px-4 flex items-start gap-3.5 cursor-pointer hover:border-fg/20 transition-colors mb-5"
               >
                 {/* Gold Checkbox */}
                 <div
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors ${
                     alreadyKnow
-                      ? 'bg-[#EAB308] text-[#0B0F17] font-bold shadow-xs'
-                      : 'border border-gray-600 bg-transparent'
+                      ? 'bg-ink text-on-ink font-bold'
+                      : 'border border-line bg-transparent'
                   }`}
                 >
                   {alreadyKnow && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold text-white">I already know these lines</h4>
-                  <p className="text-[0.7rem] text-gray-400 mt-0.5 leading-snug">
+                  <h4 className="text-xs font-bold text-fg">I already know these lines</h4>
+                  <p className="text-2xs text-fg-2 mt-0.5 leading-snug">
                     Mark everything as learned so it goes straight to the review queue. Leave unchecked to learn the lines from scratch.
                   </p>
                 </div>
@@ -799,19 +799,19 @@ export default function BuildFromGamesModal({
 
               {/* Error Alert */}
               {error && (
-                <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-loss/30 bg-loss/10 p-3 text-xs text-loss">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-loss" />
                   <span>{error}</span>
                 </div>
               )}
 
               {/* Bottom Actions */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.06]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-fg/[0.06]">
                 <button
                   type="button"
                   onClick={() => setStep('input')}
                   disabled={isSaving}
-                  className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#1E293B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#334155] transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back</span>
@@ -820,11 +820,11 @@ export default function BuildFromGamesModal({
                   type="button"
                   onClick={handleCreateRepertoire}
                   disabled={selectedOpeningKeys.size === 0 || isSaving}
-                  className="flex items-center gap-2 rounded-xl bg-[#EAB308] hover:bg-[#FACC15] disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-[#0B0F17] shadow-lg transition-all active:scale-[0.98] cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-ink hover:bg-ink disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-on-ink transition active:scale-[0.98] cursor-pointer"
                 >
                   {isSaving ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin text-[#0B0F17]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-on-ink" />
                       <span>Saving to Repertoire...</span>
                     </>
                   ) : (

@@ -1019,41 +1019,41 @@ export default function TrainingSession({
   // =========================================================================
   if (phase === 'session_complete' || trainingLines.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 select-none">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-md p-4 select-none">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-[#0E131F] border border-white/10 shadow-2xl flex flex-col items-center gap-5 text-center"
+          className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-surface border border-fg/10 shadow-2xl flex flex-col items-center gap-5 text-center"
         >
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 border border-amber-400/30">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink/20 text-ink border border-ink/30">
             <Trophy size={36} weight="fill" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">Repertoire Mastered!</h2>
-            <p className="text-xs sm:text-sm text-gray-400 mt-1">
+            <h2 className="text-xl sm:text-2xl font-black text-fg">Repertoire Mastered!</h2>
+            <p className="text-xs sm:text-sm text-fg-2 mt-1">
               {repertoireName || 'Repertoire'} · All {trainingLines.length} variations completed
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 w-full py-2">
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-              <p className="text-2xl font-bold font-mono text-emerald-400">{linesCompleted}</p>
-              <p className="text-[10px] uppercase font-bold text-gray-400 mt-0.5">Lines</p>
+            <div className="p-3 rounded-xl bg-fg/[0.03] border border-fg/10">
+              <p className="text-2xl font-bold font-mono text-win">{linesCompleted}</p>
+              <p className="text-2xs font-bold text-fg-2 mt-0.5">Lines</p>
             </div>
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-              <p className="text-2xl font-bold font-mono text-blue-400">{sessionAccuracy}%</p>
-              <p className="text-[10px] uppercase font-bold text-gray-400 mt-0.5">Accuracy</p>
+            <div className="p-3 rounded-xl bg-fg/[0.03] border border-fg/10">
+              <p className="text-2xl font-bold font-mono text-ink">{sessionAccuracy}%</p>
+              <p className="text-2xs font-bold text-fg-2 mt-0.5">Accuracy</p>
             </div>
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-              <p className="text-2xl font-bold font-mono text-amber-400">{maxStreak}</p>
-              <p className="text-[10px] uppercase font-bold text-gray-400 mt-0.5">Best Streak</p>
+            <div className="p-3 rounded-xl bg-fg/[0.03] border border-fg/10">
+              <p className="text-2xl font-bold font-mono text-ink">{maxStreak}</p>
+              <p className="text-2xs font-bold text-fg-2 mt-0.5">Best Streak</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onComplete}
-            className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-extrabold text-sm transition-transform active:scale-[0.98] cursor-pointer shadow-lg"
+            className="w-full py-3.5 rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-sm transition-transform active:scale-[0.98] cursor-pointer"
           >
             Return to Repertoire
           </button>
@@ -1066,19 +1066,19 @@ export default function TrainingSession({
   // VIEW: FULL-SCREEN IMMERSIVE TRAINING SESSION (ChessAtlas Exact Style)
   // =========================================================================
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#0B0F18] text-white select-none overflow-hidden">
+    <div className="fixed inset-0 z-50 flex flex-col bg-canvas text-fg select-none overflow-hidden">
       {/* Top Session Progress Bar */}
-      <div className="h-1.5 w-full bg-white/10 shrink-0">
+      <div className="h-1.5 w-full bg-fg/10 shrink-0">
         <div
-          className="h-full bg-emerald-500 transition-all duration-500 ease-out"
+          className="h-full bg-win transition duration-500 ease-out"
           style={{ width: `${sessionProgressPct}%` }}
         />
       </div>
 
       {/* Top Header Bar */}
-      <header className="px-4 sm:px-6 py-3 border-b border-white/[0.08] bg-[#0E131F] flex items-center justify-between gap-3 shrink-0">
+      <header className="px-4 sm:px-6 py-3 border-b border-fg/[0.08] bg-surface flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg shrink-0">
+          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-win bg-win/10 border border-win/30 px-2.5 py-1 rounded-lg shrink-0">
             <Target size={14} weight="duotone" />
             <span>
               Line {currentLineIndex + 1} / {trainingLines.length}
@@ -1086,16 +1086,16 @@ export default function TrainingSession({
           </div>
 
           {detectedOpening?.eco && (
-            <span className="hidden sm:inline-flex items-center rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[11px] font-mono font-extrabold text-amber-300 shrink-0">
+            <span className="hidden sm:inline-flex items-center rounded-md bg-ink/15 border border-ink/30 px-2 py-0.5 text-2xs font-mono font-extrabold text-ink shrink-0">
               {detectedOpening.eco}
             </span>
           )}
 
           <div className="min-w-0 flex-1">
-            <h2 className="text-xs sm:text-sm font-extrabold text-white truncate">
+            <h2 className="text-xs sm:text-sm font-extrabold text-fg truncate">
               {detectedOpening?.name || activeLine?.title || chapterTitle || repertoireName || 'Repertoire Line'}
             </h2>
-            <p className="text-[11px] text-gray-400 truncate">
+            <p className="text-2xs text-fg-2 truncate">
               {repertoireName ? `${repertoireName} · ` : ''}
               {activeLine?.title || chapterTitle || 'Main Line'}
             </p>
@@ -1106,22 +1106,22 @@ export default function TrainingSession({
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Chapter Coverage Pill */}
           <div
-            className="hidden md:flex items-center gap-1.5 text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 px-2.5 py-1 rounded-lg"
+            className="hidden md:flex items-center gap-1.5 text-2xs font-mono font-bold bg-win/10 text-win border border-win/25 px-2.5 py-1 rounded-lg"
             title={`${chapterCoverage.learned} / ${chapterCoverage.total} repertoire positions prepped`}
           >
-            <Layers className="h-3 w-3 text-emerald-400" />
+            <Layers className="h-3 w-3 text-win" />
             <span>{chapterCoverage.coveragePct}% covered</span>
           </div>
 
           {/* Guided Learn vs Recall Review Mode Toggle (ChessAtlas mode switcher) */}
-          <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5 text-[11px] font-bold">
+          <div className="flex items-center gap-0.5 rounded-lg border border-fg/10 bg-fg/5 p-0.5 text-2xs font-bold">
             <button
               type="button"
               onClick={() => setTrainingMode('learn')}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                 trainingMode === 'learn'
-                  ? 'bg-emerald-500 text-stone-950 shadow-sm'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-win text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
               title="Guided mode with move arrows"
             >
@@ -1132,8 +1132,8 @@ export default function TrainingSession({
               onClick={() => setTrainingMode('review')}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                 trainingMode !== 'learn'
-                  ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-ink text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
               title="Recall mode from memory"
             >
@@ -1146,10 +1146,10 @@ export default function TrainingSession({
             <button
               type="button"
               onClick={onOpenSrsSettings}
-              className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 text-2xs font-bold bg-fg/5 hover:bg-fg/10 text-fg border border-fg/10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
               title="Configure SRS 1/3/7/14/30 day intervals"
             >
-              <SlidersHorizontal className="h-3 w-3 text-amber-400" />
+              <SlidersHorizontal className="h-3 w-3 text-ink" />
               <span>
                 {srsSettings.mode === 'steps'
                   ? `SRS ${srsSettings.stepsDays.join('·')}d`
@@ -1159,8 +1159,8 @@ export default function TrainingSession({
           )}
 
           {/* Streak Flame Badge */}
-          <div className="flex items-center gap-1 text-xs font-bold font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-full shadow-inner">
-            <Fire size={15} weight="fill" className="text-amber-400 animate-pulse" />
+          <div className="flex items-center gap-1 text-xs font-bold font-mono bg-ink/15 text-ink border border-ink/30 px-2.5 py-1 rounded-full">
+            <Fire size={15} weight="fill" className="text-ink animate-pulse" />
             <span>{streak}</span>
           </div>
 
@@ -1171,7 +1171,7 @@ export default function TrainingSession({
                 initial={{ opacity: 0, y: 10, scale: 0.8 }}
                 animate={{ opacity: 1, y: -8, scale: 1.1 }}
                 exit={{ opacity: 0, y: -20 }}
-                className="pointer-events-none text-emerald-400 font-black text-sm font-mono drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                className="pointer-events-none text-win font-black text-sm font-mono"
               >
                 +{floatingXP.amount} XP
               </motion.div>
@@ -1181,7 +1181,7 @@ export default function TrainingSession({
           <button
             type="button"
             onClick={onComplete}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors ml-1"
+            className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors ml-1"
             title="Exit Training (Escape)"
           >
             <X size={18} />
@@ -1204,7 +1204,7 @@ export default function TrainingSession({
           )}
 
           {/* Interactive ChessBoard Container */}
-          <div className="aspect-square relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
+          <div className="aspect-square relative w-full rounded-2xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
             <ChessBoard
               fen={displayedFen}
               orientation={orientation}
@@ -1224,9 +1224,9 @@ export default function TrainingSession({
                 <button
                   type="button"
                   onClick={() => setPreviewMoveIdx(null)}
-                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-stone-950/90 hover:bg-stone-900 border border-white/20 px-4 py-1.5 text-xs font-bold text-white shadow-xl transition-transform active:scale-95 cursor-pointer"
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-canvas/90 hover:bg-surface border border-fg/20 px-4 py-1.5 text-xs font-bold text-fg transition-transform active:scale-95 cursor-pointer"
                 >
-                  <ArrowCounterClockwise size={14} className="text-amber-400" />
+                  <ArrowCounterClockwise size={14} className="text-ink" />
                   <span>Back to current position</span>
                 </button>
               </div>
@@ -1245,31 +1245,31 @@ export default function TrainingSession({
         </div>
 
         {/* Right Column: Repertoire Prep Studio Panel */}
-        <div className="w-full lg:w-[460px] rounded-2xl border border-white/10 bg-[#0E131F] p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-xl">
+        <div className="w-full lg:w-[460px] rounded-2xl border border-fg/10 bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3.5">
           <div className="flex flex-col gap-3.5">
             {/* Chapter Prep Coverage Strip */}
-            <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.025] border border-white/[0.08] flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="font-bold text-gray-300 flex items-center gap-1.5">
-                  <Layers className="h-3.5 w-3.5 text-emerald-400" />
+            <div className="px-3.5 py-2.5 rounded-xl bg-fg/[0.025] border border-fg/[0.08] flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2 text-2xs">
+                <span className="font-bold text-fg flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5 text-win" />
                   <span>Chapter Prep Coverage</span>
                 </span>
-                <span className="font-mono font-bold text-white">
+                <span className="font-mono font-bold text-fg">
                   {chapterCoverage.learned}/{chapterCoverage.total}{' '}
-                  <span className="text-emerald-400">({chapterCoverage.coveragePct}%)</span>
+                  <span className="text-win">({chapterCoverage.coveragePct}%)</span>
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-black/50 overflow-hidden flex">
+              <div className="h-1.5 w-full rounded-full bg-scrim overflow-hidden flex">
                 {chapterCoverage.total > 0 && (
                   <>
                     <div
-                      className="h-full bg-emerald-500 transition-all duration-300"
+                      className="h-full bg-win transition duration-300"
                       style={{
                         width: `${(chapterCoverage.mastered / chapterCoverage.total) * 100}%`,
                       }}
                     />
                     <div
-                      className="h-full bg-amber-400 transition-all duration-300"
+                      className="h-full bg-ink transition duration-300"
                       style={{
                         width: `${(chapterCoverage.due / chapterCoverage.total) * 100}%`,
                       }}
@@ -1277,25 +1277,25 @@ export default function TrainingSession({
                   </>
                 )}
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
-                <span className="text-emerald-400/90">{chapterCoverage.mastered} Mastered</span>
-                <span className="text-amber-300/90">{chapterCoverage.due} Due</span>
+              <div className="flex items-center justify-between text-2xs font-mono text-fg-2">
+                <span className="text-win/90">{chapterCoverage.mastered} Mastered</span>
+                <span className="text-ink/90">{chapterCoverage.due} Due</span>
                 <span>{chapterCoverage.unseen} New</span>
               </div>
             </div>
 
             {/* Opening Prep Coach Narration & Idea Box */}
-            <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+            <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-fg/[0.03] border border-fg/10">
               <div className="flex items-start gap-3">
                 <div
                   className={`p-2 rounded-xl shrink-0 ${
                     coachExpression === 'happy'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      ? 'bg-win/20 text-win border border-win/30'
                       : coachExpression === 'sad'
-                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                      ? 'bg-loss/20 text-loss border border-loss/30'
                       : coachExpression === 'thinking'
-                      ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                      : 'bg-white/10 text-gray-300'
+                      ? 'bg-ink/20 text-ink border border-ink/30'
+                      : 'bg-fg/10 text-fg'
                   }`}
                 >
                   {coachExpression === 'happy' ? (
@@ -1309,7 +1309,7 @@ export default function TrainingSession({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
+                    <span className="text-2xs font-bold text-fg-2">
                       {phase === 'retrying_missed' || phase === 'preparing_retry'
                         ? 'Missed Move Drill'
                         : trainingMode === 'learn'
@@ -1317,30 +1317,30 @@ export default function TrainingSession({
                         : 'Repertoire Recall'}
                     </span>
                     {phase === 'retrying_missed' && (
-                      <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-amber-300">
+                      <span className="rounded bg-ink/20 border border-ink/30 px-1.5 py-0.5 text-2xs font-mono font-bold text-ink">
                         Retry {retryQueueIdx + 1}/{missedSteps.length}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+                  <p className="text-xs sm:text-sm font-semibold text-fg leading-relaxed">
                     {phase === 'preparing_retry' ? (
-                      <span className="text-amber-300">
+                      <span className="text-ink">
                         Let&apos;s reinforce {missedSteps.length} tricky move{missedSteps.length > 1 ? 's' : ''} before wrapping up this line!
                       </span>
                     ) : alternativeMoveBanner ? (
-                      <span className="text-amber-300">{alternativeMoveBanner}</span>
+                      <span className="text-ink">{alternativeMoveBanner}</span>
                     ) : wrongMoveFeedback ? (
-                      <span className="text-rose-300">{wrongMoveFeedback}</span>
+                      <span className="text-loss">{wrongMoveFeedback}</span>
                     ) : phase === 'line_complete' ? (
-                      <span className="text-emerald-300">
+                      <span className="text-win">
                         Variation prepped! Every move in this line is saved to memory.
                       </span>
                     ) : phase === 'retrying_missed' ? (
-                      <span className="text-amber-200">
+                      <span className="text-ink">
                         Recall your prepared repertoire move for this position.
                       </span>
                     ) : phase === 'opponent_thinking' ? (
-                      <span className="text-blue-300">
+                      <span className="text-ink">
                         Opponent is responding with {orientation === 'white' ? 'Black' : 'White'}...
                       </span>
                     ) : isUserTurn ? (
@@ -1348,18 +1348,18 @@ export default function TrainingSession({
                         {trainingMode === 'learn' && expectedMove ? (
                           <>
                             Prep move: Play{' '}
-                            <strong className="font-mono text-emerald-400">
+                            <strong className="font-mono text-win">
                               {expectedMove.san}
                               {currentMoveContext.nag ? currentMoveContext.nag : ''}
                             </strong>{' '}
-                            <span className="text-gray-400 font-normal">
+                            <span className="text-fg-2 font-normal">
                               (step {stepIndex + 1}/{activeLine?.moves.length || 1})
                             </span>
                           </>
                         ) : (
                           <>
                             Your turn: Recall {orientation}&apos;s prep move{' '}
-                            <span className="text-gray-400 font-normal">
+                            <span className="text-fg-2 font-normal">
                               (step {stepIndex + 1}/{activeLine?.moves.length || 1})
                             </span>
                           </>
@@ -1379,30 +1379,30 @@ export default function TrainingSession({
                 const moveNote = canRevealMoveNote ? edgeComment || targetComment : '';
                 if (moveNote) {
                   return (
-                    <div className="px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-start gap-2 text-[11px] text-emerald-100 leading-relaxed">
-                      <BookOpen className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="px-2.5 py-2 rounded-lg bg-win/10 border border-win/20 flex items-start gap-2 text-2xs text-win leading-relaxed">
+                      <BookOpen className="h-3.5 w-3.5 text-win shrink-0 mt-0.5" />
                       <span>{moveNote}</span>
                     </div>
                   );
                 }
                 if (positionComment) {
                   return (
-                    <div className="px-2.5 py-2 rounded-lg bg-white/[0.04] border border-white/10 flex items-start gap-2 text-[11px] text-gray-200 leading-relaxed">
-                      <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="px-2.5 py-2 rounded-lg bg-fg/[0.04] border border-fg/10 flex items-start gap-2 text-2xs text-fg leading-relaxed">
+                      <BookOpen className="h-3.5 w-3.5 text-ink shrink-0 mt-0.5" />
                       <span>{positionComment}</span>
                     </div>
                   );
                 }
                 if (canRevealMoveNote && bookSummary) {
                   return (
-                    <div className="px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/[0.06] flex items-center justify-between gap-2 text-[11px] font-mono text-gray-300">
+                    <div className="px-2.5 py-1.5 rounded-lg bg-sunken border border-fg/[0.06] flex items-center justify-between gap-2 text-2xs font-mono text-fg">
                       <span className="flex items-center gap-1.5 truncate">
-                        <BookOpen className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                        <BookOpen className="h-3.5 w-3.5 text-ink shrink-0" />
                         <span className="truncate">
-                          Book: <strong className="text-white">{bookSummary.san}</strong> ({bookSummary.popularityPct}%)
+                          Book: <strong className="text-fg">{bookSummary.san}</strong> ({bookSummary.popularityPct}%)
                         </span>
                       </span>
-                      <span className="shrink-0 text-[10px] text-gray-400">
+                      <span className="shrink-0 text-2xs text-fg-2">
                         {bookSummary.whitePct}%W / {bookSummary.drawPct}%D / {bookSummary.blackPct}%B
                       </span>
                     </div>
@@ -1410,10 +1410,10 @@ export default function TrainingSession({
                 }
                 if (detectedOpening) {
                   return (
-                    <div className="px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/[0.06] flex items-center gap-2 text-[11px] text-gray-300">
-                      <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                    <div className="px-2.5 py-1.5 rounded-lg bg-sunken border border-fg/[0.06] flex items-center gap-2 text-2xs text-fg">
+                      <BookOpen className="h-3.5 w-3.5 text-ink shrink-0" />
                       <span className="truncate">
-                        <strong className="font-mono text-amber-300">{detectedOpening.eco}</strong> ·{' '}
+                        <strong className="font-mono text-ink">{detectedOpening.eco}</strong> ·{' '}
                         {detectedOpening.name}
                       </span>
                     </div>
@@ -1425,13 +1425,13 @@ export default function TrainingSession({
 
             {/* Prepared Branches Strip when at a branching node */}
             {siblingBranches.length > 1 && (
-              <div className="px-3 py-2 rounded-xl bg-white/[0.025] border border-white/[0.08] flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-gray-400">
+              <div className="px-3 py-2 rounded-xl bg-fg/[0.025] border border-fg/[0.08] flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-2xs font-bold text-fg-2">
                   <span className="flex items-center gap-1.5">
-                    <GitBranch className="h-3 w-3 text-amber-400" />
+                    <GitBranch className="h-3 w-3 text-ink" />
                     <span>Branches at this position ({siblingBranches.length})</span>
                   </span>
-                  <span className="text-[10px] font-normal normal-case text-gray-500">Click to switch line</span>
+                  <span className="text-2xs font-normal normal-case text-fg-3">Click to switch line</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {siblingBranches.map((branch) => {
@@ -1444,12 +1444,12 @@ export default function TrainingSession({
                         onClick={() => {
                           if (canSwitch) loadLine(branch.lineIndex);
                         }}
-                        className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold transition-colors ${
+                        className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold transition-colors ${
                           branch.isActiveLineMove
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            ? 'bg-win/20 text-win border border-win/40'
                             : canSwitch
-                            ? 'bg-white/5 hover:bg-amber-500/20 text-gray-300 hover:text-amber-200 border border-white/10 cursor-pointer'
-                            : 'bg-white/5 text-gray-500 border border-white/5'
+                            ? 'bg-fg/5 hover:bg-ink/20 text-fg hover:text-ink border border-fg/10 cursor-pointer'
+                            : 'bg-fg/5 text-fg-3 border border-fg/5'
                         }`}
                         title={
                           branch.isActiveLineMove
@@ -1469,25 +1469,25 @@ export default function TrainingSession({
 
             {/* Alternative Repertoire Move Banner (ChessAtlas Ca in useVariationPage-DuKpsf-3.js) */}
             {alternativeMoveBanner && (
-              <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center gap-2 text-xs text-amber-200 font-medium">
-                <Sparkle size={16} weight="fill" className="text-amber-400 shrink-0" />
+              <div className="p-3 rounded-xl bg-ink/15 border border-ink/35 flex items-center gap-2 text-xs text-ink font-medium">
+                <Sparkle size={16} weight="fill" className="text-ink shrink-0" />
                 <span>{alternativeMoveBanner}</span>
               </div>
             )}
 
             {/* Preparing Missed-Move Retry Progress Card (ChessAtlas preparing_retry) */}
             {phase === 'preparing_retry' && (
-              <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-300">
+              <div className="p-3.5 rounded-xl bg-ink/15 border border-ink/35 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-xs font-bold text-ink">
                   <span>Preparing missed moves drill...</span>
                   <span className="font-mono">{missedSteps.length} to review</span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-black/40 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-sunken overflow-hidden">
                   <motion.div
                     initial={{ width: '0%' }}
                     animate={{ width: '100%' }}
                     transition={{ duration: 1.35, ease: 'linear' }}
-                    className="h-full bg-amber-400 rounded-full"
+                    className="h-full bg-ink rounded-full"
                   />
                 </div>
               </div>
@@ -1495,40 +1495,40 @@ export default function TrainingSession({
 
             {/* 2-Tab Prep Body: Move Trail | Mini Variation Tree (Lines) */}
             <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.08]">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-sunken border border-fg/[0.08]">
                 <button
                   type="button"
                   onClick={() => setRightPanelTab('trail')}
-                  className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`py-1.5 px-2.5 rounded-lg text-2xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     rightPanelTab === 'trail'
-                      ? 'bg-white/10 text-white shadow-sm'
-                      : 'text-gray-400 hover:text-gray-200'
+                      ? 'bg-fg/10 text-fg'
+                      : 'text-fg-2 hover:text-fg'
                   }`}
                 >
                   <span>Move Trail</span>
-                  <span className="font-mono text-[10px] text-gray-400">
+                  <span className="font-mono text-2xs text-fg-2">
                     {stepIndex}/{activeLine?.moves.length || 0}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setRightPanelTab('tree')}
-                  className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`py-1.5 px-2.5 rounded-lg text-2xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     rightPanelTab === 'tree'
-                      ? 'bg-white/10 text-white shadow-sm'
-                      : 'text-gray-400 hover:text-gray-200'
+                      ? 'bg-fg/10 text-fg'
+                      : 'text-fg-2 hover:text-fg'
                   }`}
                 >
-                  <GitBranch className="h-3 w-3 text-emerald-400" />
+                  <GitBranch className="h-3 w-3 text-win" />
                   <span>Lines ({trainingLines.length})</span>
                 </button>
               </div>
 
               {rightPanelTab === 'trail' ? (
                 <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-1 p-2.5 rounded-xl bg-black/30 border border-white/[0.06] text-xs font-mono min-h-[60px] max-h-[160px] overflow-y-auto">
+                  <div className="flex flex-wrap items-center gap-1 p-2.5 rounded-xl bg-sunken border border-fg/[0.06] text-xs font-mono min-h-[60px] max-h-[160px] overflow-y-auto">
                     {playedMoves.length === 0 ? (
-                      <span className="text-gray-500 text-xs italic px-1">
+                      <span className="text-fg-3 text-xs italic px-1">
                         Starting position — make the first move or watch opponent open
                       </span>
                     ) : (
@@ -1539,14 +1539,14 @@ export default function TrainingSession({
                             key={idx}
                             type="button"
                             onClick={() => setPreviewMoveIdx(isPreviewed ? null : idx)}
-                            className={`inline-flex items-center px-2 py-0.5 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md font-semibold text-xs transition cursor-pointer ${
                               isPreviewed
-                                ? 'bg-amber-400 text-stone-950 ring-2 ring-amber-300 shadow-sm'
+                                ? 'bg-ink text-on-ink ring-2 ring-ink'
                                 : m.turn === orientation
                                 ? m.isCorrect
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30'
-                                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30'
-                                : 'bg-blue-500/15 text-blue-300 border border-blue-500/25 hover:bg-blue-500/25'
+                                  ? 'bg-win/20 text-win border border-win/30 hover:bg-win/30'
+                                  : 'bg-ink/20 text-ink border border-ink/30 hover:bg-ink/30'
+                                : 'bg-ink/15 text-ink border border-ink/25 hover:bg-ink/25'
                             }`}
                             title="Click to preview this position on the board"
                           >
@@ -1560,16 +1560,16 @@ export default function TrainingSession({
 
                   {/* SRS next-review feedback */}
                   {lastSrsFeedback && (
-                    <div className="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 flex items-center justify-between text-[11px] font-mono text-gray-300">
+                    <div className="px-3 py-1.5 rounded-lg bg-fg/[0.03] border border-fg/10 flex items-center justify-between text-2xs font-mono text-fg">
                       <span>Spaced Repetition</span>
-                      <span className="font-bold text-amber-300">{lastSrsFeedback}</span>
+                      <span className="font-bold text-ink">{lastSrsFeedback}</span>
                     </div>
                   )}
 
                   {/* Hint Box (if active) */}
                   {showingHint && expectedMove && (
-                    <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-300 font-mono">
-                      <Lightbulb size={16} className="text-emerald-400 shrink-0" />
+                    <div className="p-3 rounded-xl bg-win/15 border border-win/30 flex items-center gap-2 text-xs text-win font-mono">
+                      <Lightbulb size={16} className="text-win shrink-0" />
                       <span>
                         Hint: Prepared move is <strong>{expectedMove.san}</strong>
                       </span>
@@ -1594,31 +1594,31 @@ export default function TrainingSession({
                         onClick={() => loadLine(idx)}
                         className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1 ${
                           isActive
-                            ? 'bg-emerald-500/15 border-emerald-500/40'
-                            : 'bg-black/30 hover:bg-white/[0.05] border-white/[0.07]'
+                            ? 'bg-win/15 border-win/40'
+                            : 'bg-sunken hover:bg-fg/[0.05] border-fg/[0.07]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[10px] font-mono text-gray-500 shrink-0">
+                            <span className="text-2xs font-mono text-fg-3 shrink-0">
                               #{idx + 1}
                             </span>
-                            <span className="text-xs font-bold text-white truncate">
+                            <span className="text-xs font-bold text-fg truncate">
                               {line.title}
                             </span>
                             {line.isMainLine && (
-                              <span className="rounded bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.2 text-[9px] font-bold uppercase text-amber-300 shrink-0">
+                              <span className="rounded bg-ink/20 border border-ink/30 px-1.5 py-0.2 text-2xs font-bold text-ink shrink-0">
                                 Main
                               </span>
                             )}
                           </div>
                           <span
-                            className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-2xs font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
                               stats.isMastered
-                                ? 'bg-emerald-500/20 text-emerald-300'
+                                ? 'bg-win/20 text-win'
                                 : stats.isDue
-                                ? 'bg-amber-500/20 text-amber-300'
-                                : 'bg-white/5 text-gray-400'
+                                ? 'bg-ink/20 text-ink'
+                                : 'bg-fg/5 text-fg-2'
                             }`}
                           >
                             {stats.isMastered
@@ -1628,17 +1628,17 @@ export default function TrainingSession({
                               : `${stats.pct}%`}
                           </span>
                         </div>
-                        <p className="text-[11px] font-mono text-gray-400 truncate">
+                        <p className="text-2xs font-mono text-fg-2 truncate">
                           {line.formattedMoves}
                         </p>
-                        <div className="h-1 w-full rounded-full bg-black/50 overflow-hidden">
+                        <div className="h-1 w-full rounded-full bg-scrim overflow-hidden">
                           <div
-                            className={`h-full transition-all duration-300 ${
+                            className={`h-full transition duration-300 ${
                               stats.isMastered
-                                ? 'bg-emerald-500'
+                                ? 'bg-win'
                                 : stats.isDue
-                                ? 'bg-amber-400'
-                                : 'bg-blue-400'
+                                ? 'bg-ink'
+                                : 'bg-ink'
                             }`}
                             style={{ width: `${stats.pct}%` }}
                           />
@@ -1652,13 +1652,13 @@ export default function TrainingSession({
           </div>
 
           {/* Action CTAs and Navigation */}
-          <div className="flex flex-col gap-2 pt-2 border-t border-white/[0.08]">
+          <div className="flex flex-col gap-2 pt-2 border-t border-fg/[0.08]">
             {phase === 'line_complete' ? (
               <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={handleNextLine}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 py-3.5 text-sm font-extrabold text-stone-950 transition-transform active:scale-[0.98] cursor-pointer shadow-lg"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win py-3.5 text-sm font-extrabold text-on-ink transition-transform active:scale-[0.98] cursor-pointer"
                 >
                   <span>Next Variation (Space)</span>
                   <ArrowRight size={18} weight="bold" />
@@ -1666,7 +1666,7 @@ export default function TrainingSession({
                 <button
                   type="button"
                   onClick={handleRestartLine}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-300 hover:text-white transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 py-2.5 text-xs font-bold text-fg hover:text-fg transition-colors cursor-pointer"
                 >
                   <ArrowCounterClockwise size={15} />
                   <span>Drill Again (R)</span>
@@ -1678,9 +1678,9 @@ export default function TrainingSession({
                   type="button"
                   onClick={handleShowHint}
                   disabled={!canUserPlay || showingHint}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 py-2.5 text-xs font-bold text-fg hover:text-fg transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                 >
-                  <Lightbulb size={16} className="text-amber-400" />
+                  <Lightbulb size={16} className="text-ink" />
                   <span>Hint (H)</span>
                 </button>
 
@@ -1688,16 +1688,16 @@ export default function TrainingSession({
                   type="button"
                   onClick={handleShowSolution}
                   disabled={!canUserPlay}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 py-2.5 text-xs font-bold text-gray-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 py-2.5 text-xs font-bold text-fg hover:text-fg transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                 >
-                  <Eye size={16} className="text-blue-400" />
+                  <Eye size={16} className="text-ink" />
                   <span>Solution (S)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleRestartLine}
-                  className="p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                  className="p-2.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 text-fg hover:text-fg transition-colors cursor-pointer"
                   title="Restart Line (R)"
                 >
                   <ArrowCounterClockwise size={16} />

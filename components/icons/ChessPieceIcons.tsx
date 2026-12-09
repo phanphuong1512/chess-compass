@@ -247,15 +247,15 @@ export function TurnIndicatorBadge({
     <span
       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold ${
         isWhite
-          ? 'bg-white/10 text-slate-100 border border-white/20'
-          : 'bg-stone-900/80 text-stone-300 border border-white/10'
+          ? 'bg-fg/10 text-fg border border-fg/20'
+          : 'bg-surface/80 text-fg border border-fg/10'
       } ${className}`}
     >
       <span
         className={`h-2.5 w-2.5 rounded-full ${
           isWhite
-            ? 'bg-radial from-white to-slate-200 border border-white shadow-[0_0_6px_rgba(255,255,255,0.4)]'
-            : 'bg-stone-900 border border-stone-500 shadow-inner'
+            ? 'bg-radial border border-line shadow-[0_0_6px_rgba(255,255,255,0.4)]'
+            : 'bg-surface border border-line-strong'
         }`}
       />
       {label || (isWhite ? 'White' : 'Black')}

@@ -19,9 +19,9 @@ export default function RepertoireLinesList({
 }: RepertoireLinesListProps) {
   if (lines.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-gray-400">
+      <div className="py-8 text-center text-xs text-fg-2">
         <p>No discrete lines found yet.</p>
-        <p className="text-[0.65rem] text-gray-500 mt-1">
+        <p className="text-2xs text-fg-3 mt-1">
           Make moves on the board to add variations or import a PGN study.
         </p>
       </div>
@@ -37,30 +37,30 @@ export default function RepertoireLinesList({
           <div
             key={line.id || idx}
             onClick={() => onSelectLine(line)}
-            className={`group rounded-xl border p-3 transition-all cursor-pointer ${
+            className={`group rounded-xl border p-3 transition cursor-pointer ${
               isCurrentLine
-                ? 'border-amber-400/40 bg-amber-400/10 shadow-sm'
-                : 'border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/15'
+                ? 'border-ink/40 bg-ink/10'
+                : 'border-fg/[0.08] bg-fg/[0.02] hover:bg-fg/[0.06] hover:border-fg/15'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <span
-                    className={`rounded px-1.5 py-0.2 text-[0.62rem] font-bold uppercase tracking-wider ${
+                    className={`rounded px-1.5 py-0.2 text-2xs font-bold ${
                       line.isMainLine
-                        ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
-                        : 'bg-white/10 text-gray-300'
+                        ? 'bg-ink/20 text-ink border border-ink/30'
+                        : 'bg-fg/10 text-fg'
                     }`}
                   >
                     {line.isMainLine ? 'Main Line' : `Line ${idx + 1}`}
                   </span>
-                  <span className="text-[0.68rem] text-gray-400 font-mono">
+                  <span className="text-2xs text-fg-2 font-mono">
                     {line.moves.length} moves
                   </span>
                 </div>
 
-                <p className="font-mono text-xs font-semibold text-gray-200 group-hover:text-amber-300 transition-colors leading-relaxed line-clamp-2">
+                <p className="font-mono text-xs font-semibold text-fg group-hover:text-ink transition-colors leading-relaxed line-clamp-2">
                   {line.formattedMoves}
                 </p>
               </div>
@@ -72,7 +72,7 @@ export default function RepertoireLinesList({
                     e.stopPropagation();
                     onSelectLine(line);
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-fg/5 hover:bg-fg/10 text-fg hover:text-fg transition-colors"
                   title="Load Line on Board"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
@@ -85,7 +85,7 @@ export default function RepertoireLinesList({
                       e.stopPropagation();
                       onTrainLine(line);
                     }}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 transition-colors"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink/15 hover:bg-ink/25 border border-ink/30 text-ink transition-colors"
                     title="Train this specific line"
                   >
                     <GraduationCap className="h-3.5 w-3.5" />

@@ -156,7 +156,7 @@ export default function PgnImportExportModal({
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div
@@ -164,36 +164,36 @@ export default function PgnImportExportModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 12 }}
           transition={{ duration: 0.18 }}
-          className="relative w-full max-w-[620px] rounded-2xl border border-white/10 bg-[#141B29] p-6 shadow-2xl text-white my-8"
+          className="relative w-full max-w-[620px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
           onClick={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
 
           {/* Header */}
           <div className="mb-4 pr-8">
-            <h2 className="text-lg font-extrabold text-white tracking-tight">
+            <h2 className="text-lg font-extrabold text-fg tracking-tight">
               PGN Import & Export · {repertoire.name}
             </h2>
-            <p className="text-xs text-gray-400 mt-0.5 capitalize">
+            <p className="text-xs text-fg-2 mt-0.5 capitalize">
               {repertoire.color} repertoire · Automatic 3,865-line ECO book detection & Chessbook transposition formatting
             </p>
           </div>
 
           {/* 2-Tab Bar */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-black/30 p-1 mb-5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-fg/10 bg-sunken p-1 mb-5">
             <button
               type="button"
               onClick={() => setActiveTab('import')}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === 'import'
-                  ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-ink text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <Upload className="h-3.5 w-3.5" />
@@ -204,8 +204,8 @@ export default function PgnImportExportModal({
               onClick={() => setActiveTab('export')}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === 'export'
-                  ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-ink text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <Download className="h-3.5 w-3.5" />
@@ -217,17 +217,17 @@ export default function PgnImportExportModal({
             <div className="space-y-4">
               {/* Source Switcher */}
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-gray-300">
+                <span className="text-xs font-semibold text-fg">
                   Import source
                 </span>
-                <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-[11px]">
+                <div className="flex rounded-lg border border-fg/10 bg-fg/5 p-0.5 text-2xs">
                   <button
                     type="button"
                     onClick={() => setImportSource('paste')}
                     className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
                       importSource === 'paste'
-                        ? 'bg-amber-400/20 text-amber-300 font-bold'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink/20 text-ink font-bold'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     <Clipboard className="h-3 w-3" /> Paste
@@ -237,8 +237,8 @@ export default function PgnImportExportModal({
                     onClick={() => setImportSource('lichess')}
                     className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
                       importSource === 'lichess'
-                        ? 'bg-amber-400/20 text-amber-300 font-bold'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink/20 text-ink font-bold'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     <LinkIcon className="h-3 w-3" /> Lichess Study
@@ -248,8 +248,8 @@ export default function PgnImportExportModal({
                     onClick={() => setImportSource('file')}
                     className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
                       importSource === 'file'
-                        ? 'bg-amber-400/20 text-amber-300 font-bold'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink/20 text-ink font-bold'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     <FileText className="h-3 w-3" /> .pgn File
@@ -258,12 +258,12 @@ export default function PgnImportExportModal({
               </div>
 
               {importSource === 'file' ? (
-                <label className="flex flex-col items-center justify-center h-32 rounded-xl border border-dashed border-white/20 bg-black/30 hover:border-amber-400/50 hover:bg-black/40 transition-colors cursor-pointer">
-                  <Upload className="h-5 w-5 text-gray-400 mb-1" />
-                  <span className="text-xs text-gray-200 font-medium">
+                <label className="flex flex-col items-center justify-center h-32 rounded-xl border border-dashed border-fg/20 bg-sunken hover:border-ink/50 hover:bg-sunken transition-colors cursor-pointer">
+                  <Upload className="h-5 w-5 text-fg-2 mb-1" />
+                  <span className="text-xs text-fg font-medium">
                     Upload .pgn or .txt file
                   </span>
-                  <span className="text-[11px] text-gray-500 mt-0.5">
+                  <span className="text-2xs text-fg-3 mt-0.5">
                     Supports multi-chapter PGNs with RAV sub-variations and comments
                   </span>
                   <input
@@ -273,7 +273,7 @@ export default function PgnImportExportModal({
                     className="hidden"
                   />
                   {pgnText && (
-                    <span className="mt-1.5 text-[11px] text-emerald-400 font-semibold">
+                    <span className="mt-1.5 text-2xs text-win font-semibold">
                       ✓ Loaded {pgnText.length.toLocaleString()} characters
                     </span>
                   )}
@@ -289,22 +289,22 @@ export default function PgnImportExportModal({
                         setStudyError(null);
                       }}
                       placeholder="https://lichess.org/study/xxxxxxxx"
-                      className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
+                      className="flex-1 min-w-0 rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80"
                     />
                     <button
                       type="button"
                       disabled={!studyUrl.trim() || fetchingStudy}
                       onClick={fetchLichessStudy}
-                      className="rounded-xl bg-amber-400/20 border border-amber-400/40 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/30 disabled:opacity-40 cursor-pointer shrink-0"
+                      className="rounded-xl bg-ink/20 border border-ink/40 px-3.5 py-2 text-xs font-bold text-ink hover:bg-ink/30 disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       {fetchingStudy ? 'Loading...' : 'Load PGN'}
                     </button>
                   </div>
                   {studyError && (
-                    <p className="text-[11px] text-rose-400 font-medium">{studyError}</p>
+                    <p className="text-2xs text-loss font-medium">{studyError}</p>
                   )}
                   {pgnText && !studyError && (
-                    <p className="text-[11px] text-emerald-400 font-medium">
+                    <p className="text-2xs text-win font-medium">
                       ✓ Loaded study PGN ({pgnText.length.toLocaleString()} characters)
                     </p>
                   )}
@@ -319,19 +319,19 @@ export default function PgnImportExportModal({
                   }}
                   placeholder={`Paste PGN with variations and comments...\nExample: 1. e4 e5 2. Nc3 Nf6 (2... Nc6 3. Bc4) 3. f4 d5`}
                   rows={5}
-                  className="w-full rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs text-gray-200 placeholder-gray-500 outline-none focus:border-amber-400/80 resize-y"
+                  className="w-full rounded-xl border border-fg/10 bg-sunken p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80 resize-y"
                 />
               )}
 
               {/* Live PGN Parse & ECO Opening Detection Preview */}
               {importPreview.totalMoves > 0 && (
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3 space-y-2">
+                <div className="rounded-xl border border-win/25 bg-win/[0.06] p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-emerald-300 flex items-center gap-1.5">
+                    <span className="font-bold text-win flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>PGN Preview Ready</span>
                     </span>
-                    <span className="font-mono text-[11px] text-gray-300">
+                    <span className="font-mono text-2xs text-fg">
                       {importPreview.chapterCount} chapter{importPreview.chapterCount > 1 ? 's' : ''} ·{' '}
                       {importPreview.totalMoves} moves · {importPreview.variationCount} line{importPreview.variationCount > 1 ? 's' : ''}
                     </span>
@@ -342,15 +342,15 @@ export default function PgnImportExportModal({
                       {importPreview.detectedOpenings.slice(0, 6).map((op) => (
                         <span
                           key={`${op.eco}-${op.name}`}
-                          className="inline-flex items-center gap-1 rounded-md bg-black/40 border border-white/10 px-2 py-0.5 text-[11px] text-gray-200"
+                          className="inline-flex items-center gap-1 rounded-md bg-sunken border border-fg/10 px-2 py-0.5 text-2xs text-fg"
                         >
-                          <BookOpen className="h-3 w-3 text-amber-400 shrink-0" />
-                          <span className="font-mono font-bold text-amber-300">{op.eco}</span>
+                          <BookOpen className="h-3 w-3 text-ink shrink-0" />
+                          <span className="font-mono font-bold text-ink">{op.eco}</span>
                           <span className="truncate max-w-[220px]">{op.name}</span>
                         </span>
                       ))}
                       {importPreview.detectedOpenings.length > 6 && (
-                        <span className="text-[11px] text-gray-400 self-center">
+                        <span className="text-2xs text-fg-2 self-center">
                           +{importPreview.detectedOpenings.length - 6} more
                         </span>
                       )}
@@ -360,32 +360,32 @@ export default function PgnImportExportModal({
               )}
 
               {importError && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                <div className="rounded-xl border border-loss/30 bg-loss/10 px-3 py-2 text-xs text-loss">
                   {importError}
                 </div>
               )}
 
               {importResult && (
-                <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs text-emerald-200 space-y-1">
+                <div className="rounded-xl border border-win/35 bg-win/15 px-3.5 py-2.5 text-xs text-win space-y-1">
                   <p className="font-bold flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-emerald-400" />
+                    <Check className="h-4 w-4 text-win" />
                     <span>
                       Merged {importResult.addedMoves} new move{importResult.addedMoves === 1 ? '' : 's'} into {repertoire.name}!
                     </span>
                   </p>
                   {importResult.detectedOpenings.length > 0 && (
-                    <p className="text-[11px] text-emerald-300/90 truncate">
+                    <p className="text-2xs text-win/90 truncate">
                       Detected: {importResult.detectedOpenings.slice(0, 4).join(' · ')}
                     </p>
                   )}
                 </div>
               )}
 
-              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-white/[0.08]">
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-fg/[0.08]">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer"
+                  className="rounded-xl px-4 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                 >
                   Close
                 </button>
@@ -393,7 +393,7 @@ export default function PgnImportExportModal({
                   type="button"
                   disabled={importPreview.totalMoves === 0 || isImporting}
                   onClick={handleRunImport}
-                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-2 text-xs font-bold text-gray-950 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 cursor-pointer shadow-md"
+                  className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] disabled:opacity-40 cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>
@@ -406,7 +406,7 @@ export default function PgnImportExportModal({
             <div className="space-y-4">
               {/* Chessbook 2-Option Format Picker */}
               <div className="space-y-2">
-                <span className="block text-xs font-semibold text-gray-300">
+                <span className="block text-xs font-semibold text-fg">
                   Choose export format
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -415,20 +415,20 @@ export default function PgnImportExportModal({
                     onClick={() => setExportFormat('trim')}
                     className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
                       exportFormat === 'trim'
-                        ? 'border-amber-400 bg-amber-400/15'
-                        : 'border-white/10 bg-black/30 hover:border-white/25'
+                        ? 'border-ink bg-ink/15'
+                        : 'border-fg/10 bg-sunken hover:border-fg/25'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <GitBranch className="h-3.5 w-3.5 text-amber-400" />
+                      <span className="text-xs font-bold text-fg flex items-center gap-1.5">
+                        <GitBranch className="h-3.5 w-3.5 text-ink" />
                         <span>Trim sideline transpositions</span>
                       </span>
-                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      <span className="rounded bg-win/15 px-1.5 py-0.5 text-2xs font-bold text-win">
                         Smallest size
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-400 leading-snug">
+                    <p className="text-2xs text-fg-2 leading-snug">
                       Avoids repeating already-exported transpositions so your PGN stays compact.
                     </p>
                   </button>
@@ -438,20 +438,20 @@ export default function PgnImportExportModal({
                     onClick={() => setExportFormat('full')}
                     className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
                       exportFormat === 'full'
-                        ? 'border-amber-400 bg-amber-400/15'
-                        : 'border-white/10 bg-black/30 hover:border-white/25'
+                        ? 'border-ink bg-ink/15'
+                        : 'border-fg/10 bg-sunken hover:border-fg/25'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <GitBranch className="h-3.5 w-3.5 text-blue-400" />
+                      <span className="text-xs font-bold text-fg flex items-center gap-1.5">
+                        <GitBranch className="h-3.5 w-3.5 text-ink" />
                         <span>Include all transpositions</span>
                       </span>
-                      <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-300">
+                      <span className="rounded bg-ink/15 px-1.5 py-0.5 text-2xs font-bold text-ink">
                         Most compatible
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-400 leading-snug">
+                    <p className="text-2xs text-fg-2 leading-snug">
                       Expands every full branch for Lichess Study, Chessable & ChessBase.
                     </p>
                   </button>
@@ -459,12 +459,12 @@ export default function PgnImportExportModal({
               </div>
 
               {/* Include Comments & NAGs Toggle */}
-              <label className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-3.5 py-2.5 cursor-pointer">
+              <label className="flex items-center justify-between rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 cursor-pointer">
                 <div>
-                  <span className="text-xs font-semibold text-gray-200 block">
+                  <span className="text-xs font-semibold text-fg block">
                     Include move comments & NAG annotations
                   </span>
-                  <span className="text-[11px] text-gray-400">
+                  <span className="text-2xs text-fg-2">
                     Preserves strategic coach notes, !/? glyphs, and [ECO] opening tags
                   </span>
                 </div>
@@ -472,13 +472,13 @@ export default function PgnImportExportModal({
                   type="checkbox"
                   checked={includeComments}
                   onChange={(e) => setIncludeComments(e.target.checked)}
-                  className="h-4 w-4 accent-amber-400 cursor-pointer"
+                  className="h-4 w-4 accent-ink cursor-pointer"
                 />
               </label>
 
               {/* Live Read-Only PGN Preview */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-gray-400">
+                <div className="flex items-center justify-between text-2xs text-fg-2">
                   <span>PGN Output Preview</span>
                   <span className="font-mono">{exportedPgn.length.toLocaleString()} chars</span>
                 </div>
@@ -486,18 +486,18 @@ export default function PgnImportExportModal({
                   readOnly
                   value={exportedPgn}
                   rows={7}
-                  className="w-full rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-[11px] text-gray-200 outline-none resize-none leading-relaxed"
+                  className="w-full rounded-xl border border-fg/10 bg-scrim p-3 font-mono text-2xs text-fg outline-none resize-none leading-relaxed"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-white/[0.08]">
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-fg/[0.08]">
                 <button
                   type="button"
                   onClick={handleCopyExport}
-                  className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold text-gray-200 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 px-4 py-2 text-xs font-bold text-fg transition-colors cursor-pointer"
                 >
                   {copiedPgn ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-win" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -506,7 +506,7 @@ export default function PgnImportExportModal({
                 <button
                   type="button"
                   onClick={handleDownloadExport}
-                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-2 text-xs font-bold text-gray-950 transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer shadow-md"
+                  className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download .pgn</span>

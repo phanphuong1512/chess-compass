@@ -1,100 +1,171 @@
 ---
-name: Chess Compass (Grandmaster Atlas)
-description: Precision instrument for chess opening repertoire mastery and FSRS-6 spaced repetition
+name: Chess Compass (Scoresheet)
+description: Opening repertoire trainer that reads like a well-kept tournament scoresheet, in Paper (light) and Carbon (dark)
 colors:
-  bg-canvas: "#0B0F17"
-  bg-surface: "#141B29"
-  bg-surface-elevated: "#1E293B"
-  text-primary: "#F9FAFB"
-  text-secondary: "#9CA3AF"
-  text-muted: "#6B7280"
-  accent-primary: "#F59E0B"
-  accent-hover: "#FBBF24"
-  accent-success: "#10B981"
-  accent-danger: "#EF4444"
-  border-subtle: "rgba(255, 255, 255, 0.08)"
-  border-default: "rgba(255, 255, 255, 0.12)"
+  # Paper (light). Carbon (dark) values live in app/globals.css under :root[data-theme='dark'].
+  canvas: "oklch(0.968 0.006 258)"
+  surface: "oklch(0.995 0.002 258)"
+  raised: "oklch(1 0 0)"
+  sunken: "oklch(0.942 0.008 258)"
+  fg: "oklch(0.25 0.035 266)"
+  fg-2: "oklch(0.43 0.03 266)"
+  fg-3: "oklch(0.53 0.026 266)"
+  line: "oklch(0.895 0.01 260)"
+  line-strong: "oklch(0.8 0.016 260)"
+  ink: "oklch(0.48 0.19 266)"
+  ink-strong: "oklch(0.41 0.19 266)"
+  on-ink: "oklch(0.99 0.004 260)"
+  mark: "oklch(0.925 0.135 102)"
+  on-mark: "oklch(0.25 0.035 266)"
+  win: "oklch(0.55 0.13 155)"
+  draw: "oklch(0.64 0.02 262)"
+  loss: "oklch(0.56 0.19 25)"
+  warn: "oklch(0.66 0.15 62)"
+  rail: "oklch(0.27 0.075 266)"
+  rail-fg: "oklch(0.97 0.008 260)"
+  side-w: "#f3f4f7"
+  side-b: "#262a34"
+  board-light: "#e6ebf2"
+  board-dark: "#8da2bf"
+  # Board annotation brushes (chessground arrows and circles), board content only
+  arrow-good: "#22C55E"
+  arrow-info: "#3B82F6"
 typography:
-  display:
-    fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
-  body:
-    fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "normal"
-  data:
-    fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-    fontSize: "0.75rem"
-    fontWeight: 600
-    lineHeight: 1.4
+  family: "'Archivo Variable', system-ui, sans-serif (width axis 62 to 125)"
+  narrow: "font-stretch 88%, used for headings and big figures (.font-narrow)"
+  ramp:
+    2xs: "11px / 16px (labels, table meta; the floor, nothing smaller)"
+    xs: "12px / 16px"
+    sm: "14px / 20px (body default in dense panels)"
+    base: "16px / 24px"
+    lg: "18px / 28px"
+    xl: "20px / 28px"
+    2xl: "24px / 32px (view titles)"
+    3xl: "30px / 36px (scout profile name, headline figures)"
 rounded:
-  sm: "6px"
-  md: "10px"
-  lg: "14px"
-  xl: "16px"
+  xs: "2px"
+  sm: "4px"
+  md: "6px"
+  lg: "8px"
+  xl: "12px"
+  2xl: "16px"
+  full: "9999px"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
+  base: "4px grid (Tailwind default)"
 components:
   button-primary:
-    backgroundColor: "{colors.accent-primary}"
-    textColor: "{colors.bg-canvas}"
-    rounded: "{rounded.md}"
-    padding: "8px 16px"
-  button-primary-hover:
-    backgroundColor: "{colors.accent-hover}"
+    backgroundColor: "{colors.ink}"
+    hoverBackgroundColor: "{colors.ink-strong}"
+    textColor: "{colors.on-ink}"
+    rounded: "{rounded.lg}"
+  button-secondary:
+    backgroundColor: "transparent"
+    border: "1px {colors.line-strong}"
+    textColor: "{colors.fg}"
 ---
 
-# Design System: The Precision Instrument
+# Design system: Scoresheet
 
-## Overview
-Chess Compass is built for rigorous intellectual focus. The design language avoids playful consumer gamification, toy-like gradients, and generic AI templates in favor of a clean, high-density dark instrument. Information hierarchy prioritizes rapid scanability, chess move clarity, and zero-distraction analysis.
+## Idea
 
-## Colors
-- **Canvas (`#0B0F17`)**: Deep obsidian canvas establishing maximum contrast for light chess pieces and board squares.
-- **Surface (`#141B29`)**: Solid slate panels for cards, sidebar navigation, and analysis dashboards.
-- **Elevated Surface (`#1E293B`)**: Modal surfaces and interactive popovers.
-- **Primary Accent (`#F59E0B`)**: Warm gold / amber used deliberately for active navigation, key CTA buttons, and highlighted board moves.
-- **Success (`#10B981`)**: Emerald for verified repertoire moves, mastered cards, and win results.
-- **Danger (`#EF4444`)**: Rose/ruby for blunder alerts, deviation flags, and losses.
-- **Text Hierarchy**: Pure white (`#FFFFFF`) for active moves/headers; neutral gray (`#9CA3AF`) for meta information; dark muted (`#6B7280`) for helper labels.
+A chess player's most trusted document is the scoresheet: numbered moves in a grid,
+written in ballpoint, with the move that mattered circled or highlighted afterwards.
+Chess Compass borrows that object instead of a generic "dark dashboard" look.
+Moves are set in numbered cells, the key move gets a highlighter stroke, and
+interactive ink is ballpoint blue. The rest of the page stays quiet so the board and the
+numbers carry the screen.
 
-## Typography
-- **Primary Sans**: Clean geometric sans-serif (`Geist Sans` / Apple System Sans) with negative letter-spacing on display headings (`-0.02em` to `-0.03em`) and `text-wrap: balance`.
-- **Monospace & Tabular Data**: Reserved strictly for literal chess notation (SAN moves like `1. e4 c5 2. Nf3`), FEN strings, engine evaluation centipawns (`+0.35 cp`), ratings, and timers. All numerical stats use `tabular-nums` to prevent layout shift.
+Mode: **Operate.** People come here to drill, scout and review, often minutes before a
+game. Density is welcome, decoration is not.
+
+## Themes
+
+Two themes share one set of semantic names. Components use only those names
+(`bg-surface`, `text-fg-2`, `border-line`, `bg-ink`…), never raw colours.
+
+| Theme | Feel | When |
+|---|---|---|
+| Paper | cool off-white sheet, deep ink-blue rail | default in daylight |
+| Carbon | blue-black carbon copy, same rail tone darkened | dark OS setting |
+
+The theme follows `prefers-color-scheme` and can be pinned with the sun/moon toggle in the
+sidebar (stored as `cc_theme` in localStorage). A pre-paint script in `app/layout.tsx`
+sets `<html data-theme>` so there is no flash. Tailwind's `dark:` variant keys off that
+attribute.
+
+## Colour roles
+
+- **canvas / surface / raised / sunken**: page, panels, popovers, wells (inputs, tracks).
+  Panels are separated by a 1px `line`, not by shadows.
+- **fg / fg-2 / fg-3**: primary text, secondary text, meta. All three pass 4.5:1 on
+  surface in both themes.
+- **ink**: the one interactive colour (buttons, links, focus ring, selected tab, current
+  nav). If something is blue, you can press it or it is selected.
+- **mark**: canary highlighter. Only for the move or value that matters on a sheet
+  (`.mark-move`), and text selection. Never a button colour.
+- **win / draw / loss**: results, always in that order and always from the user's side.
+  When a chart shows an opponent's results, their wins are painted `loss` because
+  they are bad news for the user.
+- **warn**: time trouble, streak flames, low-sample warnings.
+- **rail**: the sidebar, a deep ink-blue band that frames the sheet in both themes.
+- **side-w / side-b**: the colour of White and Black pieces in eval bars and
+  White/draw/Black bars. Theme-independent, because White is white.
+
+## Type
+
+Archivo Variable, self-hosted (`@fontsource-variable/archivo`, OFL-1.1). Its width axis
+gives one family two voices: normal width for reading, `font-narrow` (88%) for headings
+and big figures, so numbers stay compact without a second typeface.
+
+- Sentence case everywhere. No uppercase eyebrow labels, no letter-spaced caps.
+- `tabular-nums` on every number that sits in a column or changes.
+- Monospace is not used for UI labels. Move text uses the same family with tabular
+  figures.
+- 11px (`text-2xs`) is the smallest size in the product.
 
 ## Layout
-- Full dynamic viewport height (`100dvh`) preventing iOS/Android mobile address bar layout shifts.
-- Left-rail compact sidebar providing instant 1-click access to Repertoire, Deviations, Games, Puzzles, and Achievements.
-- Modular right-hand workbench adapting between interactive board, chapter tree DAG, and engine evaluation graph.
 
-## Elevation & Depth
-- **Flat at rest**: Cards and table rows carry zero drop shadows when resting.
-- **Depth reserved for floating overlays**: Shadows (`shadow-2xl`) are strictly permitted only on modal dialogs, account switchers, and tooltip popovers.
-- **Borders over lines**: Separation is created through subtle surface tonal contrast (`bg-white/5`) rather than harsh dividing hairline borders.
+- Sidebar rail 232px on desktop, a drawer under 768px. Nav groups follow the training
+  loop: Prepare, Train, Review, Community.
+- Views open with a plain `h2` title and one sentence that says what the view is for.
+  No icon tiles beside headings.
+- Content max width 1280px, panels on a 4px grid, 16 to 24px gutters.
 
-## Shapes
-- Radius scale: `rounded-xl` (12–16px) for major cards and view containers; `rounded-lg` (8–10px) for buttons and inputs; `rounded-full` for circular badges and status indicators.
-- Pills (`rounded-full`) are reserved exclusively for compact badges (e.g., win/loss counters, rank numbers).
+## Data display
 
-## Components
-- **Primary Buttons**: Flat amber (`bg-amber-400 text-stone-950 font-bold`) with subtle hover darkening (`hover:bg-amber-300`) and active micro-scale (`active:scale-[0.98]`). No gradient fills.
-- **Secondary Buttons**: Ghost or bordered surface (`border border-white/10 bg-white/5 hover:bg-white/10 text-white`).
-- **Icons**: Drawn SVG icons strictly sourced from `lucide-react` with unified `1.5px`–`2px` stroke weight. Zero emojis in interactive UI.
-- **Selection & Caret**: Themed selection (`::selection`) using amber background and obsidian foreground; amber caret on all inputs.
+Charts live in `components/study/charts.tsx` and are plain HTML/CSS with `role="img"` or
+`<figure>` captions, so they theme for free:
 
-## Do's and Don'ts
-- **DO** use `tabular-nums` for any rating, move ply, or timer numbers.
-- **DO** use Lucide icons with meaningful semantic colorings (e.g. `CheckCircle2` in emerald, `AlertTriangle` in amber/rose).
-- **DON'T** use multi-color gradients (purple-to-blue, rainbow gradients) on buttons or hero banners.
-- **DON'T** place thick colored side-borders (`border-l-4`) on cards or list rows.
-- **DON'T** use raw unicode emojis (`🧩`, `⚡`, `🥇`) as interface icons.
-- **DON'T** apply drop shadows to resting cards or list items.
+- `StackedBar` for a whole split into parts (repertoire mix, opening frequency).
+- `ColumnChart` for small series (7-day review forecast, mistakes by phase, seconds per
+  move). Empty data renders a dashed box with a sentence, never a blank axis.
+- `ResultBar` / dossier `ResultBar` for win/draw/loss.
+- `Meter` for a single value against a range (predictability, clutch score).
+- `MoveSheet` (dossier) for move sequences: numbered cells, key move in `.mark-move`.
+
+Rules: label values directly instead of relying on a legend; show the sample size next to
+any percentage; fade buckets with too few games instead of hiding them.
+
+## Shape, depth, motion
+
+- Radius: 8px on controls, 12px on panels, full only for pills and dots.
+- Resting cards have no shadow. Only overlays (menus, dialogs, popovers) get
+  `shadow-2xl` over a `scrim`.
+- No gradients, glow or glass. The one gradient in the system is the `.mark-move`
+  highlighter stroke.
+- Motion is for state change only: 150ms colour and opacity transitions. Never animate
+  width or height in lists. `prefers-reduced-motion` turns animation off.
+
+## Board
+
+Chessground with the cburnett pieces on a blue-grey board (`board-light` /
+`board-dark`, drawn as a conic-gradient so it scales cleanly). Arrow brushes keep
+chessground's green/blue/red/yellow, because those are chess conventions.
+
+## Don'ts
+
+- Inter, purple gradients, glassmorphism, a single acid accent on black.
+- Identical icon-card grids, "A · B · C" dot chains, uppercase eyebrows, emoji icons.
+- Fake numbers. Anything not measured from the user's data is labelled as sample or not
+  shown.
+- Blurred or locked stats. The product is free; nothing is held back.

@@ -124,17 +124,14 @@ export default function AchievementsView() {
   const totalXpEarned = achievements.filter((a) => a.unlocked).reduce((sum, a) => sum + a.rewardXp, 0);
 
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-[#0B0F17] p-6 lg:p-8 space-y-6">
+    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-6 lg:p-8 space-y-6">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Banner */}
-        <div className="rounded-2xl border border-white/10 bg-[#121724] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-fg/10 bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/10 text-amber-400">
-              <Medal size={24} weight="duotone" />
-            </div>
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">Your Achievements</h1>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <h2 className="font-narrow text-2xl font-bold text-fg">Your achievements</h2>
+              <p className="text-xs text-fg-2 mt-0.5">
                 Milestones unlocked as you study, drill, and analyze your openings.
               </p>
             </div>
@@ -142,18 +139,18 @@ export default function AchievementsView() {
 
           <div className="flex items-center gap-6">
             <div className="text-right">
-              <span className="text-[0.68rem] text-gray-400 font-medium block">
+              <span className="text-2xs text-fg-2 font-medium block">
                 Progress
               </span>
-              <span className="text-lg font-bold text-white tabular-nums">
+              <span className="text-lg font-bold text-fg tabular-nums">
                 {unlockedCount} / {totalCount}
               </span>
             </div>
             <div className="text-right">
-              <span className="text-[0.68rem] text-gray-400 font-medium block">
+              <span className="text-2xs text-fg-2 font-medium block">
                 Total XP Earned
               </span>
-              <span className="text-lg font-bold text-amber-400 tabular-nums">
+              <span className="text-lg font-bold text-ink tabular-nums">
                 +{totalXpEarned.toLocaleString()}
               </span>
             </div>
@@ -169,8 +166,8 @@ export default function AchievementsView() {
                 key={ach.id}
                 className={`rounded-2xl border p-5 flex flex-col justify-between transition-colors duration-150 ${
                   ach.unlocked
-                    ? 'border-amber-400/20 bg-[#131926] hover:border-amber-400/40 shadow-sm'
-                    : 'border-white/5 bg-[#0F1420] opacity-60'
+                    ? 'border-ink/20 bg-surface hover:border-ink/40'
+                    : 'border-fg/5 bg-sunken opacity-60'
                 }`}
               >
                 <div className="flex items-start justify-between gap-4">
@@ -178,46 +175,46 @@ export default function AchievementsView() {
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
                         ach.unlocked
-                          ? 'bg-amber-400/15 text-amber-400'
-                          : 'bg-white/5 text-gray-500'
+                          ? 'bg-ink/15 text-ink'
+                          : 'bg-fg/5 text-fg-3'
                       }`}
                     >
                       <IconComponent size={22} weight={ach.unlocked ? 'fill' : 'duotone'} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-white tracking-tight">{ach.title}</h3>
+                        <h3 className="text-sm font-bold text-fg tracking-tight">{ach.title}</h3>
                         {ach.unlocked ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-2 py-0.5 text-[0.68rem] font-semibold text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-win/10 px-2 py-0.5 text-2xs font-semibold text-win">
                             <CheckCircle size={13} weight="fill" /> Unlocked
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-0.5 text-[0.68rem] font-medium text-gray-400">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-fg/5 px-2 py-0.5 text-2xs font-medium text-fg-2">
                             <Lock size={12} weight="bold" /> Locked
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                      <p className="text-xs text-fg-2 mt-1 leading-relaxed">
                         {ach.description}
                       </p>
                     </div>
                   </div>
 
-                  <span className="text-xs font-bold text-amber-400 shrink-0 tabular-nums">
+                  <span className="text-xs font-bold text-ink shrink-0 tabular-nums">
                     +{ach.rewardXp} XP
                   </span>
                 </div>
 
                 {/* Progress bar */}
-                <div className="mt-4 pt-3 border-t border-white/5">
-                  <div className="flex items-center justify-between text-[0.7rem] text-gray-400 mb-1.5 font-medium">
+                <div className="mt-4 pt-3 border-t border-fg/5">
+                  <div className="flex items-center justify-between text-2xs text-fg-2 mb-1.5 font-medium">
                     <span>Progress</span>
-                    <span className="tabular-nums text-gray-300">{ach.progressText}</span>
+                    <span className="tabular-nums text-fg">{ach.progressText}</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/5">
                     <div
                       className={`h-full rounded-full transition-[width] duration-300 ${
-                        ach.unlocked ? 'bg-amber-400' : 'bg-white/20'
+                        ach.unlocked ? 'bg-ink' : 'bg-fg/20'
                       }`}
                       style={{ width: `${ach.progress}%` }}
                     />

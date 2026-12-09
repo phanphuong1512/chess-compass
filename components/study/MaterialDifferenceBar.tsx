@@ -48,10 +48,10 @@ export default function MaterialDifferenceBar({
     <div className={`flex items-center justify-between text-xs py-1 px-1.5 select-none ${className}`}>
       <div className="flex items-center gap-2 min-w-0">
         {playerName && (
-          <span className="font-semibold text-gray-200 truncate max-w-[160px]">
+          <span className="font-semibold text-fg truncate max-w-[160px]">
             {playerName}
             {playerRating ? (
-              <span className="ml-1 text-gray-400 font-normal font-mono text-[0.7rem]">
+              <span className="ml-1 text-fg-2 font-normal font-mono text-2xs">
                 ({playerRating})
               </span>
             ) : null}
@@ -77,7 +77,7 @@ export default function MaterialDifferenceBar({
         </div>
 
         {material.lead > 0 && (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/10 text-gray-200 font-mono text-[0.68rem] font-bold tabular-nums">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-fg/10 text-fg font-mono text-2xs font-bold tabular-nums">
             +{material.lead}
           </span>
         )}

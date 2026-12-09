@@ -142,30 +142,27 @@ export default function PuzzlesView() {
   };
 
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-[#0B0F17] p-6 lg:p-8">
+    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-6 lg:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400/20 text-amber-400 font-bold">
-                <PuzzlePiece size={18} weight="duotone" />
-              </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white">Daily Tactical Puzzles</h1>
+              <h2 className="font-narrow text-2xl font-bold text-fg">Daily puzzles</h2>
             </div>
-            <p className="text-xs text-gray-400 mt-1">
-              Sharp tactical drills matched to your active repertoire themes.
+            <p className="text-xs text-fg-2 mt-1">
+              Tactics from the openings you play.
             </p>
           </div>
 
           {/* Stats Badges */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl bg-white/5 border border-white/5 px-3 py-1.5 text-xs">
-              <Lightning size={16} weight="fill" className="text-amber-400" />
-              <span className="text-gray-400">Rating:</span>
-              <span className="font-bold text-white tabular-nums">{userRating}</span>
+            <div className="flex items-center gap-1.5 rounded-xl bg-fg/5 border border-fg/5 px-3 py-1.5 text-xs">
+              <Lightning size={16} weight="fill" className="text-ink" />
+              <span className="text-fg-2">Rating:</span>
+              <span className="font-bold text-fg tabular-nums">{userRating}</span>
             </div>
-            <div className="flex items-center gap-1.5 rounded-xl bg-orange-500/10 border border-orange-500/20 px-3 py-1.5 text-xs text-orange-400 font-bold">
+            <div className="flex items-center gap-1.5 rounded-xl bg-warn/10 border border-warn/20 px-3 py-1.5 text-xs text-warn font-bold">
               <Fire size={16} weight="fill" />
               <span className="tabular-nums">Streak: {streak}</span>
             </div>
@@ -175,13 +172,13 @@ export default function PuzzlesView() {
         {/* Main Grid: Board + Details */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: ChessBoard */}
-          <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#111726] p-4">
+          <div className="lg:col-span-7 rounded-2xl border border-fg/10 bg-surface p-4">
             <div className="mb-3 flex items-center justify-between px-1">
               <TurnIndicatorBadge
                 turn={currentPuzzle.turn}
                 label={currentPuzzle.turn === 'white' ? 'White to move' : 'Black to move'}
               />
-              <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[0.65rem] font-bold text-gray-400 font-mono">
+              <span className="rounded-full bg-fg/5 px-2.5 py-0.5 text-2xs font-bold text-fg-2 font-mono">
                 Puzzle #{puzzleIndex + 1} · {currentPuzzle.rating}
               </span>
             </div>
@@ -197,13 +194,13 @@ export default function PuzzlesView() {
 
           {/* Right: Info & Controls */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl border border-white/10 bg-[#111726] p-5 shadow-xl space-y-4">
+            <div className="rounded-2xl border border-fg/10 bg-surface p-5 space-y-4">
               <div>
-                <span className="text-[0.65rem] font-bold uppercase tracking-wider text-amber-400">
+                <span className="text-2xs font-bold text-ink">
                   {currentPuzzle.theme}
                 </span>
-                <h3 className="text-lg font-bold text-white mt-0.5">{currentPuzzle.title}</h3>
-                <p className="text-xs text-gray-400 mt-1">
+                <h3 className="text-lg font-bold text-fg mt-0.5">{currentPuzzle.title}</h3>
+                <p className="text-xs text-fg-2 mt-1">
                   Find the best move on the board to convert the position or win material.
                 </p>
               </div>
@@ -214,12 +211,12 @@ export default function PuzzlesView() {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-center gap-3"
+                    className="rounded-xl border border-win/30 bg-win/10 p-3.5 flex items-center gap-3"
                   >
-                    <CheckCircle size={20} weight="fill" className="text-emerald-400 shrink-0" />
+                    <CheckCircle size={20} weight="fill" className="text-win shrink-0" />
                     <div>
-                      <p className="text-xs font-bold text-emerald-300">Brilliant! That is correct.</p>
-                      <p className="text-[0.7rem] text-gray-300 font-mono mt-0.5">
+                      <p className="text-xs font-bold text-win">Brilliant! That is correct.</p>
+                      <p className="text-2xs text-fg font-mono mt-0.5">
                         {currentPuzzle.solutionText}
                       </p>
                     </div>
@@ -230,12 +227,12 @@ export default function PuzzlesView() {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 flex items-center gap-3"
+                    className="rounded-xl border border-loss/30 bg-loss/10 p-3.5 flex items-center gap-3"
                   >
-                    <XCircle size={20} weight="fill" className="text-rose-400 shrink-0" />
+                    <XCircle size={20} weight="fill" className="text-loss shrink-0" />
                     <div>
-                      <p className="text-xs font-bold text-rose-300">Not quite the best line.</p>
-                      <p className="text-[0.7rem] text-gray-400 mt-0.5">
+                      <p className="text-xs font-bold text-loss">Not quite the best line.</p>
+                      <p className="text-2xs text-fg-2 mt-0.5">
                         Try looking for pins and vulnerable defenders.
                       </p>
                     </div>
@@ -245,7 +242,7 @@ export default function PuzzlesView() {
 
               {/* Hint Box */}
               {showHint && !solved && (
-                <div className="rounded-xl bg-white/5 p-3 text-xs text-amber-300 border border-amber-500/20 flex items-center gap-2">
+                <div className="rounded-xl bg-fg/5 p-3 text-xs text-ink border border-ink/20 flex items-center gap-2">
                   <Lightbulb size={16} weight="duotone" className="shrink-0" />
                   <span>Hint: Look for active knight jump or center breaks.</span>
                 </div>
@@ -253,7 +250,7 @@ export default function PuzzlesView() {
 
               {/* Solution Box */}
               {showSolution && (
-                <div className="rounded-xl bg-white/5 p-3 text-xs text-gray-200 border border-white/10 font-mono">
+                <div className="rounded-xl bg-fg/5 p-3 text-xs text-fg border border-fg/10 font-mono">
                   Solution: {currentPuzzle.solutionText}
                 </div>
               )}
@@ -265,7 +262,7 @@ export default function PuzzlesView() {
                     <button
                       type="button"
                       onClick={() => setShowHint(true)}
-                      className="flex-1 rounded-xl bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-bold text-gray-300 transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5"
+                      className="flex-1 rounded-xl bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-bold text-fg transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <Lightbulb size={15} weight="duotone" />
                       <span>Hint</span>
@@ -273,7 +270,7 @@ export default function PuzzlesView() {
                     <button
                       type="button"
                       onClick={() => setShowSolution(true)}
-                      className="flex-1 rounded-xl bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-bold text-gray-300 transition-colors duration-150 cursor-pointer"
+                      className="flex-1 rounded-xl bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-bold text-fg transition-colors duration-150 cursor-pointer"
                     >
                       Reveal
                     </button>
@@ -282,7 +279,7 @@ export default function PuzzlesView() {
                   <button
                     type="button"
                     onClick={handleNextPuzzle}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs font-bold text-stone-950 transition-colors duration-150 cursor-pointer active:scale-[0.98] shadow-xs"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-win hover:bg-win px-4 py-2.5 text-xs font-bold text-on-ink transition-colors duration-150 cursor-pointer active:scale-[0.98]"
                   >
                     <span>Next Puzzle</span>
                     <ArrowRight size={16} weight="bold" />

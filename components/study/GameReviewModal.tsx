@@ -121,7 +121,7 @@ function AccuracyRing({
           strokeDasharray={RING_CIRCUMFERENCE}
           strokeDashoffset={strokeDashoffset}
           transform="rotate(-90 42 42)"
-          className="text-emerald-500 transition-all duration-700 ease-out"
+          className="text-win transition duration-700 ease-out"
         />
       )}
       <text
@@ -129,7 +129,7 @@ function AccuracyRing({
         y="47"
         textAnchor="middle"
         dominantBaseline="middle"
-        className="fill-white font-mono text-[15px] font-extrabold"
+        className="fill-fg font-mono text-base font-extrabold"
       >
         {shown ?? (pct != null ? `${pct.toFixed(1)}%` : '-')}
       </text>
@@ -219,16 +219,16 @@ function EvaluationAreaChart({
           y1={midY}
           x2={width - padX}
           y2={midY}
-          stroke="rgba(255,255,255,0.15)"
+          stroke="var(--line-strong)"
           strokeWidth="1.5"
           strokeDasharray="4 3"
         />
 
         {/* Evaluation Area fill */}
-        <path d={areaPath} fill="rgba(16, 185, 129, 0.22)" />
+        <path d={areaPath} fill="var(--win)" fillOpacity="0.2" />
 
         {/* Evaluation curve stroke */}
-        <path d={linePath} fill="none" stroke="#10B981" strokeWidth="2" strokeLinejoin="round" />
+        <path d={linePath} fill="none" stroke="var(--win)" strokeWidth="2" strokeLinejoin="round" />
 
         {/* Marker dots for errors / key moments */}
         {points.map((p) => {
@@ -240,7 +240,7 @@ function EvaluationAreaChart({
               cy={p.y}
               r={p.classification === 'blunder' ? 4 : 3.5}
               fill={p.markerColor}
-              stroke="#0E131E"
+              stroke="var(--surface)"
               strokeWidth="1.5"
             />
           );
@@ -253,7 +253,7 @@ function EvaluationAreaChart({
             y1={padY}
             x2={activePoint.x}
             y2={height - padY}
-            stroke="#F59E0B"
+            stroke="var(--ink)"
             strokeWidth="2.5"
           />
         )}
@@ -678,13 +678,13 @@ export default function GameReviewModal({
     if (isLoss) {
       return {
         expression: 'sad' as const,
-        title: 'Tough Loss · Good Learning Opportunity',
+        title: 'A tough loss worth studying',
         desc: `You scored ${userAcc.toFixed(1)}% accuracy. Review your critical mistakes to turn games around.`,
       };
     }
     return {
       expression: 'idle' as const,
-      title: 'Balanced Game · Hard Fought',
+      title: 'A balanced, hard-fought game',
       desc: `Both players matched evenly with ${userAcc.toFixed(1)}% and ${oppAcc.toFixed(1)}% accuracy.`,
     };
   }, [reviewResult, userColor, game.result]);
@@ -745,25 +745,25 @@ export default function GameReviewModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 lg:p-6 overflow-hidden select-none">
+    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-scrim backdrop-blur-md p-2 sm:p-4 lg:p-6 overflow-hidden select-none">
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.97 }}
-        className="relative w-full max-w-[1240px] h-[95vh] max-h-[920px] rounded-2xl border border-white/10 bg-[#0E131F] text-white flex flex-col shadow-2xl overflow-hidden"
+        className="relative w-full max-w-[1240px] h-[95vh] max-h-[920px] rounded-2xl border border-fg/10 bg-surface text-fg flex flex-col shadow-2xl overflow-hidden"
       >
         {/* ========================================================================= */}
         {/* TOP MODAL BAR: Breadcrumbs, View Switcher Tabs, Settings & Close         */}
         {/* ========================================================================= */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-white/[0.08] bg-[#0A0E17] shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-fg/[0.08] bg-canvas shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-stone-950 font-black text-xs shrink-0">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-win text-on-ink font-black text-xs shrink-0">
               CC
             </span>
             <div className="truncate">
-              <h2 className="text-sm font-bold text-white truncate flex items-center gap-2">
+              <h2 className="text-sm font-bold text-fg truncate flex items-center gap-2">
                 <span>Game Review</span>
-                <span className="text-xs font-mono text-gray-400 font-normal">
+                <span className="text-xs font-mono text-fg-2 font-normal">
                   ({game.white} vs {game.black})
                 </span>
               </h2>
@@ -771,14 +771,14 @@ export default function GameReviewModal({
           </div>
 
           {/* Mode Switcher Tabs */}
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+          <div className="flex items-center gap-1 bg-fg/5 p-1 rounded-xl border border-fg/10">
             <button
               type="button"
               onClick={() => setViewMode('report')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                 viewMode === 'report'
-                  ? 'bg-emerald-500 text-stone-950 shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-win text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -790,10 +790,10 @@ export default function GameReviewModal({
                 setViewMode('detail');
                 if (currentPly === 0) setCurrentPly(1);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                 viewMode === 'detail'
-                  ? 'bg-emerald-500 text-stone-950 shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-win text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -803,10 +803,10 @@ export default function GameReviewModal({
               type="button"
               onClick={handleStartRetry}
               disabled={retryMistakes.length === 0}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer disabled:opacity-30 disabled:pointer-events-none ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer disabled:opacity-30 disabled:pointer-events-none ${
                 viewMode === 'retry'
-                  ? 'bg-emerald-500 text-stone-950 shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-win text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -815,10 +815,10 @@ export default function GameReviewModal({
             <button
               type="button"
               onClick={() => setViewMode('insights')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                 viewMode === 'insights'
-                  ? 'bg-emerald-500 text-stone-950 shadow-md'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-win text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               <ChartLineUp className="h-3.5 w-3.5" weight="bold" />
@@ -831,7 +831,7 @@ export default function GameReviewModal({
             <button
               type="button"
               onClick={() => setSoundEnabled((s) => !s)}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors"
               title={soundEnabled ? 'Mute Sounds' : 'Enable Sounds'}
             >
               {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -839,7 +839,7 @@ export default function GameReviewModal({
             <button
               type="button"
               onClick={handleForceReanalyze}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors"
               title="Force Engine Re-analysis"
             >
               <RotateCcw className="h-4 w-4" />
@@ -847,7 +847,7 @@ export default function GameReviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors ml-1"
+              className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors ml-1"
               title="Close Review"
             >
               <X className="h-5 w-5" />
@@ -859,19 +859,19 @@ export default function GameReviewModal({
         {/* LOADING OVERLAY: Engine Calculation Progress                              */}
         {/* ========================================================================= */}
         {isLoading && (
-          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#0E131F]/95 backdrop-blur-md px-6">
-            <div className="w-full max-w-md p-6 rounded-2xl bg-[#141B2B] border border-white/10 shadow-2xl text-center flex flex-col items-center gap-4">
+          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-surface/95 backdrop-blur-md px-6">
+            <div className="w-full max-w-md p-6 rounded-2xl bg-raised border border-fg/10 shadow-2xl text-center flex flex-col items-center gap-4">
               <div className="relative">
-                <Loader2 className="h-10 w-10 text-emerald-400 animate-spin" />
-                <Cpu className="h-5 w-5 text-white absolute inset-0 m-auto" />
+                <Loader2 className="h-10 w-10 text-win animate-spin" />
+                <Cpu className="h-5 w-5 text-fg absolute inset-0 m-auto" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Stockfish 19 NNUE Engine Review</h3>
-                <p className="text-xs text-gray-400 mt-1 font-mono">{progressText}</p>
+                <h3 className="text-base font-bold text-fg">Stockfish 19 NNUE Engine Review</h3>
+                <p className="text-xs text-fg-2 mt-1 font-mono">{progressText}</p>
               </div>
-              <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-fg/10 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-emerald-500 h-full rounded-full transition-all duration-300"
+                  className="bg-win h-full rounded-full transition duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -884,13 +884,13 @@ export default function GameReviewModal({
         {/* ========================================================================= */}
         {!isLoading && !reviewResult && (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3">
-            <p className="text-sm font-bold text-rose-300">
+            <p className="text-sm font-bold text-loss">
               {analysisError || 'Could not complete engine review.'}
             </p>
             <button
               type="button"
               onClick={handleForceReanalyze}
-              className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs px-4 py-2 cursor-pointer"
+              className="rounded-xl bg-win hover:bg-win text-on-ink font-bold text-xs px-4 py-2 cursor-pointer"
             >
               Retry Engine Analysis
             </button>
@@ -904,7 +904,7 @@ export default function GameReviewModal({
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-4xl mx-auto w-full">
             {/* Mascot Coach Speech Bubble (ChessAtlas Ct in useEngineEnabled-CClyn6Sc.js) */}
             <div className="flex items-center gap-3.5">
-              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0 shadow-md">
+              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-win/20 text-win border border-win/30 shrink-0">
                 {mascotMood.expression === 'happy' ? (
                   <Smile className="h-8 w-8 sm:h-9 sm:w-9" />
                 ) : mascotMood.expression === 'sad' ? (
@@ -913,10 +913,10 @@ export default function GameReviewModal({
                   <Meh className="h-8 w-8 sm:h-9 sm:w-9" />
                 )}
               </div>
-              <div className="relative flex-1 min-w-0 rounded-2xl bg-white px-4 py-3 text-[#151922] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.5)]">
-                <div className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-white" />
-                <p className="relative text-sm sm:text-base font-extrabold text-[#151922]">{mascotMood.title}</p>
-                <p className="relative text-xs sm:text-sm text-[#4B5262] mt-0.5 leading-relaxed">{mascotMood.desc}</p>
+              <div className="relative flex-1 min-w-0 rounded-2xl bg-raised px-4 py-3 text-fg shadow-[0_6px_20px_-6px_rgba(0,0,0,0.5)]">
+                <div className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-raised" />
+                <p className="relative text-sm sm:text-base font-extrabold text-fg">{mascotMood.title}</p>
+                <p className="relative text-xs sm:text-sm text-fg-3 mt-0.5 leading-relaxed">{mascotMood.desc}</p>
               </div>
             </div>
 
@@ -926,21 +926,21 @@ export default function GameReviewModal({
               <div
                 className={`p-4 rounded-2xl border flex flex-col items-center text-center gap-3 transition-colors ${
                   userColor === 'white'
-                    ? 'border-emerald-500/40 bg-emerald-500/5'
-                    : 'border-white/10 bg-white/[0.02]'
+                    ? 'border-win/40 bg-win/5'
+                    : 'border-fg/10 bg-fg/[0.02]'
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-white ring-2 ring-white/20" />
-                  <span className="text-xs font-bold text-white truncate max-w-[140px]">
+                  <span className="size-2.5 rounded-full bg-raised ring-2 ring-fg/20" />
+                  <span className="text-xs font-bold text-fg truncate max-w-[140px]">
                     {game.white}
                   </span>
                   {game.whiteRating && (
-                    <span className="text-[11px] font-mono text-gray-400">({game.whiteRating})</span>
+                    <span className="text-2xs font-mono text-fg-2">({game.whiteRating})</span>
                   )}
                 </div>
                 <AccuracyRing accuracy={reviewResult.whiteAccuracy} />
-                <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
+                <span className="text-2xs text-fg-2 font-semibold">
                   White Accuracy
                 </span>
               </div>
@@ -949,31 +949,31 @@ export default function GameReviewModal({
               <div
                 className={`p-4 rounded-2xl border flex flex-col items-center text-center gap-3 transition-colors ${
                   userColor === 'black'
-                    ? 'border-emerald-500/40 bg-emerald-500/5'
-                    : 'border-white/10 bg-white/[0.02]'
+                    ? 'border-win/40 bg-win/5'
+                    : 'border-fg/10 bg-fg/[0.02]'
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-stone-900 border border-white/50" />
-                  <span className="text-xs font-bold text-white truncate max-w-[140px]">
+                  <span className="size-2.5 rounded-full bg-surface border border-fg/50" />
+                  <span className="text-xs font-bold text-fg truncate max-w-[140px]">
                     {game.black}
                   </span>
                   {game.blackRating && (
-                    <span className="text-[11px] font-mono text-gray-400">({game.blackRating})</span>
+                    <span className="text-2xs font-mono text-fg-2">({game.blackRating})</span>
                   )}
                 </div>
                 <AccuracyRing accuracy={reviewResult.blackAccuracy} />
-                <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
+                <span className="text-2xs text-fg-2 font-semibold">
                   Black Accuracy
                 </span>
               </div>
             </div>
 
             {/* Interactive Monotone Evaluation Area Chart */}
-            <div className="rounded-2xl border border-white/10 bg-[#0A0E17] p-4 flex flex-col gap-2">
-              <div className="flex items-center justify-between text-xs text-gray-400 font-medium px-1">
+            <div className="rounded-2xl border border-fg/10 bg-canvas p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between text-xs text-fg-2 font-medium px-1">
                 <span>Evaluation Timeline</span>
-                <span className="text-[11px] font-mono">Click point to jump to ply</span>
+                <span className="text-2xs font-mono">Click point to jump to ply</span>
               </div>
               <EvaluationAreaChart
                 moves={reviewResult.moves}
@@ -987,8 +987,8 @@ export default function GameReviewModal({
             </div>
 
             {/* 4-Column Move Classification Breakdown Table */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] overflow-hidden p-4">
-              <div className="grid grid-cols-[1fr_3.5rem_2.5rem_3.5rem] items-center gap-2 pb-2 mb-2 border-b border-white/10 text-xs text-gray-400 font-semibold px-2">
+            <div className="rounded-2xl border border-fg/10 bg-fg/[0.02] overflow-hidden p-4">
+              <div className="grid grid-cols-[1fr_3.5rem_2.5rem_3.5rem] items-center gap-2 pb-2 mb-2 border-b border-fg/10 text-xs text-fg-2 font-semibold px-2">
                 <span>Classification</span>
                 <span className="text-center">White</span>
                 <span className="text-center">Icon</span>
@@ -1005,12 +1005,12 @@ export default function GameReviewModal({
                   return (
                     <div
                       key={cat}
-                      className="grid grid-cols-[1fr_3.5rem_2.5rem_3.5rem] items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-xs"
+                      className="grid grid-cols-[1fr_3.5rem_2.5rem_3.5rem] items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-fg/[0.04] transition-colors text-xs"
                     >
-                      <span className="font-semibold text-gray-300">{meta.label}</span>
+                      <span className="font-semibold text-fg">{meta.label}</span>
                       <span
                         className="text-center font-mono font-bold text-sm"
-                        style={{ color: wCount > 0 ? meta.dotColor : 'rgba(255,255,255,0.2)' }}
+                        style={{ color: wCount > 0 ? meta.dotColor : 'var(--fg-3)' }}
                       >
                         {wCount}
                       </span>
@@ -1019,7 +1019,7 @@ export default function GameReviewModal({
                       </div>
                       <span
                         className="text-center font-mono font-bold text-sm"
-                        style={{ color: bCount > 0 ? meta.dotColor : 'rgba(255,255,255,0.2)' }}
+                        style={{ color: bCount > 0 ? meta.dotColor : 'var(--fg-3)' }}
                       >
                         {bCount}
                       </span>
@@ -1037,7 +1037,7 @@ export default function GameReviewModal({
                   setViewMode('detail');
                   setCurrentPly(1);
                 }}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 py-3.5 text-sm font-extrabold text-stone-950 transition-transform active:scale-[0.98] cursor-pointer shadow-lg"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win py-3.5 text-sm font-extrabold text-on-ink transition-transform active:scale-[0.98] cursor-pointer"
               >
                 <Play className="h-4 w-4 fill-current" />
                 <span>Start Review</span>
@@ -1048,18 +1048,18 @@ export default function GameReviewModal({
                   type="button"
                   onClick={handleStartRetry}
                   disabled={retryMistakes.length === 0}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 py-3 text-xs sm:text-sm font-bold text-white transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-3 text-xs sm:text-sm font-bold text-fg transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                 >
-                  <RefreshCw className="h-4 w-4 text-amber-400" />
+                  <RefreshCw className="h-4 w-4 text-ink" />
                   <span>Retry Mistakes ({retryMistakes.length})</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setViewMode('insights')}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 py-3 text-xs sm:text-sm font-bold text-white transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-3 text-xs sm:text-sm font-bold text-fg transition-colors cursor-pointer"
                 >
-                  <ChartLineUp className="h-4 w-4 text-emerald-400" weight="bold" />
+                  <ChartLineUp className="h-4 w-4 text-win" weight="bold" />
                   <span>Insights</span>
                 </button>
               </div>
@@ -1079,12 +1079,12 @@ export default function GameReviewModal({
                 <div className="relative flex items-stretch gap-2.5 w-full">
                   {/* Full-Height Eval Bar */}
                   <div
-                    className={`w-4 sm:w-5 rounded-md bg-[#262B36] border border-white/10 flex flex-col ${
+                    className={`w-4 sm:w-5 rounded-md bg-side-b border border-fg/10 flex flex-col ${
                       boardOrientation === 'white' ? 'justify-end' : 'justify-start'
-                    } overflow-hidden relative shadow-inner`}
+                    } overflow-hidden relative`}
                   >
                     <div
-                      className="w-full bg-[#F1F5F9] transition-all duration-300"
+                      className="w-full bg-side-w transition-[height] duration-300"
                       style={{ height: `${winProbWhite}%` }}
                     />
                     <div
@@ -1096,8 +1096,8 @@ export default function GameReviewModal({
                       }`}
                     >
                       <span
-                        className={`text-[9px] font-mono font-extrabold drop-shadow-xs ${
-                          activeEvalCp >= 0 ? 'text-stone-900' : 'text-gray-100'
+                        className={`text-2xs font-mono font-extrabold drop-shadow-xs ${
+                          activeEvalCp >= 0 ? 'text-side-b' : 'text-side-w'
                         }`}
                       >
                         {evalLabel}
@@ -1106,7 +1106,7 @@ export default function GameReviewModal({
                   </div>
 
                   {/* Interactive ChessBoard with Destination Square Badge Glyph & End-of-game King Badges */}
-                  <div className="flex-1 min-w-0 aspect-square relative rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
+                  <div className="flex-1 min-w-0 aspect-square relative rounded-xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
                     <ChessBoard
                       fen={currentFen}
                       orientation={boardOrientation}
@@ -1130,7 +1130,7 @@ export default function GameReviewModal({
                         setShowBestMove(false);
                       }}
                       disabled={currentPly <= 0}
-                      className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
                       title="First Move"
                     >
                       <ChevronsLeft className="h-4 w-4" />
@@ -1142,7 +1142,7 @@ export default function GameReviewModal({
                         setShowBestMove(false);
                       }}
                       disabled={currentPly <= 0}
-                      className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
                       title="Previous Move"
                     >
                       <ChevronLeft className="h-4 w-4" />
@@ -1150,7 +1150,7 @@ export default function GameReviewModal({
                     <button
                       type="button"
                       onClick={() => setIsPlaying((p) => !p)}
-                      className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition-colors"
+                      className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg transition-colors"
                       title={isPlaying ? 'Pause' : 'Play'}
                     >
                       {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -1162,7 +1162,7 @@ export default function GameReviewModal({
                         setShowBestMove(false);
                       }}
                       disabled={currentPly >= totalPlies}
-                      className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
                       title="Next Move"
                     >
                       <ChevronRight className="h-4 w-4" />
@@ -1174,7 +1174,7 @@ export default function GameReviewModal({
                         setShowBestMove(false);
                       }}
                       disabled={currentPly >= totalPlies}
-                      className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
                       title="Last Move"
                     >
                       <ChevronsRight className="h-4 w-4" />
@@ -1182,14 +1182,14 @@ export default function GameReviewModal({
                   </div>
 
                   {/* Centered Ply Counter */}
-                  <span className="text-xs font-mono font-bold text-gray-400">
+                  <span className="text-xs font-mono font-bold text-fg-2">
                     {currentPly} / {totalPlies}
                   </span>
 
                   <button
                     type="button"
                     onClick={() => setBoardOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                    className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition-colors text-xs font-bold"
+                    className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg transition-colors text-xs font-bold"
                     title="Flip Board"
                   >
                     Flip
@@ -1197,7 +1197,7 @@ export default function GameReviewModal({
                 </div>
 
                 {/* Mini Evaluation Area Chart */}
-                <div className="rounded-xl border border-white/10 bg-[#0A0E17] p-2">
+                <div className="rounded-xl border border-fg/10 bg-canvas p-2">
                   <EvaluationAreaChart
                     moves={reviewResult.moves}
                     currentPly={currentPly}
@@ -1209,13 +1209,13 @@ export default function GameReviewModal({
             </div>
 
             {/* Right Column: Coach Narration Box + Scrollable Move List */}
-            <div className="w-full lg:w-[420px] border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0B0F18] flex flex-col min-h-0">
+            <div className="w-full lg:w-[420px] border-t lg:border-t-0 lg:border-l border-fg/10 bg-canvas flex flex-col min-h-0">
               {/* Back to Overview CTA */}
-              <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+              <div className="px-4 py-2.5 border-b border-fg/[0.08] flex items-center justify-between shrink-0">
                 <button
                   type="button"
                   onClick={() => setViewMode('report')}
-                  className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs font-bold text-win hover:text-win transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Overview Report</span>
@@ -1224,7 +1224,7 @@ export default function GameReviewModal({
                   <button
                     type="button"
                     onClick={handleStartRetry}
-                    className="flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 text-xs font-bold text-ink hover:text-ink transition-colors cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retry Mistakes ({retryMistakes.length})</span>
@@ -1249,17 +1249,17 @@ export default function GameReviewModal({
               />
 
               {/* Coach Narration Speech Bubble (ChessAtlas jn in coach-narration-DW2jGx1m.js) */}
-              <div className="p-3.5 border-b border-white/[0.08] bg-[#0E131F] shrink-0">
+              <div className="p-3.5 border-b border-fg/[0.08] bg-surface shrink-0">
                 {currentMove ? (
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center gap-3">
                       <div className="shrink-0">
                         <ClassificationIcon classification={currentMove.classification} size={34} />
                       </div>
-                      <div className="relative flex-1 min-w-0 rounded-2xl bg-white px-3.5 py-2.5 text-[#151922] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.45)]">
-                        <div className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-white" />
+                      <div className="relative flex-1 min-w-0 rounded-2xl bg-raised px-3.5 py-2.5 text-fg shadow-[0_6px_20px_-6px_rgba(0,0,0,0.45)]">
+                        <div className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-raised" />
                         <div className="relative flex items-center justify-between gap-2">
-                          <span className="text-xs sm:text-sm font-extrabold text-[#151922] truncate">
+                          <span className="text-xs sm:text-sm font-extrabold text-fg truncate">
                             {Math.ceil(currentMove.ply / 2)}.
                             {currentMove.ply % 2 === 1 ? '' : '..'} {currentMove.san} is{' '}
                             {currentMove.classification === 'inaccuracy' || currentMove.classification === 'excellent'
@@ -1267,11 +1267,11 @@ export default function GameReviewModal({
                               : 'a'}{' '}
                             {CLASSIFICATION_META[currentMove.classification]?.label.toLowerCase()} move
                           </span>
-                          <span className="shrink-0 rounded-md bg-[#151922]/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#151922]">
+                          <span className="shrink-0 rounded-md bg-fg/10 px-1.5 py-0.5 font-mono text-2xs font-bold text-fg">
                             {evalLabel}
                           </span>
                         </div>
-                        <p className="relative mt-1 text-xs leading-snug text-[#4B5262]">
+                        <p className="relative mt-1 text-xs leading-snug text-fg-3">
                           {currentMove.comment}
                           {currentMove.bestMove &&
                             currentMove.bestMove.san !== currentMove.san &&
@@ -1279,7 +1279,7 @@ export default function GameReviewModal({
                               currentMove.classification === 'mistake' ||
                               currentMove.classification === 'miss' ||
                               currentMove.classification === 'blunder') && (
-                              <span className="ml-1 font-bold text-[#15803D]">
+                              <span className="ml-1 font-bold text-win">
                                 Best was {currentMove.bestMove.san}.
                               </span>
                             )}
@@ -1289,25 +1289,25 @@ export default function GameReviewModal({
 
                     {/* Repertoire Match or Deviation Banner (ChessAtlas Rn / yr) */}
                     {currentMove.isRepertoireMove && (
-                      <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
-                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <div className="flex items-center gap-2 rounded-xl border border-win/30 bg-win/10 px-3 py-1.5 text-xs font-semibold text-win">
+                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-win" />
                         <span>Matches your opening repertoire preparation</span>
                       </div>
                     )}
                     {currentMove.isDeviation && (
-                      <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs">
-                        <div className="flex items-center gap-2 text-rose-300">
-                          <span className="size-2 rounded-full bg-rose-500 shrink-0" />
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-loss/30 bg-loss/10 px-3 py-2 text-xs">
+                        <div className="flex items-center gap-2 text-loss">
+                          <span className="size-2 rounded-full bg-loss shrink-0" />
                           <span>
                             Repertoire deviation! Your prepared move was{' '}
-                            <strong className="font-mono text-white">{currentMove.expectedRepertoireSan}</strong>
+                            <strong className="font-mono text-fg">{currentMove.expectedRepertoireSan}</strong>
                           </span>
                         </div>
                         {onAddToTraining && (
                           <button
                             type="button"
                             onClick={() => onAddToTraining(fenToNodeId(currentMove.fenBefore))}
-                            className="shrink-0 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-200 transition-colors cursor-pointer"
+                            className="shrink-0 rounded-lg bg-loss/20 hover:bg-loss/30 border border-loss/40 px-2 py-1 text-2xs font-bold text-loss transition-colors cursor-pointer"
                           >
                             Train
                           </button>
@@ -1320,11 +1320,11 @@ export default function GameReviewModal({
                       <button
                         type="button"
                         onClick={() => setEnginePanelOpen((o) => !o)}
-                        className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-gray-400 hover:text-white transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 text-2xs font-mono font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                       >
-                        <Cpu className="h-3.5 w-3.5 text-emerald-400" />
+                        <Cpu className="h-3.5 w-3.5 text-win" />
                         <span>SF 19 NNUE</span>
-                        <span className="rounded bg-white/10 px-1.5 py-0.2 text-[10px] text-emerald-300">
+                        <span className="rounded bg-fg/10 px-1.5 py-0.2 text-2xs text-win">
                           {evalLabel}
                         </span>
                       </button>
@@ -1333,10 +1333,10 @@ export default function GameReviewModal({
                         <button
                           type="button"
                           onClick={() => setShowBestMove((b) => !b)}
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                             showBestMove
-                              ? 'bg-emerald-500 text-stone-950 shadow-md'
-                              : 'bg-white/5 border border-white/10 text-emerald-400 hover:bg-white/10'
+                              ? 'bg-win text-on-ink'
+                              : 'bg-fg/5 border border-fg/10 text-win hover:bg-fg/10'
                           }`}
                         >
                           <Lightbulb className="h-3.5 w-3.5" />
@@ -1346,14 +1346,14 @@ export default function GameReviewModal({
                     </div>
 
                     {enginePanelOpen && currentMove.tacticalExplanation && (
-                      <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs text-gray-400 font-sans leading-relaxed">
+                      <div className="p-2.5 rounded-xl bg-fg/[0.03] border border-fg/[0.06] text-xs text-fg-2 font-sans leading-relaxed">
                         {currentMove.tacticalExplanation}
                       </div>
                     )}
                   </div>
                 ) : (
                   <div className="text-center py-3">
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-fg-2">
                       Starting position. Use arrow keys or play moves on the board to explore variations.
                     </p>
                   </div>
@@ -1362,15 +1362,15 @@ export default function GameReviewModal({
 
               {/* Exploring Variation Banner (ChessAtlas Os in useEngineEnabled-CClyn6Sc.js) */}
               {isExploring && (
-                <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-amber-500/20 bg-amber-500/10 text-xs shrink-0">
-                  <span className="font-semibold text-amber-300">Exploring variation on board</span>
+                <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-ink/20 bg-ink/10 text-xs shrink-0">
+                  <span className="font-semibold text-ink">Exploring variation on board</span>
                   <button
                     type="button"
                     onClick={() => {
                       setExploreFen(null);
                       setExploreLastMove(null);
                     }}
-                    className="flex items-center gap-1 font-bold text-amber-300 hover:text-white transition-colors cursor-pointer"
+                    className="flex items-center gap-1 font-bold text-ink hover:text-fg transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                     <span>Reset</span>
@@ -1379,7 +1379,7 @@ export default function GameReviewModal({
               )}
 
               {/* Scrollable Move List (ChessAtlas Pn in replay-positions-D4kalvHx.js) */}
-              <div ref={moveListRef} className="flex-1 overflow-y-auto p-2 divide-y divide-white/[0.03]">
+              <div ref={moveListRef} className="flex-1 overflow-y-auto p-2 divide-y divide-fg/[0.03]">
                 {Array.from({ length: Math.ceil(totalPlies / 2) }).map((_, moveNumberIdx) => {
                   const moveNumber = moveNumberIdx + 1;
                   const whitePly = moveNumberIdx * 2 + 1;
@@ -1391,9 +1391,9 @@ export default function GameReviewModal({
                   return (
                     <div
                       key={moveNumber}
-                      className="grid grid-cols-[2.5rem_1fr_1fr] items-center gap-1.5 py-1 px-2 hover:bg-white/[0.02] rounded-lg text-xs font-mono"
+                      className="grid grid-cols-[2.5rem_1fr_1fr] items-center gap-1.5 py-1 px-2 hover:bg-fg/[0.02] rounded-lg text-xs font-mono"
                     >
-                      <span className="text-gray-500 font-semibold">{moveNumber}.</span>
+                      <span className="text-fg-3 font-semibold">{moveNumber}.</span>
 
                       {/* White Move Button */}
                       {whiteMove ? (
@@ -1406,8 +1406,8 @@ export default function GameReviewModal({
                           }}
                           className={`flex items-center justify-between px-2 py-1 rounded-md transition-colors cursor-pointer ${
                             currentPly === whitePly
-                              ? 'bg-emerald-500 text-stone-950 font-bold shadow-md'
-                              : 'hover:bg-white/5 text-gray-200'
+                              ? 'bg-win text-on-ink font-bold'
+                              : 'hover:bg-fg/5 text-fg'
                           }`}
                         >
                           <span className="flex items-center gap-1.5 truncate">
@@ -1417,14 +1417,14 @@ export default function GameReviewModal({
                           <span className="flex items-center gap-1">
                             {whiteMove.isDeviation && (
                               <span
-                                className="text-[10px] text-rose-400"
+                                className="text-2xs text-loss"
                                 title={`Repertoire deviation (expected ${whiteMove.expectedRepertoireSan})`}
                               >
                                 ●
                               </span>
                             )}
                             {whiteMove.isTransposition && (
-                              <span className="text-[10px] text-amber-400" title="Transposed into repertoire">
+                              <span className="text-2xs text-ink" title="Transposed into repertoire">
                                 ⇄
                               </span>
                             )}
@@ -1445,8 +1445,8 @@ export default function GameReviewModal({
                           }}
                           className={`flex items-center justify-between px-2 py-1 rounded-md transition-colors cursor-pointer ${
                             currentPly === blackPly
-                              ? 'bg-emerald-500 text-stone-950 font-bold shadow-md'
-                              : 'hover:bg-white/5 text-gray-200'
+                              ? 'bg-win text-on-ink font-bold'
+                              : 'hover:bg-fg/5 text-fg'
                           }`}
                         >
                           <span className="flex items-center gap-1.5 truncate">
@@ -1456,14 +1456,14 @@ export default function GameReviewModal({
                           <span className="flex items-center gap-1">
                             {blackMove.isDeviation && (
                               <span
-                                className="text-[10px] text-rose-400"
+                                className="text-2xs text-loss"
                                 title={`Repertoire deviation (expected ${blackMove.expectedRepertoireSan})`}
                               >
                                 ●
                               </span>
                             )}
                             {blackMove.isTransposition && (
-                              <span className="text-[10px] text-amber-400" title="Transposed into repertoire">
+                              <span className="text-2xs text-ink" title="Transposed into repertoire">
                                 ⇄
                               </span>
                             )}
@@ -1491,10 +1491,10 @@ export default function GameReviewModal({
                 {/* Stepper Progress */}
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-amber-400">
+                    <span className="text-xs font-bold text-ink">
                       Mistake {retryIndex + 1} of {retryMistakes.length}
                     </span>
-                    <span className="text-[11px] font-mono text-gray-400">
+                    <span className="text-2xs font-mono text-fg-2">
                       (Move {activeMistake.moveNumber} for {activeMistake.turn})
                     </span>
                   </div>
@@ -1504,14 +1504,14 @@ export default function GameReviewModal({
                     {retryMistakes.map((_, idx) => (
                       <span
                         key={idx}
-                        className={`size-2 rounded-full transition-all ${
+                        className={`size-2 rounded-full transition ${
                           retryResults[idx] === true
-                            ? 'bg-emerald-400'
+                            ? 'bg-win'
                             : retryResults[idx] === false
-                            ? 'bg-rose-500'
+                            ? 'bg-loss'
                             : idx === retryIndex
-                            ? 'bg-amber-400 scale-125'
-                            : 'bg-white/20'
+                            ? 'bg-ink scale-125'
+                            : 'bg-fg/20'
                         }`}
                       />
                     ))}
@@ -1519,7 +1519,7 @@ export default function GameReviewModal({
                 </div>
 
                 {/* Interactive ChessBoard */}
-                <div className="aspect-square relative rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
+                <div className="aspect-square relative rounded-xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
                   <ChessBoard
                     fen={activeMistake.fenBefore}
                     orientation={userColor}
@@ -1538,64 +1538,64 @@ export default function GameReviewModal({
             </div>
 
             {/* Right: Coach Feedback, Solution & Progression */}
-            <div className="w-full lg:w-[400px] border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0B0F18] p-5 flex flex-col justify-between">
+            <div className="w-full lg:w-[400px] border-t lg:border-t-0 lg:border-l border-fg/10 bg-canvas p-5 flex flex-col justify-between">
               <div className="flex flex-col gap-4">
                 <button
                   type="button"
                   onClick={() => setViewMode('report')}
-                  className="flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white transition-colors cursor-pointer self-start"
+                  className="flex items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer self-start"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Back to Report</span>
                 </button>
 
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-fg/[0.03] border border-fg/10">
                   <ClassificationIcon classification={activeMistake.classification} size={32} />
                   <div>
-                    <h3 className="text-sm font-bold text-white">Find the Best Move</h3>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <h3 className="text-sm font-bold text-fg">Find the Best Move</h3>
+                    <p className="text-xs text-fg-2 mt-0.5">
                       You played{' '}
-                      <span className="font-mono font-bold text-rose-400">{activeMistake.playedSan}</span> in the game.
+                      <span className="font-mono font-bold text-loss">{activeMistake.playedSan}</span> in the game.
                     </p>
                   </div>
                 </div>
 
                 {/* Live Feedback Box */}
                 {retryStatus === 'asking' && (
-                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-300">
+                  <div className="p-4 rounded-xl bg-ink/10 border border-ink/20 text-xs text-ink">
                     Make your move on the board to find the engine&apos;s best recommendation.
                   </div>
                 )}
 
                 {retryStatus === 'played' && (
-                  <div className="p-4 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-amber-300 flex items-center gap-2">
+                  <div className="p-4 rounded-xl bg-ink/15 border border-ink/30 text-xs text-ink flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     <span>That&apos;s the mistake you played during the game! Try to find a better tactic.</span>
                   </div>
                 )}
 
                 {retryStatus === 'wrong' && (
-                  <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
+                  <div className="p-4 rounded-xl bg-loss/15 border border-loss/30 text-xs text-loss flex items-center gap-2">
                     <X className="h-4 w-4 shrink-0" />
                     <span>Not the best move. Try again, or click &quot;Show Solution&quot;.</span>
                   </div>
                 )}
 
                 {retryStatus === 'solved' && (
-                  <div className="p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs text-emerald-300 flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+                  <div className="p-4 rounded-xl bg-win/20 border border-win/40 text-xs text-win flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-win" />
                     <div>
                       <span className="font-extrabold block text-sm">Solved!</span>
                       <span>
-                        <strong className="font-mono text-white">{activeMistake.bestSan}</strong> is the best move in this position.
+                        <strong className="font-mono text-fg">{activeMistake.bestSan}</strong> is the best move in this position.
                       </span>
                     </div>
                   </div>
                 )}
 
                 {retryStatus === 'revealed' && (
-                  <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-300">
-                    The best move was <strong className="font-mono text-white">{activeMistake.bestSan}</strong> (indicated with the green arrow).
+                  <div className="p-4 rounded-xl bg-win/15 border border-win/30 text-xs text-win">
+                    The best move was <strong className="font-mono text-fg">{activeMistake.bestSan}</strong> (indicated with the green arrow).
                   </div>
                 )}
               </div>
@@ -1606,7 +1606,7 @@ export default function GameReviewModal({
                   <button
                     type="button"
                     onClick={handleNextMistake}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 py-3.5 text-sm font-extrabold text-stone-950 transition-transform active:scale-[0.98] cursor-pointer shadow-lg"
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win py-3.5 text-sm font-extrabold text-on-ink transition-transform active:scale-[0.98] cursor-pointer"
                   >
                     <span>{retryIndex + 1 < retryMistakes.length ? 'Next Mistake' : 'Finish Retry'}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -1616,7 +1616,7 @@ export default function GameReviewModal({
                     <button
                       type="button"
                       onClick={() => setRetryStatus('revealed')}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 py-3 text-xs font-bold text-gray-300 hover:text-white transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-3 text-xs font-bold text-fg hover:text-fg transition-colors cursor-pointer"
                     >
                       <Eye className="h-4 w-4" />
                       <span>Show Solution</span>
@@ -1624,7 +1624,7 @@ export default function GameReviewModal({
                     <button
                       type="button"
                       onClick={handleNextMistake}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-transparent hover:bg-white/5 py-2 text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-transparent hover:bg-fg/5 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                     >
                       <span>Skip this mistake</span>
                     </button>
@@ -1645,34 +1645,34 @@ export default function GameReviewModal({
               <button
                 type="button"
                 onClick={() => setViewMode('report')}
-                className="flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>Back to Report</span>
               </button>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <span className="text-xs font-bold text-win">
                 Game Insights
               </span>
             </div>
 
             {/* 1. Opening Card (ChessAtlas Zn) */}
-            <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <div className="flex items-center gap-3.5 rounded-2xl border border-fg/10 bg-fg/[0.03] px-4 py-3.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink/15 text-ink border border-ink/30">
                 <BookOpen className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-extrabold text-white">
+                  <p className="truncate text-sm font-extrabold text-fg">
                     {insightsData.openingName}
                   </p>
                   {insightsData.openingEco && (
-                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono font-bold text-gray-300">
+                    <span className="rounded bg-fg/10 px-1.5 py-0.5 text-2xs font-mono font-bold text-fg">
                       {insightsData.openingEco}
                     </span>
                   )}
                 </div>
                 {insightsData.lastBookPly > 0 && (
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <p className="text-xs text-fg-2 mt-0.5">
                     Last book move: Move {Math.ceil(insightsData.lastBookPly / 2)}
                   </p>
                 )}
@@ -1680,8 +1680,8 @@ export default function GameReviewModal({
             </div>
 
             {/* 2. Accuracy by Phase (ChessAtlas Un + nr) */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 flex flex-col gap-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+            <div className="rounded-2xl border border-fg/10 bg-fg/[0.02] p-4 sm:p-5 flex flex-col gap-4">
+              <p className="text-2xs font-bold text-fg-2">
                 Accuracy by Phase
               </p>
 
@@ -1709,9 +1709,9 @@ export default function GameReviewModal({
                   return (
                     <div
                       key={phaseKey}
-                      className="flex flex-col items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5"
+                      className="flex flex-col items-center gap-2.5 rounded-xl border border-fg/[0.06] bg-fg/[0.02] p-3.5"
                     >
-                      <span className="text-xs font-bold text-gray-300">{phaseLabel}</span>
+                      <span className="text-xs font-bold text-fg">{phaseLabel}</span>
 
                       {userPhaseAcc !== null ? (
                         <>
@@ -1721,15 +1721,15 @@ export default function GameReviewModal({
                             className="size-20"
                           />
                           {oppPhaseAcc !== null && (
-                            <span className="text-[11px] text-gray-400 truncate max-w-full">
-                              {oppName}: <strong className="font-mono text-gray-200">{oppPhaseAcc.toFixed(0)}%</strong>
+                            <span className="text-2xs text-fg-2 truncate max-w-full">
+                              {oppName}: <strong className="font-mono text-fg">{oppPhaseAcc.toFixed(0)}%</strong>
                             </span>
                           )}
 
                           {/* Phase Error Badges (clickable to jump to ply in Detail view) */}
                           <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
                             {phaseObj && phaseObj.userErrors.length === 0 ? (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-win/15 border border-win/30 px-2 py-0.5 text-2xs font-bold text-win">
                                 <CheckCircle2 className="h-3 w-3" /> Clean phase
                               </span>
                             ) : (
@@ -1741,7 +1741,7 @@ export default function GameReviewModal({
                                     setCurrentPly(err.ply);
                                     setViewMode('detail');
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 px-1.5 py-0.5 text-[11px] font-mono font-bold text-gray-200 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded-md bg-fg/5 hover:bg-fg/15 border border-fg/10 px-1.5 py-0.5 text-2xs font-mono font-bold text-fg transition-colors cursor-pointer"
                                   title={`Jump to ${err.moveNum}. ${err.san} (-${err.winDrop}% win prob)`}
                                 >
                                   <ClassificationIcon classification={err.classification} size={13} />
@@ -1753,7 +1753,7 @@ export default function GameReviewModal({
                         </>
                       ) : (
                         <div className="flex size-20 items-center justify-center">
-                          <span className="text-xs text-gray-500">Not reached</span>
+                          <span className="text-xs text-fg-3">Not reached</span>
                         </div>
                       )}
                     </div>
@@ -1772,26 +1772,26 @@ export default function GameReviewModal({
                       setCurrentPly(insightsData.costliestMove!.ply);
                       setViewMode('detail');
                     }}
-                    className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] px-4 py-3.5 text-left transition-colors cursor-pointer"
+                    className="flex items-center gap-3.5 rounded-2xl border border-fg/10 bg-fg/[0.03] hover:bg-fg/[0.06] px-4 py-3.5 text-left transition-colors cursor-pointer"
                   >
                     <ClassificationIcon
                       classification={insightsData.costliestMove.classification}
                       size={32}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      <p className="text-2xs font-bold text-fg-2">
                         Costliest Move
                       </p>
-                      <p className="text-sm font-extrabold text-white mt-0.5">
+                      <p className="text-sm font-extrabold text-fg mt-0.5">
                         {insightsData.costliestMove.moveNum}
                         {userColor === 'white' ? '. ' : '... '}
                         {insightsData.costliestMove.san}{' '}
-                        <span className="font-mono text-xs font-bold text-rose-400">
+                        <span className="font-mono text-xs font-bold text-loss">
                           (-{insightsData.costliestMove.winDrop}% win chance)
                         </span>
                       </p>
                       {insightsData.costliestMove.bestSan && (
-                        <p className="text-xs text-emerald-400 mt-0.5 font-mono">
+                        <p className="text-xs text-win mt-0.5 font-mono">
                           Best was {insightsData.costliestMove.bestSan}
                         </p>
                       )}
@@ -1806,18 +1806,18 @@ export default function GameReviewModal({
                       setCurrentPly(insightsData.longestThink!.ply);
                       setViewMode('detail');
                     }}
-                    className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] px-4 py-3.5 text-left transition-colors cursor-pointer"
+                    className="flex items-center gap-3.5 rounded-2xl border border-fg/10 bg-fg/[0.03] hover:bg-fg/[0.06] px-4 py-3.5 text-left transition-colors cursor-pointer"
                   >
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink/15 text-ink border border-ink/30">
                       <Clock className="h-5 w-5" weight="bold" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      <p className="text-2xs font-bold text-fg-2">
                         Longest Think
                       </p>
-                      <p className="text-sm font-extrabold text-white mt-0.5">
+                      <p className="text-sm font-extrabold text-fg mt-0.5">
                         {insightsData.longestThink.timeSeconds}s{' '}
-                        <span className="font-normal text-xs text-gray-400">
+                        <span className="font-normal text-xs text-fg-2">
                           on {insightsData.longestThink.moveNum}
                           {userColor === 'white' ? '. ' : '... '}
                           {insightsData.longestThink.san}
@@ -1830,38 +1830,38 @@ export default function GameReviewModal({
             )}
 
             {/* 4. Player Comparison Table (Performance Rating, ACPL, Avg Move Time) */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pb-3 mb-3 border-b border-white/10">
+            <div className="rounded-2xl border border-fg/10 bg-fg/[0.02] p-4 sm:p-5">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pb-3 mb-3 border-b border-fg/10">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="size-2.5 rounded-full bg-white ring-2 ring-white/20 shrink-0" />
-                  <span className="text-xs font-bold text-white truncate">{game.white}</span>
+                  <span className="size-2.5 rounded-full bg-raised ring-2 ring-fg/20 shrink-0" />
+                  <span className="text-xs font-bold text-fg truncate">{game.white}</span>
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">vs</span>
+                <span className="text-2xs font-bold text-fg-3">vs</span>
                 <div className="flex items-center justify-end gap-2 min-w-0">
-                  <span className="text-xs font-bold text-white truncate">{game.black}</span>
-                  <span className="size-2.5 rounded-full bg-stone-900 border border-white/50 shrink-0" />
+                  <span className="text-xs font-bold text-fg truncate">{game.black}</span>
+                  <span className="size-2.5 rounded-full bg-surface border border-fg/50 shrink-0" />
                 </div>
               </div>
 
-              <div className="flex flex-col divide-y divide-white/[0.05]">
+              <div className="flex flex-col divide-y divide-fg/[0.05]">
                 {/* Game Performance Rating */}
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5">
-                  <span className="text-sm font-mono font-extrabold text-emerald-400">
+                  <span className="text-sm font-mono font-extrabold text-win">
                     {insightsData.whitePerformanceRating}
                   </span>
-                  <span className="text-xs font-semibold text-gray-400">Performance Rating</span>
-                  <span className="text-right text-sm font-mono font-extrabold text-emerald-400">
+                  <span className="text-xs font-semibold text-fg-2">Performance Rating</span>
+                  <span className="text-right text-sm font-mono font-extrabold text-win">
                     {insightsData.blackPerformanceRating}
                   </span>
                 </div>
 
                 {/* ACPL */}
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5">
-                  <span className="text-sm font-mono font-bold text-white">
+                  <span className="text-sm font-mono font-bold text-fg">
                     {insightsData.whiteAcpl ?? '—'}
                   </span>
-                  <span className="text-xs font-semibold text-gray-400">Avg Centipawn Loss (ACPL)</span>
-                  <span className="text-right text-sm font-mono font-bold text-white">
+                  <span className="text-xs font-semibold text-fg-2">Avg Centipawn Loss (ACPL)</span>
+                  <span className="text-right text-sm font-mono font-bold text-fg">
                     {insightsData.blackAcpl ?? '—'}
                   </span>
                 </div>
@@ -1869,11 +1869,11 @@ export default function GameReviewModal({
                 {/* Avg Move Time (if clock data available) */}
                 {(insightsData.whiteAvgMoveTime !== null || insightsData.blackAvgMoveTime !== null) && (
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5">
-                    <span className="text-sm font-mono font-bold text-white">
+                    <span className="text-sm font-mono font-bold text-fg">
                       {insightsData.whiteAvgMoveTime !== null ? `${insightsData.whiteAvgMoveTime}s` : '—'}
                     </span>
-                    <span className="text-xs font-semibold text-gray-400">Avg Move Time</span>
-                    <span className="text-right text-sm font-mono font-bold text-white">
+                    <span className="text-xs font-semibold text-fg-2">Avg Move Time</span>
+                    <span className="text-right text-sm font-mono font-bold text-fg">
                       {insightsData.blackAvgMoveTime !== null ? `${insightsData.blackAvgMoveTime}s` : '—'}
                     </span>
                   </div>

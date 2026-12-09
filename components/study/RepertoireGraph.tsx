@@ -102,7 +102,7 @@ function formatSanWithPiece(formattedSan: string, isWhite: boolean): React.React
 
   return (
     <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
-      <span className="text-[0.65rem] opacity-75">{prefix}</span>
+      <span className="text-2xs opacity-75">{prefix}</span>
       {pieceIcon && <span className="text-xs leading-none drop-shadow-xs">{pieceIcon}</span>}
       <span className="font-bold">{moveNotation}</span>
     </span>
@@ -613,7 +613,7 @@ export default function RepertoireGraph({
   }, [repertoire.name]);
 
   return (
-    <div className="relative flex h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-[#0B0F17] select-none text-white">
+    <div className="relative flex h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-canvas select-none text-fg">
       {/* ========================================================================= */}
       {/* GRAPH CANVAS AREA */}
       {/* ========================================================================= */}
@@ -635,7 +635,7 @@ export default function RepertoireGraph({
               patternUnits="userSpaceOnUse"
               patternTransform={`translate(${pan.x % (24 * zoom)}, ${pan.y % (24 * zoom)}) scale(${zoom})`}
             >
-              <circle cx="2" cy="2" r="1.2" fill="#94A3B8" />
+              <circle cx="2" cy="2" r="1.2" fill="var(--fg-3)" />
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#dot-grid)" />
@@ -646,59 +646,59 @@ export default function RepertoireGraph({
           <button
             type="button"
             onClick={handleExpandAll}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111827]/80 px-3 py-1.5 text-xs font-medium text-gray-300 backdrop-blur-md transition-colors hover:bg-white/10 hover:text-white cursor-pointer shadow-sm"
+            className="flex items-center gap-1.5 rounded-lg border border-fg/10 bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg backdrop-blur-md transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
           >
             Expand all
           </button>
           <button
             type="button"
             onClick={handleCollapseAll}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111827]/80 px-3 py-1.5 text-xs font-medium text-gray-300 backdrop-blur-md transition-colors hover:bg-white/10 hover:text-white cursor-pointer shadow-sm"
+            className="flex items-center gap-1.5 rounded-lg border border-fg/10 bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg backdrop-blur-md transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
           >
             Collapse all
           </button>
         </div>
 
         {/* Top Right Legend */}
-        <div className="absolute top-4 right-4 z-30 flex items-center gap-3 rounded-full border border-white/10 bg-[#111827]/80 px-4 py-1.5 backdrop-blur-md text-xs">
+        <div className="absolute top-4 right-4 z-30 flex items-center gap-3 rounded-full border border-fg/10 bg-surface/80 px-4 py-1.5 backdrop-blur-md text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full border border-gray-400 bg-gray-500/20" />
-            <span className="text-gray-400">New</span>
+            <span className="h-2 w-2 rounded-full border border-line-strong bg-fg-3/20" />
+            <span className="text-fg-2">New</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-            <span className="text-emerald-400 font-medium">Learned</span>
+            <span className="h-2 w-2 rounded-full bg-win" />
+            <span className="text-win font-medium">Learned</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
-            <span className="text-amber-400 font-medium">Due</span>
+            <span className="h-2 w-2 rounded-full bg-ink" />
+            <span className="text-ink font-medium">Due</span>
           </div>
         </div>
 
         {/* Bottom Left Zoom Controls */}
-        <div className="absolute bottom-6 left-6 z-30 flex flex-col rounded-xl border border-white/10 bg-[#111827]/85 p-1 backdrop-blur-md shadow-lg">
+        <div className="absolute bottom-6 left-6 z-30 flex flex-col rounded-xl border border-fg/10 bg-surface/85 p-1 backdrop-blur-md">
           <button
             type="button"
             onClick={handleZoomIn}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn className="h-4 w-4" />
           </button>
-          <div className="h-px w-full bg-white/10" />
+          <div className="h-px w-full bg-fg/10" />
           <button
             type="button"
             onClick={handleZoomOut}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut className="h-4 w-4" />
           </button>
-          <div className="h-px w-full bg-white/10" />
+          <div className="h-px w-full bg-fg/10" />
           <button
             type="button"
             onClick={handleFitView}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
             title="Fit to View"
           >
             <Maximize2 className="h-3.5 w-3.5" />
@@ -706,19 +706,19 @@ export default function RepertoireGraph({
         </div>
 
         {/* Bottom Center Keyboard Hints */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full border border-white/10 bg-[#111827]/90 px-4 py-1.5 backdrop-blur-md text-xs text-gray-400 shadow-xl pointer-events-none">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full border border-fg/10 bg-surface/90 px-4 py-1.5 backdrop-blur-md text-xs text-fg-2 pointer-events-none">
           <div className="flex items-center gap-1">
-            <span className="font-mono text-[0.7rem] text-gray-300">← →</span>
+            <span className="font-mono text-2xs text-fg">← →</span>
             <span>Nav</span>
           </div>
-          <span className="text-gray-600">·</span>
+          <span className="text-fg-3">·</span>
           <div className="flex items-center gap-1">
-            <span className="font-mono text-[0.7rem] text-gray-300">↑ ↓</span>
+            <span className="font-mono text-2xs text-fg">↑ ↓</span>
             <span>Variation</span>
           </div>
-          <span className="text-gray-600">·</span>
+          <span className="text-fg-3">·</span>
           <div className="flex items-center gap-1">
-            <kbd className="rounded bg-white/10 px-1 py-0.2 font-mono text-[0.65rem] text-gray-300">F</kbd>
+            <kbd className="rounded bg-fg/10 px-1 py-0.2 font-mono text-2xs text-fg">F</kbd>
             <span>Flip</span>
           </div>
         </div>
@@ -755,7 +755,7 @@ export default function RepertoireGraph({
                     <path
                       d={pathData}
                       fill="none"
-                      stroke="#8B5CF6"
+                      stroke="var(--ink)"
                       strokeWidth="5"
                       strokeOpacity="0.3"
                     />
@@ -764,7 +764,7 @@ export default function RepertoireGraph({
                   <path
                     d={pathData}
                     fill="none"
-                    stroke={isActive ? '#A78BFA' : 'rgba(255, 255, 255, 0.16)'}
+                    stroke={isActive ? 'var(--ink)' : 'var(--line-strong)'}
                     strokeWidth={isActive ? '2.5' : '1.5'}
                     className="transition-colors duration-150"
                   />
@@ -789,7 +789,7 @@ export default function RepertoireGraph({
                   y1={y1}
                   x2={x2}
                   y2={y1}
-                  stroke={isActive ? '#A78BFA' : 'rgba(255, 255, 255, 0.25)'}
+                  stroke={isActive ? 'var(--ink)' : 'var(--line-strong)'}
                   strokeWidth={isActive ? '2' : '1.5'}
                   strokeDasharray="3 3"
                 />
@@ -805,19 +805,19 @@ export default function RepertoireGraph({
               const isPathActive = activeLinePathIds.has(node.id);
 
               // Pill visual style matching ChessAtlas (lilac / purple pills)
-              let pillBg = 'bg-[#A855F7]/25 text-purple-100 border-[#C084FC]/40 hover:bg-[#A855F7]/40';
+              let pillBg = 'bg-ink/25 text-ink border-ink/40 hover:bg-ink/40';
               if (isRoot) {
-                pillBg = 'bg-[#8B5CF6]/40 text-white border-white/80 shadow-md';
+                pillBg = 'bg-ink/40 text-fg border-fg/80';
               } else if (!node.isWhite) {
-                pillBg = 'bg-[#9333EA]/25 text-purple-200 border-[#C084FC]/30 hover:bg-[#9333EA]/40';
+                pillBg = 'bg-ink/25 text-ink border-ink/30 hover:bg-ink/40';
               }
 
               // Status ring/accent
               let statusRing = '';
               if (node.status === 'learned') {
-                statusRing = 'border-emerald-400 text-emerald-200';
+                statusRing = 'border-win text-win';
               } else if (node.status === 'due') {
-                statusRing = 'border-amber-400 text-amber-200';
+                statusRing = 'border-ink text-ink';
               }
 
               return (
@@ -833,7 +833,7 @@ export default function RepertoireGraph({
                 >
                   {/* Root Node Header Badge */}
                   {isRoot && (
-                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-[#8B5CF6] px-2.5 py-0.5 text-[0.65rem] font-bold text-white shadow-md border border-white/20 whitespace-nowrap z-20">
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-2xs font-bold text-fg border border-fg/20 whitespace-nowrap z-20">
                       <span>♛</span>
                       <span>{repertoire.name}</span>
                     </div>
@@ -842,10 +842,10 @@ export default function RepertoireGraph({
                   {/* Comment Bubble Icon on top of moves with notes */}
                   {!isRoot && node.annotation && (
                     <div
-                      className="absolute -top-2 left-2 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#111827] border border-white/40 shadow-xs text-white"
+                      className="absolute -top-2 left-2 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-surface border border-fg/40 text-fg"
                       title={node.annotation}
                     >
-                      <MessageSquare className="h-2 w-2 text-amber-300 fill-amber-300/40" />
+                      <MessageSquare className="h-2 w-2 text-ink fill-ink/40" />
                     </div>
                   )}
 
@@ -856,25 +856,25 @@ export default function RepertoireGraph({
                       setSelectedTreeId(node.id);
                       panToNode(node);
                     }}
-                    className={`relative flex h-full w-full items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-mono transition-all duration-150 cursor-pointer shadow-sm select-none ${pillBg} ${statusRing} ${
+                    className={`relative flex h-full w-full items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-mono transition duration-150 cursor-pointer select-none ${pillBg} ${statusRing} ${
                       isSelected
-                        ? '!border-white !bg-[#7C3AED] !text-white ring-2 ring-white/90 shadow-[0_0_20px_rgba(255,255,255,0.5)] scale-105 z-20 font-bold'
+                        ? '!border-line !bg-ink !text-fg ring-2 ring-fg/90 scale-105 z-20 font-bold'
                         : isPathActive
-                          ? 'border-purple-300/70'
+                          ? 'border-ink/70'
                           : ''
                     }`}
                   >
                     {isRoot ? (
-                      <Flag className="h-4 w-4 text-white fill-white" />
+                      <Flag className="h-4 w-4 text-fg fill-fg" />
                     ) : (
                       <>
                         {formatSanWithPiece(node.formattedSan, node.isWhite)}
                         {/* Status dot */}
                         {node.status === 'learned' && (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-win" />
                         )}
                         {node.status === 'due' && (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
                         )}
                       </>
                     )}
@@ -901,7 +901,7 @@ export default function RepertoireGraph({
                             width: `${badgeSize}px`,
                             height: `${badgeSize}px`,
                           }}
-                          className="absolute flex items-center justify-center rounded-full border border-dashed border-purple-400/80 bg-[#111827] text-[0.62rem] font-bold text-purple-300 hover:text-white hover:border-white hover:bg-purple-950/60 transition-all cursor-pointer z-10 shadow-xs leading-none p-0 shrink-0 select-none"
+                          className="absolute flex items-center justify-center rounded-full border border-dashed border-ink/80 bg-surface text-2xs font-bold text-ink hover:text-fg hover:border-line hover:bg-ink/60 transition cursor-pointer z-10 leading-none p-0 shrink-0 select-none"
                           title={`Click to expand ${node.rawChildCount} variation${node.rawChildCount > 1 ? 's' : ''}`}
                         >
                           +{node.rawChildCount}
@@ -921,7 +921,7 @@ export default function RepertoireGraph({
                             width: `${badgeSize}px`,
                             height: `${badgeSize}px`,
                           }}
-                          className="absolute flex items-center justify-center rounded-full border border-dashed border-purple-400/50 bg-[#111827] text-[0.65rem] font-bold text-purple-400 hover:text-white hover:border-white hover:bg-purple-950/60 transition-all cursor-pointer z-10 shadow-xs leading-none p-0 shrink-0 select-none"
+                          className="absolute flex items-center justify-center rounded-full border border-dashed border-ink/50 bg-surface text-2xs font-bold text-ink hover:text-fg hover:border-line hover:bg-ink/60 transition cursor-pointer z-10 leading-none p-0 shrink-0 select-none"
                           title={`Click to collapse ${node.rawChildCount} variations`}
                         >
                           −
@@ -940,7 +940,7 @@ export default function RepertoireGraph({
                           width: `${badgeSize}px`,
                           height: `${badgeSize}px`,
                         }}
-                        className="absolute opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-full border border-dashed border-purple-400/40 bg-[#111827] text-[0.65rem] font-bold text-purple-400 hover:text-white hover:border-white hover:bg-purple-950/60 transition-all cursor-pointer z-10 shadow-xs leading-none p-0 shrink-0 select-none"
+                        className="absolute opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-full border border-dashed border-ink/40 bg-surface text-2xs font-bold text-ink hover:text-fg hover:border-line hover:bg-ink/60 transition cursor-pointer z-10 leading-none p-0 shrink-0 select-none"
                         title="Click to collapse line"
                       >
                         −
@@ -957,45 +957,45 @@ export default function RepertoireGraph({
       {/* ========================================================================= */}
       {/* RIGHT INSPECTOR PANEL (MATCHING THE SCREENSHOT) */}
       {/* ========================================================================= */}
-      <aside className="w-[390px] shrink-0 border-l border-white/[0.08] bg-[#0F172A]/95 backdrop-blur-xl flex flex-col h-full overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+      <aside className="w-[390px] shrink-0 border-l border-fg/[0.08] bg-surface/95 backdrop-blur-xl flex flex-col h-full overflow-y-auto">
         {/* Panel Header */}
-        <div className="p-5 pb-3 border-b border-white/[0.06]">
+        <div className="p-5 pb-3 border-b border-fg/[0.06]">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[0.65rem] font-bold tracking-wider uppercase text-gray-400">
+            <span className="text-2xs font-bold text-fg-2">
               {displayOpeningTitle}
             </span>
             {activeNode.status === 'learned' ? (
-              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.6rem] font-semibold text-emerald-400 border border-emerald-500/30">
+              <span className="flex items-center gap-1 rounded-full bg-win/15 px-2 py-0.5 text-2xs font-semibold text-win border border-win/30">
                 <CheckCircle2 className="h-2.5 w-2.5" /> Learned
               </span>
             ) : activeNode.status === 'due' ? (
-              <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.6rem] font-semibold text-amber-400 border border-amber-500/30">
+              <span className="flex items-center gap-1 rounded-full bg-ink/15 px-2 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
                 <Clock className="h-2.5 w-2.5" /> Due
               </span>
             ) : (
-              <span className="flex items-center gap-1 rounded-full bg-gray-500/15 px-2 py-0.5 text-[0.6rem] font-semibold text-gray-400 border border-gray-500/20">
+              <span className="flex items-center gap-1 rounded-full bg-fg-3/15 px-2 py-0.5 text-2xs font-semibold text-fg-2 border border-line-strong/20">
                 <Circle className="h-2.5 w-2.5" /> New
               </span>
             )}
           </div>
 
-          <h2 className="text-2xl font-bold tracking-tight text-white font-mono">
+          <h2 className="text-2xl font-bold tracking-tight text-fg font-mono">
             {activeNode.depth === 0 ? 'Starting Position' : activeNode.formattedSan}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400 font-mono line-clamp-2">
+          <p className="mt-1 text-xs text-fg-2 font-mono line-clamp-2">
             {activeNode.breadcrumb || '1. e4'}
           </p>
         </div>
 
         {/* Board Section */}
         <div className="p-5 pb-4">
-          <div className="relative aspect-square w-full rounded-lg overflow-hidden border border-white/10 shadow-2xl bg-[#1E293B]">
+          <div className="relative aspect-square w-full rounded-lg overflow-hidden border border-fg/10 shadow-2xl bg-raised">
             {/* Flip Board Button in top right of board */}
             <button
               type="button"
               onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-              className="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/80 cursor-pointer shadow-md"
+              className="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md bg-scrim text-fg backdrop-blur-sm transition-colors hover:bg-scrim cursor-pointer"
               title="Flip Board (F)"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
@@ -1016,28 +1016,28 @@ export default function RepertoireGraph({
           {!activeNode.annotation && !isEditingNote ? (
             <div
               onClick={() => setIsEditingNote(true)}
-              className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-4 text-center hover:border-white/20 transition-colors cursor-pointer group"
+              className="rounded-xl border border-dashed border-fg/10 bg-fg/[0.02] p-4 text-center hover:border-fg/20 transition-colors cursor-pointer group"
             >
-              <p className="text-xs text-gray-500 italic group-hover:text-gray-400">
+              <p className="text-xs text-fg-3 italic group-hover:text-fg-2">
                 No annotation on this position.
               </p>
-              <span className="inline-block text-[0.65rem] text-amber-400/80 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="inline-block text-2xs text-ink/80 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 + Click to add note
               </span>
             </div>
           ) : (
-            <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col gap-2.5">
+            <div className="rounded-xl border border-fg/[0.08] bg-fg/[0.03] p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-300">
-                  <MessageSquare className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="uppercase tracking-wider text-[0.65rem] text-gray-400">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                  <MessageSquare className="h-3.5 w-3.5 text-ink" />
+                  <span className="text-2xs text-fg-2">
                     PGN Annotation
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsEditingNote(!isEditingNote)}
-                  className="flex items-center gap-1 rounded px-2 py-0.5 text-[0.65rem] text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 rounded px-2 py-0.5 text-2xs text-fg-2 hover:text-fg hover:bg-fg/5 transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3 w-3" />
                   {isEditingNote ? 'Cancel' : 'Edit'}
@@ -1051,19 +1051,19 @@ export default function RepertoireGraph({
                     onChange={(e) => setEditedNote(e.target.value)}
                     placeholder="Enter strategic concepts, key ideas, or tactics for this move..."
                     rows={4}
-                    className="w-full rounded-lg border border-white/10 bg-black/30 p-2.5 text-xs text-gray-200 placeholder-gray-500 outline-none focus:border-amber-400/70 resize-none font-sans"
+                    className="w-full rounded-lg border border-fg/10 bg-sunken p-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70 resize-none font-sans"
                   />
                   <button
                     type="button"
                     onClick={handleSaveNote}
-                    className="self-end flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-gray-950 transition-colors hover:bg-amber-300 cursor-pointer"
+                    className="self-end flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors hover:bg-ink cursor-pointer"
                   >
                     <Save className="h-3 w-3" />
                     Save Note
                   </button>
                 </div>
               ) : (
-                <p className="text-xs text-gray-300 leading-relaxed italic">
+                <p className="text-xs text-fg leading-relaxed italic">
                   {activeNode.annotation}
                 </p>
               )}
@@ -1075,7 +1075,7 @@ export default function RepertoireGraph({
             <button
               type="button"
               onClick={() => onStartTrainingNode(activeNode.nodeId)}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] py-2.5 text-xs font-semibold text-white shadow-lg transition-transform active:scale-[0.98] cursor-pointer hover:brightness-105"
+              className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold text-fg transition-transform active:scale-[0.98] cursor-pointer hover:brightness-105"
             >
               <GraduationCap className="h-4 w-4" />
               Practice From This Position
@@ -1084,8 +1084,8 @@ export default function RepertoireGraph({
 
           {/* Quick Line Variation Navigator */}
           {activeNode.children.length > 0 && (
-            <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
-              <span className="block text-[0.65rem] font-semibold uppercase tracking-wider text-gray-400 mb-2">
+            <div className="rounded-xl border border-fg/[0.08] bg-fg/[0.02] p-3">
+              <span className="block text-2xs font-semibold text-fg-2 mb-2">
                 Candidate Responses ({activeNode.children.length})
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -1097,7 +1097,7 @@ export default function RepertoireGraph({
                       setSelectedTreeId(child.id);
                       panToNode(child);
                     }}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-gray-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                    className="rounded-lg border border-fg/10 bg-fg/5 px-2.5 py-1 font-mono text-xs text-fg hover:bg-fg/10 hover:text-fg transition-colors cursor-pointer"
                   >
                     {child.formattedSan}
                   </button>

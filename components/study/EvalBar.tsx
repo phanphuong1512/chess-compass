@@ -53,15 +53,15 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
     const bottomPct = topIsBlack ? whitePct : blackPct;
 
     return (
-      <div className="relative flex h-full w-6 flex-col overflow-hidden rounded-md border border-white/10 bg-[#262B36]">
+      <div className="relative flex h-full w-6 flex-col overflow-hidden rounded-md border border-fg/10 bg-side-b">
         <motion.div
-          className={topIsBlack ? 'w-full bg-[#262B36]' : 'w-full bg-[#F1F5F9]'}
+          className={topIsBlack ? 'w-full bg-side-b' : 'w-full bg-side-w'}
           initial={false}
           animate={{ height: `${topPct}%` }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
         />
         <motion.div
-          className={topIsBlack ? 'w-full bg-[#F1F5F9]' : 'w-full bg-[#262B36]'}
+          className={topIsBlack ? 'w-full bg-side-w' : 'w-full bg-side-b'}
           initial={false}
           animate={{ height: `${bottomPct}%` }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
@@ -76,8 +76,8 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
           }`}
         >
           <span
-            className={`text-[0.55rem] font-mono font-extrabold tracking-tight leading-none ${
-              whiteFavored ? 'text-stone-900' : 'text-gray-100'
+            className={`text-2xs font-mono font-extrabold tracking-tight leading-none ${
+              whiteFavored ? 'text-side-b' : 'text-side-w'
             }`}
           >
             {displayText}
@@ -88,21 +88,21 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
   }
 
   return (
-    <div className="relative flex h-5 w-full overflow-hidden rounded-md border border-white/10 bg-[#262B36]">
+    <div className="relative flex h-5 w-full overflow-hidden rounded-md border border-fg/10 bg-side-b">
       <motion.div
-        className="h-full bg-[#F1F5F9]"
+        className="h-full bg-side-w"
         initial={false}
         animate={{ width: `${whitePct}%` }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
       />
       <motion.div
-        className="h-full bg-[#262B36]"
+        className="h-full bg-side-b"
         initial={false}
         animate={{ width: `${blackPct}%` }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span className="rounded bg-black/55 px-1.5 py-0.5 text-[0.6rem] font-mono font-bold text-white">
+        <span className="rounded bg-side-b/85 px-1.5 py-0.5 text-2xs font-mono font-bold text-side-w">
           {displayText}
         </span>
       </div>

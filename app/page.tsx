@@ -47,7 +47,6 @@ import {
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
-import Image from 'next/image';
 
 import StudySidebar, { type StudyNavTab } from '@/components/study/StudySidebar';
 import GamesDashboard from '@/components/study/GamesDashboard';
@@ -125,7 +124,6 @@ import type {
   MoveAnnotation,
 } from '@/types/chess';
 
-const logoSrc = 'https://assets.happybishops.com/hb-assets/logo.webp';
 
 interface TreeNodeUI {
   nodeId: string;
@@ -1241,7 +1239,7 @@ export default function StudyPage() {
   }, [navigatePrev, navigateNext, navigateFirst, navigateLast]);
 
   return (
-    <div className="flex h-[100dvh] w-full bg-[#0B0F17] text-white overflow-hidden select-none">
+    <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* 1. Desktop Persistent Left Sidebar */}
       <StudySidebar
         activeTab={studyNavTab}
@@ -1265,7 +1263,7 @@ export default function StudyPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/70"
+              className="fixed inset-0 bg-scrim"
               onClick={() => setMobileSidebarOpen(false)}
             />
             <motion.div
@@ -1273,7 +1271,7 @@ export default function StudyPage() {
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative z-10 w-[260px] h-full border-r border-white/10"
+              className="relative z-10 w-[260px] h-full border-r border-fg/10"
             >
               <StudySidebar
                 activeTab={studyNavTab}
@@ -1297,14 +1295,14 @@ export default function StudyPage() {
       {/* 3. Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar */}
-        <header className="shrink-0 h-14 border-b border-white/[0.08] bg-[#0B0F17] px-4 flex items-center justify-between z-20">
+        <header className="shrink-0 h-14 border-b border-line bg-canvas px-3 sm:px-5 flex items-center justify-between gap-3 z-20">
           <div className="flex items-center gap-3">
             {/* Mobile Hamburger toggle */}
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-gray-300 hover:text-white transition-colors"
-              aria-label="Open Navigation"
+              className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-fg hover:bg-fg/5 transition-colors"
+              aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -1314,44 +1312,32 @@ export default function StudyPage() {
               <button
                 type="button"
                 onClick={() => setScreenMode('dashboard')}
-                className="flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white transition-colors cursor-pointer group"
+                className="flex items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer group"
                 title="Back to My Repertoire"
               >
                 <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
                 <span>Back</span>
               </button>
-            ) : (
-              <Link
-                href="/"
-                className="flex items-center gap-2 text-gray-400 transition-colors hover:text-white group md:hidden"
-                title="Return to Home"
-              >
-                <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md">
-                  <Image src={logoSrc} alt="Happy Bishops" fill sizes="28px" className="object-contain" />
-                </div>
-              </Link>
-            )}
+            ) : null}
 
-            <div className="hidden sm:block h-5 w-px bg-white/10" />
 
             {/* Title / Breadcrumb */}
             {studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex items-center gap-2 truncate">
-                <span className="text-sm font-bold text-white tracking-wide truncate max-w-[200px] sm:max-w-md">
+                <span className="text-sm font-bold text-fg truncate max-w-[200px] sm:max-w-md">
                   {activeRepertoire?.name || 'Repertoire'}
                 </span>
-                <span className="rounded-full bg-white/10 px-2 py-0.2 text-[0.65rem] font-bold text-gray-300">
+                <span className="rounded-full bg-fg/10 px-2 py-0.2 text-2xs font-bold text-fg">
                   {activeRepertoire?.color === 'white' ? 'White' : 'Black'}
                 </span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-sm font-extrabold text-white tracking-wide">
+                <h1 className="text-base font-semibold text-fg">
                   {studyNavTab === 'repertoire'
                     ? 'My Repertoire'
                     : studyNavTab === 'games'
-                    ? 'Your games'
+                    ? 'Games'
                     : studyNavTab === 'scout'
                     ? 'Opponent Scout'
                     : studyNavTab === 'blunder-review'
@@ -1365,9 +1351,9 @@ export default function StudyPage() {
                     : studyNavTab === 'library'
                     ? 'Opening Library'
                     : studyNavTab === 'leaderboard'
-                    ? 'Diamond League'
+                    ? 'Leaderboard'
                     : 'Achievements'}
-                </span>
+                </h1>
               </div>
             )}
           </div>
@@ -1378,21 +1364,21 @@ export default function StudyPage() {
               <button
                 type="button"
                 onClick={() => setIsTraining(false)}
-                className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:text-white transition-colors"
+                className="flex items-center gap-1.5 rounded-lg bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg hover:text-fg transition-colors"
               >
                 <span>Exit Training</span>
               </button>
             ) : studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex items-center gap-2">
                 {/* 3-way View switcher: Board, Graph, Overview */}
-                <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/5 p-0.5">
+                <div className="flex items-center gap-0.5 rounded-lg border border-fg/10 bg-fg/5 p-0.5">
                   <button
                     type="button"
                     onClick={() => setViewMode('board')}
                     className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       viewMode === 'board'
-                        ? 'bg-amber-400 text-stone-950 font-bold shadow-xs'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink text-on-ink font-bold'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                     title="Interactive Board & Moves"
                   >
@@ -1404,8 +1390,8 @@ export default function StudyPage() {
                     onClick={() => setViewMode('graph')}
                     className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       viewMode === 'graph'
-                        ? 'bg-amber-400 text-stone-950 font-bold shadow-xs'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink text-on-ink font-bold'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                     title="Interactive Diagram Graph View"
                   >
@@ -1417,8 +1403,8 @@ export default function StudyPage() {
                     onClick={() => setViewMode('list')}
                     className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       viewMode === 'list'
-                        ? 'bg-amber-400 text-stone-950 font-bold shadow-xs'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-ink text-on-ink font-bold'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                     title="Chapters Overview"
                   >
@@ -1439,10 +1425,10 @@ export default function StudyPage() {
                           repertoireId: activeRepertoire.id,
                         })
                       }
-                      className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[0.7rem] font-bold text-gray-300 hover:text-amber-300 hover:bg-white/10 transition-colors cursor-pointer"
+                      className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-ink hover:bg-fg/10 transition-colors cursor-pointer"
                       title="Import & merge PGN or Lichess Study"
                     >
-                      <Upload className="h-3.5 w-3.5 text-amber-400" />
+                      <Upload className="h-3.5 w-3.5 text-ink" />
                       <span>Import</span>
                     </button>
                     <button
@@ -1454,10 +1440,10 @@ export default function StudyPage() {
                           repertoireId: activeRepertoire.id,
                         })
                       }
-                      className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[0.7rem] font-bold text-gray-300 hover:text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
+                      className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-win hover:bg-fg/10 transition-colors cursor-pointer"
                       title="Export repertoire to PGN (Chessbook trim/full)"
                     >
-                      <Download className="h-3.5 w-3.5 text-emerald-400" />
+                      <Download className="h-3.5 w-3.5 text-win" />
                       <span>Export</span>
                     </button>
                   </div>
@@ -1467,10 +1453,10 @@ export default function StudyPage() {
                 <button
                   type="button"
                   onClick={() => setShowSrsSettingsModal(true)}
-                  className="hidden sm:flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[0.7rem] font-bold text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="hidden sm:flex items-center gap-1.5 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
                   title="Configure SRS Intervals (1, 3, 7, 14, 30 days)"
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-ink" />
                   <span>SRS</span>
                 </button>
 
@@ -1479,10 +1465,10 @@ export default function StudyPage() {
                   <button
                     type="button"
                     onClick={() => setChaptersOpen((v) => !v)}
-                    className={`hidden md:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.7rem] font-bold transition-colors cursor-pointer ${
+                    className={`hidden md:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-2xs font-bold transition-colors cursor-pointer ${
                       chaptersOpen
-                        ? 'bg-amber-400/15 border-amber-400/30 text-amber-300'
-                        : 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
+                        ? 'bg-ink/15 border-ink/30 text-ink'
+                        : 'bg-fg/5 border-fg/10 text-fg hover:text-fg'
                     }`}
                     title="Toggle Chapters sidebar"
                   >
@@ -1495,7 +1481,7 @@ export default function StudyPage() {
                 <button
                   type="button"
                   onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-fg/5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
                   title="Flip board (F)"
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -1506,17 +1492,17 @@ export default function StudyPage() {
                 <button
                   type="button"
                   onClick={() => setShowBuildFromGamesModal(true)}
-                  className="hidden sm:flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className="hidden sm:flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken transition-colors"
                 >
                   <span>Build from games</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowNewRepertoireModal(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-amber-400/15 border border-amber-400/30 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/25 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink hover:bg-ink-strong transition-colors"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>New Repertoire</span>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>New repertoire</span>
                 </button>
               </div>
             ) : null}
@@ -1579,7 +1565,7 @@ export default function StudyPage() {
                 }}
               />
             ) : viewMode === 'board' && activeRepertoire ? (
-              <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-[#0B0F17]">
+              <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">
                 {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn this study" CTA */}
                 {chaptersOpen && (
                   <div className="hidden lg:block w-[240px] xl:w-[252px] shrink-0 h-full overflow-hidden">
@@ -1628,50 +1614,50 @@ export default function StudyPage() {
                               }
                             })()}
                           />
-                          <span className="text-[0.68rem] font-bold text-gray-400 capitalize truncate">
+                          <span className="text-2xs font-bold text-fg-2 capitalize truncate">
                             {activeRepertoire.color} Study
                           </span>
                         </div>
                         {effectiveEngineScore && (
-                          <div className="flex items-center gap-1.5 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-xs font-mono font-bold text-gray-300 shrink-0">
+                          <div className="flex items-center gap-1.5 rounded-md bg-fg/5 border border-fg/10 px-2 py-0.5 text-xs font-mono font-bold text-fg shrink-0">
                             <span>Eval:</span>
-                            <span className={effectiveEngineScore.value >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                            <span className={effectiveEngineScore.value >= 0 ? 'text-win' : 'text-loss'}>
                               {effectiveEngineScore.type === 'mate'
                                 ? `${effectiveEngineScore.value > 0 ? '+' : '-'}M${Math.abs(effectiveEngineScore.value)}`
                                 : `${effectiveEngineScore.value >= 0 ? '+' : ''}${(effectiveEngineScore.value / 100).toFixed(2)}`}
                             </span>
                             {(liveEngineActive && liveEngine.settings.enabled ? liveEngine.isAnalyzing : isEvaluatingFen) ? (
-                              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Evaluating with Stockfish 19 NNUE..." />
+                              <span className="h-1.5 w-1.5 rounded-full bg-ink animate-pulse" title="Evaluating with Stockfish 19 NNUE..." />
                             ) : effectiveEngineEval?.depth ? (
-                              <span className="text-[0.6rem] text-gray-500">d{effectiveEngineEval.depth}</span>
+                              <span className="text-2xs text-fg-3">d{effectiveEngineEval.depth}</span>
                             ) : null}
                           </div>
                         )}
                       </div>
 
                       {/* Universal 3,865-Line ECO Opening & Book-Move Recognition Banner */}
-                      <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-[#121724] border border-white/[0.08]">
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-surface border border-fg/[0.08]">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <BookOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                          <BookOpen className="h-3.5 w-3.5 text-ink shrink-0" />
                           {liveOpening ? (
-                            <span className="text-[11px] font-semibold text-gray-200 truncate">
-                              <strong className="font-mono text-amber-300 mr-1.5">
+                            <span className="text-2xs font-semibold text-fg truncate">
+                              <strong className="font-mono text-ink mr-1.5">
                                 {liveOpening.eco}
                               </strong>
                               {liveOpening.name}
                             </span>
                           ) : (
-                            <span className="text-[11px] font-medium text-gray-400 truncate">
+                            <span className="text-2xs font-medium text-fg-2 truncate">
                               Starting Position · Play or import moves
                             </span>
                           )}
                         </div>
                         {liveOpening?.inBook || fenToNodeId(currentFen) === fenToNodeId(STARTING_FEN) ? (
-                          <span className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-300">
+                          <span className="shrink-0 rounded bg-win/15 border border-win/30 px-1.5 py-0.5 text-2xs font-mono font-bold text-win">
                             BOOK
                           </span>
                         ) : (
-                          <span className="shrink-0 rounded bg-white/5 border border-white/10 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-gray-400">
+                          <span className="shrink-0 rounded bg-fg/5 border border-fg/10 px-1.5 py-0.5 text-2xs font-mono font-semibold text-fg-2">
                             Out of book
                           </span>
                         )}
@@ -1679,11 +1665,11 @@ export default function StudyPage() {
 
                       {/* EvalBar + ChessBoard + ChessFlare Vertical Floating Board Controls */}
                       <div className="flex items-stretch gap-2 min-w-0">
-                        <div className="w-5 sm:w-6 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
+                        <div className="w-5 sm:w-6 shrink-0 rounded-lg overflow-hidden bg-fg/5 border border-fg/10">
                           <EvalBar score={effectiveEngineScore} orientation={orientation} />
                         </div>
 
-                        <div className="flex-1 min-w-0 aspect-square rounded-xl overflow-hidden border border-white/10 shadow-2xl bg-[#141B29]">
+                        <div className="flex-1 min-w-0 aspect-square rounded-xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
                           <ChessBoard
                             fen={currentFen}
                             orientation={orientation}
@@ -1704,8 +1690,8 @@ export default function StudyPage() {
                             onClick={() => setHeatmapEnabled((v) => !v)}
                             className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
                               heatmapEnabled
-                                ? 'bg-amber-400/20 border-amber-400/50 text-amber-300 shadow-sm'
-                                : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+                                ? 'bg-ink/20 border-ink/50 text-ink'
+                                : 'bg-fg/5 border-fg/10 text-fg-2 hover:text-fg hover:bg-fg/10'
                             }`}
                             title={
                               heatmapEnabled
@@ -1718,7 +1704,7 @@ export default function StudyPage() {
                           <button
                             type="button"
                             onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                            className="h-8 w-8 rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                            className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
                             title="Flip Board (F)"
                           >
                             <RotateCcw className="h-4 w-4" />
@@ -1726,7 +1712,7 @@ export default function StudyPage() {
                           <button
                             type="button"
                             onClick={() => setSideTab('builder')}
-                            className="h-8 w-8 rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-amber-300 hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                            className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-ink hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
                             title="Open Builder Lookup"
                           >
                             <SearchIcon className="h-4 w-4" />
@@ -1740,7 +1726,7 @@ export default function StudyPage() {
                           <button
                             type="button"
                             onClick={navigateFirst}
-                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
                             title="First Move (Home)"
                           >
                             <ChevronLeft className="h-4 w-4" />
@@ -1748,7 +1734,7 @@ export default function StudyPage() {
                           <button
                             type="button"
                             onClick={navigatePrev}
-                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
                             title="Previous Move (Left)"
                           >
                             <ChevronLeft className="h-4 w-4" />
@@ -1756,7 +1742,7 @@ export default function StudyPage() {
                           <button
                             type="button"
                             onClick={navigateNext}
-                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
                             title="Next Move (Right)"
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -1764,7 +1750,7 @@ export default function StudyPage() {
                           <button
                             type="button"
                             onClick={navigateLast}
-                            className="rounded-lg bg-white/5 p-1.5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
                             title="Last Move (End)"
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -1776,7 +1762,7 @@ export default function StudyPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteMove(moveHistory[currentMoveIndex])}
-                              className="flex items-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition-colors cursor-pointer"
+                              className="flex items-center gap-1 rounded-lg bg-loss/15 border border-loss/30 px-2.5 py-1 text-xs font-bold text-loss hover:bg-loss/25 transition-colors cursor-pointer"
                               title={`Delete ${moveHistory[currentMoveIndex].san} and its branch`}
                             >
                               <Trash2 className="h-3 w-3" />
@@ -1791,7 +1777,7 @@ export default function StudyPage() {
                               setMoveHistory([]);
                               setCurrentMoveIndex(-1);
                             }}
-                            className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1 text-xs text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
                             title="Reset Board"
                           >
                             <RotateCcw className="h-3 w-3" />
@@ -1804,7 +1790,7 @@ export default function StudyPage() {
                               setTrainingFilterNodeIds(null);
                               setIsTraining(true);
                             }}
-                            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1 text-xs font-extrabold text-stone-950 transition-all cursor-pointer shadow-sm lg:hidden"
+                            className="flex items-center gap-1.5 rounded-lg bg-win hover:bg-win px-3 py-1 text-xs font-extrabold text-on-ink transition cursor-pointer lg:hidden"
                           >
                             <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
                             <span>Learn Study</span>
@@ -1843,7 +1829,7 @@ export default function StudyPage() {
                 </div>
 
                 {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}
-                <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#121724] flex flex-col min-h-[520px] lg:min-h-0 lg:h-full">
+                <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-fg/[0.08] bg-surface flex flex-col min-h-[520px] lg:min-h-0 lg:h-full">
                   {/* Live Stockfish 19 NNUE + Lichess 94MB Cloud Bar */}
                   <LiveEngineBar
                     engine={liveEngine}
@@ -1854,7 +1840,7 @@ export default function StudyPage() {
                     className="m-2.5 mb-1.5 shrink-0"
                   />
 
-                  <div className="flex items-center border-b border-white/[0.08] bg-[#0E131E] px-1 shrink-0">
+                  <div className="flex items-center border-b border-fg/[0.08] bg-surface px-1 shrink-0">
                     {[
                       { id: 'builder' as const, label: 'Builder', icon: Hammer },
                       { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
@@ -1869,10 +1855,10 @@ export default function StudyPage() {
                           key={tab.id}
                           type="button"
                           onClick={() => setSideTab(tab.id)}
-                          className={`flex flex-1 min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 text-[11px] font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`flex flex-1 min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 text-2xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                             isActive
-                              ? 'border-amber-400 text-amber-300'
-                              : 'border-transparent text-gray-400 hover:text-white'
+                              ? 'border-ink text-ink'
+                              : 'border-transparent text-fg-2 hover:text-fg'
                           }`}
                         >
                           <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -2000,7 +1986,7 @@ export default function StudyPage() {
                 onPlayMoves={handlePlayPvSequence}
                 defaultShowLines={true}
               />
-              <div className="rounded-2xl border border-white/10 bg-[#141B29] p-5 shadow-xl">
+              <div className="rounded-2xl border border-fg/10 bg-surface p-5">
                 <ExplorerPanel fen={currentFen} onSelectMove={handleExplorerMove} />
               </div>
             </div>

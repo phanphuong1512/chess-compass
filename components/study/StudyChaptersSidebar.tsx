@@ -196,14 +196,14 @@ export default function StudyChaptersSidebar({
   };
 
   return (
-    <aside className="flex flex-col h-full bg-[#0E131E] border-r border-white/[0.08] select-none">
+    <aside className="flex flex-col h-full bg-surface border-r border-fg/[0.08] select-none">
       {/* Header: Repertoire Name + Count + Collapse */}
-      <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-white/[0.06]">
+      <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-fg/[0.06]">
         <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-white truncate">
+          <h2 className="text-sm font-extrabold text-fg truncate">
             {repertoire.name}
           </h2>
-          <p className="text-[11px] text-gray-400">
+          <p className="text-2xs text-fg-2">
             {chapterGroups.length} chapters · {repertoireLines.length} lines
           </p>
         </div>
@@ -211,7 +211,7 @@ export default function StudyChaptersSidebar({
           <button
             type="button"
             onClick={onCollapse}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer shrink-0"
             title="Collapse chapters panel"
           >
             <PanelLeftClose className="h-4 w-4" />
@@ -220,14 +220,14 @@ export default function StudyChaptersSidebar({
       </div>
 
       {/* Action Buttons: + Chapter | + Position (ChessFlare StudyPanel) */}
-      <div className="px-3 py-2.5 grid grid-cols-2 gap-2 border-b border-white/[0.06]">
+      <div className="px-3 py-2.5 grid grid-cols-2 gap-2 border-b border-fg/[0.06]">
         <button
           type="button"
           onClick={() => {
             setAddingKind('chapter');
             setDraftTitle('');
           }}
-          className="flex items-center justify-center gap-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs py-1.5 px-2 transition-colors shadow-xs cursor-pointer"
+          className="flex items-center justify-center gap-1 rounded-lg bg-ink hover:bg-ink text-on-ink font-extrabold text-xs py-1.5 px-2 transition-colors cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5 stroke-[2.75]" />
           <span>Chapter</span>
@@ -238,7 +238,7 @@ export default function StudyChaptersSidebar({
             setAddingKind('position');
             setDraftTitle('');
           }}
-          className="flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-gray-200 font-bold text-xs py-1.5 px-2 transition-colors cursor-pointer"
+          className="flex items-center justify-center gap-1 rounded-lg border border-fg/15 bg-fg/5 hover:bg-fg/10 text-fg font-bold text-xs py-1.5 px-2 transition-colors cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Position</span>
@@ -249,9 +249,9 @@ export default function StudyChaptersSidebar({
       {addingKind && (
         <form
           onSubmit={handleSaveDraft}
-          className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/30 space-y-1.5"
+          className="px-3 py-2 bg-ink/10 border-b border-ink/30 space-y-1.5"
         >
-          <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+          <p className="text-2xs font-bold text-ink">
             Save current board as {addingKind}
           </p>
           <div className="flex gap-1.5">
@@ -263,18 +263,18 @@ export default function StudyChaptersSidebar({
               placeholder={
                 addingKind === 'chapter' ? 'Chapter name...' : 'Position label...'
               }
-              className="flex-1 min-w-0 rounded-md border border-white/15 bg-[#0B0F17] px-2 py-1 text-xs text-white outline-none focus:border-amber-400"
+              className="flex-1 min-w-0 rounded-md border border-fg/15 bg-canvas px-2 py-1 text-xs text-fg outline-none focus:border-ink"
             />
             <button
               type="submit"
-              className="rounded-md bg-amber-400 text-stone-950 font-bold text-xs px-2.5 py-1 cursor-pointer"
+              className="rounded-md bg-ink text-on-ink font-bold text-xs px-2.5 py-1 cursor-pointer"
             >
               Add
             </button>
             <button
               type="button"
               onClick={() => setAddingKind(null)}
-              className="rounded-md bg-white/5 text-gray-400 hover:text-white text-xs px-2 py-1 cursor-pointer"
+              className="rounded-md bg-fg/5 text-fg-2 hover:text-fg text-xs px-2 py-1 cursor-pointer"
             >
               ×
             </button>
@@ -293,15 +293,15 @@ export default function StudyChaptersSidebar({
               onClick={() => handleSelectBookmark(bm)}
               className={`group flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs cursor-pointer transition-colors ${
                 isCurrent
-                  ? 'bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold'
-                  : 'text-gray-300 hover:bg-white/[0.06]'
+                  ? 'bg-ink/20 border border-ink/40 text-ink font-bold'
+                  : 'text-fg hover:bg-fg/[0.06]'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {bm.kind === 'chapter' ? (
-                  <Bookmark className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  <Bookmark className="h-3.5 w-3.5 text-ink shrink-0" />
                 ) : (
-                  <Crosshair className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                  <Crosshair className="h-3.5 w-3.5 text-ink shrink-0" />
                 )}
                 <span className="truncate">{bm.title}</span>
               </div>
@@ -311,7 +311,7 @@ export default function StudyChaptersSidebar({
                   e.stopPropagation();
                   handleDeleteBookmark(bm.id);
                 }}
-                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 text-gray-500 hover:text-rose-300 transition-opacity cursor-pointer"
+                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-loss/20 text-fg-3 hover:text-loss transition-opacity cursor-pointer"
                 title="Remove bookmark"
               >
                 <Trash2 className="h-3 w-3" />
@@ -323,9 +323,9 @@ export default function StudyChaptersSidebar({
         {/* Auto-grouped Study Chapters */}
         {chapterGroups.length === 0 ? (
           <div className="px-3 py-6 text-center space-y-1.5">
-            <Layers className="h-6 w-6 text-gray-600 mx-auto" />
-            <p className="text-xs font-semibold text-gray-400">No variations yet</p>
-            <p className="text-[11px] text-gray-500 leading-snug">
+            <Layers className="h-6 w-6 text-fg-3 mx-auto" />
+            <p className="text-xs font-semibold text-fg-2">No variations yet</p>
+            <p className="text-2xs text-fg-3 leading-snug">
               Play moves on the board or click Auto-fill in Builder to populate chapters.
             </p>
           </div>
@@ -346,21 +346,21 @@ export default function StudyChaptersSidebar({
                   }}
                   className={`group flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition-colors ${
                     hasActiveLine
-                      ? 'bg-amber-500/15 border border-amber-400/35 text-amber-200 font-bold'
-                      : 'text-gray-300 hover:bg-white/[0.06]'
+                      ? 'bg-ink/15 border border-ink/35 text-ink font-bold'
+                      : 'text-fg hover:bg-fg/[0.06]'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <ChevronRight
-                      className={`h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform ${
-                        isExpanded ? 'rotate-90 text-amber-400' : ''
+                      className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${
+                        isExpanded ? 'rotate-90 text-ink' : ''
                       }`}
                     />
                     <span className="truncate">{group.title}</span>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[10px] font-mono text-gray-500">
+                    <span className="text-2xs font-mono text-fg-3">
                       {group.lines.length}
                     </span>
                     <button
@@ -369,7 +369,7 @@ export default function StudyChaptersSidebar({
                         e.stopPropagation();
                         handleTrainGroup(group);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-emerald-500/20 text-emerald-400 transition-opacity cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-win/20 text-win transition-opacity cursor-pointer"
                       title={`Train ${group.title}`}
                     >
                       <GraduationCap className="h-3 w-3" />
@@ -378,7 +378,7 @@ export default function StudyChaptersSidebar({
                 </div>
 
                 {isExpanded && (
-                  <div className="pl-5 space-y-0.5 border-l border-white/[0.06] ml-3.5">
+                  <div className="pl-5 space-y-0.5 border-l border-fg/[0.06] ml-3.5">
                     {group.lines.slice(0, 12).map((line) => {
                       const leafFen =
                         line.moves[line.moves.length - 1]?.toFen ?? STARTING_FEN;
@@ -388,10 +388,10 @@ export default function StudyChaptersSidebar({
                           key={line.id}
                           type="button"
                           onClick={() => onSelectLine(line)}
-                          className={`w-full flex items-center justify-between gap-1.5 text-left rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+                          className={`w-full flex items-center justify-between gap-1.5 text-left rounded-md px-2 py-1 text-2xs transition-colors cursor-pointer ${
                             isSelected
-                              ? 'bg-amber-400/20 text-amber-200 font-bold'
-                              : 'text-gray-400 hover:text-gray-200 hover:bg-white/[0.04]'
+                              ? 'bg-ink/20 text-ink font-bold'
+                              : 'text-fg-2 hover:text-fg hover:bg-fg/[0.04]'
                           }`}
                           title={
                             line.openingName
@@ -407,7 +407,7 @@ export default function StudyChaptersSidebar({
                                 .join(' ')}
                           </span>
                           {line.eco && (
-                            <span className="shrink-0 rounded bg-white/5 px-1 py-0.2 text-[9px] font-mono text-amber-300/90">
+                            <span className="shrink-0 rounded bg-fg/5 px-1 py-0.2 text-2xs font-mono text-ink/90">
                               {line.eco}
                             </span>
                           )}
@@ -423,11 +423,11 @@ export default function StudyChaptersSidebar({
       </div>
 
       {/* Bottom CTA: Green "Learn this study" button (exact match to ChessFlare screenshot) */}
-      <div className="p-3 border-t border-white/[0.08] bg-[#0B0F17]/90">
+      <div className="p-3 border-t border-fg/[0.08] bg-canvas/90">
         <button
           type="button"
           onClick={() => onStartTraining()}
-          className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-extrabold text-xs py-2.5 px-3 transition-all active:scale-[0.99] shadow-lg cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-xs py-2.5 px-3 transition active:scale-[0.99] cursor-pointer"
         >
           <GraduationCap className="h-4 w-4 stroke-[2.5]" />
           <span>Learn this study</span>

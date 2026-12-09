@@ -254,7 +254,7 @@ export default function ChessBoard({
 
   return (
     <div
-      className={`relative select-none aspect-square w-full max-w-[640px] mx-auto rounded-xl shadow-2xl overflow-hidden border border-white/10 bg-[#1e293b] transition-opacity duration-200 ${
+      className={`relative select-none aspect-square w-full max-w-[640px] mx-auto rounded-xl shadow-2xl overflow-hidden border border-fg/10 bg-raised transition-opacity duration-200 ${
         dimmed ? 'opacity-80' : ''
       }`}
     >
@@ -275,7 +275,7 @@ export default function ChessBoard({
         return (
           <div
             key={`correct-${sq}-${idx}`}
-            className="pointer-events-none absolute z-20 bg-emerald-500/35 ring-2 ring-inset ring-emerald-400/70 transition-all"
+            className="pointer-events-none absolute z-20 bg-win/35 ring-2 ring-inset ring-win/70 transition"
             style={pos}
           />
         );
@@ -286,7 +286,7 @@ export default function ChessBoard({
         return (
           <div
             key={`incorrect-${sq}-${idx}`}
-            className="pointer-events-none absolute z-20 bg-rose-500/45 ring-2 ring-inset ring-rose-400/80 transition-all"
+            className="pointer-events-none absolute z-20 bg-loss/45 ring-2 ring-inset ring-loss/80 transition"
             style={pos}
           />
         );
@@ -297,7 +297,7 @@ export default function ChessBoard({
         return (
           <div
             key={`alt-${sq}-${idx}`}
-            className="pointer-events-none absolute z-20 bg-amber-500/40 ring-2 ring-inset ring-amber-400/80 transition-all"
+            className="pointer-events-none absolute z-20 bg-ink/40 ring-2 ring-inset ring-ink/80 transition"
             style={pos}
           />
         );
@@ -315,7 +315,7 @@ export default function ChessBoard({
           }}
         >
           <div
-            className="flex size-5 sm:size-6 items-center justify-center rounded-full shadow-lg font-black text-[10px] sm:text-xs text-white border border-white/40 ring-1 ring-black/40"
+            className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/40 ring-1 ring-line/40"
             style={{ backgroundColor: classificationBadge.color }}
           >
             {classificationBadge.glyph}
@@ -334,7 +334,7 @@ export default function ChessBoard({
             style={pos}
           >
             <div
-              className="flex size-5 sm:size-6 items-center justify-center rounded-full shadow-lg font-black text-[11px] sm:text-xs text-white border border-white/50 ring-1 ring-black/50"
+              className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/50 ring-1 ring-line/50"
               style={{ backgroundColor: b.color }}
             >
               {b.glyph || (b.icon === 'crown' ? '♛' : b.icon === 'flag' ? '⚑' : b.icon === 'clock' ? '⏱' : '')}
@@ -354,7 +354,7 @@ export default function ChessBoard({
             style={pos}
           >
             <span
-              className="rounded px-1 py-[1px] font-mono text-[9px] sm:text-[10px] font-black leading-none text-stone-950 shadow-md ring-1 ring-black/40"
+              className="rounded px-1 py-[1px] font-mono text-2xs sm:text-2xs font-black leading-none text-on-ink ring-1 ring-line/40"
               style={{ backgroundColor: tag.color }}
             >
               {tag.label}
@@ -370,9 +370,9 @@ export default function ChessBoard({
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-md"
           >
-            <div className="flex gap-3 rounded-2xl bg-[#1E293B] p-4 border border-white/20 shadow-2xl">
+            <div className="flex gap-3 rounded-2xl bg-raised p-4 border border-fg/20 shadow-2xl">
               {(['q', 'r', 'b', 'n'] as const).map((p) => {
                 const isWhite = chess.turn() === 'w';
                 const roleClass = `${p === 'q' ? 'queen' : p === 'r' ? 'rook' : p === 'b' ? 'bishop' : 'knight'} ${isWhite ? 'white' : 'black'}`;
@@ -381,7 +381,7 @@ export default function ChessBoard({
                     key={p}
                     type="button"
                     onClick={() => handlePromotion(p)}
-                    className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/10 hover:bg-white/25 transition-all p-2 shadow-md hover:scale-110"
+                    className="flex h-16 w-16 items-center justify-center rounded-xl bg-fg/10 hover:bg-fg/25 transition p-2 hover:scale-110"
                     aria-label={`Promote to ${p}`}
                   >
                     <div className="cg-wrap h-12 w-12 relative pointer-events-none">

@@ -43,10 +43,10 @@ const COVER_STYLES: Array<{
   gradient: string;
   piece: 'knight' | 'pawn' | 'king' | 'bishop';
 }> = [
-  { id: 'vienna', label: 'Castle & Knight', gradient: 'from-emerald-800 to-amber-900', piece: 'knight' },
-  { id: 'sicilian', label: 'Dark Citadel', gradient: 'from-purple-900 to-slate-900', piece: 'pawn' },
-  { id: 'classical', label: 'Royal Sun', gradient: 'from-amber-700 to-yellow-900', piece: 'king' },
-  { id: 'caro', label: 'Forest Citadel', gradient: 'from-teal-900 to-emerald-950', piece: 'bishop' },
+  { id: 'vienna', label: 'Castle & Knight', gradient: '', piece: 'knight' },
+  { id: 'sicilian', label: 'Dark Citadel', gradient: '', piece: 'pawn' },
+  { id: 'classical', label: 'Royal Sun', gradient: '', piece: 'king' },
+  { id: 'caro', label: 'Forest Citadel', gradient: '', piece: 'bishop' },
 ];
 
 export default function NewRepertoireModal({
@@ -145,28 +145,28 @@ export default function NewRepertoireModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-[560px] rounded-2xl border border-white/10 bg-[#141B29] p-6 shadow-2xl text-white my-8"
+          className="relative w-full max-w-[560px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close button */}
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
 
           {/* Header */}
           <div className="mb-5">
-            <h2 className="text-xl font-bold text-white tracking-tight">New repertoire</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <h2 className="text-xl font-bold text-fg tracking-tight">New repertoire</h2>
+            <p className="text-xs text-fg-2 mt-0.5">
               Create a new repertoire from scratch or import PGN.
             </p>
           </div>
@@ -178,51 +178,51 @@ export default function NewRepertoireModal({
                 onClose();
                 onOpenGameSync();
               }}
-              className="mb-5 flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 hover:bg-amber-500/15 transition-all cursor-pointer group"
+              className="mb-5 flex items-center justify-between rounded-xl border border-ink/30 bg-ink/10 p-3.5 hover:bg-ink/15 transition cursor-pointer group"
             >
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink/20 text-ink">
                   <Swords className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-amber-300">Build it from your games</h4>
-                  <p className="text-[0.7rem] text-gray-400 mt-0.5 leading-snug">
+                  <h4 className="text-xs font-semibold text-ink">Build it from your games</h4>
+                  <p className="text-2xs text-fg-2 mt-0.5 leading-snug">
                     We scan your Lichess or Chess.com games and turn the openings you play most into lines.
                   </p>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 text-amber-400/70 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              <ChevronRight className="h-4 w-4 text-ink/70 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Repertoire Name */}
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Name</label>
+              <label className="block text-xs font-semibold text-fg mb-1.5">Name</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., My Sicilian Repertoire"
                 autoFocus
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors focus:border-amber-400/80 focus:ring-1 focus:ring-amber-400/80"
+                className="w-full rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 text-sm text-fg placeholder-fg-3 outline-none transition-colors focus:border-ink/80 focus:ring-1 focus:ring-ink/80"
               />
             </div>
 
             {/* Side Selector (2 clean options: White | Black) */}
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Side</label>
+              <label className="block text-xs font-semibold text-fg mb-1.5">Side</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setColor('white')}
                   className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     color === 'white'
-                      ? 'border-amber-400 bg-amber-400/15 text-amber-300 font-semibold shadow-xs'
-                      : 'border-white/10 bg-white/[0.03] text-gray-400 hover:border-white/20 hover:text-white'
+                      ? 'border-ink bg-ink/15 text-ink font-semibold'
+                      : 'border-fg/10 bg-fg/[0.03] text-fg-2 hover:border-fg/20 hover:text-fg'
                   }`}
                 >
-                  <span className="h-2.5 w-2.5 rounded-full bg-white border border-gray-300 shrink-0" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-raised border border-line shrink-0" />
                   White repertoire
                 </button>
 
@@ -231,11 +231,11 @@ export default function NewRepertoireModal({
                   onClick={() => setColor('black')}
                   className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     color === 'black'
-                      ? 'border-amber-400 bg-amber-400/15 text-amber-300 font-semibold shadow-xs'
-                      : 'border-white/10 bg-white/[0.03] text-gray-400 hover:border-white/20 hover:text-white'
+                      ? 'border-ink bg-ink/15 text-ink font-semibold'
+                      : 'border-fg/10 bg-fg/[0.03] text-fg-2 hover:border-fg/20 hover:text-fg'
                   }`}
                 >
-                  <span className="h-2.5 w-2.5 rounded-full bg-gray-900 border border-gray-600 shrink-0" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-surface border border-line shrink-0" />
                   Black repertoire
                 </button>
               </div>
@@ -243,7 +243,7 @@ export default function NewRepertoireModal({
 
             {/* Choose Cover Illustration */}
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+              <label className="block text-xs font-semibold text-fg mb-1.5">
                 Cover Theme (optional)
               </label>
               <div className="grid grid-cols-4 gap-2">
@@ -252,10 +252,10 @@ export default function NewRepertoireModal({
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedCover(c.id)}
-                    className={`relative flex flex-col items-center justify-center h-16 rounded-xl border bg-gradient-to-br ${c.gradient} p-2 text-center transition-all cursor-pointer ${
+                    className={`relative flex flex-col items-center justify-center h-16 rounded-xl border ${c.gradient} p-2 text-center transition cursor-pointer ${
                       selectedCover === c.id
-                        ? 'border-amber-400 ring-2 ring-amber-400/60 scale-102'
-                        : 'border-white/10 opacity-70 hover:opacity-100 hover:border-white/30'
+                        ? 'border-ink ring-2 ring-ink/60 scale-102'
+                        : 'border-fg/10 opacity-70 hover:opacity-100 hover:border-fg/30'
                     }`}
                   >
                     <div className="mb-1 drop-shadow-md flex items-center justify-center">
@@ -269,11 +269,11 @@ export default function NewRepertoireModal({
                         <ChessBishopIcon color={color} size={22} />
                       )}
                     </div>
-                    <span className="text-[0.65rem] font-medium text-white/90 truncate w-full">
+                    <span className="text-2xs font-medium text-fg/90 truncate w-full">
                       {c.label}
                     </span>
                     {selectedCover === c.id && (
-                      <div className="absolute top-1 right-1 h-3.5 w-3.5 rounded-full bg-amber-400 flex items-center justify-center text-black">
+                      <div className="absolute top-1 right-1 h-3.5 w-3.5 rounded-full bg-ink flex items-center justify-center text-on-ink">
                         <Check className="h-2.5 w-2.5 stroke-[3]" />
                       </div>
                     )}
@@ -284,14 +284,14 @@ export default function NewRepertoireModal({
 
             {/* Creation Method: Start from Scratch vs Import PGN / Lichess Study */}
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-black/30 p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-fg/10 bg-sunken p-1">
                 <button
                   type="button"
                   onClick={() => setCreateMode('scratch')}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     createMode === 'scratch'
-                      ? 'bg-amber-400 text-stone-950 shadow-sm'
-                      : 'text-gray-400 hover:text-white'
+                      ? 'bg-ink text-on-ink'
+                      : 'text-fg-2 hover:text-fg'
                   }`}
                 >
                   <Hammer className="h-3.5 w-3.5" />
@@ -302,8 +302,8 @@ export default function NewRepertoireModal({
                   onClick={() => setCreateMode('pgn')}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     createMode === 'pgn'
-                      ? 'bg-amber-400 text-stone-950 shadow-sm'
-                      : 'text-gray-400 hover:text-white'
+                      ? 'bg-ink text-on-ink'
+                      : 'text-fg-2 hover:text-fg'
                   }`}
                 >
                   <Upload className="h-3.5 w-3.5" />
@@ -312,10 +312,10 @@ export default function NewRepertoireModal({
               </div>
 
               {createMode === 'scratch' ? (
-                <div className="rounded-xl border border-white/10 bg-black/25 p-3 space-y-2">
+                <div className="rounded-xl border border-fg/10 bg-sunken p-3 space-y-2">
                   {color === 'white' ? (
                     <>
-                      <span className="block text-[11px] font-semibold text-gray-300">
+                      <span className="block text-2xs font-semibold text-fg">
                         Optional first move quick-pick
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -332,8 +332,8 @@ export default function NewRepertoireModal({
                             onClick={() => setFirstMove(opt.value)}
                             className={`rounded-lg border px-2.5 py-1 text-xs font-mono font-bold transition-colors cursor-pointer ${
                               firstMove === opt.value
-                                ? 'border-amber-400 bg-amber-400/20 text-amber-300'
-                                : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
+                                ? 'border-ink bg-ink/20 text-ink'
+                                : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg'
                             }`}
                           >
                             {opt.label}
@@ -342,7 +342,7 @@ export default function NewRepertoireModal({
                       </div>
                     </>
                   ) : (
-                    <p className="text-[11px] text-gray-400 leading-relaxed">
+                    <p className="text-2xs text-fg-2 leading-relaxed">
                       Starts with a clean board so you can build responses move-by-move using the Chessbook Builder, Opening Explorer (all 3,865 ECO lines), or Stockfish 19 NNUE.
                     </p>
                   )}
@@ -350,15 +350,15 @@ export default function NewRepertoireModal({
               ) : (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-gray-300">PGN Source</label>
-                    <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-[0.65rem]">
+                    <label className="text-xs font-semibold text-fg">PGN Source</label>
+                    <div className="flex rounded-lg border border-fg/10 bg-fg/5 p-0.5 text-2xs">
                       <button
                         type="button"
                         onClick={() => setPgnSource('paste')}
                         className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
                           pgnSource === 'paste'
-                            ? 'bg-amber-400/20 text-amber-300 font-semibold'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-ink/20 text-ink font-semibold'
+                            : 'text-fg-2 hover:text-fg'
                         }`}
                       >
                         <Clipboard className="h-2.5 w-2.5" /> Paste
@@ -368,8 +368,8 @@ export default function NewRepertoireModal({
                         onClick={() => setPgnSource('lichess')}
                         className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
                           pgnSource === 'lichess'
-                            ? 'bg-amber-400/20 text-amber-300 font-semibold'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-ink/20 text-ink font-semibold'
+                            : 'text-fg-2 hover:text-fg'
                         }`}
                       >
                         <LinkIcon className="h-2.5 w-2.5" /> Lichess study
@@ -379,8 +379,8 @@ export default function NewRepertoireModal({
                         onClick={() => setPgnSource('file')}
                         className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
                           pgnSource === 'file'
-                            ? 'bg-amber-400/20 text-amber-300 font-semibold'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-ink/20 text-ink font-semibold'
+                            : 'text-fg-2 hover:text-fg'
                         }`}
                       >
                         <FileText className="h-2.5 w-2.5" /> File
@@ -389,10 +389,10 @@ export default function NewRepertoireModal({
                   </div>
 
                   {pgnSource === 'file' ? (
-                    <label className="flex flex-col items-center justify-center h-28 rounded-xl border border-dashed border-white/20 bg-black/30 hover:border-amber-400/50 hover:bg-black/40 transition-colors cursor-pointer">
-                      <Upload className="h-5 w-5 text-gray-400 mb-1" />
-                      <span className="text-xs text-gray-300 font-medium">Upload .pgn file</span>
-                      <span className="text-[0.65rem] text-gray-500 mt-0.5">Drag & drop or browse</span>
+                    <label className="flex flex-col items-center justify-center h-28 rounded-xl border border-dashed border-fg/20 bg-sunken hover:border-ink/50 hover:bg-sunken transition-colors cursor-pointer">
+                      <Upload className="h-5 w-5 text-fg-2 mb-1" />
+                      <span className="text-xs text-fg font-medium">Upload .pgn file</span>
+                      <span className="text-2xs text-fg-3 mt-0.5">Drag & drop or browse</span>
                       <input
                         type="file"
                         accept=".pgn,.txt"
@@ -400,7 +400,7 @@ export default function NewRepertoireModal({
                         className="hidden"
                       />
                       {pgnText && (
-                        <span className="mt-1 text-[0.65rem] text-emerald-400 font-medium">
+                        <span className="mt-1 text-2xs text-win font-medium">
                           ✓ File loaded ({pgnText.length} characters)
                         </span>
                       )}
@@ -416,22 +416,22 @@ export default function NewRepertoireModal({
                             setStudyError(null);
                           }}
                           placeholder="https://lichess.org/study/xxxxxxxx"
-                          className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/80"
+                          className="flex-1 min-w-0 rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80"
                         />
                         <button
                           type="button"
                           disabled={!studyUrl.trim() || fetchingStudy}
                           onClick={() => fetchLichessStudyPgn(studyUrl)}
-                          className="rounded-xl bg-amber-400/20 border border-amber-400/40 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/30 disabled:opacity-40 cursor-pointer shrink-0"
+                          className="rounded-xl bg-ink/20 border border-ink/40 px-3.5 py-2 text-xs font-bold text-ink hover:bg-ink/30 disabled:opacity-40 cursor-pointer shrink-0"
                         >
                           {fetchingStudy ? 'Loading...' : 'Load PGN'}
                         </button>
                       </div>
                       {studyError && (
-                        <p className="text-[0.68rem] text-rose-400 font-medium">{studyError}</p>
+                        <p className="text-2xs text-loss font-medium">{studyError}</p>
                       )}
                       {pgnText && !studyError && (
-                        <p className="text-[0.68rem] text-emerald-400 font-medium">
+                        <p className="text-2xs text-win font-medium">
                           ✓ Loaded study PGN ({pgnText.length} characters)
                         </p>
                       )}
@@ -442,13 +442,13 @@ export default function NewRepertoireModal({
                       onChange={(e) => setPgnText(e.target.value)}
                       placeholder="Paste one or more PGN games&#10;e.g. 1. e4 e5 2. Nc3 Nf6 3. Bc4..."
                       rows={4}
-                      className="w-full rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs text-gray-200 placeholder-gray-500 outline-none focus:border-amber-400/80 resize-none"
+                      className="w-full rounded-xl border border-fg/10 bg-sunken p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80 resize-none"
                     />
                   )}
 
                   {pgnPreview.totalMoves > 0 && (
-                    <div className="mt-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-2.5 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-mono text-emerald-300">
+                    <div className="mt-2 rounded-xl border border-win/25 bg-win/[0.06] p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-2xs font-mono text-win">
                         <span className="font-bold flex items-center gap-1">
                           <Sparkles className="h-3 w-3" />
                           <span>
@@ -461,10 +461,10 @@ export default function NewRepertoireModal({
                           {pgnPreview.detectedOpenings.slice(0, 4).map((op) => (
                             <span
                               key={`${op.eco}-${op.name}`}
-                              className="inline-flex items-center gap-1 rounded bg-black/40 border border-white/10 px-1.5 py-0.5 text-[10px] text-gray-200"
+                              className="inline-flex items-center gap-1 rounded bg-sunken border border-fg/10 px-1.5 py-0.5 text-2xs text-fg"
                             >
-                              <BookOpen className="h-2.5 w-2.5 text-amber-400 shrink-0" />
-                              <span className="font-mono font-bold text-amber-300">{op.eco}</span>
+                              <BookOpen className="h-2.5 w-2.5 text-ink shrink-0" />
+                              <span className="font-mono font-bold text-ink">{op.eco}</span>
                               <span className="truncate max-w-[180px]">{op.name}</span>
                             </span>
                           ))}
@@ -473,7 +473,7 @@ export default function NewRepertoireModal({
                     </div>
                   )}
 
-                  <span className="block text-[0.65rem] text-gray-500 mt-1">
+                  <span className="block text-2xs text-fg-3 mt-1">
                     Each game becomes a chapter with automatic ECO recognition.
                   </span>
                 </div>
@@ -481,18 +481,18 @@ export default function NewRepertoireModal({
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-white/[0.08]">
+            <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-fg/[0.08]">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer"
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={(!name.trim() && !(createMode === 'pgn' && (pgnText.trim() || studyUrl.trim()))) || isSubmitting}
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-2 text-xs font-bold text-gray-950 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 cursor-pointer shadow-md"
+                className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] disabled:opacity-40 cursor-pointer"
               >
                 {isSubmitting ? 'Creating...' : 'Create'}
               </button>

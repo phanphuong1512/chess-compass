@@ -11,14 +11,14 @@ import {
   Books,
   Trophy,
   Medal,
-  Crown,
   Fire,
-  Lightning,
   CaretDown,
+  X,
   SignOut,
   Crosshair,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
+import ThemeToggle from './ThemeToggle';
 
 export type StudyNavTab =
   | 'repertoire'
@@ -52,67 +52,37 @@ export default function StudySidebar({
   const { user, isLoading, loginWithGoogle, logout } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
 
-  const learningItems: Array<{
-    id: StudyNavTab;
-    label: string;
-    renderIcon: (active: boolean) => React.ReactNode;
-  }> = [
+  type NavItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
+  const groups: Array<{ label: string; items: NavItem[] }> = [
     {
-      id: 'repertoire',
-      label: 'My Repertoire',
-      renderIcon: (active) => <BookOpen size={18} weight={active ? 'fill' : 'duotone'} />,
+      label: 'Prepare',
+      items: [
+        { id: 'repertoire', label: 'My Repertoire', Icon: BookOpen },
+        { id: 'scout', label: 'Opponent Scout', Icon: Crosshair },
+        { id: 'explorer', label: 'Explorer', Icon: Compass },
+        { id: 'library', label: 'Library', Icon: Books },
+      ],
     },
     {
-      id: 'games',
-      label: 'Games',
-      renderIcon: (active) => <Sword size={18} weight={active ? 'fill' : 'duotone'} />,
+      label: 'Train',
+      items: [
+        { id: 'blunder-review', label: 'Blunder Review', Icon: Fire },
+        { id: 'puzzles', label: 'Puzzles', Icon: PuzzlePiece },
+      ],
     },
     {
-      id: 'scout',
-      label: 'Opponent Scout',
-      renderIcon: (active) => <Crosshair size={18} weight={active ? 'fill' : 'duotone'} />,
+      label: 'Review',
+      items: [
+        { id: 'games', label: 'Games', Icon: Sword },
+        { id: 'statistics', label: 'Statistics', Icon: ChartBar },
+      ],
     },
     {
-      id: 'blunder-review',
-      label: 'Blunder Review',
-      renderIcon: (active) => <Fire size={18} weight={active ? 'fill' : 'duotone'} />,
-    },
-    {
-      id: 'puzzles',
-      label: 'Puzzles',
-      renderIcon: (active) => <PuzzlePiece size={18} weight={active ? 'fill' : 'duotone'} />,
-    },
-    {
-      id: 'statistics',
-      label: 'Statistics',
-      renderIcon: (active) => <ChartBar size={18} weight={active ? 'fill' : 'duotone'} />,
-    },
-    {
-      id: 'explorer',
-      label: 'Explorer',
-      renderIcon: (active) => <Compass size={18} weight={active ? 'fill' : 'duotone'} />,
-    },
-    {
-      id: 'library',
-      label: 'Library',
-      renderIcon: (active) => <Books size={18} weight={active ? 'fill' : 'duotone'} />,
-    },
-  ];
-
-  const communityItems: Array<{
-    id: StudyNavTab;
-    label: string;
-    renderIcon: (active: boolean) => React.ReactNode;
-  }> = [
-    {
-      id: 'leaderboard',
-      label: 'Leaderboard',
-      renderIcon: (active) => <Trophy size={18} weight={active ? 'fill' : 'duotone'} />,
-    },
-    {
-      id: 'achievements',
-      label: 'Achievements',
-      renderIcon: (active) => <Medal size={18} weight={active ? 'fill' : 'duotone'} />,
+      label: 'Community',
+      items: [
+        { id: 'leaderboard', label: 'Leaderboard', Icon: Trophy },
+        { id: 'achievements', label: 'Achievements', Icon: Medal },
+      ],
     },
   ];
 
@@ -122,133 +92,89 @@ export default function StudySidebar({
   );
 
   return (
-    <aside className={`w-[240px] shrink-0 border-r border-white/[0.08] bg-[#0E131F] flex flex-col justify-between h-full select-none ${className}`}>
-      <div>
-        {/* Brand / Logo */}
-        <div className="p-4 pt-5 pb-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group cursor-pointer">
-            {/* Golden Compass Icon */}
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-stone-950 group-hover:bg-amber-300 transition-colors shadow-xs">
-              <Compass size={20} weight="duotone" />
-            </div>
-            <span className="text-lg font-extrabold tracking-tight text-white group-hover:text-amber-300 transition-colors">
-              Chess Compass
+    <aside className={`w-[232px] shrink-0 bg-rail text-rail-fg flex flex-col justify-between h-full select-none ${className}`}>
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+        <div className="flex items-center justify-between px-4 pt-5 pb-3">
+          <Link href="/" className="flex items-center gap-2.5 rounded-lg">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rail-fg text-rail">
+              <Compass size={20} weight="bold" />
             </span>
+            <span className="font-narrow text-base font-bold tracking-tight">Chess Compass</span>
           </Link>
-
           {onCloseMobile && (
             <button
               type="button"
               onClick={onCloseMobile}
-              className="md:hidden flex h-7 w-7 items-center justify-center rounded-lg bg-white/5 text-gray-400 hover:text-white"
+              aria-label="Close menu"
+              className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg"
             >
-              ✕
+              <X size={18} />
             </button>
           )}
         </div>
 
-        {/* LEARNING Section */}
-        <div className="px-3 py-2">
-          <span className="block px-3 text-[0.65rem] font-bold tracking-wider uppercase text-gray-500 mb-1.5">
-            LEARNING
-          </span>
-          <nav className="space-y-0.5">
-            {learningItems.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectTab(item.id);
-                    onCloseMobile?.();
-                  }}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    isActive
-                      ? 'bg-white/10 text-white font-bold shadow-xs'
-                      : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'
-                  }`}
-                >
-                  <span className={isActive ? 'text-amber-400' : 'text-gray-400'}>
-                    {item.renderIcon(isActive)}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* COMMUNITY Section */}
-        <div className="px-3 py-2 mt-2">
-          <span className="block px-3 text-[0.65rem] font-bold tracking-wider uppercase text-gray-500 mb-1.5">
-            COMMUNITY
-          </span>
-          <nav className="space-y-0.5">
-            {communityItems.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectTab(item.id);
-                    onCloseMobile?.();
-                  }}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    isActive
-                      ? 'bg-white/10 text-white font-bold shadow-xs'
-                      : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'
-                  }`}
-                >
-                  <span className={isActive ? 'text-amber-400' : 'text-gray-400'}>
-                    {item.renderIcon(isActive)}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        <nav aria-label="Study" className="px-3 pb-3">
+          {groups.map((group) => (
+            <div key={group.label} className="mt-3 first:mt-1">
+              <p className="px-3 pb-1 text-xs font-medium text-rail-fg-2">{group.label}</p>
+              <ul className="space-y-px">
+                {group.items.map(({ id, label, Icon }) => {
+                  const isActive = activeTab === id;
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => {
+                          onSelectTab(id);
+                          onCloseMobile?.();
+                        }}
+                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${
+                          isActive
+                            ? 'bg-rail-active text-rail-fg font-semibold'
+                            : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
+                        }`}
+                      >
+                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </div>
 
-      {/* Bottom Footer Section */}
-      <div className="p-3 border-t border-white/[0.06] space-y-3">
-        {/* Variations Counter Meter */}
-        <div className="rounded-xl bg-white/5 p-2.5 border border-white/5">
-          <div className="flex items-center justify-between text-[0.68rem] text-gray-400 mb-1.5 font-medium">
-            <span className="flex items-center gap-1.5">
-              <Lightning size={14} weight="fill" className="text-amber-400" />
-              <span>Variations</span>
-            </span>
-            <span className="tabular-nums text-gray-300">
+      <div className="space-y-3 border-t border-rail-fg/10 p-3">
+        <div className="px-1">
+          <div className="mb-1.5 flex items-center justify-between text-xs text-rail-fg-2">
+            <span>Lines learned</span>
+            <span className="tabular-nums text-rail-fg">
               {learnedVariationsCount} / {totalVariationsCap}
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
+          <div
+            className="h-1 w-full overflow-hidden rounded-full bg-rail-fg/15"
+            role="progressbar"
+            aria-label="Lines learned"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="h-full rounded-full bg-rail-fg transition-[width] duration-300" style={{ width: `${progressPercent}%` }} />
           </div>
         </div>
 
-        {/* Unlimited with Premium Button */}
-        <button
-          type="button"
-          onClick={() => {}}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-2 text-xs font-bold text-stone-950 transition-colors duration-150 cursor-pointer active:scale-[0.98] shadow-xs"
-        >
-          <Crown size={15} weight="fill" />
-          <span>Unlimited with Premium</span>
-        </button>
-
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
         {/* User Auth Section */}
         {!user ? (
           <button
             type="button"
             onClick={loginWithGoogle}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white text-gray-900 px-3 py-2.5 text-xs font-bold hover:bg-gray-100 transition-colors duration-150 cursor-pointer active:scale-[0.98]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-rail-fg px-3 py-2 text-xs font-semibold text-rail transition-colors duration-150 hover:bg-rail-fg/90"
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -272,9 +198,12 @@ export default function StudySidebar({
           </button>
         ) : (
           <div className="relative">
-            <div
+            <button
+              type="button"
+              aria-expanded={userMenuOpen}
+              aria-haspopup="menu"
               onClick={() => setUserMenuOpen((prev) => !prev)}
-              className="flex items-center justify-between rounded-xl bg-white/5 p-2 border border-white/5 hover:bg-white/10 transition-colors cursor-pointer"
+              className="flex w-full items-center justify-between rounded-lg p-1.5 text-left transition-colors hover:bg-rail-hover"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 {user.picture ? (
@@ -282,41 +211,35 @@ export default function StudySidebar({
                   <img
                     src={user.picture}
                     alt={user.name}
-                    className="h-7 w-7 rounded-full object-cover border border-amber-400/30 shrink-0"
+                    width={28}
+                    height={28}
+                    className="h-7 w-7 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-amber-500 to-orange-500 font-bold text-xs text-black">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rail-fg font-bold text-xs text-rail">
                     {(user.name || user.email)[0].toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-white truncate max-w-[90px]">
-                      {user.name}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-500/20 px-1.5 py-0.2 text-[0.6rem] font-bold text-orange-400 border border-orange-500/30">
-                      <Fire size={12} weight="fill" /> 1
-                    </span>
-                  </div>
-                  <p className="text-[0.65rem] text-emerald-400 font-medium truncate max-w-[110px]">
-                    {user.email}
-                  </p>
+                  <p className="truncate text-xs font-semibold text-rail-fg">{user.name}</p>
+                  <p className="truncate text-2xs text-rail-fg-2">{user.email}</p>
                 </div>
               </div>
-              <CaretDown size={14} weight="bold" className={`text-gray-400 shrink-0 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
-            </div>
+              <CaretDown size={14} weight="bold" className={`text-rail-fg-2 shrink-0 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
 
             {/* Dropdown Menu */}
             {userMenuOpen && (
-              <div className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-white/10 bg-[#161D2C] p-1.5 shadow-2xl backdrop-blur-xl z-50 animate-in fade-in slide-in-from-bottom-2">
-                <div className="px-2.5 py-1.5 border-b border-white/5 mb-1">
-                  <p className="text-xs font-bold text-white truncate">{user.name}</p>
-                  <p className="text-[0.65rem] text-gray-400 truncate">{user.email}</p>
+              <div role="menu" className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl z-50">
+                <div className="px-2.5 py-1.5 border-b border-fg/5 mb-1">
+                  <p className="text-xs font-bold text-fg truncate">{user.name}</p>
+                  <p className="text-2xs text-fg-2 truncate">{user.email}</p>
                 </div>
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={logout}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-loss hover:bg-loss/10 transition-colors cursor-pointer"
                 >
                   <SignOut size={15} weight="bold" />
                   <span>Sign out</span>
@@ -325,6 +248,9 @@ export default function StudySidebar({
             )}
           </div>
         )}
+          </div>
+          <ThemeToggle />
+        </div>
       </div>
     </aside>
   );

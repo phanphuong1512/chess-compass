@@ -47,11 +47,11 @@ export default function MoveList({
   return (
     <div className="flex flex-col gap-1">
       {/* Navigation controls */}
-      <div className="flex items-center justify-center gap-1.5 border-b border-white/10 pb-2 mb-2">
+      <div className="flex items-center justify-center gap-1.5 border-b border-fg/10 pb-2 mb-2">
         <button
           type="button"
           onClick={onNavigateFirst}
-          className="flex h-8 w-9 items-center justify-center rounded-lg bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer active:scale-95"
+          className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
           aria-label="First move"
           title="First move"
         >
@@ -60,7 +60,7 @@ export default function MoveList({
         <button
           type="button"
           onClick={onNavigatePrev}
-          className="flex h-8 w-9 items-center justify-center rounded-lg bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer active:scale-95"
+          className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
           aria-label="Previous move"
           title="Previous move"
         >
@@ -69,7 +69,7 @@ export default function MoveList({
         <button
           type="button"
           onClick={onNavigateNext}
-          className="flex h-8 w-9 items-center justify-center rounded-lg bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer active:scale-95"
+          className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
           aria-label="Next move"
           title="Next move"
         >
@@ -78,7 +78,7 @@ export default function MoveList({
         <button
           type="button"
           onClick={onNavigateLast}
-          className="flex h-8 w-9 items-center justify-center rounded-lg bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer active:scale-95"
+          className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
           aria-label="Last move"
           title="Last move"
         >
@@ -87,13 +87,13 @@ export default function MoveList({
       </div>
 
       {/* Move list */}
-      <div className="max-h-[400px] overflow-y-auto pr-1 font-mono text-sm [scrollbar-width:thin] [scrollbar-color:#4B5563_transparent]">
+      <div className="max-h-[400px] overflow-y-auto pr-1 font-mono text-sm">
         {moves.length === 0 ? (
-          <p className="text-center text-gray-500 italic py-4">No moves yet. Play a move on the board.</p>
+          <p className="text-center text-fg-3 italic py-4">No moves yet. Play a move on the board.</p>
         ) : (
           movePairs().map((pair) => (
             <div key={pair.number} className="flex items-center gap-0.5 mb-0.5">
-              <span className="w-8 flex-shrink-0 text-right text-gray-500 text-xs pr-1">
+              <span className="w-8 flex-shrink-0 text-right text-fg-3 text-xs pr-1">
                 {pair.number}.
               </span>
               {pair.white && (
@@ -102,13 +102,13 @@ export default function MoveList({
                   onClick={() => onSelectMove(pair.whiteIdx)}
                   className={`flex-1 rounded px-1.5 py-0.5 text-left transition-colors ${
                     currentMoveIndex === pair.whiteIdx
-                      ? 'bg-[#10B981]/20 text-[#10B981] font-bold'
-                      : 'text-gray-200 hover:bg-white/5'
+                      ? 'bg-win/20 text-win font-bold'
+                      : 'text-fg hover:bg-fg/5'
                   }`}
                 >
                   {pair.white.san}
                   {pair.white.annotation?.nag && (
-                    <span className="ml-0.5 text-yellow-400">{pair.white.annotation.nag}</span>
+                    <span className="ml-0.5 text-ink">{pair.white.annotation.nag}</span>
                   )}
                 </button>
               )}
@@ -118,13 +118,13 @@ export default function MoveList({
                   onClick={() => onSelectMove(pair.blackIdx)}
                   className={`flex-1 rounded px-1.5 py-0.5 text-left transition-colors ${
                     currentMoveIndex === pair.blackIdx
-                      ? 'bg-[#10B981]/20 text-[#10B981] font-bold'
-                      : 'text-gray-200 hover:bg-white/5'
+                      ? 'bg-win/20 text-win font-bold'
+                      : 'text-fg hover:bg-fg/5'
                   }`}
                 >
                   {pair.black.san}
                   {pair.black.annotation?.nag && (
-                    <span className="ml-0.5 text-yellow-400">{pair.black.annotation.nag}</span>
+                    <span className="ml-0.5 text-ink">{pair.black.annotation.nag}</span>
                   )}
                 </button>
               )}

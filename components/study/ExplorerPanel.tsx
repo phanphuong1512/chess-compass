@@ -14,7 +14,10 @@ import {
   ExternalLink,
   ShieldCheck,
   RefreshCw,
+  X,
 } from 'lucide-react';
+
+const compactCount = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 import type { ExplorerResult, ExplorerMove, LichessCloudEval, LichessTablebase, LichessUser } from '@/types/chess';
 import {
   queryExplorer,
@@ -180,26 +183,26 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
   };
 
   return (
-    <div className="flex flex-col gap-3 text-white">
+    <div className="flex flex-col gap-3 text-fg">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fg/[0.08] pb-3">
         <div className="flex items-center gap-2 shrink-0">
-          <Globe className="h-4 w-4 text-[#10B981]" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-gray-200">
+          <Globe className="h-4 w-4 text-win" />
+          <h3 className="text-xs font-bold text-fg">
             Lichess Explorer
           </h3>
         </div>
 
         {/* Source Toggle: Masters vs Community */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="flex items-center rounded-lg bg-black/40 border border-white/10 p-0.5">
+          <div className="flex items-center rounded-lg bg-sunken border border-fg/10 p-0.5">
             <button
               type="button"
               onClick={() => setSource('masters')}
-              className={`rounded-md px-2.5 py-1 text-[0.65rem] font-semibold transition-colors cursor-pointer ${
+              className={`rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors cursor-pointer ${
                 source === 'masters'
-                  ? 'bg-amber-400 text-gray-950 shadow-xs'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-ink text-on-ink'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               Masters (2M+)
@@ -207,10 +210,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
             <button
               type="button"
               onClick={() => setSource('community')}
-              className={`rounded-md px-2.5 py-1 text-[0.65rem] font-semibold transition-colors cursor-pointer ${
+              className={`rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors cursor-pointer ${
                 source === 'community'
-                  ? 'bg-[#10B981] text-white shadow-xs'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-win text-fg'
+                  : 'text-fg-2 hover:text-fg'
               }`}
             >
               Lichess Games
@@ -220,10 +223,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           <button
             type="button"
             onClick={() => setShowTokenDialog((v) => !v)}
-            className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[0.65rem] font-medium border transition-colors cursor-pointer ${
+            className={`flex items-center gap-1 rounded-lg px-2 py-1 text-2xs font-medium border transition-colors cursor-pointer ${
               connectedUser
-                ? 'border-[#10B981]/40 bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/25'
-                : 'border-white/10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+                ? 'border-win/40 bg-win/15 text-win hover:bg-win/25'
+                : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10'
             }`}
             title="Manage Lichess Personal Access Token"
           >
@@ -235,18 +238,18 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       {/* Cloud Stockfish 19 94MB NNUE Evaluation Banner (Always live, Zero Auth needed) */}
       {cloudEval && cloudEval.pvs && cloudEval.pvs.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-win/30 bg-win/10 px-3 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <Cpu className="h-4 w-4 text-emerald-400 shrink-0" />
+            <Cpu className="h-4 w-4 text-win shrink-0" />
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-bold text-white">SF 19</span>
-              <span className="hidden sm:inline text-[11px] text-gray-300">94MB</span>
-              <span className="font-semibold text-emerald-400">NNUE</span>
-              <span className="rounded bg-emerald-500/20 border border-emerald-500/35 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">
+              <span className="font-bold text-fg">SF 19</span>
+              <span className="hidden sm:inline text-2xs text-fg">94MB</span>
+              <span className="font-semibold text-win">NNUE</span>
+              <span className="rounded bg-win/20 border border-win/35 px-1.5 py-0.2 text-2xs font-extrabold text-win">
                 CLOUD
               </span>
-              <span className="text-gray-400 font-mono text-[11px]">d{cloudEval.depth}</span>
-              <span className="font-mono font-bold text-white ml-0.5">
+              <span className="text-fg-2 font-mono text-2xs">d{cloudEval.depth}</span>
+              <span className="font-mono font-bold text-fg ml-0.5">
                 {cloudEval.pvs[0].cp !== undefined
                   ? `${cloudEval.pvs[0].cp > 0 ? '+' : ''}${(cloudEval.pvs[0].cp / 100).toFixed(2)}`
                   : cloudEval.pvs[0].mate !== undefined
@@ -255,7 +258,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               </span>
             </div>
           </div>
-          <span className="text-[0.65rem] font-mono text-emerald-300/80 truncate max-w-[140px] shrink-0">
+          <span className="text-2xs font-mono text-win/80 truncate max-w-[140px] shrink-0">
             {cloudEval.pvs[0].moves.split(' ').slice(0, 4).join(' ')}...
           </span>
         </div>
@@ -263,16 +266,16 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       {/* Tablebase solution banner if endgame <= 7 pieces */}
       {tablebase && tablebase.category && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-xl border border-win/30 bg-win/10 px-3 py-2 text-xs">
           <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span className="font-semibold text-emerald-200 capitalize">
+            <Trophy className="h-4 w-4 text-win shrink-0" />
+            <span className="font-semibold text-win capitalize">
               7-Piece Tablebase: {tablebase.category}
               {tablebase.dtm ? ` in ${Math.abs(tablebase.dtm)} moves (DTM)` : ''}
             </span>
           </div>
           {tablebase.moves.length > 0 && (
-            <span className="font-mono text-emerald-300 font-bold">
+            <span className="font-mono text-win font-bold">
               Best: {tablebase.moves[0].san}
             </span>
           )}
@@ -281,24 +284,25 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       {/* Token Modal / Configuration Dialog */}
       {showTokenDialog && (
-        <div className="rounded-xl border border-white/10 bg-[#1E293B] p-4 text-xs shadow-2xl animate-in fade-in">
+        <div className="rounded-xl border border-fg/10 bg-raised p-4 text-xs shadow-2xl animate-in fade-in">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-              <span className="font-bold text-white">Lichess Personal Access Token</span>
+              <ShieldCheck className="h-4 w-4 text-win" />
+              <span className="font-bold text-fg">Lichess Personal Access Token</span>
             </div>
             <button
               type="button"
               onClick={() => setShowTokenDialog(false)}
-              className="text-gray-400 hover:text-white cursor-pointer"
+              aria-label="Close token settings"
+              className="text-fg-2 hover:text-fg cursor-pointer"
             >
-              ✕
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          <p className="text-[0.72rem] text-gray-300 mb-3 leading-relaxed">
-            Lichess yêu cầu Personal Access Token để truy vấn Opening Explorer (chống DDoS và tự động hóa quá tải).
-            Token này hoàn toàn <strong className="text-[#10B981]">miễn phí</strong> và không cần cấp bất kỳ quyền đặc biệt nào (scopes: none).
+          <p className="text-xs text-fg mb-3 leading-relaxed">
+            Lichess asks for a personal access token to query the Opening Explorer.
+            The token is free and needs no scopes.
           </p>
 
           <div className="flex flex-col gap-2 mb-3">
@@ -307,38 +311,38 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                 type="password"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="Dán token 'lip_...' vào đây"
-                className="flex-1 rounded-lg bg-black/50 border border-white/20 px-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-[#10B981]"
+                placeholder="Paste your lip_… token"
+                className="flex-1 rounded-lg bg-scrim border border-fg/20 px-3 py-2 text-xs text-fg placeholder-fg-3 outline-none focus:border-win"
                 onKeyDown={(e) => e.key === 'Enter' && handleSaveAndVerifyToken()}
               />
               <button
                 type="button"
                 onClick={handleSaveAndVerifyToken}
                 disabled={verifyingToken}
-                className="rounded-lg bg-[#10B981] px-4 py-2 font-bold text-white hover:bg-[#059669] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shrink-0"
+                className="rounded-lg bg-win px-4 py-2 font-bold text-fg hover:bg-win transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shrink-0"
               >
                 {verifyingToken ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Check className="h-3.5 w-3.5" />
                 )}
-                <span>Lưu & Xác thực</span>
+                <span>Save and verify</span>
               </button>
             </div>
 
             {tokenSuccessMsg && (
-              <p className="text-[0.7rem] text-emerald-400 font-semibold">{tokenSuccessMsg}</p>
+              <p className="text-2xs text-win font-semibold">{tokenSuccessMsg}</p>
             )}
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[0.7rem]">
+          <div className="flex items-center justify-between pt-2 border-t border-fg/10 text-2xs">
             <a
               href="https://lichess.org/account/oauth/token/create?description=Chess+Compass"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[#10B981] hover:underline font-medium"
+              className="inline-flex items-center gap-1 text-win hover:underline font-medium"
             >
-              <span>Tạo token 1-click trên Lichess</span>
+              <span>Create a token on Lichess</span>
               <ExternalLink className="h-3 w-3" />
             </a>
 
@@ -352,9 +356,9 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                   setConnectedUser(null);
                   setAuthRequired(true);
                 }}
-                className="text-red-400 hover:underline cursor-pointer"
+                className="text-loss hover:underline cursor-pointer"
               >
-                Xóa Token
+                Remove token
               </button>
             )}
           </div>
@@ -363,12 +367,12 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       {/* Non-blocking Built-in Master Book Notice (when Lichess Token is not set) */}
       {usingOfflineBook && !connectedUser && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[0.7rem] text-amber-200">
-          <span>Showing built-in Master Book · Add free Lichess token for live 500M+ games</span>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/25 bg-ink/10 px-3 py-2 text-2xs text-ink">
+          <span>Showing the built-in master book. Add a free Lichess token for live game data.</span>
           <button
             type="button"
             onClick={() => setShowTokenDialog(true)}
-            className="shrink-0 rounded-md bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[0.65rem] font-bold text-amber-300 hover:bg-amber-400/30 cursor-pointer"
+            className="shrink-0 rounded-md bg-ink/20 border border-ink/40 px-2 py-0.5 text-2xs font-bold text-ink hover:bg-ink/30 cursor-pointer"
           >
             Connect
           </button>
@@ -377,30 +381,30 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
       {/* Auth Required State (only shown for rare deep positions not in built-in Master Book) */}
       {authRequired && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-center">
-          <AlertCircle className="mx-auto h-8 w-8 text-amber-400 mb-2" />
-          <h4 className="text-sm font-bold text-white mb-1">
-            Yêu cầu kết nối Lichess Token
+        <div className="rounded-xl border border-ink/30 bg-ink/10 p-4 text-center">
+          <AlertCircle className="mx-auto h-8 w-8 text-ink mb-2" />
+          <h4 className="text-sm font-bold text-fg mb-1">
+            Connect a Lichess token
           </h4>
-          <p className="text-xs text-gray-300 max-w-md mx-auto mb-3 leading-relaxed">
-            Để xem thống kê trực tiếp hàng triệu ván cờ từ Lichess Opening Explorer, bạn cần nhập một Personal Access Token miễn phí.
+          <p className="text-xs text-fg max-w-md mx-auto mb-3 leading-relaxed">
+            To see live statistics from the Lichess Opening Explorer, add a free personal access token.
           </p>
           <div className="flex items-center justify-center gap-2">
             <a
               href="https://lichess.org/account/oauth/token/create?description=Chess+Compass"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-gray-950 hover:bg-amber-300 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg bg-ink px-3.5 py-1.5 text-xs font-bold text-on-ink hover:bg-ink transition-colors"
             >
-              <span>1. Tạo Token trên Lichess</span>
+              <span>1. Create a token on Lichess</span>
               <ExternalLink className="h-3 w-3" />
             </a>
             <button
               type="button"
               onClick={() => setShowTokenDialog(true)}
-              className="rounded-lg bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+              className="rounded-lg bg-fg/10 px-3.5 py-1.5 text-xs font-semibold text-fg hover:bg-fg/20 transition-colors cursor-pointer"
             >
-              2. Dán Token vào đây
+              2. Paste it here
             </button>
           </div>
         </div>
@@ -409,13 +413,13 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       {/* Rating Filter (Community Mode) */}
       {source === 'community' && (
         <div className="flex items-center justify-between">
-          <span className="text-[0.65rem] text-gray-400 uppercase tracking-wider font-semibold">
-            Bộ lọc Elo
+          <span className="text-2xs text-fg-2 font-semibold">
+            Rating filter
           </span>
           <button
             type="button"
             onClick={() => setShowRatingFilter(!showRatingFilter)}
-            className="flex items-center gap-1 rounded bg-white/5 px-2 py-0.5 text-[0.65rem] text-gray-400 hover:text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1 rounded bg-fg/5 px-2 py-0.5 text-2xs text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >
             Ratings <ChevronDown className="h-3 w-3" />
           </button>
@@ -423,7 +427,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       )}
 
       {showRatingFilter && source === 'community' && (
-        <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 bg-black/40 p-2">
+        <div className="flex flex-wrap gap-1 rounded-lg border border-fg/10 bg-sunken p-2">
           {RATING_GROUPS.map((group) => {
             const isSelected = group.values.some((v) => selectedRatings.includes(v));
             return (
@@ -437,10 +441,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                     setSelectedRatings([...selectedRatings, ...group.values]);
                   }
                 }}
-                className={`rounded px-2 py-0.5 text-[0.6rem] font-medium transition-colors cursor-pointer ${
+                className={`rounded px-2 py-0.5 text-2xs font-medium transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#10B981] text-white font-bold'
-                    : 'bg-white/5 text-gray-400 hover:text-gray-200'
+                    ? 'bg-win text-fg font-bold'
+                    : 'bg-fg/5 text-fg-2 hover:text-fg'
                 }`}
               >
                 {group.label}
@@ -453,21 +457,21 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       {/* Loading Spinner */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-8 gap-2">
-          <Loader2 className="h-6 w-6 animate-spin text-[#10B981]" />
-          <span className="text-xs text-gray-400">Đang tải dữ liệu Lichess thực tế...</span>
+          <Loader2 className="h-6 w-6 animate-spin text-win" />
+          <span className="text-xs text-fg-2">Loading Lichess data…</span>
         </div>
       )}
 
       {/* Error message */}
       {errorMessage && !authRequired && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-center">
-          <p className="text-xs text-red-300">{errorMessage}</p>
+        <div className="rounded-lg border border-loss/30 bg-loss/10 p-3 text-center">
+          <p className="text-xs text-loss">{errorMessage}</p>
           <button
             type="button"
             onClick={fetchExplorer}
-            className="mt-2 inline-flex items-center gap-1 text-[0.65rem] text-red-400 hover:underline cursor-pointer"
+            className="mt-2 inline-flex items-center gap-1 text-2xs text-loss hover:underline cursor-pointer"
           >
-            <RefreshCw className="h-3 w-3" /> Thử lại
+            <RefreshCw className="h-3 w-3" aria-hidden="true" /> Try again
           </button>
         </div>
       )}
@@ -477,28 +481,28 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         <>
           {/* Total stats banner */}
           {totalGames > 0 ? (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <div className="flex h-3.5 w-full overflow-hidden rounded-full shadow-inner bg-black/50">
+            <div className="rounded-xl border border-fg/10 bg-fg/[0.03] p-3">
+              <div className="flex h-3.5 w-full overflow-hidden rounded-full border border-line-strong bg-sunken">
                 <div
-                  className="bg-white transition-all"
+                  className="bg-side-w"
                   style={{ width: `${(result.white / totalGames) * 100}%` }}
-                  title={`Trắng thắng: ${((result.white / totalGames) * 100).toFixed(1)}%`}
+                  title={`White wins: ${((result.white / totalGames) * 100).toFixed(1)}%`}
                 />
                 <div
-                  className="bg-gray-500 transition-all"
+                  className="bg-draw"
                   style={{ width: `${(result.draws / totalGames) * 100}%` }}
-                  title={`Hòa: ${((result.draws / totalGames) * 100).toFixed(1)}%`}
+                  title={`Draws: ${((result.draws / totalGames) * 100).toFixed(1)}%`}
                 />
                 <div
-                  className="bg-gray-800 transition-all"
+                  className="bg-side-b"
                   style={{ width: `${(result.black / totalGames) * 100}%` }}
-                  title={`Đen thắng: ${((result.black / totalGames) * 100).toFixed(1)}%`}
+                  title={`Black wins: ${((result.black / totalGames) * 100).toFixed(1)}%`}
                 />
               </div>
 
-              <div className="mt-2 flex justify-between text-[0.68rem] text-gray-300 font-mono">
-                <span className="font-semibold text-white">
-                  {totalGames.toLocaleString()} ván
+              <div className="mt-2 flex justify-between text-2xs text-fg font-mono">
+                <span className="font-semibold text-fg">
+                  {totalGames.toLocaleString()} games
                 </span>
                 <span>
                   {((result.white / totalGames) * 100).toFixed(0)}% W /{' '}
@@ -508,24 +512,24 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               </div>
 
               {result.opening && (
-                <div className="mt-2 flex items-center gap-1.5 text-xs text-[#8B5CF6] font-semibold border-t border-white/5 pt-1.5">
+                <div className="mt-2 flex items-center gap-1.5 text-xs text-ink font-semibold border-t border-fg/5 pt-1.5">
                   <BookOpen className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
-                    {result.opening.eco} · {result.opening.name}
+                    <span className="tabular-nums">{result.opening.eco}</span> {result.opening.name}
                   </span>
                 </div>
               )}
             </div>
           ) : (
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-center space-y-1.5">
-              <p className="text-xs text-gray-500 italic">
-                Không có ván cờ nào trong cơ sở dữ liệu ở thế cờ này.
+            <div className="rounded-xl border border-fg/10 bg-fg/[0.02] p-3 text-center space-y-1.5">
+              <p className="text-xs text-fg-3 italic">
+                No games in the database reach this position.
               </p>
               {result.opening && (
-                <div className="flex items-center justify-center gap-1.5 text-xs text-[#8B5CF6] font-semibold">
+                <div className="flex items-center justify-center gap-1.5 text-xs text-ink font-semibold">
                   <BookOpen className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
-                    {result.opening.eco} · {result.opening.name}
+                    <span className="tabular-nums">{result.opening.eco}</span> {result.opening.name}
                   </span>
                 </div>
               )}
@@ -535,11 +539,11 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           {/* Moves Table */}
           {result.moves.length > 0 && (
             <div className="text-xs">
-              <div className="grid grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] gap-x-1.5 px-1.5 pb-1 text-[0.65rem] font-bold uppercase text-gray-400 border-b border-white/10 mb-1">
-                <span>Nước đi</span>
-                <span>Số ván</span>
-                <span>Avg Elo</span>
-                <span className="text-right pr-1">Tỉ lệ thắng</span>
+              <div className="grid grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] gap-x-1.5 px-1.5 pb-1 text-2xs font-bold text-fg-2 border-b border-fg/10 mb-1">
+                <span>Move</span>
+                <span>Games</span>
+                <span>Avg rating</span>
+                <span className="text-right pr-1">White / draw / Black</span>
               </div>
 
               <div className="space-y-0.5 max-h-[300px] overflow-y-auto [scrollbar-width:thin]">
@@ -550,19 +554,19 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                       key={move.san}
                       type="button"
                       onClick={() => onSelectMove?.(move.san)}
-                      className="grid w-full grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] items-center gap-x-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white/10 group cursor-pointer"
+                      className="grid w-full grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] items-center gap-x-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-fg/10 group cursor-pointer"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-mono font-bold text-white group-hover:text-[#10B981]">
+                          <span className="font-mono font-bold text-fg group-hover:text-win">
                             {move.san}
                           </span>
                           {move.isBookMove && (
                             <span
-                              className="shrink-0 rounded bg-emerald-500/15 border border-emerald-500/30 px-1 py-0 text-[9px] font-mono font-bold text-emerald-300"
+                              className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
                               title={
                                 move.opening
-                                  ? `${move.opening.eco} · ${move.opening.name}`
+                                  ? `${move.opening.eco} ${move.opening.name}`
                                   : 'Official ECO Book Move'
                               }
                             >
@@ -571,21 +575,21 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                           )}
                         </div>
                         {move.opening && (
-                          <p className="text-[10px] text-gray-400 truncate leading-tight">
-                            {move.opening.eco} · {move.opening.name}
+                          <p className="text-2xs text-fg-2 truncate leading-tight">
+                            {move.opening.eco} {move.opening.name}
                           </p>
                         )}
                       </div>
-                      <span className="text-gray-300 text-[0.7rem] font-mono tabular-nums truncate">
-                        {stats.total.toLocaleString()}
+                      <span className="text-fg text-2xs tabular-nums" title={stats.total.toLocaleString()}>
+                        {compactCount.format(stats.total)}
                       </span>
-                      <span className="text-gray-400 text-[0.7rem] font-mono tabular-nums">
+                      <span className="text-fg-2 text-2xs tabular-nums">
                         {move.averageRating || '—'}
                       </span>
-                      <div className="flex h-2.5 w-full overflow-hidden rounded-full border border-white/10 bg-black/40">
-                        <div className="bg-white" style={{ width: `${stats.whiteP}%` }} />
-                        <div className="bg-gray-500" style={{ width: `${stats.drawP}%` }} />
-                        <div className="bg-gray-800" style={{ width: `${stats.blackP}%` }} />
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full border border-fg/10 bg-sunken">
+                        <div className="bg-side-w" style={{ width: `${stats.whiteP}%` }} />
+                        <div className="bg-draw" style={{ width: `${stats.drawP}%` }} />
+                        <div className="bg-side-b" style={{ width: `${stats.blackP}%` }} />
                       </div>
                     </button>
                   );
@@ -596,9 +600,9 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
 
           {/* Top Master Games Section */}
           {result.topGames && result.topGames.length > 0 && (
-            <div className="mt-2 border-t border-white/[0.08] pt-2">
-              <h4 className="text-[0.65rem] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                Ván cờ Đại kiện tướng tiêu biểu ({result.topGames.length})
+            <div className="mt-2 border-t border-fg/[0.08] pt-2">
+              <h4 className="text-2xs font-bold text-fg-2 mb-1.5">
+                Top master games ({result.topGames.length})
               </h4>
               <div className="space-y-1">
                 {result.topGames.map((game) => (
@@ -607,15 +611,15 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                     href={`https://lichess.org/${game.id}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-between rounded-lg bg-white/[0.02] border border-white/5 px-2.5 py-1.5 text-[0.68rem] hover:bg-white/[0.06] transition-colors group"
+                    className="flex items-center justify-between rounded-lg bg-fg/[0.02] border border-fg/5 px-2.5 py-1.5 text-2xs hover:bg-fg/[0.06] transition-colors group"
                   >
                     <div className="truncate">
-                      <span className="font-medium text-white group-hover:text-[#10B981]">
+                      <span className="font-medium text-fg group-hover:text-win">
                         {game.white.name} ({game.white.rating}) vs {game.black.name} ({game.black.rating})
                       </span>
-                      <span className="ml-1 text-[0.6rem] text-gray-500">{game.year}</span>
+                      <span className="ml-1 text-2xs text-fg-3">{game.year}</span>
                     </div>
-                    <span className="ml-2 font-mono font-bold shrink-0 text-gray-300">
+                    <span className="ml-2 font-mono font-bold shrink-0 text-fg">
                       {game.winner === 'white' ? '1-0' : game.winner === 'black' ? '0-1' : '½-½'}
                     </span>
                   </a>

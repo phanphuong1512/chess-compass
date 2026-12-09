@@ -81,80 +81,71 @@ export default function LeaderboardView() {
   const userStanding = leaderboardList.find((u) => u.isCurrentUser) || currentUserData;
 
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-[#0B0F17] p-6 lg:p-8 space-y-6">
+    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-6 lg:p-8 space-y-6">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Banner */}
-        <div className="rounded-2xl border border-white/10 bg-[#121724] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-fg/10 bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/10 text-amber-400 font-extrabold text-2xl">
-              <Trophy size={26} weight="duotone" />
-            </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-md bg-amber-400/10 px-2 py-0.5 text-[0.68rem] font-bold text-amber-400">
-                  DIAMOND LEAGUE
-                </span>
-                <span className="text-xs text-gray-400">Weekly Season</span>
-              </div>
-              <h2 className="text-xl font-bold text-white mt-1 tracking-tight">Community Leaderboard</h2>
-              <p className="text-xs text-gray-400">
-                Top 5 players promote to Master League based on study & training XP.
+              <h2 className="font-narrow text-2xl font-bold text-fg">Weekly leaderboard</h2>
+              <p className="mt-1 max-w-md text-xs text-fg-2">
+                Preview: the other players listed are sample entries until community sync launches. Your own XP is real.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <span className="text-[0.68rem] text-gray-400 block font-medium">Your Standing</span>
-              <span className="text-lg font-bold text-white tabular-nums">
-                #{userStanding.rank} · {userStanding.xp.toLocaleString()} XP
+              <span className="text-2xs text-fg-2 block font-medium">Your standing</span>
+              <span className="text-lg font-bold text-fg tabular-nums">
+                #{userStanding.rank} with {userStanding.xp.toLocaleString()} XP
               </span>
             </div>
           </div>
         </div>
 
         {/* Standings Table */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#111726] overflow-hidden">
-          <div className="p-4 border-b border-white/5 flex items-center justify-between text-xs text-gray-400">
-            <span className="font-semibold text-xs text-gray-300">Weekly Standings</span>
+        <div className="rounded-2xl border border-fg/[0.08] bg-surface overflow-hidden">
+          <div className="p-4 border-b border-fg/5 flex items-center justify-between text-xs text-fg-2">
+            <span className="font-semibold text-xs text-fg">Weekly standings</span>
             <div className="flex items-center gap-4 text-xs">
-              <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+              <span className="flex items-center gap-1.5 text-win font-medium">
                 <ArrowUp size={13} weight="bold" /> Promotion (Top 5)
               </span>
-              <span className="flex items-center gap-1.5 text-rose-400 font-medium">
+              <span className="flex items-center gap-1.5 text-loss font-medium">
                 <ArrowDown size={13} weight="bold" /> Relegation (Bottom 3)
               </span>
             </div>
           </div>
 
-          <div className="divide-y divide-white/[0.04]">
+          <div className="divide-y divide-fg/[0.04]">
             {leaderboardList.map((player) => {
               return (
                 <div
                   key={`${player.username}-${player.rank}`}
-                  className={`flex items-center justify-between p-4 transition-colors duration-150 ${
+                  className={`flex items-center justify-between gap-3 px-3 py-3 sm:p-4 transition-colors duration-150 ${
                     player.isCurrentUser
-                      ? 'bg-amber-400/10 ring-1 ring-inset ring-amber-400/20'
-                      : 'hover:bg-white/[0.02]'
+                      ? 'bg-ink/10 ring-1 ring-inset ring-ink/20'
+                      : 'hover:bg-fg/[0.02]'
                   }`}
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-4">
                     {/* Rank badge */}
                     <div className="w-8 flex items-center justify-center font-bold text-sm">
                       {player.rank === 1 ? (
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-stone-950 font-bold text-xs">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-on-ink font-bold text-xs">
                           1
                         </span>
                       ) : player.rank === 2 ? (
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-stone-950 font-bold text-xs">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-on-ink font-bold text-xs">
                           2
                         </span>
                       ) : player.rank === 3 ? (
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-700 text-white font-bold text-xs">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-on-ink font-bold text-xs">
                           3
                         </span>
                       ) : (
-                        <span className={`tabular-nums ${player.isCurrentUser ? 'text-amber-300' : 'text-gray-400'}`}>
+                        <span className={`tabular-nums ${player.isCurrentUser ? 'text-ink' : 'text-fg-2'}`}>
                           #{player.rank}
                         </span>
                       )}
@@ -166,41 +157,41 @@ export default function LeaderboardView() {
                       <img
                         src={player.avatarUrl}
                         alt={player.username}
-                        className="h-9 w-9 rounded-xl object-cover border border-amber-400/30"
+                        className="h-9 w-9 rounded-xl object-cover border border-ink/30"
                       />
                     ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white font-bold text-xs">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-fg/10 text-fg font-bold text-xs">
                         {player.avatar}
                       </div>
                     )}
 
                     {/* User info */}
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className={`text-sm font-bold ${player.isCurrentUser ? 'text-amber-300 font-extrabold' : 'text-white'}`}>
+                        <span className={`truncate text-sm font-bold ${player.isCurrentUser ? 'text-ink font-extrabold' : 'text-fg'}`}>
                           {player.username}
                         </span>
                         {player.isCurrentUser && (
-                          <span className="rounded-md bg-amber-400/20 px-1.5 py-0.2 text-[0.65rem] font-bold text-amber-300">
+                          <span className="rounded-md bg-ink/20 px-1.5 py-0.2 text-2xs font-bold text-ink">
                             YOU
                           </span>
                         )}
                       </div>
-                      <span className="text-[0.68rem] text-gray-400 font-medium">
+                      <span className="text-2xs text-fg-2 font-medium">
                         Level {player.level}
                       </span>
                     </div>
                   </div>
 
                   {/* XP & Streak */}
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-1 text-orange-400 text-xs font-bold tabular-nums">
+                  <div className="flex shrink-0 items-center gap-3 sm:gap-6">
+                    <div className="flex items-center gap-1 text-warn text-xs font-bold tabular-nums">
                       <Fire size={14} weight="fill" />
                       <span>{player.streak}</span>
                     </div>
 
-                    <div className="w-24 text-right tabular-nums font-bold text-sm text-white">
-                      {player.xp.toLocaleString()} <span className="text-xs text-gray-500 font-normal">XP</span>
+                    <div className="text-right tabular-nums font-bold text-sm text-fg sm:w-24">
+                      {player.xp.toLocaleString()} <span className="text-xs text-fg-3 font-normal">XP</span>
                     </div>
                   </div>
                 </div>

@@ -27,7 +27,9 @@ Desktop & mobile web browsers during pre-game opening preparation, post-match ga
 - Cloud Stockfish centipawn loss evaluation for candidate deviations.
 
 ## Brand Commitments
-- Visual aesthetic: "The Precision Instrument" — dark obsidian canvas (`#0B0F17`), solid slate surfaces (`#141B29`), and gold/amber (`#F59E0B`) precision accents.
+- Visual aesthetic: "Scoresheet" (see `DESIGN.md`): a tournament scoresheet in Paper (light) and Carbon (dark) themes, ballpoint-blue ink for anything interactive, a canary highlighter for the move that matters, and win/draw/loss colours always read from the user's side.
+- Honest numbers: nothing fabricated, nothing blurred or locked. Sample data is labelled as sample.
+- Charts before paragraphs: when a view has numbers, show their shape first and the explanation second.
 - Zero decorative slop: No gratuitous gradients, no emoji icons, no unnecessary rest shadows, no decorative card side-tabs.
 - High-density, high-legibility typographic and data layout.
 
@@ -43,6 +45,6 @@ Desktop & mobile web browsers during pre-game opening preparation, post-match ga
 3. **Edge-native speed**: Zero-latency interactions and local-first Dexie caching paired with Cloudflare D1 cloud persistence.
 
 ## Accessibility & Inclusion
-- WCAG AA contrast compliance across all text surfaces.
+- WCAG AA contrast compliance across all text surfaces in both themes; 11px is the smallest text size.
 - Explicit keyboard focus rings (`:focus-visible`) and full keyboard navigation support for chess moves.
 - Full responsive support with dynamic viewport height (`100dvh`) preventing mobile browser jitter.
