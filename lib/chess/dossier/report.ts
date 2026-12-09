@@ -1,3 +1,4 @@
+import { englishT, tk, type Translator } from '@/lib/i18n';
 import type { OpponentGameSummary } from '@/lib/chess/opponentScout';
 import { timeClassOf, TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { buildGameFacts, type GameFacts, type Phase } from './facts';
@@ -60,7 +61,7 @@ export interface PlayerCard {
   record: Tally;
 }
 
-export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, facts: GameFacts[] = factsFor(games)): PlayerCard {
+export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, facts: GameFacts[] = factsFor(games), t: Translator = englishT): PlayerCard {
   const sorted = newestFirst(games);
   const m = d.mistakes;
   const p = d.psychology;
@@ -70,25 +71,28 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   const wins = facts.filter((f) => f.score === 1).length;
   const atk =
     m && m.conversion.chances >= 3 && m.conversion.rate !== null
-      ? { v: m.conversion.rate, basis: `Converts ${m.conversion.converted} of ${m.conversion.chances} winning positions` }
+      ? { v: m.conversion.rate, basis: t('Converts {a} of {b} winning positions', { a: m.conversion.converted, b: m.conversion.chances }) }
       : wins >= 5
-      ? { v: clamp(30 + (quickWins / wins) * 100), basis: `${quickWins} of ${wins} wins inside 30 moves` }
+      ? { v: clamp(30 + (quickWins / wins) * 100), basis: t('{a} of {b} wins inside 30 moves', { a: quickWins, b: wins }) }
       : null;
 
   // Defence: saving bad positions, else results against stronger players.
   const stronger = p.byRatingGap[0]; // 'Vs 100+ higher'
   const def =
     m && m.comeback.chances >= 3 && m.comeback.rate !== null
-      ? { v: clamp(m.comeback.rate * 2), basis: `Saves ${m.comeback.saved} of ${m.comeback.chances} lost positions` }
+      ? { v: clamp(m.comeback.rate * 2), basis: t('Saves {a} of {b} lost positions', { a: m.comeback.saved, b: m.comeback.chances }) }
       : stronger && stronger.games >= 5
-      ? { v: clamp(stronger.score * 1.6), basis: `Scores ${stronger.score}% against higher-rated players` }
+      ? { v: clamp(stronger.score * 1.6), basis: t('Scores {n}% against higher-rated players', { n: stronger.score }) }
       : null;
 
   // Time: staying out of time trouble and not losing on the clock.
   const time = d.time
     ? {
         v: clamp(100 - d.time.timeTroubleRate - (p.flagRate ?? 0) / 2),
-        basis: `Time trouble in ${d.time.timeTroubleRate}% of games${p.flagRate !== null ? `, ${p.flagRate}% of losses on time` : ''}`,
+        basis:
+          p.flagRate !== null
+            ? t('Time trouble in {n}% of games, {k}% of losses on time', { n: d.time.timeTroubleRate, k: p.flagRate })
+            : t('Time trouble in {n}% of games', { n: d.time.timeTroubleRate }),
       }
     : null;
 
@@ -97,15 +101,15 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
     p.tilt.tiltScore !== null
       ? {
           v: clamp(100 - p.tilt.tiltScore - Math.max(0, p.maxLossStreak - 4) * 3),
-          basis: `Tilt ${p.tilt.tiltScore}/100, longest losing run ${p.maxLossStreak}`,
+          basis: t('Tilt {n}/100, longest losing run {k}', { n: p.tilt.tiltScore, k: p.maxLossStreak }),
         }
       : null;
 
   const dims: CardDim[] = [
-    { id: 'atk', label: 'ATK', value: atk ? round(atk.v) : null, basis: atk?.basis ?? 'Not enough wins to judge' },
-    { id: 'def', label: 'DEF', value: def ? round(def.v) : null, basis: def?.basis ?? 'Not enough bad positions to judge' },
-    { id: 'time', label: 'TIME', value: time ? round(time.v) : null, basis: time?.basis ?? 'No clock data' },
-    { id: 'mind', label: 'MIND', value: mind ? round(mind.v) : null, basis: mind?.basis ?? 'Too few consecutive games' },
+    { id: 'atk', label: tk('ATK'), value: atk ? round(atk.v) : null, basis: atk?.basis ?? t('Not enough wins to judge') },
+    { id: 'def', label: tk('DEF'), value: def ? round(def.v) : null, basis: def?.basis ?? t('Not enough bad positions to judge') },
+    { id: 'time', label: tk('TIME'), value: time ? round(time.v) : null, basis: time?.basis ?? t('No clock data') },
+    { id: 'mind', label: tk('MIND'), value: mind ? round(mind.v) : null, basis: mind?.basis ?? t('Too few consecutive games') },
   ];
   const known = dims.map((x) => x.value).filter((v): v is number => v !== null);
   const overall = known.length ? round(mean(known)!) : null;
@@ -132,45 +136,45 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
 const ARCHETYPES: Record<string, Archetype> = {
   attacker: {
     id: 'attacker',
-    name: 'The Attacker',
-    hunter: 'Wins by force but leaks when pushed back. Stay solid and let them overreach.',
-    self: 'Your attacks land; your defence is where the points go. Practise holding worse positions.',
+    name: tk('The Attacker'),
+    hunter: tk('Wins by force but leaks when pushed back. Stay solid and let them overreach.'),
+    self: tk('Your attacks land; your defence is where the points go. Practise holding worse positions.'),
   },
   wall: {
     id: 'wall',
-    name: 'The Wall',
-    hunter: 'Hard to break, slow to strike. Take the initiative early and keep it.',
-    self: 'You defend well but rarely force matters. Look for active plans when you are better.',
+    name: tk('The Wall'),
+    hunter: tk('Hard to break, slow to strike. Take the initiative early and keep it.'),
+    self: tk('You defend well but rarely force matters. Look for active plans when you are better.'),
   },
   scrambler: {
     id: 'scrambler',
-    name: 'The Time Scrambler',
-    hunter: 'Burns the clock and decides games in a scramble. Keep it complicated and play fast.',
-    self: 'The clock costs you points. Decide faster in the opening and middlegame.',
+    name: tk('The Time Scrambler'),
+    hunter: tk('Burns the clock and decides games in a scramble. Keep it complicated and play fast.'),
+    self: tk('The clock costs you points. Decide faster in the opening and middlegame.'),
   },
   tilter: {
     id: 'tilter',
-    name: 'The Streak Player',
-    hunter: 'Results swing with mood. A quick early win can snowball into a session.',
-    self: 'Losses come in runs. Stop after two defeats and come back fresh.',
+    name: tk('The Streak Player'),
+    hunter: tk('Results swing with mood. A quick early win can snowball into a session.'),
+    self: tk('Losses come in runs. Stop after two defeats and come back fresh.'),
   },
   clockwork: {
     id: 'clockwork',
-    name: 'The Clockwork',
-    hunter: 'Steady and practical, rarely beats themselves. Prepare a concrete opening edge.',
-    self: 'Practical and steady. Gains now come from opening depth and calculation.',
+    name: tk('The Clockwork'),
+    hunter: tk('Steady and practical, rarely beats themselves. Prepare a concrete opening edge.'),
+    self: tk('Practical and steady. Gains now come from opening depth and calculation.'),
   },
   allrounder: {
     id: 'allrounder',
-    name: 'The All-rounder',
-    hunter: 'No single weakness stands out. Look at the openings and the plan below.',
-    self: 'No single weakness stands out. The opening table and plan show where to start.',
+    name: tk('The All-rounder'),
+    hunter: tk('No single weakness stands out. Look at the openings and the plan below.'),
+    self: tk('No single weakness stands out. The opening table and plan show where to start.'),
   },
   unknown: {
     id: 'unknown',
-    name: 'Not enough games',
-    hunter: 'Load a bigger sample for a style read.',
-    self: 'Load a bigger sample for a style read.',
+    name: tk('Not enough games'),
+    hunter: tk('Load a bigger sample for a style read.'),
+    self: tk('Load a bigger sample for a style read.'),
   },
 };
 
@@ -282,9 +286,15 @@ export interface RivalRow extends Tally {
   gameIds: string[];
 }
 
+/** A timeControlLabel with its speed word translated, e.g. "Cờ chớp 5+0". */
+export function translateTimeControl(label: string, t: Translator): string {
+  const [speed, ...rest] = label.split(' ');
+  return [t(speed), ...rest].join(' ');
+}
+
 /** "Blitz 5+0" from a game's clock, or just the speed when the clock is unknown. */
 export function timeControlLabel(g: OpponentGameSummary): string {
-  const cls = TIME_CLASSES.find((t) => t.id === timeClassOf(g.timeControl))?.label ?? 'Game';
+  const cls = TIME_CLASSES.find((t) => t.id === timeClassOf(g.timeControl))?.label ?? tk('Game');
   const raw = (g.timeControl || '').trim();
   let initial = g.clockInitial ?? null;
   let inc = g.clockIncrement ?? null;
@@ -359,7 +369,6 @@ export interface EndgameRow extends Tally {
 
 const ORDER = 'qrbn';
 const sig = (s: string) => [...s].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
-const LETTER: Record<string, string> = { q: 'Q', r: 'R', b: 'Bishop', n: 'Knight' };
 
 function bishopSquareColours(fen: string, white: boolean): Set<'light' | 'dark'> {
   const out = new Set<'light' | 'dark'>();
@@ -385,37 +394,37 @@ const count = (x: string, c: string) => [...x].filter((y) => y === c).length;
 
 /** A recognisable endgame class, from the scouted side's point of view. */
 export function endgameLabel(mine: string, theirs: string, fen: string, side: Side): string {
-  if (!mine && !theirs) return 'Pawn endings';
+  if (!mine && !theirs) return tk('Pawn endings');
   const diff = worth(mine) - worth(theirs);
   const sameShape = count(mine, 'q') === count(theirs, 'q') && count(mine, 'r') === count(theirs, 'r') && minors(mine) === minors(theirs);
   if (sameShape) {
     const q = count(mine, 'q');
     const r = count(mine, 'r');
     const m = minors(mine);
-    if (q > 0) return m === 0 && r === 0 ? 'Queen endings' : 'Queen + pieces';
-    if (r === 1 && m === 0) return 'Rook endings';
-    if (r === 2 && m === 0) return 'Double-rook endings';
+    if (q > 0) return m === 0 && r === 0 ? tk('Queen endings') : tk('Queen + pieces');
+    if (r === 1 && m === 0) return tk('Rook endings');
+    if (r === 2 && m === 0) return tk('Double-rook endings');
     if (r >= 1) {
-      if (mine === 'rb' && theirs === 'rn') return 'R+Bishop vs R+Knight';
-      if (mine === 'rn' && theirs === 'rb') return 'R+Knight vs R+Bishop';
-      return 'Rook + equal minors';
+      if (mine === 'rb' && theirs === 'rn') return tk('R+Bishop vs R+Knight');
+      if (mine === 'rn' && theirs === 'rb') return tk('R+Knight vs R+Bishop');
+      return tk('Rook + equal minors');
     }
     if (m === 1) {
       if (mine === 'b' && theirs === 'b') {
         const a = bishopSquareColours(fen, side === 'w');
         const o = bishopSquareColours(fen, side !== 'w');
-        return [...a].some((c) => o.has(c)) ? 'Same-colour bishops' : 'Opposite-colour bishops';
+        return [...a].some((c) => o.has(c)) ? tk('Same-colour bishops') : tk('Opposite-colour bishops');
       }
-      if (mine === 'n' && theirs === 'n') return 'Knight endings';
-      return mine === 'b' ? 'Bishop vs Knight' : 'Knight vs Bishop';
+      if (mine === 'n' && theirs === 'n') return tk('Knight endings');
+      return mine === 'b' ? tk('Bishop vs Knight') : tk('Knight vs Bishop');
     }
-    return 'Minor-piece endings';
+    return tk('Minor-piece endings');
   }
-  if (diff >= 3) return 'A piece or more up';
-  if (diff <= -3) return 'A piece or more down';
-  if (diff === 2 && count(mine, 'r') > count(theirs, 'r')) return 'Exchange up';
-  if (diff === -2 && count(mine, 'r') < count(theirs, 'r')) return 'Exchange down';
-  return 'Other imbalances';
+  if (diff >= 3) return tk('A piece or more up');
+  if (diff <= -3) return tk('A piece or more down');
+  if (diff === 2 && count(mine, 'r') > count(theirs, 'r')) return tk('Exchange up');
+  if (diff === -2 && count(mine, 'r') < count(theirs, 'r')) return tk('Exchange down');
+  return tk('Other imbalances');
 }
 
 /** Endgames grouped by the exact piece balance when the endgame starts, from the scouted side. */
@@ -473,46 +482,46 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
   const { early, late } = p.session;
   if (early.games >= 5 && late.games >= 5) {
     const r = clamp(100 - Math.abs(early.score - late.score) * 2);
-    dims.push({ id: 'stability', label: 'Stability', resilience: round(r), value: `${round(r)}/100`, verdict: r >= 75 ? 'Steady' : r >= 55 ? 'Average' : 'Swings', tone: r >= 75 ? 'good' : r >= 55 ? 'neutral' : 'bad' });
+    dims.push({ id: 'stability', label: tk('Stability'), resilience: round(r), value: `${round(r)}/100`, verdict: r >= 75 ? tk('Steady') : r >= 55 ? tk('Average') : tk('Swings'), tone: r >= 75 ? 'good' : r >= 55 ? 'neutral' : 'bad' });
   } else {
-    dims.push({ id: 'stability', label: 'Stability', resilience: null, value: '–', verdict: 'Few sessions', tone: 'neutral' });
+    dims.push({ id: 'stability', label: tk('Stability'), resilience: null, value: '–', verdict: tk('Few sessions'), tone: 'neutral' });
   }
 
   const tilt = p.tilt.tiltScore;
   dims.push(
     tilt === null
-      ? { id: 'tilt', label: 'Tilt', resilience: null, value: '–', verdict: 'Too few games', tone: 'neutral' }
-      : { id: 'tilt', label: 'Tilt', resilience: round(clamp(100 - tilt)), value: `${tilt}%`, verdict: tilt >= 60 ? 'High' : tilt >= 35 ? 'Moderate' : 'Low', tone: tilt >= 60 ? 'bad' : tilt >= 35 ? 'neutral' : 'good' }
+      ? { id: 'tilt', label: tk('Tilt'), resilience: null, value: '–', verdict: tk('Too few games'), tone: 'neutral' }
+      : { id: 'tilt', label: tk('Tilt'), resilience: round(clamp(100 - tilt)), value: `${tilt}%`, verdict: tilt >= 60 ? tk('High') : tilt >= 35 ? tk('Moderate') : tk('Low'), tone: tilt >= 60 ? 'bad' : tilt >= 35 ? 'neutral' : 'good' }
   );
 
   const after = p.tilt.postLoss;
   if (after.games >= 5) {
     const gap = after.score - d.overall.score;
-    dims.push({ id: 'recovery', label: 'Recovery', resilience: round(clamp(50 + gap * 2.5)), value: `${after.score}%`, verdict: gap >= 3 ? 'Bounces back' : gap <= -5 ? 'Slow' : 'Average', tone: gap >= 3 ? 'good' : gap <= -5 ? 'bad' : 'neutral' });
+    dims.push({ id: 'recovery', label: tk('Recovery'), resilience: round(clamp(50 + gap * 2.5)), value: `${after.score}%`, verdict: gap >= 3 ? tk('Bounces back') : gap <= -5 ? tk('Slow') : tk('Average'), tone: gap >= 3 ? 'good' : gap <= -5 ? 'bad' : 'neutral' });
   } else {
-    dims.push({ id: 'recovery', label: 'Recovery', resilience: null, value: '–', verdict: 'Too few losses', tone: 'neutral' });
+    dims.push({ id: 'recovery', label: tk('Recovery'), resilience: null, value: '–', verdict: tk('Too few losses'), tone: 'neutral' });
   }
 
   const flag = p.flagRate;
   dims.push(
     flag === null
-      ? { id: 'timeouts', label: 'Timeouts', resilience: null, value: '–', verdict: 'No losses', tone: 'neutral' }
-      : { id: 'timeouts', label: 'Timeouts', resilience: round(clamp(100 - flag * 2)), value: `${flag}%`, verdict: flag < 15 ? 'Good' : flag < 30 ? 'Moderate' : 'Flags often', tone: flag < 15 ? 'good' : flag < 30 ? 'neutral' : 'bad' }
+      ? { id: 'timeouts', label: tk('Timeouts'), resilience: null, value: '–', verdict: tk('No losses'), tone: 'neutral' }
+      : { id: 'timeouts', label: tk('Timeouts'), resilience: round(clamp(100 - flag * 2)), value: `${flag}%`, verdict: flag < 15 ? tk('Good') : flag < 30 ? tk('Moderate') : tk('Flags often'), tone: flag < 15 ? 'good' : flag < 30 ? 'neutral' : 'bad' }
   );
 
   const streak = p.maxLossStreak;
-  dims.push({ id: 'streak', label: 'Loss streak', resilience: round(clamp(100 - Math.max(0, streak - 2) * 10)), value: `${streak}`, verdict: streak <= 4 ? 'Short' : streak <= 6 ? 'Normal' : 'Long streaks', tone: streak <= 4 ? 'good' : streak <= 6 ? 'neutral' : 'bad' });
+  dims.push({ id: 'streak', label: tk('Loss streak'), resilience: round(clamp(100 - Math.max(0, streak - 2) * 10)), value: `${streak}`, verdict: streak <= 4 ? tk('Short') : streak <= 6 ? tk('Normal') : tk('Long streaks'), tone: streak <= 4 ? 'good' : streak <= 6 ? 'neutral' : 'bad' });
 
   const res = p.resignationRate;
   dims.push(
     res === null
-      ? { id: 'resigns', label: 'Resigns', resilience: null, value: '–', verdict: 'No losses', tone: 'neutral' }
+      ? { id: 'resigns', label: tk('Resigns'), resilience: null, value: '–', verdict: tk('No losses'), tone: 'neutral' }
       : {
           id: 'resigns',
-          label: 'Resigns',
+          label: tk('Resigns'),
           resilience: round(clamp(100 - Math.abs(res - 60) * 1.5)),
           value: `${res}%`,
-          verdict: res > 85 ? 'Gives up early' : res < 35 ? 'Plays on' : 'Normal',
+          verdict: res > 85 ? tk('Gives up early') : res < 35 ? tk('Plays on') : tk('Normal'),
           tone: res > 85 ? 'bad' : 'neutral',
         }
   );
@@ -738,14 +747,14 @@ function buildLiteFacts(g: OpponentGameSummary): GameFacts {
 }
 
 /** "3d", "2mo", "1y" since an ISO date, for compact tables. */
-export function ago(iso: string | null, now: number = Date.now()): string {
+export function ago(iso: string | null, now: number = Date.now(), t: Translator = englishT): string {
   if (!iso) return '–';
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return '–';
-  const days = Math.max(0, Math.floor((now - t) / 86_400_000));
-  if (days < 1) return 'today';
-  if (days < 7) return `${days}d`;
-  if (days < 31) return `${Math.floor(days / 7)}w`;
-  if (days < 365) return `${Math.floor(days / 30)}mo`;
-  return `${Math.floor(days / 365)}y`;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return '–';
+  const days = Math.max(0, Math.floor((now - ms) / 86_400_000));
+  if (days < 1) return t('today');
+  if (days < 7) return t('{n}d', { n: days });
+  if (days < 31) return t('{n}w', { n: Math.floor(days / 7) });
+  if (days < 365) return t('{n}mo', { n: Math.floor(days / 30) });
+  return t('{n}y', { n: Math.floor(days / 365) });
 }

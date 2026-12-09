@@ -14,3 +14,4 @@
 
 ## Notes
 - 2026-12-09 claude: infra done; translating screens in order of 2.x
+- 2026-12-09 claude: scout report and dossier translated (report.ts, ScoutReport, ScoutReportSections); next: filters callers, statistics, games, explorer; open: none

@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { type Translator } from '@/lib/i18n';
 import React, { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ExternalLink, Loader2, Plus, CheckCircle2, RotateCcw, Zap } from 'lucide-react';
@@ -79,28 +81,29 @@ export function Panel({
 }
 
 /** Wins · draws · losses as one bar with the percentages written in the wide segments. */
-export function WdlBar({ t, height = 20, className = '' }: { t: Tally; height?: number; className?: string }) {
-  if (t.games === 0) return <div className={`rounded bg-sunken ${className}`} style={{ height }} />;
+export function WdlBar({ t: x, height = 20, className = '' }: { t: Tally; height?: number; className?: string }) {
+  const { t } = useI18n();
+  if (x.games === 0) return <div className={`rounded bg-sunken ${className}`} style={{ height }} />;
   const seg = [
-    { n: t.wins, cls: 'bg-win text-on-ink', label: 'won' },
-    { n: t.draws, cls: 'bg-draw', label: 'drawn' },
-    { n: t.losses, cls: 'bg-loss text-on-ink', label: 'lost' },
+    { n: x.wins, cls: 'bg-win text-on-ink', label: 'won' },
+    { n: x.draws, cls: 'bg-draw', label: 'drawn' },
+    { n: x.losses, cls: 'bg-loss text-on-ink', label: 'lost' },
   ].filter((s) => s.n > 0);
   return (
     <div
       role="img"
-      aria-label={`${t.games} games: ${t.wins} won, ${t.draws} drawn, ${t.losses} lost`}
+      aria-label={t('{n} games: {w} won, {d} drawn, {l} lost', { n: x.games, w: x.wins, d: x.draws, l: x.losses })}
       className={`flex w-full gap-px overflow-hidden rounded ${className}`}
       style={{ height }}
     >
       {seg.map((s) => {
-        const pct = Math.round((s.n / t.games) * 100);
+        const pct = Math.round((s.n / x.games) * 100);
         return (
           <div
             key={s.label}
-            title={`${pct}% ${s.label}`}
+            title={`${pct}% ${t(s.label)}`}
             className={`flex min-w-[3px] items-center justify-center text-2xs font-semibold tabular-nums ${s.cls}`}
-            style={{ width: `${(s.n / t.games) * 100}%` }}
+            style={{ width: `${(s.n / x.games) * 100}%` }}
           >
             {pct >= 18 && s.label !== 'drawn' && height >= 16 ? `${pct}%` : ''}
           </div>
@@ -159,6 +162,18 @@ const resultMark = (g: OpponentGameSummary) => {
   return g.result === 'draw' ? '½–½' : whiteWon ? '1–0' : '0–1';
 };
 
+/** The clock part of "Blitz 5+0", or the translated speed when the clock is unknown. */
+function clockText(label: string, t: Translator): string {
+  const i = label.indexOf(' ');
+  return i < 0 ? t(label) : label.slice(i + 1);
+}
+
+/** "3d ago", or "today". */
+function agoShort(iso: string | null, t: Translator): string {
+  const a = ago(iso, undefined, t);
+  return a === '–' || a === t('today') ? a : t('{time} ago', { time: a });
+}
+
 const TONE_TEXT = { good: 'text-win', neutral: 'text-fg-2', bad: 'text-loss' } as const;
 
 // ── Psychology + recent ─────────────────────────────────────────────────────
@@ -171,10 +186,11 @@ function Radar({ dims }: { dims: PsychDim[] }) {
     const a = (Math.PI * 2 * i) / dims.length - Math.PI / 2;
     return [c + Math.cos(a) * r * (v / 100), c + Math.sin(a) * r * (v / 100)] as const;
   };
+  const { t } = useI18n();
   const poly = dims.map((d, i) => pt(i, d.resilience ?? 0).join(',')).join(' ');
   return (
     <figure className="mx-auto w-full max-w-[300px]">
-      <svg viewBox={`-44 -4 ${size + 88} ${size + 8}`} className="w-full" role="img" aria-label={dims.map((d) => `${d.label} ${d.resilience ?? 'unknown'}`).join(', ')}>
+      <svg viewBox={`-44 -4 ${size + 88} ${size + 8}`} className="w-full" role="img" aria-label={dims.map((d) => `${t(d.label)} ${d.resilience ?? t('unknown')}`).join(', ')}>
         {[25, 50, 75, 100].map((ring) => (
           <polygon
             key={ring}
@@ -197,37 +213,39 @@ function Radar({ dims }: { dims: PsychDim[] }) {
           const [x, y] = pt(i, 124);
           return (
             <text key={d.id} x={x} y={y + 4} textAnchor={Math.abs(x - c) < 4 ? 'middle' : x > c ? 'start' : 'end'} className="fill-fg text-[10.5px] font-semibold">
-              {d.label}
+              {t(d.label)}
             </text>
           );
         })}
       </svg>
-      <figcaption className="text-center text-2xs text-fg-3">Resilience, 0–100 per dimension</figcaption>
+      <figcaption className="text-center text-2xs text-fg-3">{t('Resilience, 0–100 per dimension')}</figcaption>
     </figure>
   );
 }
 
 export function PsychologyPanel({ d, reading, w }: { d: OpponentDossier; reading: DossierReading; w: Words }) {
+  const { t } = useI18n();
+  const self = w.sub === 'you';
   const dims = useMemo(() => psychologyRadar(d), [d]);
   const [open, setOpen] = useState(false);
   const p = d.psychology;
   return (
-    <Panel id="psychology" title="Psychology" hint="How results hold up after losses, over long sessions and against the clock.">
+    <Panel id="psychology" title={t('Psychology')} hint={t('How results hold up after losses, over long sessions and against the clock.')}>
       <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <Radar dims={dims} />
         <dl className="divide-y divide-line">
           {dims.map((x) => (
             <div key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-3 py-2">
-              <dt className="text-sm font-semibold text-fg">{x.label}</dt>
+              <dt className="text-sm font-semibold text-fg">{t(x.label)}</dt>
               <dd className="text-right font-semibold tabular-nums text-fg">{x.value}</dd>
-              <dd className={`text-right text-xs ${TONE_TEXT[x.tone]}`}>{x.verdict}</dd>
+              <dd className={`text-right text-xs ${TONE_TEXT[x.tone]}`}>{t(x.verdict)}</dd>
             </div>
           ))}
         </dl>
       </div>
       <div className="mt-3">
         <Disclosure open={open} onToggle={() => setOpen((v) => !v)}>
-          {open ? 'Hide breakdown' : 'Show breakdown'}
+          {open ? t('Hide breakdown') : t('Show breakdown')}
         </Disclosure>
       </div>
       {open && (
@@ -235,33 +253,33 @@ export function PsychologyPanel({ d, reading, w }: { d: OpponentDossier; reading
           <Takeaways items={reading.sections.psychology} />
           <div className="grid gap-6 md:grid-cols-3">
             <div>
-              <SubHead>By game length</SubHead>
-              <ScoreColumns list={p.byLength} minGames={d.minGames} label="Score by game length" />
+              <SubHead>{t('By game length')}</SubHead>
+              <ScoreColumns list={p.byLength} minGames={d.minGames} label={t('Score by game length')} />
             </div>
             <div>
-              <SubHead>By rating gap</SubHead>
-              <ScoreColumns list={p.byRatingGap} minGames={d.minGames} label="Score by rating gap" />
+              <SubHead>{t('By rating gap')}</SubHead>
+              <ScoreColumns list={p.byRatingGap} minGames={d.minGames} label={t('Score by rating gap')} />
             </div>
             <div>
-              <SubHead>By time of day</SubHead>
-              <ScoreColumns list={p.byTimeOfDay} minGames={d.minGames} label="Score by time of day" />
+              <SubHead>{t('By time of day')}</SubHead>
+              <ScoreColumns list={p.byTimeOfDay} minGames={d.minGames} label={t('Score by time of day')} />
             </div>
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <SubHead>Momentum</SubHead>
+              <SubHead>{t('Momentum')}</SubHead>
               <CompareRows
                 rows={[
-                  { label: 'Next game after a loss', t: p.tilt.postLoss },
-                  { label: 'Next game after a win', t: p.tilt.postWin },
-                  { label: 'Games 1–3 of a session', t: p.session.early },
-                  { label: 'Game 4+ of a session', t: p.session.late },
+                  { label: t('Next game after a loss'), t: p.tilt.postLoss },
+                  { label: t('Next game after a win'), t: p.tilt.postWin },
+                  { label: t('Games 1–3 of a session'), t: p.session.early },
+                  { label: t('Game 4+ of a session'), t: p.session.late },
                 ]}
               />
             </div>
             <div className="space-y-4">
-              <TerminationBar title={`How ${w.pos} losses end`} map={p.terminations.losses} />
-              <TerminationBar title={`How ${w.pos} wins end`} map={p.terminations.wins} />
+              <TerminationBar title={self ? t('How your losses end') : t('How their losses end')} map={p.terminations.losses} />
+              <TerminationBar title={self ? t('How your wins end') : t('How their wins end')} map={p.terminations.wins} />
             </div>
           </div>
         </div>
@@ -271,6 +289,7 @@ export function PsychologyPanel({ d, reading, w }: { d: OpponentDossier; reading
 }
 
 export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
+  const { t, tp } = useI18n();
   const sorted = useMemo(() => newestFirst(games), [games]);
   const [shown, setShown] = useState(5);
   return (
@@ -278,7 +297,7 @@ export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
       id="recent"
       title={
         <>
-          Recent <span className="ml-1 text-xs font-normal tabular-nums text-fg-3">{games.length} games</span>
+          {t('Recent')} <span className="ml-1 text-xs font-normal tabular-nums text-fg-3">{tp(games.length, '{n} game', '{n} games')}</span>
         </>
       }
       action={
@@ -287,7 +306,7 @@ export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
           onClick={() => setShown((n) => (n >= sorted.length ? 5 : n === 5 ? 25 : sorted.length))}
           className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken"
         >
-          {shown >= sorted.length ? 'Show fewer' : shown === 5 ? 'All games' : `Show all ${sorted.length}`}
+          {shown >= sorted.length ? t('Show fewer') : shown === 5 ? t('All games') : t('Show all {n}', { n: sorted.length })}
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       }
@@ -296,22 +315,22 @@ export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
         {sorted.slice(0, shown).map((g) => (
           <li key={g.id} className="grid grid-cols-[4px_minmax(0,1fr)_auto] items-center gap-3 py-2">
             <span
-              aria-label={g.side === 'w' ? 'Played White' : 'Played Black'}
+              aria-label={g.side === 'w' ? t('Played White') : t('Played Black')}
               className={`h-8 w-1 rounded-sm border border-line-strong ${g.side === 'w' ? 'bg-side-w' : 'bg-side-b'}`}
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-fg" translate="no">
                 {g.otherPlayer} {g.otherRating ? <span className="font-normal tabular-nums text-fg-3">({g.otherRating})</span> : null}
               </p>
-              <p className="truncate text-xs text-fg-3">{g.opening ?? 'Unknown opening'}</p>
+              <p className="truncate text-xs text-fg-3">{g.opening ?? t('Unknown opening')}</p>
             </div>
             <div className="flex items-center gap-3 text-xs tabular-nums">
-              <span className="hidden text-fg-3 sm:inline">{timeControlLabel(g).replace(/^\w+ /, '')}</span>
+              <span className="hidden text-fg-3 sm:inline">{clockText(timeControlLabel(g), t)}</span>
               <span className={`w-9 text-right font-semibold ${g.result === 'win' ? 'text-win' : g.result === 'loss' ? 'text-loss' : 'text-fg-2'}`}>
                 {resultMark(g)}
               </span>
               {g.url ? (
-                <a href={g.url} target="_blank" rel="noreferrer" className="rounded p-1 text-fg-3 hover:bg-sunken hover:text-fg" aria-label={`Open game against ${g.otherPlayer}`}>
+                <a href={g.url} target="_blank" rel="noreferrer" className="rounded p-1 text-fg-3 hover:bg-sunken hover:text-fg" aria-label={t('Open game against {name}', { name: g.otherPlayer })}>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               ) : (
@@ -328,10 +347,12 @@ export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
 // ── Time management ─────────────────────────────────────────────────────────
 
 export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
+  const { t, tp } = useI18n();
+  const self = w.sub === 'you';
   const classes = useMemo(() => {
     const counts = new Map<TimeClass, number>();
     for (const f of facts) if (f.clock) counts.set(timeClassOf(f.game.timeControl), (counts.get(timeClassOf(f.game.timeControl)) ?? 0) + 1);
-    return TIME_CLASSES.filter((t) => (counts.get(t.id) ?? 0) >= 5 && t.id !== 'daily');
+    return TIME_CLASSES.filter((tc) => (counts.get(tc.id) ?? 0) >= 5 && tc.id !== 'daily');
   }, [facts]);
   const [cls, setCls] = useState<TimeClass | null>(null);
   const active = cls && classes.some((c) => c.id === cls) ? cls : classes[0]?.id ?? null;
@@ -339,7 +360,7 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
   const r = useMemo(() => timeReport(subset), [subset]);
   const [open, setOpen] = useState(false);
   const [bookSide, setBookSide] = useState<Side>('w');
-  const clsLabel = TIME_CLASSES.find((t) => t.id === active)?.label.toLowerCase() ?? '';
+  const clsLabel = TIME_CLASSES.find((tc) => tc.id === active)?.label;
 
   const bookList = r.bookExit[bookSide];
   const quickest = bookList.length ? bookList.reduce((a, b) => (b.exitMove > a.exitMove ? b : a)) : null;
@@ -348,43 +369,43 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
   return (
     <Panel
       id="time"
-      title="Time management"
-      hint={`${r.games} ${clsLabel} games · clock data in ${r.clockCoverage}%`}
+      title={t('Time management')}
+      hint={clsLabel ? t('{games} of {kind} · clock data in {n}%', { games: tp(r.games, '{n} game', '{n} games'), kind: t(clsLabel).toLowerCase(), n: r.clockCoverage }) : t('{games} · clock data in {n}%', { games: tp(r.games, '{n} game', '{n} games'), n: r.clockCoverage })}
       action={
         classes.length > 1 ? (
-          <SegToggle value={active ?? classes[0].id} options={classes.map((c) => ({ id: c.id, label: c.label }))} onChange={setCls} label="Time control" />
+          <SegToggle value={active ?? classes[0].id} options={classes.map((c) => ({ id: c.id, label: t(c.label) }))} onChange={setCls} label={t('Time control')} />
         ) : undefined
       }
     >
       {r.clockCoverage === 0 ? (
-        <Empty>No clock data in these games.</Empty>
+        <Empty>{t('No clock data in these games.')}</Empty>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-            <Figure label="leaves book (avg)" value={r.bookExitMoves === null ? '–' : <>{r.bookExitMoves} <span className="text-sm font-normal text-fg-2">moves</span></>} />
-            <Figure label="games under 0:30" value={fmtPct(r.under30)} tone={(r.under30 ?? 0) >= 20 ? 'text-loss' : undefined} />
+            <Figure label={t('leaves book (avg)')} value={r.bookExitMoves === null ? '–' : <>{r.bookExitMoves} <span className="text-sm font-normal text-fg-2">{t('moves')}</span></>} />
+            <Figure label={t('games under 0:30')} value={fmtPct(r.under30)} tone={(r.under30 ?? 0) >= 20 ? 'text-loss' : undefined} />
             <Figure
-              label="error rate in time trouble"
+              label={t('error rate in time trouble')}
               value={r.troubleErrorFactor === null ? '–' : `×${r.troubleErrorFactor}`}
               tone={(r.troubleErrorFactor ?? 0) >= 1.5 ? 'text-loss' : undefined}
-              sub={r.troubleErrorFactor === null ? 'needs evaluations' : undefined}
+              sub={r.troubleErrorFactor === null ? t('needs evaluations') : undefined}
             />
-            <Figure label="instant moves out of book" value={fmtPct(r.fastMoves)} />
+            <Figure label={t('instant moves out of book')} value={fmtPct(r.fastMoves)} />
           </div>
           <div className="mt-4 flex justify-end">
             <Disclosure open={open} onToggle={() => setOpen((v) => !v)}>
-              {open ? 'Hide breakdown' : 'Show breakdown'}
+              {open ? t('Hide breakdown') : t('Show breakdown')}
             </Disclosure>
           </div>
           {open && (
             <div className="mt-4 grid gap-6 border-t border-line pt-4 lg:grid-cols-2">
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <SubHead>Book exit by opening</SubHead>
-                  <SegToggle value={bookSide} options={[{ id: 'w', label: 'as White' }, { id: 'b', label: 'as Black' }]} onChange={setBookSide} label="Colour" />
+                  <SubHead>{t('Book exit by opening')}</SubHead>
+                  <SegToggle value={bookSide} options={[{ id: 'w', label: t('as White') }, { id: 'b', label: t('as Black') }]} onChange={setBookSide} label={t('Colour')} />
                 </div>
                 {bookList.length === 0 ? (
-                  <Empty>No opening played twice as {sideName(bookSide)}.</Empty>
+                  <Empty>{bookSide === 'w' ? t('No opening played twice as White.') : t('No opening played twice as Black.')}</Empty>
                 ) : (
                   <ul className="max-h-56 divide-y divide-line overflow-y-auto pr-1">
                     {bookList.map((o) => (
@@ -393,75 +414,82 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
                           <p className="truncate text-sm font-semibold text-fg">{o.name}</p>
                           <p className="text-2xs tabular-nums text-fg-3">
                             {o.eco ? `${o.eco} · ` : ''}
-                            {o.games} games
+                            {tp(o.games, '{n} game', '{n} games')}
                           </p>
                         </div>
-                        <span className="shrink-0 font-semibold tabular-nums text-fg">move {o.exitMove}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-fg">{t('move {n}', { n: o.exitMove })}</span>
                       </li>
                     ))}
                   </ul>
                 )}
                 {quickest && shallow && quickest !== shallow && (
                   <p className="mt-2 text-xs text-fg-2">
-                    In the {quickest.name} the book runs until move {quickest.exitMove}. In the {shallow.name} {w.sub} are on {w.pos} own from move {shallow.exitMove}, the least prepared ground.
+                    {(self ? t('In the {deep} the book runs until move {a}. In the {shallow} you are on your own from move {b}, the least prepared ground.', { deep: quickest.name, a: quickest.exitMove, shallow: shallow.name, b: shallow.exitMove }) : t('In the {deep} the book runs until move {a}. In the {shallow} they are on their own from move {b}, the least prepared ground.', { deep: quickest.name, a: quickest.exitMove, shallow: shallow.name, b: shallow.exitMove }))}
                   </p>
                 )}
               </div>
               <div className="space-y-6">
                 <div>
-                  <SubHead>Clock by phase</SubHead>
+                  <SubHead>{t('Clock by phase')}</SubHead>
                   {r.phaseShare ? (
                     <>
                       <StackedBar
                         height={10}
                         segments={[
-                          { value: r.phaseShare.opening, className: 'bg-ink/35', label: 'Opening' },
-                          { value: r.phaseShare.middlegame, className: 'bg-win', label: 'Middlegame' },
-                          { value: r.phaseShare.endgame, className: 'bg-fg-3', label: 'Endgame' },
+                          { value: r.phaseShare.opening, className: 'bg-ink/35', label: t('Opening') },
+                          { value: r.phaseShare.middlegame, className: 'bg-win', label: t('Middlegame') },
+                          { value: r.phaseShare.endgame, className: 'bg-fg-3', label: t('Endgame') },
                         ]}
                       />
                       <div className="mt-1.5 grid grid-cols-3 text-xs tabular-nums">
-                        <span><b className="text-fg">{r.phaseShare.opening}%</b> <span className="text-fg-3">opening</span></span>
-                        <span className="text-center"><b className="text-fg">{r.phaseShare.middlegame}%</b> <span className="text-fg-3">middlegame</span></span>
-                        <span className="text-right"><b className="text-fg">{r.phaseShare.endgame}%</b> <span className="text-fg-3">endgame</span></span>
+                        <span><b className="text-fg">{r.phaseShare.opening}%</b> <span className="text-fg-3">{t('opening')}</span></span>
+                        <span className="text-center"><b className="text-fg">{r.phaseShare.middlegame}%</b> <span className="text-fg-3">{t('middlegame')}</span></span>
+                        <span className="text-right"><b className="text-fg">{r.phaseShare.endgame}%</b> <span className="text-fg-3">{t('endgame')}</span></span>
                       </div>
                       <p className="mt-2 text-xs text-fg-2">
-                        {r.phaseShare.middlegame}% of the clock goes in the middlegame
-                        {r.endgameClock !== null ? `, and ${w.sub} reach the endgame with about ${r.endgameClock}s left` : ''}.
+                        {r.endgameClock === null
+                          ? t('{n}% of the clock goes in the middlegame.', { n: r.phaseShare.middlegame })
+                          : self
+                            ? t('{n}% of the clock goes in the middlegame, and you reach the endgame with about {s}s left.', { n: r.phaseShare.middlegame, s: r.endgameClock })
+                            : t('{n}% of the clock goes in the middlegame, and they reach the endgame with about {s}s left.', { n: r.phaseShare.middlegame, s: r.endgameClock })}
                       </p>
                     </>
                   ) : (
-                    <Empty>No clock data.</Empty>
+                    <Empty>{t('No clock data.')}</Empty>
                   )}
                 </div>
                 <div>
-                  <SubHead>Under pressure</SubHead>
+                  <SubHead>{t('Under pressure')}</SubHead>
                   <div className="grid grid-cols-2 gap-4">
-                    <Figure label="games under 0:30" value={fmtPct(r.under30)} tone={(r.under30 ?? 0) >= 20 ? 'text-loss' : undefined} />
-                    <Figure label="avg entry into trouble" value={r.avgTroubleMove === null ? '–' : `move ${r.avgTroubleMove}`} />
-                    <Figure label="errors per 100 moves with time" value={r.calmErrorRate === null ? '–' : r.calmErrorRate} />
-                    <Figure label="errors per 100 moves in trouble" value={r.troubleErrorRate === null ? '–' : r.troubleErrorRate} tone={(r.troubleErrorFactor ?? 0) >= 1.5 ? 'text-loss' : undefined} />
+                    <Figure label={t('games under 0:30')} value={fmtPct(r.under30)} tone={(r.under30 ?? 0) >= 20 ? 'text-loss' : undefined} />
+                    <Figure label={t('avg entry into trouble')} value={r.avgTroubleMove === null ? '–' : t('move {n}', { n: r.avgTroubleMove })} />
+                    <Figure label={t('errors per 100 moves with time')} value={r.calmErrorRate === null ? '–' : r.calmErrorRate} />
+                    <Figure label={t('errors per 100 moves in trouble')} value={r.troubleErrorRate === null ? '–' : r.troubleErrorRate} tone={(r.troubleErrorFactor ?? 0) >= 1.5 ? 'text-loss' : undefined} />
                   </div>
                   <p className="mt-2 text-xs tabular-nums text-fg-2">
-                    Loses on time <b className="text-fg">{r.flagLosses}</b> · Wins on time <b className="text-fg">{r.flagWins}</b>
+                    {t('Loses on time')} <b className="text-fg">{r.flagLosses}</b> · {t('Wins on time')} <b className="text-fg">{r.flagWins}</b>
                   </p>
                   {r.troubleErrorFactor !== null && (
                     <p className="mt-1 text-xs text-fg-2">
                       {r.troubleErrorFactor >= 1.5
-                        ? `The clock breaks ${w.obj}: errors come ${r.troubleErrorFactor}× as often in time trouble.`
-                        : `${w.Sub} handle pressure well: the error rate barely changes in time trouble (×${r.troubleErrorFactor}).`}
+                        ? self
+                          ? t('The clock breaks you: errors come {n}× as often in time trouble.', { n: r.troubleErrorFactor })
+                          : t('The clock breaks them: errors come {n}× as often in time trouble.', { n: r.troubleErrorFactor })
+                        : self
+                          ? t('You handle pressure well: the error rate barely changes in time trouble (×{n}).', { n: r.troubleErrorFactor })
+                          : t('They handle pressure well: the error rate barely changes in time trouble (×{n}).', { n: r.troubleErrorFactor })}
                     </p>
                   )}
                 </div>
                 <div>
-                  <SubHead>Impulsiveness</SubHead>
+                  <SubHead>{t('Impulsiveness')}</SubHead>
                   <div className="grid grid-cols-2 gap-4">
-                    <Figure label="moves under 2s (out of book)" value={fmtPct(r.fastMoves)} />
-                    <Figure label="of serious errors were instant" value={fmtPct(r.fastErrorShare)} tone={(r.fastErrorShare ?? 0) >= 40 ? 'text-loss' : undefined} />
+                    <Figure label={t('moves under 2s (out of book)')} value={fmtPct(r.fastMoves)} />
+                    <Figure label={t('of serious errors were instant')} value={fmtPct(r.fastErrorShare)} tone={(r.fastErrorShare ?? 0) >= 40 ? 'text-loss' : undefined} />
                   </div>
                   {r.fastMoves !== null && r.fastErrorShare !== null && (
                     <p className="mt-2 text-xs text-fg-2">
-                      {r.fastMoves}% of out-of-book moves come in under 2 seconds, and they account for {r.fastErrorShare}% of the serious errors.
+                      {t('{a}% of out-of-book moves come in under 2 seconds, and they account for {b}% of the serious errors.', { a: r.fastMoves, b: r.fastErrorShare })}
                     </p>
                   )}
                 </div>
@@ -489,12 +517,14 @@ export function MistakesPanel({
   onEngineScan: () => void;
   scanProgress: { done: number; total: number } | null;
 }) {
+  const { t } = useI18n();
+  const self = w.sub === 'you';
   const m = d.mistakes;
   return (
     <Panel
       id="mistakes"
-      title="Mistakes"
-      hint="Mistake = loses 15% win chance, blunder = 30%. Only the scouted player's moves."
+      title={t('Mistakes')}
+      hint={t('Mistake = loses 15% win chance, blunder = 30%. Only the scouted player’s moves.')}
       action={
         d.gamesWithoutEvals > 0 ? (
           <button
@@ -504,7 +534,7 @@ export function MistakesPanel({
             className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-70"
           >
             {scanProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Zap className="h-3.5 w-3.5" aria-hidden="true" />}
-            {scanProgress ? <span className="tabular-nums">Scanning {scanProgress.done}/{scanProgress.total}</span> : 'Engine scan'}
+            {scanProgress ? <span className="tabular-nums">{t('Scanning {done}/{total}', { done: scanProgress.done, total: scanProgress.total })}</span> : t('Engine scan')}
           </button>
         ) : undefined
       }
@@ -512,26 +542,26 @@ export function MistakesPanel({
       <Takeaways items={reading.sections.mistakes.filter((i) => i.id !== 'no-evals')} />
       {d.gamesWithoutEvals > 0 && (
         <p className="mb-3 text-xs text-fg-3">
-          {d.gamesWithoutEvals} games have no evaluation. The scan checks the 10 most recent with cloud eval, then local Stockfish.
+          {t('{n} games have no evaluation. The scan checks the 10 most recent with cloud eval, then local Stockfish.', { n: d.gamesWithoutEvals })}
         </p>
       )}
       {!m ? (
-        <Empty>No evaluations yet. Run the engine scan to fill this in.</Empty>
+        <Empty>{t('No evaluations yet. Run the engine scan to fill this in.')}</Empty>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-5">
             <div className="grid grid-cols-3 gap-4">
-              <Figure label="games analysed" value={m.games} />
-              <Figure label="avg accuracy" value={m.avgAccuracy === null ? '–' : `${m.avgAccuracy}%`} />
-              <Figure label="first mistake (median)" value={m.firstMistakeMove === null ? '–' : `mv ${Math.round(m.firstMistakeMove)}`} />
+              <Figure label={t('Games analysed')} value={m.games} />
+              <Figure label={t('Avg accuracy')} value={m.avgAccuracy === null ? '–' : `${m.avgAccuracy}%`} />
+              <Figure label={t('First mistake (median)')} value={m.firstMistakeMove === null ? '–' : t('move {n}', { n: Math.round(m.firstMistakeMove) })} />
             </div>
             <ColumnChart
-              label="Errors per 10 moves by phase"
+              label={t('Errors per 10 moves by phase')}
               height={110}
               formatValue={(v) => v.toFixed(1)}
               data={(['opening', 'middlegame', 'endgame'] as const).map((ph) => ({
                 key: ph,
-                label: `${ph[0].toUpperCase()}${ph.slice(1)}`,
+                label: t(ph === 'opening' ? 'Opening' : ph === 'middlegame' ? 'Middlegame' : 'Endgame'),
                 value: m.perPhase[ph].per10 ?? 0,
                 highlight: ph === m.weakestPhase,
               }))}
@@ -539,12 +569,12 @@ export function MistakesPanel({
           </div>
           <div className="space-y-4">
             <div>
-              <SubHead>How often {w.sub} err, by position</SubHead>
+              <SubHead>{self ? t('How often you err, by position') : t('How often they err, by position')}</SubHead>
               <ul className="space-y-2">
                 {[
-                  { label: 'When winning', v: m.clutch.winning },
-                  { label: 'When level', v: m.clutch.level },
-                  { label: 'When losing', v: m.clutch.losing },
+                  { label: t('When winning'), v: m.clutch.winning },
+                  { label: t('When level'), v: m.clutch.level },
+                  { label: t('When losing'), v: m.clutch.losing },
                 ].map((row) => (
                   <li key={row.label} className="grid grid-cols-[7rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-xs">
                     <span className="text-fg-2">{row.label}</span>
@@ -556,17 +586,17 @@ export function MistakesPanel({
             </div>
             {m.worstMoves.length > 0 && (
               <div>
-                <SubHead>Biggest blunders</SubHead>
+                <SubHead>{t('Biggest blunders')}</SubHead>
                 <ul className="divide-y divide-line">
                   {m.worstMoves.slice(0, 5).map((x) => (
                     <li key={`${x.gameId}-${x.moveNumber}-${x.san}`} className="flex items-center justify-between gap-3 py-1.5 text-sm tabular-nums">
                       <span className="text-fg">
-                        <span className="text-fg-3">Move {x.moveNumber}</span> <span className="mark-move font-semibold">{x.san}</span>
+                        <span className="text-fg-3">{t('Move {n}', { n: x.moveNumber })}</span> <span className="mark-move font-semibold">{x.san}</span>
                       </span>
                       <span className="flex items-center gap-3">
                         <span className="text-loss">−{x.loss}%</span>
                         {x.url && (
-                          <a href={x.url} target="_blank" rel="noreferrer" className="rounded p-1 text-fg-3 hover:text-fg" aria-label={`Open game, move ${x.moveNumber}`}>
+                          <a href={x.url} target="_blank" rel="noreferrer" className="rounded p-1 text-fg-3 hover:text-fg" aria-label={t('Open game, move {n}', { n: x.moveNumber })}>
                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                           </a>
                         )}
@@ -586,6 +616,7 @@ export function MistakesPanel({
 // ── Gambits & traps ─────────────────────────────────────────────────────────
 
 function GambitTable({ rows, empty }: { rows: GambitRow[]; empty: string }) {
+  const { t } = useI18n();
   if (rows.length === 0) {
     return <p className="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-fg-3">{empty}</p>;
   }
@@ -593,18 +624,18 @@ function GambitTable({ rows, empty }: { rows: GambitRow[]; empty: string }) {
     <table className="w-full text-sm">
       <thead>
         <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
-          <th className="py-1.5 font-semibold">Gambit / trap</th>
-          <th className="py-1.5 text-right font-semibold">Times</th>
-          <th className="w-[45%] py-1.5 pl-3 text-center font-semibold">W · D · L after</th>
+          <th className="py-1.5 font-semibold">{t('Gambit / trap')}</th>
+          <th className="py-1.5 text-right font-semibold">{t('Times')}</th>
+          <th className="w-[45%] py-1.5 pl-3 text-center font-semibold">{t('W · D · L after')}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
         {rows.map((r) => (
           <tr key={`${r.kind}-${r.name}`}>
             <td className="py-2 pr-2">
-              <p className="font-semibold text-fg">{r.name}</p>
+              <p className="font-semibold text-fg">{r.kind === 'Trap' ? t(r.name) : r.name}</p>
               <p className="text-2xs text-fg-3">
-                {r.kind} · as {sideName(r.side)} · {ago(r.last)} ago
+                {t(r.kind)} · {t('as {colour}', { colour: t(sideName(r.side)) })} · {agoShort(r.last, t)}
               </p>
             </td>
             <td className="py-2 text-right font-semibold tabular-nums text-fg">{r.games}×</td>
@@ -619,14 +650,16 @@ function GambitTable({ rows, empty }: { rows: GambitRow[]; empty: string }) {
 }
 
 export function GambitsPanels({ facts, w }: { facts: GameFacts[]; w: Words }) {
+  const { t } = useI18n();
+  const self = w.sub === 'you';
   const { theirs, faced } = useMemo(() => gambitsAndTraps(facts), [facts]);
   return (
     <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-      <Panel id="gambits" title={`${w.Pos} gambits & traps`}>
-        <GambitTable rows={theirs} empty={`No gambit or known trap played by ${w.obj} in this sample.`} />
+      <Panel id="gambits" title={self ? t('Your gambits & traps') : t('Their gambits & traps')}>
+        <GambitTable rows={theirs} empty={self ? t('No gambit or known trap played by you in this sample.') : t('No gambit or known trap played by them in this sample.')} />
       </Panel>
-      <Panel id="gambits-faced" title={`Gambits & traps ${w.sub} face`}>
-        <GambitTable rows={faced} empty="No gambits or traps faced." />
+      <Panel id="gambits-faced" title={self ? t('Gambits & traps you face') : t('Gambits & traps they face')}>
+        <GambitTable rows={faced} empty={t('No gambits or traps faced.')} />
       </Panel>
     </div>
   );
@@ -651,6 +684,8 @@ function Pieces({ mine, theirs, side }: { mine: string; theirs: string; side: Si
 }
 
 export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d: OpponentDossier; w: Words; minGames: number }) {
+  const { t } = useI18n();
+  const self = w.sub === 'you';
   const { rows, reached, total } = useMemo(() => endgameTable(facts), [facts]);
   const [all, setAll] = useState(false);
   const eligible = rows.filter((r) => r.games >= minGames);
@@ -659,23 +694,23 @@ export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d
   const side: Side = d.sides.w.games >= d.sides.b.games ? 'w' : 'b';
   const shown = all ? rows : rows.slice(0, 6);
   return (
-    <Panel id="endgames" title="Endgames" hint={`All ${w.pos} endgames: where ${w.sub} hold and where ${w.sub} crack.`}>
+    <Panel id="endgames" title={t('Endgames')} hint={self ? t('All your endgames: where you hold and where you crack.') : t('All their endgames: where they hold and where they crack.')}>
       <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
         <Figure
-          label="Strongest"
+          label={t('Strongest')}
           value={strongest ? `${strongest.score}%` : '–'}
           tone={strongest ? scoreTone(strongest.score) : undefined}
-          sub={strongest ? strongest.label : `Needs ${minGames}+ games per type`}
+          sub={strongest ? t(strongest.label) : t('Needs {n}+ games per type', { n: minGames })}
         />
         <Figure
-          label="Weakest"
+          label={t('Weakest')}
           value={weakest && weakest !== strongest ? `${weakest.score}%` : '–'}
           tone={weakest && weakest !== strongest ? scoreTone(weakest.score) : undefined}
-          sub={weakest && weakest !== strongest ? weakest.label : undefined}
+          sub={weakest && weakest !== strongest ? t(weakest.label) : undefined}
         />
-        <Figure label="Reaches endgame" value={total ? `${Math.round((reached / total) * 1000) / 10}%` : '–'} sub={`${reached} / ${total}`} />
+        <Figure label={t('Reaches endgame')} value={total ? `${Math.round((reached / total) * 1000) / 10}%` : '–'} sub={`${reached} / ${total}`} />
         <Figure
-          label="Score a pawn up / level / down"
+          label={t('Score a pawn up / level / down')}
           value={
             <span className="text-base">
               <ScoreText score={d.endgames.up.games ? d.endgames.up.score : null} /> / <ScoreText score={d.endgames.equal.games ? d.endgames.equal.score : null} /> /{' '}
@@ -686,18 +721,18 @@ export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d
       </div>
       {rows.length === 0 ? (
         <div className="mt-4">
-          <Empty>No game in this sample reached an endgame.</Empty>
+          <Empty>{t('No game in this sample reached an endgame.')}</Empty>
         </div>
       ) : (
         <div className="mt-5 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
-                <th className="hidden py-1.5 font-semibold sm:table-cell">Pieces</th>
-                <th className="py-1.5 font-semibold">Type</th>
-                <th className="w-[34%] py-1.5 font-semibold">Result split</th>
-                <th className="py-1.5 text-right font-semibold">Score</th>
-                <th className="py-1.5 pl-3 text-right font-semibold">Games</th>
+                <th className="hidden py-1.5 font-semibold sm:table-cell">{t('Pieces')}</th>
+                <th className="py-1.5 font-semibold">{t('Type')}</th>
+                <th className="w-[34%] py-1.5 font-semibold">{t('Result split')}</th>
+                <th className="py-1.5 text-right font-semibold">{t('Score')}</th>
+                <th className="py-1.5 pl-3 text-right font-semibold">{t('Games')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -706,7 +741,7 @@ export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d
                   <td className="hidden py-2 pr-3 sm:table-cell">
                     <Pieces mine={r.mine} theirs={r.theirs} side={side} />
                   </td>
-                  <td className="py-2 pr-3 font-semibold text-fg">{r.label}</td>
+                  <td className="py-2 pr-3 font-semibold text-fg">{t(r.label)}</td>
                   <td className="py-2 pr-3">
                     <WdlBar t={r} height={18} className={r.games < minGames ? 'opacity-50' : ''} />
                   </td>
@@ -720,7 +755,7 @@ export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d
           </table>
           {rows.length > 6 && (
             <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-xs font-semibold text-ink hover:underline">
-              {all ? 'Show fewer' : `Show all ${rows.length} endgame types`}
+              {all ? t('Show fewer') : t('Show all {n} endgame types', { n: rows.length })}
             </button>
           )}
         </div>
@@ -750,6 +785,7 @@ export function RepertoirePanel({
   repertoireTargets: RepertoireTarget[];
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const self = perspective === 'self';
   const [tab, setTab] = useState<RepTab>('openings');
   const [side, setSide] = useState<Side>(d.sides.w.games >= d.sides.b.games ? 'w' : 'b');
@@ -788,10 +824,10 @@ export function RepertoirePanel({
   const navBtn = 'rounded-md p-2 text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-35';
 
   const tabs: Array<{ id: RepTab; label: string }> = [
-    { id: 'openings', label: 'Openings' },
-    { id: 'structures', label: 'Structures' },
-    { id: 'lines', label: self ? 'Replies that hurt' : 'Prep lines' },
-    { id: 'errors', label: 'Opening errors' },
+    { id: 'openings', label: t('Openings') },
+    { id: 'structures', label: t('Structures') },
+    { id: 'lines', label: self ? t('Replies that hurt') : t('Prep lines') },
+    { id: 'errors', label: t('Opening errors') },
   ];
 
   return (
@@ -799,19 +835,19 @@ export function RepertoirePanel({
       id="repertoire"
       title={
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          Repertoire
-          <span className="flex flex-wrap items-baseline gap-x-1 text-sm font-normal" role="tablist" aria-label="Repertoire views">
-            {tabs.map((t, i) => (
-              <React.Fragment key={t.id}>
+          {t('Repertoire')}
+          <span className="flex flex-wrap items-baseline gap-x-1 text-sm font-normal" role="tablist" aria-label={t('Repertoire views')}>
+            {tabs.map((tb, i) => (
+              <React.Fragment key={tb.id}>
                 {i > 0 && <span className="text-fg-3" aria-hidden="true">·</span>}
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`rounded px-1 font-semibold transition-colors ${tab === t.id ? 'text-fg underline decoration-ink decoration-2 underline-offset-4' : 'text-fg-2 hover:text-fg'}`}
+                  aria-selected={tab === tb.id}
+                  onClick={() => setTab(tb.id)}
+                  className={`rounded px-1 font-semibold transition-colors ${tab === tb.id ? 'text-fg underline decoration-ink decoration-2 underline-offset-4' : 'text-fg-2 hover:text-fg'}`}
                 >
-                  {t.label}
+                  {tb.label}
                 </button>
               </React.Fragment>
             ))}
@@ -823,11 +859,11 @@ export function RepertoirePanel({
           <SegToggle
             value={side}
             options={[
-              { id: 'w', label: self ? 'You play White' : 'They play White' },
-              { id: 'b', label: self ? 'You play Black' : 'They play Black' },
+              { id: 'w', label: self ? t('You play White') : t('They play White') },
+              { id: 'b', label: self ? t('You play Black') : t('They play Black') },
             ]}
             onChange={switchSide}
-            label="Colour"
+            label={t('Colour')}
           />
         ) : undefined
       }
@@ -846,36 +882,35 @@ export function RepertoirePanel({
             </div>
             <div className="mt-2 flex items-center justify-between">
               <div className="flex items-center rounded-lg border border-line bg-surface p-0.5">
-                <button type="button" className={navBtn} onClick={() => setCursor(0)} disabled={cursor === 0} aria-label="Start position">
+                <button type="button" className={navBtn} onClick={() => setCursor(0)} disabled={cursor === 0} aria-label={t('Start position')}>
                   <ChevronFirst className="h-4 w-4" />
                 </button>
-                <button type="button" className={navBtn} onClick={() => setCursor((c) => Math.max(0, c - 1))} disabled={cursor === 0} aria-label="Previous move">
+                <button type="button" className={navBtn} onClick={() => setCursor((c) => Math.max(0, c - 1))} disabled={cursor === 0} aria-label={t('Previous move')}>
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <button type="button" className={navBtn} onClick={() => setCursor((c) => Math.min(path.length, c + 1))} disabled={cursor >= path.length} aria-label="Next move">
+                <button type="button" className={navBtn} onClick={() => setCursor((c) => Math.min(path.length, c + 1))} disabled={cursor >= path.length} aria-label={t('Next move')}>
                   <ChevronRight className="h-4 w-4" />
                 </button>
-                <button type="button" className={navBtn} onClick={() => setCursor(path.length)} disabled={cursor >= path.length} aria-label="Last move">
+                <button type="button" className={navBtn} onClick={() => setCursor(path.length)} disabled={cursor >= path.length} aria-label={t('Last move')}>
                   <ChevronLast className="h-4 w-4" />
                 </button>
               </div>
               <button type="button" className={`${navBtn} inline-flex items-center gap-1 text-xs font-semibold`} onClick={() => switchSide(side)} disabled={path.length === 0}>
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> {t('Reset')}
               </button>
             </div>
             {path.length > 0 && <MoveSheet sans={path.slice(0, cursor)} className="mt-2" />}
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-fg">
-              Explore the repertoire <span className="font-normal text-fg-3">every move played, ranked by frequency</span>
+              {t('Explore the repertoire')} <span className="font-normal text-fg-3">{t('every move played, ranked by frequency')}</span>
             </p>
             <p className="mt-2 border-y border-line py-2 text-xs tabular-nums text-fg-2">
               {total.games === 0 ? (
-                'No game reached this position.'
+                t('No game reached this position.')
               ) : (
                 <>
-                  <b className="text-fg">{total.games}</b> games in this line: wins <b className="text-fg">{Math.round((total.wins / total.games) * 100)}%</b>, draws{' '}
-                  <b className="text-fg">{Math.round((total.draws / total.games) * 100)}%</b>, losses <b className="text-fg">{Math.round((total.losses / total.games) * 100)}%</b>
+                  {t('{n} games in this line: wins {w}%, draws {d}%, losses {l}%', { n: total.games, w: Math.round((total.wins / total.games) * 100), d: Math.round((total.draws / total.games) * 100), l: Math.round((total.losses / total.games) * 100) })}
                 </>
               )}
             </p>
@@ -884,11 +919,11 @@ export function RepertoirePanel({
                 <table className="w-full min-w-[420px] text-sm">
                   <thead>
                     <tr className="text-left text-2xs font-semibold text-fg-3">
-                      <th className="py-2 font-semibold">Move</th>
-                      <th className="py-2 text-right font-semibold">Games</th>
-                      <th className="py-2 text-right font-semibold">Last played</th>
-                      <th className="w-[40%] py-2 pl-3 font-semibold">Wins · draws · losses</th>
-                      <th className="py-2 text-right font-semibold">Performance</th>
+                      <th className="py-2 font-semibold">{t('Move')}</th>
+                      <th className="py-2 text-right font-semibold">{t('Games')}</th>
+                      <th className="py-2 text-right font-semibold">{t('Last played')}</th>
+                      <th className="w-[40%] py-2 pl-3 font-semibold">{t('Wins · draws · losses')}</th>
+                      <th className="py-2 text-right font-semibold">{t('Performance')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -903,7 +938,7 @@ export function RepertoirePanel({
                             </button>
                           </td>
                           <td className="py-1.5 text-right tabular-nums text-fg-2">{m.games}</td>
-                          <td className="py-1.5 text-right tabular-nums text-fg-3">{ago(m.last)}</td>
+                          <td className="py-1.5 text-right tabular-nums text-fg-3">{ago(m.last, undefined, t)}</td>
                           <td className="py-1.5 pl-3">
                             <WdlBar t={m} height={18} />
                           </td>
@@ -925,18 +960,18 @@ export function RepertoirePanel({
         <div>
           <Takeaways items={reading.sections.structures} />
           <p className="mb-3 text-xs text-fg-3">
-            Identified in {d.structures.classified} of {d.overall.games} games. “With” means {w.sub} own the structure.
+            {self ? t('Identified in {n} of {total} games. “With” means you own the structure.', { n: d.structures.classified, total: d.overall.games }) : t('Identified in {n} of {total} games. “With” means they own the structure.', { n: d.structures.classified, total: d.overall.games })}
           </p>
           {d.structures.list.length === 0 ? (
-            <Empty>No recognisable structure yet.</Empty>
+            <Empty>{t('No recognisable structure yet.')}</Empty>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
-                  <th className="py-1.5 font-semibold">Structure</th>
-                  <th className="py-1.5 text-right font-semibold">Games</th>
-                  <th className="w-[40%] py-1.5 pl-3 font-semibold">W · D · L</th>
-                  <th className="py-1.5 text-right font-semibold">Score</th>
+                  <th className="py-1.5 font-semibold">{t('Structure')}</th>
+                  <th className="py-1.5 text-right font-semibold">{t('Games')}</th>
+                  <th className="w-[40%] py-1.5 pl-3 font-semibold">{t('W · D · L')}</th>
+                  <th className="py-1.5 text-right font-semibold">{t('Score')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -944,10 +979,10 @@ export function RepertoirePanel({
                   <tr key={`${st.id}-${st.role}`} className="align-top">
                     <td className="py-2 pr-2">
                       <p className="font-semibold text-fg">
-                        {st.name}
-                        {st.role !== 'neutral' && <span className="ml-1.5 text-xs font-normal text-fg-3">{st.role}</span>}
+                        {t(st.name)}
+                        {st.role !== 'neutral' && <span className="ml-1.5 text-xs font-normal text-fg-3">{st.role === 'with' ? t('with') : t('against')}</span>}
                       </p>
-                      {st.plan && <p className="text-xs text-fg-2">Plan: {st.plan}</p>}
+                      {st.plan && <p className="text-xs text-fg-2">{t('Plan: {plan}', { plan: t(st.plan) })}</p>}
                     </td>
                     <td className="py-2 text-right tabular-nums text-fg-2">{st.games}</td>
                     <td className="py-2 pl-3">
@@ -970,7 +1005,7 @@ export function RepertoirePanel({
         <div>
           <Takeaways items={reading.sections.errors} />
           {d.openingErrors.length === 0 ? (
-            <Empty>No repeated opening error found{d.mistakes ? '' : '. Without engine evaluations only results are used'}.</Empty>
+            <Empty>{d.mistakes ? t('No repeated opening error found.') : t('No repeated opening error found. Without engine evaluations only results are used.')}</Empty>
           ) : (
             <ul className="divide-y divide-line">
               {d.openingErrors.map((e) => {
@@ -979,8 +1014,8 @@ export function RepertoirePanel({
                   <li key={`${e.side}-${e.line.join(' ')}-${e.san}`} className="py-2.5 first:pt-0 last:pb-0">
                     <MoveSheet sans={[...e.line.slice(start), e.san]} startPly={start} markPly={e.line.length} />
                     <p className="mt-1 text-xs tabular-nums text-fg-3">
-                      As {sideName(e.side)}, {e.count} of {e.reached} times.{' '}
-                      {e.kind === 'eval' ? `Loses ${e.avgLoss}% win chance on average.` : <>{w.Sub} scored <ScoreText score={e.score} /> afterwards.</>}
+                      {t('As {colour}, {count} of {reached} times.', { colour: t(sideName(e.side)), count: e.count, reached: e.reached })}{' '}
+                      {e.kind === 'eval' ? t('Loses {n}% win chance on average.', { n: e.avgLoss ?? 0 }) : <>{self ? t('Your score afterwards:') : t('Their score afterwards:')} <ScoreText score={e.score} /></>}
                     </p>
                   </li>
                 );
@@ -1006,6 +1041,7 @@ function PrepLines({
   repertoireTargets: RepertoireTarget[];
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [adding, setAdding] = useState<string | null>(null);
   const [target, setTarget] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<Record<string, string>>({});
@@ -1017,19 +1053,19 @@ function PrepLines({
     setError(null);
     try {
       await onAddLine(line.moves, repertoireId);
-      setAdded((prev) => ({ ...prev, [key]: repertoireTargets.find((r) => r.id === repertoireId)?.name ?? 'repertoire' }));
+      setAdded((prev) => ({ ...prev, [key]: repertoireTargets.find((r) => r.id === repertoireId)?.name ?? t('repertoire') }));
     } catch {
-      setError('Could not add the line. Try again.');
+      setError(t('Could not add the line. Try again.'));
     } finally {
       setAdding(null);
     }
   };
 
-  if (lines.length === 0) return <Empty>Not enough repeated games to suggest a line.</Empty>;
+  if (lines.length === 0) return <Empty>{t('Not enough repeated games to suggest a line.')}</Empty>;
   return (
     <>
       <p className="mb-3 text-xs text-fg-3">
-        {w.Pos} most frequent moves, then the reply that scored best against {w.obj} (highlighted).
+        {self ? t('Your most frequent moves, then the reply that scored best against you (highlighted).') : t('Their most frequent moves, then the reply that scored best against them (highlighted).')}
       </p>
       <ul className="divide-y divide-line">
         {lines.map((line, idx) => {
@@ -1042,11 +1078,11 @@ function PrepLines({
             <li key={key} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs text-fg-3">
-                  <span className="font-semibold text-fg-2">{self ? `Opponent has ${sideName(yourSide)}` : `You have ${sideName(yourSide)}`}</span>
+                  <span className="font-semibold text-fg-2">{self ? (yourSide === 'w' ? t('Opponent has White') : t('Opponent has Black')) : yourSide === 'w' ? t('You have White') : t('You have Black')}</span>
                   <span>{line.note}</span>
                   {line.score !== null && (
                     <span className="tabular-nums">
-                      Full line: {line.games} games, {w.pos} score <ScoreText score={line.score} />
+                      {self ? t('Full line: {n} games, your score', { n: line.games }) : t('Full line: {n} games, their score', { n: line.games })} <ScoreText score={line.score} />
                     </span>
                   )}
                 </p>
@@ -1058,7 +1094,7 @@ function PrepLines({
                     <select
                       value={targetId}
                       onChange={(e) => setTarget((prev) => ({ ...prev, [key]: e.target.value }))}
-                      aria-label="Repertoire to add to"
+                      aria-label={t('Repertoire to add to')}
                       className="max-w-[180px] rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-fg"
                     >
                       {targets.map((r) => (
@@ -1081,7 +1117,7 @@ function PrepLines({
                     ) : (
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    {added[key] ? `Added to ${added[key]}` : !canAdd ? `No ${sideName(yourSide)} repertoire` : targets.length === 1 ? `Add to ${targets[0].name}` : 'Add to repertoire'}
+                    {added[key] ? t('Added to {name}', { name: added[key] }) : !canAdd ? (yourSide === 'w' ? t('No White repertoire') : t('No Black repertoire')) : targets.length === 1 ? t('Add to {name}', { name: targets[0].name }) : t('Add to repertoire')}
                   </button>
                 </div>
               )}
