@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
 import { lookupOpeningByFen } from './openings';
 import { divideGame } from './lichessModel';
+import { moveComment } from './moveComment';
+import { LocalizedError, tk, type Params } from '@/lib/i18n';
 import {
   evaluateFenWithStockfish,
   evaluateBatchWithStockfish,
@@ -124,77 +126,77 @@ export interface ClassificationMeta {
 
 export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta> = {
   brilliant: {
-    label: 'Brilliant',
+    label: tk('Brilliant'),
     short: '!!',
     badgeBg: 'bg-cyan-500/20 border-cyan-500/40',
     textColor: 'text-cyan-400',
     dotColor: '#06B6D4',
   },
   great: {
-    label: 'Great',
+    label: tk('Great'),
     short: '!',
     badgeBg: 'bg-blue-500/20 border-blue-500/40',
     textColor: 'text-blue-400',
     dotColor: '#3B82F6',
   },
   book: {
-    label: 'Book',
+    label: tk('Book'),
     short: 'Book',
     badgeBg: 'bg-amber-700/20 border-amber-600/40',
     textColor: 'text-amber-500',
     dotColor: '#A88B5E',
   },
   best: {
-    label: 'Best',
+    label: tk('Best'),
     short: '★',
     badgeBg: 'bg-emerald-500/20 border-emerald-500/40',
     textColor: 'text-emerald-400',
     dotColor: '#81B64C',
   },
   forced: {
-    label: 'Forced',
+    label: tk('Forced'),
     short: '▪',
     badgeBg: 'bg-emerald-500/20 border-emerald-500/40',
     textColor: 'text-emerald-400',
     dotColor: '#81B64C',
   },
   excellent: {
-    label: 'Excellent',
+    label: tk('Excellent'),
     short: '▲',
     badgeBg: 'bg-lime-500/20 border-lime-500/40',
     textColor: 'text-lime-400',
     dotColor: '#96BC4B',
   },
   good: {
-    label: 'Good',
+    label: tk('Good'),
     short: '✓',
     badgeBg: 'bg-teal-500/20 border-teal-500/40',
     textColor: 'text-teal-400',
     dotColor: '#14B8A6',
   },
   inaccuracy: {
-    label: 'Inaccuracy',
+    label: tk('Inaccuracy'),
     short: '?!',
     badgeBg: 'bg-yellow-500/20 border-yellow-500/40',
     textColor: 'text-yellow-400',
     dotColor: '#EAB308',
   },
   mistake: {
-    label: 'Mistake',
+    label: tk('Mistake'),
     short: '?',
     badgeBg: 'bg-orange-500/20 border-orange-500/40',
     textColor: 'text-orange-400',
     dotColor: '#F97316',
   },
   miss: {
-    label: 'Miss',
+    label: tk('Miss'),
     short: '✕',
     badgeBg: 'bg-red-500/20 border-red-500/40',
     textColor: 'text-red-400',
     dotColor: '#EF4444',
   },
   blunder: {
-    label: 'Blunder',
+    label: tk('Blunder'),
     short: '??',
     badgeBg: 'bg-rose-600/25 border-rose-600/50',
     textColor: 'text-rose-400',
@@ -283,7 +285,6 @@ export interface GameReviewResult {
     white: Record<MoveClassification, number>;
     black: Record<MoveClassification, number>;
   };
-  summaryComment: string;
   isRealStockfish: boolean;
 }
 
@@ -437,13 +438,6 @@ export function calculateGameAccuracy(winProbsAfterPlies: number[]): { white: nu
     black: computeComposite(blackMoves),
   };
 }
-
-const COMMON_BOOK_LINES = new Set([
-  'e4', 'd4', 'c4', 'Nf3', 'g3', 'b3', 'f4', 'Nc3',
-  'e5', 'c5', 'e6', 'c6', 'Nf6', 'd5', 'g6', 'd6',
-  'Nf3 Nc6', 'd4 exd4', 'Nxd4 Nf6', 'Nc3 a6', 'Bg5 e6',
-  'Bc4 Bc5', 'c3 Nf6', 'd3 d6', 'O-O O-O',
-]);
 
 /**
  * Parse embedded [%eval ...] comments from PGN text
@@ -642,7 +636,7 @@ export function computeGameInsights(
     null;
 
   return {
-    openingName: game.opening || 'Standard Opening',
+    openingName: game.opening || null,
     openingEco: ecoFromPgn,
     lastBookPly,
     phases: {
@@ -1116,104 +1110,6 @@ function calculatePlayerCompositeAccuracy(
 }
 
 /**
- * Generates an insightful, context-aware Chess.com Coach explanation based on actual Stockfish findings
- */
-function generateCoachComment(
-  san: string,
-  turn: 'white' | 'black',
-  classification: MoveClassification,
-  centipawnLoss: number,
-  bestSan: string | null,
-  capturedPiece: string | null,
-  isCheck: boolean,
-  evalAfterCp: number
-): { comment: string; explanation: string } {
-  const side = turn === 'white' ? 'White' : 'Black';
-  const opp = turn === 'white' ? 'Black' : 'White';
-  const evalFormatted = evalAfterCp >= 0 ? `+${(evalAfterCp / 100).toFixed(2)}` : `${(evalAfterCp / 100).toFixed(2)}`;
-
-  switch (classification) {
-    case 'book':
-      return {
-        comment: `${san} is standard opening theory.`,
-        explanation: 'Follows established grandmaster preparation, staking a claim in the center and facilitating piece development.',
-      };
-
-    case 'brilliant':
-      return {
-        comment: `Incredible move! ${san} is a brilliant tactical breakthrough!`,
-        explanation: `A daring sacrifice that shatters ${opp}'s structure and seizes an overwhelming tactical initiative (${evalFormatted}).`,
-      };
-
-    case 'great':
-      return {
-        comment: `${san} is a great move! You found the only continuation to maintain the advantage.`,
-        explanation: `A sharp defensive or aggressive resource that neutralizes ${opp}'s threats.`,
-      };
-
-    case 'best':
-      return {
-        comment: `${san} is the top Stockfish engine move. Precision play!`,
-        explanation: isCheck
-          ? `Delivers a forceful check, pressing the initiative against the enemy king.`
-          : capturedPiece
-            ? `Calculated capture that wins material and cleans up the position.`
-            : `Coordinates pieces purposefully while maximizing square control and activity.`,
-      };
-
-    case 'forced':
-      return {
-        comment: `${san} is the only legal move.`,
-        explanation: 'No other options were available in this position.',
-      };
-
-    case 'excellent':
-      return {
-        comment: `${san} is an excellent move, very close to the optimal engine choice.`,
-        explanation: 'Keeps high pressure and maintains a strong positional grip on the board.',
-      };
-
-    case 'good':
-      return {
-        comment: `${san} is a solid and natural move.`,
-        explanation: 'Safely advances the position without conceding meaningful ground.',
-      };
-
-    case 'inaccuracy':
-      return {
-        comment: `${san} is an inaccuracy (${centipawnLoss > 0 ? `-${(centipawnLoss / 100).toFixed(1)} cp` : ''}).`,
-        explanation: bestSan
-          ? `Slightly imprecise. Stockfish preferred ${bestSan} to maintain optimal piece placement.`
-          : `Slightly slows down the initiative and allows ${opp} room to maneuver.`,
-      };
-
-    case 'mistake':
-      return {
-        comment: `${san} is a mistake! It concedes the advantage to ${opp}.`,
-        explanation: bestSan
-          ? `This concedes positional control. Stockfish recommended ${bestSan} as significantly stronger.`
-          : `Creates vulnerable weaknesses in your position that your opponent can exploit.`,
-      };
-
-    case 'miss':
-      return {
-        comment: `${san} is a missed opportunity.`,
-        explanation: bestSan
-          ? `You had a chance to punish ${opp}'s previous blunder with ${bestSan}.`
-          : `Overlooks an immediate tactical shot to claim material or decisive dominance.`,
-      };
-
-    case 'blunder':
-      return {
-        comment: `${san} is a blunder! This drastically shifts the evaluation to ${evalFormatted}.`,
-        explanation: bestSan
-          ? `Hangs valuable tactical resources. Playing ${bestSan} was required to stay in the game.`
-          : `A decisive error that hands winning chances directly to ${opp}.`,
-      };
-  }
-}
-
-/**
  * Analyzes a game using real Stockfish evaluations:
  * 1. Uses embedded Lichess raw analysis if available
  * 2. Uses embedded PGN [%eval ...] comments if available
@@ -1224,14 +1120,14 @@ export async function analyzeFullGameAsync(
   userColor: 'white' | 'black' = 'white',
   dag?: RepertoireDAG,
   repertoire?: Repertoire,
-  onProgress?: (progressPercent: number, message: string) => void,
+  onProgress?: (progressPercent: number, message: string, params?: Params) => void,
   forceReanalyze = false
 ): Promise<GameReviewResult> {
   // 0. Check persistent Dexie & in-memory cache unless forced re-analysis
   if (!forceReanalyze) {
     const cached = await getCachedGameReview(game);
     if (cached) {
-      if (onProgress) onProgress(100, 'Loaded existing review from database (Instant)');
+      if (onProgress) onProgress(100, tk('Loaded the saved review'));
       return cached;
     }
   }
@@ -1317,13 +1213,13 @@ export async function analyzeFullGameAsync(
     evalMap = await evaluateBatchWithStockfish(Array.from(allUniqueFens), (completed, total) => {
       if (onProgress) {
         const pct = Math.min(96, Math.round((completed / total) * 96));
-        onProgress(pct, `Analyzing position with Stockfish MultiPV=2 (${completed}/${total})...`);
+        onProgress(pct, tk('Analysing positions with Stockfish ({done}/{total})…'), { done: completed, total });
       }
     });
   }
 
   if (onProgress) {
-    onProgress(98, 'Classifying moves & computing accuracy...');
+    onProgress(98, tk('Classifying moves and computing accuracy…'));
   }
 
   // 2b. Pre-scan Opening Book prefix (ChessAtlas `bookEnd` using expanded book + user Repertoire DAG)
@@ -1437,7 +1333,7 @@ export async function analyzeFullGameAsync(
     } else if (!new Chess(fenAfter).isCheckmate()) {
       // No engine, no Lichess analysis and no PGN eval for this move: stop rather than grade the
       // game against invented scores. (A mate or a drawn end position needs no engine.)
-      throw new Error(`No engine evaluation was available for move ${moveNumber}. Check the connection and try again.`);
+      throw new LocalizedError('No engine evaluation was available for move {n}. Check the connection and try again.', { n: moveNumber });
     }
 
     // Check if the move delivered checkmate!
@@ -1563,16 +1459,8 @@ export async function analyzeFullGameAsync(
       blackAccuracyAccum.push(moveAccuracy);
     }
 
-    const { comment, explanation } = generateCoachComment(
-      move.san,
-      turn,
-      classification,
-      cpLoss,
-      bestMove?.san ?? null,
-      move.captured ?? null,
-      isInCheckAfter,
-      afterScoreCp
-    );
+    // Stored in English for older readers; the review screen rebuilds it in the UI language.
+    const { comment, explanation } = moveComment({ san: move.san, classification, evalAfterCp: afterScoreCp, bestMove });
 
     reviewMoves.push({
       ply,
@@ -1620,14 +1508,6 @@ export async function analyzeFullGameAsync(
   const whiteAccuracy = useExternalChessComAcc ? game.accuracies!.white : computedAcc.white;
   const blackAccuracy = useExternalChessComAcc ? game.accuracies!.black : computedAcc.black;
 
-  let summaryComment = 'A sharp battle with critical turning points.';
-  if (whiteAccuracy > 85 && blackAccuracy > 85) {
-    summaryComment = 'A masterclass of high accuracy and solid preparation from both sides.';
-  } else if (userColor === 'white' && whiteAccuracy > blackAccuracy + 12) {
-    summaryComment = 'You dominated the board with superior accuracy, capitalizing on opponent mistakes.';
-  } else if (userColor === 'black' && blackAccuracy > whiteAccuracy + 12) {
-    summaryComment = 'Black took firm control and executed the tactical conversion cleanly.';
-  }
 
   const result: GameReviewResult = {
     whiteAccuracy,
@@ -1636,7 +1516,6 @@ export async function analyzeFullGameAsync(
     positions,
     evalHistory,
     counts,
-    summaryComment,
     isRealStockfish: true,
   };
 
@@ -1647,7 +1526,7 @@ export async function analyzeFullGameAsync(
   ]);
 
   if (onProgress) {
-    onProgress(100, 'Analysis complete');
+    onProgress(100, tk('Analysis complete'));
   }
 
   return result;

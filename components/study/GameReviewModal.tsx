@@ -1,6 +1,9 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { moveComment } from '@/lib/chess/moveComment';
+import { errorText, tk } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -270,6 +273,7 @@ export default function GameReviewModal({
   onClose,
   onAddToTraining,
 }: GameReviewModalProps) {
+  const { t, tp } = useI18n();
   // 4 distinct ChessAtlas view modes: 'report', 'detail', 'retry', 'insights'
   const [viewMode, setViewMode] = useState<ReviewViewMode>('report');
   const [currentPly, setCurrentPly] = useState(0);
@@ -302,7 +306,7 @@ export default function GameReviewModal({
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [progressPercent, setProgressPercent] = useState(initialCached ? 100 : 0);
   const [progressText, setProgressText] = useState(
-    initialCached ? 'Analysis ready' : 'Initializing Stockfish 19 NNUE engine...'
+    initialCached ? t('Analysis ready') : t('Starting Stockfish 19…')
   );
 
   const mountedRef = useRef(true);
@@ -324,17 +328,17 @@ export default function GameReviewModal({
       setIsLoading(true);
       setAnalysisError(null);
       setProgressPercent(15);
-      setProgressText(force ? 'Re-analyzing with Stockfish 19 NNUE...' : 'Loading game analysis...');
+      setProgressText(force ? t('Re-analysing with Stockfish 19…') : t('Loading the game analysis…'));
 
       analyzeFullGameAsync(
         game,
         userColor,
         dag,
         activeRepertoire ?? undefined,
-        (pct, msg) => {
+        (pct, msg, params) => {
           if (mountedRef.current && analysisRunIdRef.current === runId) {
             setProgressPercent(pct);
-            setProgressText(msg);
+            setProgressText(t(msg, params));
           }
         },
         force
@@ -348,7 +352,7 @@ export default function GameReviewModal({
         .catch((err) => {
           console.error('Failed to analyze game with Stockfish:', err);
           if (!mountedRef.current || analysisRunIdRef.current !== runId) return;
-          setAnalysisError(err instanceof Error ? err.message : 'Engine analysis failed');
+          setAnalysisError(errorText(err, t, 'Engine analysis failed.'));
           setIsLoading(false);
         });
     },
@@ -377,6 +381,7 @@ export default function GameReviewModal({
   const totalPlies = reviewResult ? (reviewResult.moves?.length ?? 0) : 0;
   const currentMove: MoveReviewItem | undefined =
     reviewResult && currentPly > 0 ? reviewResult.moves[currentPly - 1] : undefined;
+  const currentComment = currentMove ? moveComment(currentMove, t) : null;
 
   // Reset interactive variation exploration whenever currentPly changes
   useEffect(() => {
@@ -657,7 +662,7 @@ export default function GameReviewModal({
 
   // Mascot Mood & Summary Header
   const mascotMood = useMemo(() => {
-    if (!reviewResult) return { expression: 'idle', title: 'Game Analyzed', desc: '' };
+    if (!reviewResult) return { expression: 'idle', title: t('Game analysed'), desc: '' };
     const userAcc = userColor === 'white' ? reviewResult.whiteAccuracy : reviewResult.blackAccuracy;
     const oppAcc = userColor === 'white' ? reviewResult.blackAccuracy : reviewResult.whiteAccuracy;
     const res = game.result;
@@ -670,23 +675,23 @@ export default function GameReviewModal({
     if (isWin) {
       return {
         expression: 'happy' as const,
-        title: 'Victory! Outstanding Game',
-        desc: `You played with ${userAcc.toFixed(1)}% accuracy compared to opponent's ${oppAcc.toFixed(1)}%.`,
+        title: t('You won'),
+        desc: t('Your accuracy: {you}%. Your opponent’s: {opp}%.', { you: userAcc.toFixed(1), opp: oppAcc.toFixed(1) }),
       };
     }
     if (isLoss) {
       return {
         expression: 'sad' as const,
-        title: 'A tough loss worth studying',
-        desc: `You scored ${userAcc.toFixed(1)}% accuracy. Review your critical mistakes to turn games around.`,
+        title: t('You lost'),
+        desc: t('Your accuracy: {you}%. Your opponent’s: {opp}%.', { you: userAcc.toFixed(1), opp: oppAcc.toFixed(1) }),
       };
     }
     return {
       expression: 'idle' as const,
-      title: 'A balanced, hard-fought game',
-      desc: `Both players matched evenly with ${userAcc.toFixed(1)}% and ${oppAcc.toFixed(1)}% accuracy.`,
+      title: game.result === '1/2-1/2' ? t('Draw') : t('Game analysed'),
+      desc: t('Your accuracy: {you}%. Your opponent’s: {opp}%.', { you: userAcc.toFixed(1), opp: oppAcc.toFixed(1) }),
     };
-  }, [reviewResult, userColor, game.result]);
+  }, [reviewResult, userColor, game.result, t]);
 
   // Move validation handler for Retry Mistakes Mode
   const handleRetryBoardMove = (move: { from: string; to: string; san: string; promotion?: string }) => {
@@ -758,7 +763,7 @@ export default function GameReviewModal({
             </span>
             <div className="truncate">
               <h2 className="text-sm font-bold text-fg truncate flex items-center gap-2">
-                <span>Game Review</span>
+                <span>{t('Game Review')}</span>
                 <span className="text-xs font-mono text-fg-2 font-normal">
                   ({game.white} vs {game.black})
                 </span>
@@ -778,7 +783,7 @@ export default function GameReviewModal({
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              <span>Report</span>
+              <span>{t('Report')}</span>
             </button>
             <button
               type="button"
@@ -793,7 +798,7 @@ export default function GameReviewModal({
               }`}
             >
               <List className="h-3.5 w-3.5" />
-              <span>Analysis</span>
+              <span>{t('Analysis')}</span>
             </button>
             <button
               type="button"
@@ -806,7 +811,7 @@ export default function GameReviewModal({
               }`}
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>Retry ({retryMistakes.length})</span>
+              <span>{t('Retry ({n})', { n: retryMistakes.length })}</span>
             </button>
             <button
               type="button"
@@ -818,7 +823,7 @@ export default function GameReviewModal({
               }`}
             >
               <ChartLineUp className="h-3.5 w-3.5" weight="bold" />
-              <span>Insights</span>
+              <span>{t('Insights')}</span>
             </button>
           </div>
 
@@ -828,7 +833,7 @@ export default function GameReviewModal({
               type="button"
               onClick={() => setSoundEnabled((s) => !s)}
               className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors"
-              title={soundEnabled ? 'Mute Sounds' : 'Enable Sounds'}
+              title={soundEnabled ? t('Mute sounds') : t('Turn sounds on')}
             >
               {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
@@ -836,7 +841,7 @@ export default function GameReviewModal({
               type="button"
               onClick={handleForceReanalyze}
               className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors"
-              title="Force Engine Re-analysis"
+              title={t('Force Engine Re-analysis')}
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -844,7 +849,7 @@ export default function GameReviewModal({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors ml-1"
-              title="Close Review"
+              title={t('Close Review')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -862,7 +867,7 @@ export default function GameReviewModal({
                 <Cpu className="h-5 w-5 text-fg absolute inset-0 m-auto" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-fg">Stockfish 19 NNUE Engine Review</h3>
+                <h3 className="text-base font-bold text-fg">{t('Stockfish 19 NNUE Engine Review')}</h3>
                 <p className="text-xs text-fg-2 mt-1 font-mono">{progressText}</p>
               </div>
               <div className="w-full bg-fg/10 h-2 rounded-full overflow-hidden">
@@ -881,14 +886,14 @@ export default function GameReviewModal({
         {!isLoading && !reviewResult && (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3">
             <p className="text-sm font-bold text-loss">
-              {analysisError || 'Could not complete engine review.'}
+              {analysisError || t('Could not complete the engine review.')}
             </p>
             <button
               type="button"
               onClick={handleForceReanalyze}
               className="rounded-xl bg-win hover:bg-win text-on-ink font-bold text-xs px-4 py-2 cursor-pointer"
             >
-              Retry Engine Analysis
+              {t('Retry Engine Analysis')}
             </button>
           </div>
         )}
@@ -937,7 +942,7 @@ export default function GameReviewModal({
                 </div>
                 <AccuracyRing accuracy={reviewResult.whiteAccuracy} />
                 <span className="text-2xs text-fg-2 font-semibold">
-                  White Accuracy
+                  {t('White Accuracy')}
                 </span>
               </div>
 
@@ -960,7 +965,7 @@ export default function GameReviewModal({
                 </div>
                 <AccuracyRing accuracy={reviewResult.blackAccuracy} />
                 <span className="text-2xs text-fg-2 font-semibold">
-                  Black Accuracy
+                  {t('Black Accuracy')}
                 </span>
               </div>
             </div>
@@ -968,8 +973,8 @@ export default function GameReviewModal({
             {/* Interactive Monotone Evaluation Area Chart */}
             <div className="rounded-2xl border border-fg/10 bg-canvas p-4 flex flex-col gap-2">
               <div className="flex items-center justify-between text-xs text-fg-2 font-medium px-1">
-                <span>Evaluation Timeline</span>
-                <span className="text-2xs font-mono">Click point to jump to ply</span>
+                <span>{t('Evaluation Timeline')}</span>
+                <span className="text-2xs font-mono">{t('Click point to jump to ply')}</span>
               </div>
               <EvaluationAreaChart
                 moves={reviewResult.moves}
@@ -985,10 +990,10 @@ export default function GameReviewModal({
             {/* 4-Column Move Classification Breakdown Table */}
             <div className="rounded-2xl border border-fg/10 bg-fg/[0.02] overflow-hidden p-4">
               <div className="grid grid-cols-[1fr_3.5rem_2.5rem_3.5rem] items-center gap-2 pb-2 mb-2 border-b border-fg/10 text-xs text-fg-2 font-semibold px-2">
-                <span>Classification</span>
-                <span className="text-center">White</span>
-                <span className="text-center">Icon</span>
-                <span className="text-center">Black</span>
+                <span>{t('Classification')}</span>
+                <span className="text-center">{t('White')}</span>
+                <span className="text-center">{t('Icon')}</span>
+                <span className="text-center">{t('Black')}</span>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -1036,7 +1041,7 @@ export default function GameReviewModal({
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win py-3.5 text-sm font-extrabold text-on-ink transition-transform active:scale-[0.98] cursor-pointer"
               >
                 <Play className="h-4 w-4 fill-current" />
-                <span>Start Review</span>
+                <span>{t('Start Review')}</span>
               </button>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -1047,7 +1052,7 @@ export default function GameReviewModal({
                   className="flex items-center justify-center gap-2 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-3 text-xs sm:text-sm font-bold text-fg transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                 >
                   <RefreshCw className="h-4 w-4 text-ink" />
-                  <span>Retry Mistakes ({retryMistakes.length})</span>
+                  <span>{t('Retry mistakes ({n})', { n: retryMistakes.length })}</span>
                 </button>
 
                 <button
@@ -1056,7 +1061,7 @@ export default function GameReviewModal({
                   className="flex items-center justify-center gap-2 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-3 text-xs sm:text-sm font-bold text-fg transition-colors cursor-pointer"
                 >
                   <ChartLineUp className="h-4 w-4 text-win" weight="bold" />
-                  <span>Insights</span>
+                  <span>{t('Insights')}</span>
                 </button>
               </div>
             </div>
@@ -1128,7 +1133,7 @@ export default function GameReviewModal({
                       }}
                       disabled={currentPly <= 0}
                       className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="First Move"
+                      title={t('First Move')}
                     >
                       <ChevronsLeft className="h-4 w-4" />
                     </button>
@@ -1140,7 +1145,7 @@ export default function GameReviewModal({
                       }}
                       disabled={currentPly <= 0}
                       className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Previous Move"
+                      title={t('Previous Move')}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -1160,7 +1165,7 @@ export default function GameReviewModal({
                       }}
                       disabled={currentPly >= totalPlies}
                       className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Next Move"
+                      title={t('Next Move')}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -1172,7 +1177,7 @@ export default function GameReviewModal({
                       }}
                       disabled={currentPly >= totalPlies}
                       className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Last Move"
+                      title={t('Last Move')}
                     >
                       <ChevronsRight className="h-4 w-4" />
                     </button>
@@ -1187,9 +1192,9 @@ export default function GameReviewModal({
                     type="button"
                     onClick={() => setBoardOrientation((o) => (o === 'white' ? 'black' : 'white'))}
                     className="p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg transition-colors text-xs font-bold"
-                    title="Flip Board"
+                    title={t('Flip Board')}
                   >
-                    Flip
+                    {t('Flip')}
                   </button>
                 </div>
 
@@ -1215,7 +1220,7 @@ export default function GameReviewModal({
                   className="flex items-center gap-1.5 text-xs font-bold text-win hover:text-win transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  <span>Overview Report</span>
+                  <span>{t('Overview Report')}</span>
                 </button>
                 {retryMistakes.length > 0 && (
                   <button
@@ -1224,7 +1229,7 @@ export default function GameReviewModal({
                     className="flex items-center gap-1.5 text-xs font-bold text-ink hover:text-ink transition-colors cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Retry Mistakes ({retryMistakes.length})</span>
+                    <span>{t('Retry mistakes ({n})', { n: retryMistakes.length })}</span>
                   </button>
                 )}
               </div>
@@ -1258,18 +1263,14 @@ export default function GameReviewModal({
                         <div className="relative flex items-center justify-between gap-2">
                           <span className="text-xs sm:text-sm font-extrabold text-fg truncate">
                             {Math.ceil(currentMove.ply / 2)}.
-                            {currentMove.ply % 2 === 1 ? '' : '..'} {currentMove.san} is{' '}
-                            {currentMove.classification === 'inaccuracy' || currentMove.classification === 'excellent'
-                              ? 'an'
-                              : 'a'}{' '}
-                            {CLASSIFICATION_META[currentMove.classification]?.label.toLowerCase()} move
+                            {currentMove.ply % 2 === 1 ? '' : '..'} {currentMove.san} · {t(CLASSIFICATION_META[currentMove.classification]?.label ?? '')}
                           </span>
                           <span className="shrink-0 rounded-md bg-fg/10 px-1.5 py-0.5 font-mono text-2xs font-bold text-fg">
                             {evalLabel}
                           </span>
                         </div>
                         <p className="relative mt-1 text-xs leading-snug text-fg-3">
-                          {currentMove.comment}
+                          {currentComment?.comment}
                           {currentMove.bestMove &&
                             currentMove.bestMove.san !== currentMove.san &&
                             (currentMove.classification === 'inaccuracy' ||
@@ -1277,7 +1278,7 @@ export default function GameReviewModal({
                               currentMove.classification === 'miss' ||
                               currentMove.classification === 'blunder') && (
                               <span className="ml-1 font-bold text-win">
-                                Best was {currentMove.bestMove.san}.
+                                {t('Best was {move}.', { move: currentMove.bestMove.san })}
                               </span>
                             )}
                         </p>
@@ -1288,7 +1289,7 @@ export default function GameReviewModal({
                     {currentMove.isRepertoireMove && (
                       <div className="flex items-center gap-2 rounded-xl border border-win/30 bg-win/10 px-3 py-1.5 text-xs font-semibold text-win">
                         <BookOpen className="h-3.5 w-3.5 shrink-0 text-win" />
-                        <span>Matches your opening repertoire preparation</span>
+                        <span>{t('Matches your opening repertoire preparation')}</span>
                       </div>
                     )}
                     {currentMove.isDeviation && (
@@ -1296,7 +1297,7 @@ export default function GameReviewModal({
                         <div className="flex items-center gap-2 text-loss">
                           <span className="size-2 rounded-full bg-loss shrink-0" />
                           <span>
-                            Repertoire deviation! Your prepared move was{' '}
+                            {t('Repertoire deviation: your prepared move was')}{' '}
                             <strong className="font-mono text-fg">{currentMove.expectedRepertoireSan}</strong>
                           </span>
                         </div>
@@ -1306,7 +1307,7 @@ export default function GameReviewModal({
                             onClick={() => onAddToTraining(fenToNodeId(currentMove.fenBefore))}
                             className="shrink-0 rounded-lg bg-loss/20 hover:bg-loss/30 border border-loss/40 px-2 py-1 text-2xs font-bold text-loss transition-colors cursor-pointer"
                           >
-                            Train
+                            {t('Train')}
                           </button>
                         )}
                       </div>
@@ -1320,7 +1321,7 @@ export default function GameReviewModal({
                         className="flex items-center gap-1.5 text-2xs font-mono font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                       >
                         <Cpu className="h-3.5 w-3.5 text-win" />
-                        <span>SF 19 NNUE</span>
+                        <span>{t('SF 19 NNUE')}</span>
                         <span className="rounded bg-fg/10 px-1.5 py-0.2 text-2xs text-win">
                           {evalLabel}
                         </span>
@@ -1337,21 +1338,21 @@ export default function GameReviewModal({
                           }`}
                         >
                           <Lightbulb className="h-3.5 w-3.5" />
-                          <span>Best: {currentMove.bestMove.san}</span>
+                          <span>{t('Best: {move}', { move: currentMove.bestMove.san })}</span>
                         </button>
                       )}
                     </div>
 
-                    {enginePanelOpen && currentMove.tacticalExplanation && (
+                    {enginePanelOpen && currentComment?.explanation && (
                       <div className="p-2.5 rounded-xl bg-fg/[0.03] border border-fg/[0.06] text-xs text-fg-2 font-sans leading-relaxed">
-                        {currentMove.tacticalExplanation}
+                        {currentComment?.explanation}
                       </div>
                     )}
                   </div>
                 ) : (
                   <div className="text-center py-3">
                     <p className="text-xs text-fg-2">
-                      Starting position. Use arrow keys or play moves on the board to explore variations.
+                      {t('Starting position. Use arrow keys or play moves on the board to explore variations.')}
                     </p>
                   </div>
                 )}
@@ -1360,7 +1361,7 @@ export default function GameReviewModal({
               {/* Exploring Variation Banner (ChessAtlas Os in useEngineEnabled-CClyn6Sc.js) */}
               {isExploring && (
                 <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-ink/20 bg-ink/10 text-xs shrink-0">
-                  <span className="font-semibold text-ink">Exploring variation on board</span>
+                  <span className="font-semibold text-ink">{t('Exploring variation on board')}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1370,7 +1371,7 @@ export default function GameReviewModal({
                     className="flex items-center gap-1 font-bold text-ink hover:text-fg transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
-                    <span>Reset</span>
+                    <span>{t('Reset')}</span>
                   </button>
                 </div>
               )}
@@ -1415,13 +1416,13 @@ export default function GameReviewModal({
                             {whiteMove.isDeviation && (
                               <span
                                 className="text-2xs text-loss"
-                                title={`Repertoire deviation (expected ${whiteMove.expectedRepertoireSan})`}
+                                title={t('Repertoire deviation (expected {move})', { move: whiteMove.expectedRepertoireSan ?? '' })}
                               >
                                 ●
                               </span>
                             )}
                             {whiteMove.isTransposition && (
-                              <span className="text-2xs text-ink" title="Transposed into repertoire">
+                              <span className="text-2xs text-ink" title={t('Transposed into repertoire')}>
                                 ⇄
                               </span>
                             )}
@@ -1454,13 +1455,13 @@ export default function GameReviewModal({
                             {blackMove.isDeviation && (
                               <span
                                 className="text-2xs text-loss"
-                                title={`Repertoire deviation (expected ${blackMove.expectedRepertoireSan})`}
+                                title={t('Repertoire deviation (expected {move})', { move: blackMove.expectedRepertoireSan ?? '' })}
                               >
                                 ●
                               </span>
                             )}
                             {blackMove.isTransposition && (
-                              <span className="text-2xs text-ink" title="Transposed into repertoire">
+                              <span className="text-2xs text-ink" title={t('Transposed into repertoire')}>
                                 ⇄
                               </span>
                             )}
@@ -1544,16 +1545,16 @@ export default function GameReviewModal({
                   className="flex items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer self-start"
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  <span>Back to Report</span>
+                  <span>{t('Back to Report')}</span>
                 </button>
 
                 <div className="flex items-center gap-3 p-4 rounded-xl bg-fg/[0.03] border border-fg/10">
                   <ClassificationIcon classification={activeMistake.classification} size={32} />
                   <div>
-                    <h3 className="text-sm font-bold text-fg">Find the Best Move</h3>
+                    <h3 className="text-sm font-bold text-fg">{t('Find the Best Move')}</h3>
                     <p className="text-xs text-fg-2 mt-0.5">
-                      You played{' '}
-                      <span className="font-mono font-bold text-loss">{activeMistake.playedSan}</span> in the game.
+                      {t('In the game you played')}{' '}
+                      <span className="font-mono font-bold text-loss">{activeMistake.playedSan}</span>.
                     </p>
                   </div>
                 </div>
@@ -1561,21 +1562,21 @@ export default function GameReviewModal({
                 {/* Live Feedback Box */}
                 {retryStatus === 'asking' && (
                   <div className="p-4 rounded-xl bg-ink/10 border border-ink/20 text-xs text-ink">
-                    Make your move on the board to find the engine&apos;s best recommendation.
+                    {t('Play the move you think is best on the board.')}
                   </div>
                 )}
 
                 {retryStatus === 'played' && (
                   <div className="p-4 rounded-xl bg-ink/15 border border-ink/30 text-xs text-ink flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
-                    <span>That&apos;s the mistake you played during the game! Try to find a better tactic.</span>
+                    <span>{t('That is the move you played in the game. Look for a better one.')}</span>
                   </div>
                 )}
 
                 {retryStatus === 'wrong' && (
                   <div className="p-4 rounded-xl bg-loss/15 border border-loss/30 text-xs text-loss flex items-center gap-2">
                     <X className="h-4 w-4 shrink-0" />
-                    <span>Not the best move. Try again, or click &quot;Show Solution&quot;.</span>
+                    <span>{t('Not the best move. Try again, or show the solution.')}</span>
                   </div>
                 )}
 
@@ -1583,9 +1584,9 @@ export default function GameReviewModal({
                   <div className="p-4 rounded-xl bg-win/20 border border-win/40 text-xs text-win flex items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 shrink-0 text-win" />
                     <div>
-                      <span className="font-extrabold block text-sm">Solved!</span>
+                      <span className="font-extrabold block text-sm">{t('Solved!')}</span>
                       <span>
-                        <strong className="font-mono text-fg">{activeMistake.bestSan}</strong> is the best move in this position.
+                        <strong className="font-mono text-fg">{activeMistake.bestSan}</strong> {t('is the best move in this position.')}
                       </span>
                     </div>
                   </div>
@@ -1593,7 +1594,7 @@ export default function GameReviewModal({
 
                 {retryStatus === 'revealed' && (
                   <div className="p-4 rounded-xl bg-win/15 border border-win/30 text-xs text-win">
-                    The best move was <strong className="font-mono text-fg">{activeMistake.bestSan}</strong> (indicated with the green arrow).
+                    {t('The best move was')} <strong className="font-mono text-fg">{activeMistake.bestSan}</strong> {t('(shown by the green arrow).')}
                   </div>
                 )}
               </div>
@@ -1606,7 +1607,7 @@ export default function GameReviewModal({
                     onClick={handleNextMistake}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win py-3.5 text-sm font-extrabold text-on-ink transition-transform active:scale-[0.98] cursor-pointer"
                   >
-                    <span>{retryIndex + 1 < retryMistakes.length ? 'Next Mistake' : 'Finish Retry'}</span>
+                    <span>{retryIndex + 1 < retryMistakes.length ? t('Next mistake') : t('Finish')}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 ) : (
@@ -1617,14 +1618,14 @@ export default function GameReviewModal({
                       className="w-full flex items-center justify-center gap-2 rounded-xl border border-fg/15 bg-fg/5 hover:bg-fg/10 py-3 text-xs font-bold text-fg hover:text-fg transition-colors cursor-pointer"
                     >
                       <Eye className="h-4 w-4" />
-                      <span>Show Solution</span>
+                      <span>{t('Show Solution')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleNextMistake}
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-transparent hover:bg-fg/5 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                     >
-                      <span>Skip this mistake</span>
+                      <span>{t('Skip this mistake')}</span>
                     </button>
                   </>
                 )}
@@ -1646,10 +1647,10 @@ export default function GameReviewModal({
                 className="flex items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
-                <span>Back to Report</span>
+                <span>{t('Back to Report')}</span>
               </button>
               <span className="text-xs font-bold text-win">
-                Game Insights
+                {t('Game Insights')}
               </span>
             </div>
 
@@ -1661,7 +1662,7 @@ export default function GameReviewModal({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-extrabold text-fg">
-                    {insightsData.openingName}
+                    {insightsData.openingName ?? t('Unknown opening')}
                   </p>
                   {insightsData.openingEco && (
                     <span className="rounded bg-fg/10 px-1.5 py-0.5 text-2xs font-mono font-bold text-fg">
@@ -1671,7 +1672,7 @@ export default function GameReviewModal({
                 </div>
                 {insightsData.lastBookPly > 0 && (
                   <p className="text-xs text-fg-2 mt-0.5">
-                    Last book move: Move {Math.ceil(insightsData.lastBookPly / 2)}
+                    {t('Last book move: move {n}', { n: Math.ceil(insightsData.lastBookPly / 2) })}
                   </p>
                 )}
               </div>
@@ -1680,15 +1681,15 @@ export default function GameReviewModal({
             {/* 2. Accuracy by Phase (ChessAtlas Un + nr) */}
             <div className="rounded-2xl border border-fg/10 bg-fg/[0.02] p-4 sm:p-5 flex flex-col gap-4">
               <p className="text-2xs font-bold text-fg-2">
-                Accuracy by Phase
+                {t('Accuracy by Phase')}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {(
                   [
-                    ['opening', 'Opening'],
-                    ['middlegame', 'Middlegame'],
-                    ['endgame', 'Endgame'],
+                    ['opening', tk('Opening')],
+                    ['middlegame', tk('Middlegame')],
+                    ['endgame', tk('Endgame')],
                   ] as const
                 ).map(([phaseKey, phaseLabel]) => {
                   const phaseObj = insightsData.phases[phaseKey];
@@ -1709,7 +1710,7 @@ export default function GameReviewModal({
                       key={phaseKey}
                       className="flex flex-col items-center gap-2.5 rounded-xl border border-fg/[0.06] bg-fg/[0.02] p-3.5"
                     >
-                      <span className="text-xs font-bold text-fg">{phaseLabel}</span>
+                      <span className="text-xs font-bold text-fg">{t(phaseLabel)}</span>
 
                       {userPhaseAcc !== null ? (
                         <>
@@ -1728,7 +1729,7 @@ export default function GameReviewModal({
                           <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
                             {phaseObj && phaseObj.userErrors.length === 0 ? (
                               <span className="inline-flex items-center gap-1 rounded-md bg-win/15 border border-win/30 px-2 py-0.5 text-2xs font-bold text-win">
-                                <CheckCircle2 className="h-3 w-3" /> Clean phase
+                                <CheckCircle2 className="h-3 w-3" /> {t('No errors')}
                               </span>
                             ) : (
                               phaseObj?.userErrors.slice(0, 6).map((err) => (
@@ -1740,7 +1741,7 @@ export default function GameReviewModal({
                                     setViewMode('detail');
                                   }}
                                   className="inline-flex items-center gap-1 rounded-md bg-fg/5 hover:bg-fg/15 border border-fg/10 px-1.5 py-0.5 text-2xs font-mono font-bold text-fg transition-colors cursor-pointer"
-                                  title={`Jump to ${err.moveNum}. ${err.san} (-${err.winDrop}% win prob)`}
+                                  title={t('Go to {move} (−{n}% win chance)', { move: `${err.moveNum}. ${err.san}`, n: err.winDrop })}
                                 >
                                   <ClassificationIcon classification={err.classification} size={13} />
                                   <span>{err.san}</span>
@@ -1751,7 +1752,7 @@ export default function GameReviewModal({
                         </>
                       ) : (
                         <div className="flex size-20 items-center justify-center">
-                          <span className="text-xs text-fg-3">Not reached</span>
+                          <span className="text-xs text-fg-3">{t('Not reached')}</span>
                         </div>
                       )}
                     </div>
@@ -1778,19 +1779,19 @@ export default function GameReviewModal({
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-2xs font-bold text-fg-2">
-                        Costliest Move
+                        {t('Costliest Move')}
                       </p>
                       <p className="text-sm font-extrabold text-fg mt-0.5">
                         {insightsData.costliestMove.moveNum}
                         {userColor === 'white' ? '. ' : '... '}
                         {insightsData.costliestMove.san}{' '}
                         <span className="font-mono text-xs font-bold text-loss">
-                          (-{insightsData.costliestMove.winDrop}% win chance)
+                          {t('(−{n}% win chance)', { n: insightsData.costliestMove.winDrop })}
                         </span>
                       </p>
                       {insightsData.costliestMove.bestSan && (
                         <p className="text-xs text-win mt-0.5 font-mono">
-                          Best was {insightsData.costliestMove.bestSan}
+                          {t('Best was {move}', { move: insightsData.costliestMove.bestSan })}
                         </p>
                       )}
                     </div>
@@ -1811,12 +1812,12 @@ export default function GameReviewModal({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-2xs font-bold text-fg-2">
-                        Longest Think
+                        {t('Longest Think')}
                       </p>
                       <p className="text-sm font-extrabold text-fg mt-0.5">
                         {insightsData.longestThink.timeSeconds}s{' '}
                         <span className="font-normal text-xs text-fg-2">
-                          on {insightsData.longestThink.moveNum}
+                          {t('on')} {insightsData.longestThink.moveNum}
                           {userColor === 'white' ? '. ' : '... '}
                           {insightsData.longestThink.san}
                         </span>
@@ -1834,7 +1835,7 @@ export default function GameReviewModal({
                   <span className="size-2.5 rounded-full bg-raised ring-2 ring-fg/20 shrink-0" />
                   <span className="text-xs font-bold text-fg truncate">{game.white}</span>
                 </div>
-                <span className="text-2xs font-bold text-fg-3">vs</span>
+                <span className="text-2xs font-bold text-fg-3">{t('vs')}</span>
                 <div className="flex items-center justify-end gap-2 min-w-0">
                   <span className="text-xs font-bold text-fg truncate">{game.black}</span>
                   <span className="size-2.5 rounded-full bg-surface border border-fg/50 shrink-0" />
@@ -1847,7 +1848,7 @@ export default function GameReviewModal({
                   <span className="text-sm font-mono font-extrabold text-fg tabular-nums">
                     {insightsData.whiteRating ?? '—'}
                   </span>
-                  <span className="text-xs font-semibold text-fg-2">Rating</span>
+                  <span className="text-xs font-semibold text-fg-2">{t('Rating')}</span>
                   <span className="text-right text-sm font-mono font-extrabold text-fg tabular-nums">
                     {insightsData.blackRating ?? '—'}
                   </span>
@@ -1858,7 +1859,7 @@ export default function GameReviewModal({
                   <span className="text-sm font-mono font-bold text-fg">
                     {insightsData.whiteAcpl ?? '—'}
                   </span>
-                  <span className="text-xs font-semibold text-fg-2">Avg Centipawn Loss (ACPL)</span>
+                  <span className="text-xs font-semibold text-fg-2">{t('Avg Centipawn Loss (ACPL)')}</span>
                   <span className="text-right text-sm font-mono font-bold text-fg">
                     {insightsData.blackAcpl ?? '—'}
                   </span>
@@ -1870,7 +1871,7 @@ export default function GameReviewModal({
                     <span className="text-sm font-mono font-bold text-fg">
                       {insightsData.whiteAvgMoveTime !== null ? `${insightsData.whiteAvgMoveTime}s` : '—'}
                     </span>
-                    <span className="text-xs font-semibold text-fg-2">Avg Move Time</span>
+                    <span className="text-xs font-semibold text-fg-2">{t('Avg Move Time')}</span>
                     <span className="text-right text-sm font-mono font-bold text-fg">
                       {insightsData.blackAvgMoveTime !== null ? `${insightsData.blackAvgMoveTime}s` : '—'}
                     </span>
