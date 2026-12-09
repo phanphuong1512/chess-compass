@@ -20,7 +20,7 @@ export interface PositionEngineEval {
   bestMoveUci?: string;
   topLines?: EngineTopLine[];
   source: 'lichess-cloud' | 'local-stockfish';
-  engineLabel?: 'SF 19 94MB NNUE' | 'SF 19 NNUE';
+  engineLabel?: 'Lichess cloud' | 'SF 19 NNUE';
 }
 
 export function isMultiThreadWasmSupported(): boolean {
@@ -391,7 +391,7 @@ function buildFromCloudResponse(
     bestMoveUci: best.moveUci || undefined,
     topLines,
     source: 'lichess-cloud',
-    engineLabel: 'SF 19 94MB NNUE',
+    engineLabel: 'Lichess cloud',
   };
 }
 

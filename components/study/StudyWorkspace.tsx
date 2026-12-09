@@ -327,7 +327,7 @@ export default function StudyWorkspace() {
   const currentNodeId = fenToNodeId(currentFen);
   const selectedNode = dag.getNode(currentNodeId);
 
-  // Live Stockfish 19 NNUE + Lichess 94MB Cloud NNUE Engine (shared across EvalBar, Board Arrows, Builder, & LiveEngineBar)
+  // Live Stockfish 19 NNUE + Lichess cloud eval (shared across EvalBar, Board Arrows, Builder, & LiveEngineBar)
   const liveEngineActive =
     !isTraining &&
     studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board';
@@ -1986,7 +1986,7 @@ export default function StudyWorkspace() {
 
                 {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}
                 <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-fg/[0.08] bg-surface flex flex-col min-h-[520px] lg:min-h-0 lg:h-full">
-                  {/* Live Stockfish 19 NNUE + Lichess 94MB Cloud Bar */}
+                  {/* Live Stockfish 19 NNUE + Lichess cloud eval bar */}
                   <LiveEngineBar
                     engine={liveEngine}
                     fen={currentFen}

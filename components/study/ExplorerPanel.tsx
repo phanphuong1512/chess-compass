@@ -253,7 +253,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         </div>
       </div>
 
-      {/* Cloud Stockfish 19 94MB NNUE Evaluation Banner (Always live, Zero Auth needed) */}
+      {/* Lichess cloud evaluation banner */}
       {cloudEval && cloudEval.pvs && cloudEval.pvs.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-win/30 bg-win/10 px-3 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">

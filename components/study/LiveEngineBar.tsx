@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -128,6 +129,7 @@ function PvMoveSequence({
   readOnly: boolean;
   expanded: boolean;
 }) {
+  const { t } = useI18n();
   const rowRef = useRef<HTMLDivElement>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -324,7 +326,7 @@ function PvMoveSequence({
                     )
                   }
                   className="p-1 rounded text-fg-2 hover:text-fg hover:bg-fg/10 disabled:opacity-30 cursor-pointer"
-                  title="Decrease preview board size"
+                  title={t('Decrease preview board size')}
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
@@ -340,7 +342,7 @@ function PvMoveSequence({
                     )
                   }
                   className="p-1 rounded text-fg-2 hover:text-fg hover:bg-fg/10 disabled:opacity-30 cursor-pointer"
-                  title="Increase preview board size"
+                  title={t('Increase preview board size')}
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
@@ -374,6 +376,7 @@ export default function LiveEngineBar({
   showToggle = true,
   className = '',
 }: LiveEngineBarProps) {
+  const { t } = useI18n();
   const internalEngine = useStockfishLive(fen, {
     active: externalEngine === undefined,
     defaultEnabled,
@@ -463,20 +466,10 @@ export default function LiveEngineBar({
 
         {/* Identity & Live Depth Telemetry (min-w-0 overflow-hidden guarantees zero overlap with right icons) */}
         <div className="flex items-center gap-1 text-xs text-fg-2 flex-1 min-w-0 overflow-hidden">
-          <span className="font-bold text-fg whitespace-nowrap shrink-0">SF 19</span>
           {isCloud && settings.enabled ? (
-            <>
-              <span className="hidden 2xl:inline text-2xs text-fg-2 whitespace-nowrap shrink-0">
-                94MB
-              </span>
-              <span className="font-semibold text-win whitespace-nowrap shrink-0">
-                NNUE
-              </span>
-            </>
+            <span className="font-bold text-fg whitespace-nowrap shrink-0">Lichess</span>
           ) : (
-            <span className="font-semibold text-ink whitespace-nowrap shrink-0">
-              NNUE
-            </span>
+            <span className="font-bold text-fg whitespace-nowrap shrink-0">SF 19</span>
           )}
 
           {settings.enabled && isAnalyzing && (
@@ -495,10 +488,10 @@ export default function LiveEngineBar({
           {settings.enabled && isCloud && topLine && (
             <span
               className="inline-flex items-center gap-0.5 rounded bg-win/15 border border-win/35 px-1 py-0.2 text-2xs font-extrabold text-win shrink-0 whitespace-nowrap"
-              title="Lichess Cloud Stockfish 19 94MB NNUE"
+              title={t('Evaluation from the Lichess cloud database')}
             >
               <Cloud className="h-2.5 w-2.5 shrink-0" />
-              <span>Cloud</span>
+              <span>{t('Cloud')}</span>
             </span>
           )}
         </div>
@@ -513,8 +506,8 @@ export default function LiveEngineBar({
                 goInfinite();
               }}
               className="h-6 w-6 flex items-center justify-center rounded-md hover:bg-fg/10 text-fg-2 hover:text-fg transition-colors shrink-0 cursor-pointer"
-              title="Extend analysis to infinite depth"
-              aria-label="Go infinite"
+              title={t('Extend analysis to infinite depth')}
+              aria-label={t('Go infinite')}
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -531,8 +524,8 @@ export default function LiveEngineBar({
                   ? 'bg-fg/15 text-ink'
                   : 'text-fg-2 hover:text-fg hover:bg-fg/10'
               }`}
-              title="Engine settings"
-              aria-label="Engine settings"
+              title={t('Engine settings')}
+              aria-label={t('Engine settings')}
             >
               <Cpu className="h-3.5 w-3.5" />
             </button>
@@ -543,13 +536,13 @@ export default function LiveEngineBar({
                 className="absolute right-0 top-full mt-2 w-72 p-4 rounded-xl border border-fg/15 bg-raised shadow-2xl z-50 space-y-4"
               >
                 <p className="text-2xs font-bold text-fg-2">
-                  ENGINE SETTINGS
+                  {t('Engine settings').toUpperCase()}
                 </p>
 
                 {/* Depth */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-fg">Depth</span>
+                    <span className="font-medium text-fg">{t('Depth')}</span>
                     <span className="tabular-nums text-fg-2 font-mono">
                       {settings.depth}
                     </span>
@@ -560,14 +553,14 @@ export default function LiveEngineBar({
                     step={1}
                     value={settings.depth}
                     onChange={(depth) => updateSettings({ depth })}
-                    ariaLabel="Engine depth"
+                    ariaLabel={t('Engine depth')}
                   />
                 </div>
 
                 {/* Lines */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-fg">Lines</span>
+                    <span className="font-medium text-fg">{t('Lines')}</span>
                     <span className="tabular-nums text-fg-2 font-mono">
                       {settings.multiPv} / 5
                     </span>
@@ -578,31 +571,31 @@ export default function LiveEngineBar({
                     step={1}
                     value={settings.multiPv}
                     onChange={(multiPv) => updateSettings({ multiPv })}
-                    ariaLabel="Engine MultiPV lines"
+                    ariaLabel={t('Engine lines')}
                   />
                 </div>
 
                 {/* Best-move arrows */}
                 <label className="flex items-center justify-between text-xs cursor-pointer">
                   <span className="font-medium text-fg">
-                    Best-move arrows on the board
+                    {t('Best-move arrows on the board')}
                   </span>
                   <TogglePill
                     checked={settings.showArrows}
                     onChange={(showArrows) => updateSettings({ showArrows })}
-                    ariaLabel="Best-move arrows on the board"
+                    ariaLabel={t('Best-move arrows on the board')}
                   />
                 </label>
 
-                {/* Cloud 94MB NNUE toggle */}
+                {/* Lichess cloud eval toggle */}
                 <label className="flex items-center justify-between text-xs cursor-pointer">
                   <span className="font-medium text-fg">
-                    Lichess 94MB Cloud NNUE
+                    {t('Use Lichess cloud evaluations')}
                   </span>
                   <TogglePill
                     checked={settings.useCloud94Mb}
                     onChange={(useCloud94Mb) => updateSettings({ useCloud94Mb })}
-                    ariaLabel="Use Lichess 94MB Cloud NNUE"
+                    ariaLabel={t('Use Lichess cloud evaluations')}
                   />
                 </label>
 
@@ -610,7 +603,7 @@ export default function LiveEngineBar({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-fg">
-                      Preview board size
+                      {t('Preview board size')}
                     </span>
                     <span className="tabular-nums text-fg-2 font-mono">
                       {settings.previewBoardSize}px
@@ -624,13 +617,12 @@ export default function LiveEngineBar({
                     onChange={(previewBoardSize) =>
                       updateSettings({ previewBoardSize })
                     }
-                    ariaLabel="Preview board size"
+                    ariaLabel={t('Preview board size')}
                   />
                 </div>
 
                 <p className="text-2xs text-fg-2 leading-relaxed">
-                  Depth bounds the analysis; click + to extend to infinite.
-                  Changing the number of lines restarts the engine.
+                  {t('Depth bounds the analysis; click + to keep searching without a limit. Changing the number of lines restarts the engine.')}
                 </p>
               </div>
             )}
@@ -658,7 +650,7 @@ export default function LiveEngineBar({
       {/* Collapsible MultiPV Body */}
       {error ? (
         <div className="px-3 py-2 text-xs text-loss border-t border-fg/[0.08]">
-          {error}
+          {t(error)}
         </div>
       ) : settings.enabled ? (
         isReady ? (
@@ -718,7 +710,7 @@ export default function LiveEngineBar({
                       />
                     ) : (
                       <span className="flex-1 text-xs text-fg-3 leading-5">
-                        {isAnalyzing ? 'Calculating...' : 'Terminal position'}
+                        {isAnalyzing ? t('Calculating…') : t('Game over in this position')}
                       </span>
                     )}
 
@@ -726,7 +718,7 @@ export default function LiveEngineBar({
                       type="button"
                       onClick={() => toggleRowExpanded(idx)}
                       className="shrink-0 p-0.5 rounded hover:bg-fg/10 text-fg-3 hover:text-fg transition-colors cursor-pointer"
-                      aria-label={isExpanded ? 'Collapse line' : 'Expand line'}
+                      aria-label={isExpanded ? t('Collapse line') : t('Expand line')}
                     >
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-transform ${
@@ -742,7 +734,7 @@ export default function LiveEngineBar({
         ) : (
           <div className="px-3 py-2 text-xs text-fg-2 flex items-center gap-2 border-t border-fg/[0.08]">
             <Loader2 className="h-3 w-3 animate-spin text-ink" />
-            <span>Loading Stockfish 19 NNUE...</span>
+            <span>{t('Loading Stockfish 19…')}</span>
           </div>
         )
       ) : null}

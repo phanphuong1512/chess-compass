@@ -422,7 +422,7 @@ export default function GameReviewModal({
   const currentFen = exploreFen ?? baseGameFen;
   const isExploring = exploreFen !== null;
 
-  // Live Stockfish 19 NNUE + Lichess 94MB Cloud engine for Detail Analysis & Variation Exploration
+  // Live Stockfish 19 NNUE + Lichess cloud eval for Detail Analysis & Variation Exploration
   const detailLiveEngine = useStockfishLive(
     currentFen,
     viewMode === 'detail' && !isLoading

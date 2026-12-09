@@ -1,5 +1,6 @@
 'use client';
 
+import { tk } from '@/lib/i18n';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Chess, type Square } from 'chess.js';
 import { fetchCloudEval } from '@/lib/api/lichess';
@@ -135,7 +136,7 @@ export function formatPvMoves(
   }
 }
 
-// Shared module cache for Lichess 94MB Cloud Eval responses to avoid duplicate HTTP requests
+// Shared module cache for Lichess cloud eval responses to avoid duplicate HTTP requests
 const cloudEvalCache = new Map<string, LichessCloudEval | null>();
 
 function buildCloudLines(
@@ -419,7 +420,7 @@ export function useStockfishLive(
       } catch (err) {
         isSearchingRef.current = false;
         setIsAnalyzing(false);
-        setError(err instanceof Error ? err.message : 'Stockfish 19 search error');
+        setError(tk('Stockfish 19 stopped with an error.'));
       }
     },
     [flushPvBuffer]
@@ -578,15 +579,13 @@ export function useStockfishLive(
             } catch {}
             bootWorker('/stockfish/stockfish-19-lite-single.js');
           } else {
-            setError('Failed to initialize Stockfish 19 NNUE WebAssembly worker.');
+            setError(tk('Stockfish 19 could not start in this browser.'));
           }
         };
 
         w.postMessage('uci');
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : 'Stockfish 19 initialization failed'
-        );
+        setError(tk('Stockfish 19 could not start in this browser.'));
       }
     };
 
@@ -637,12 +636,12 @@ export function useStockfishLive(
       }
     } catch {}
 
-    // 2. Start local SF 19 NNUE immediately if ready (will be superseded cleanly if Lichess 94MB Cloud meets target depth + MultiPV)
+    // 2. Start local SF 19 NNUE immediately if ready (will be superseded cleanly if Lichess cloud eval meets target depth + MultiPV)
     if (workerReadyRef.current) {
       dispatchSearchToWorker(fen, settings.depth, settings.multiPv, false);
     }
 
-    // 3. Query Lichess SF 19 94MB Cloud Eval in parallel when enabled
+    // 3. Query Lichess cloud eval in parallel when enabled
     if (settings.useCloud94Mb || options.forceUseCloud) {
       const cacheKey = `${fen}|${settings.multiPv}`;
       const resolveCloud = async () => {
@@ -802,7 +801,7 @@ export function useStockfishLive(
       bestMoveSan: uciToSanSafe(topLine.pv[0]),
       topLines: mappedTopLines,
       source: source === 'cloud-94mb' ? 'lichess-cloud' : 'local-stockfish',
-      engineLabel: source === 'cloud-94mb' ? 'SF 19 94MB NNUE' : 'SF 19 NNUE',
+      engineLabel: source === 'cloud-94mb' ? 'Lichess cloud' : 'SF 19 NNUE',
     };
   }, [settings.enabled, topLine, activeLines, fen, source]);
 
