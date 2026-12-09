@@ -47,7 +47,8 @@ export function I18nProvider({ initialLocale, children }: { initialLocale: Local
     return {
       locale,
       t,
-      tp: (n, one, other, params) => plural(t, n, one, other, params),
+      // {n} is shown with the locale's digit grouping (206.316 in Vietnamese).
+      tp: (n, one, other, params) => plural(t, n, one, other, { n: formatNumber(locale, n), ...params }),
       num: (n, opts) => formatNumber(locale, n, opts),
       tag: LOCALE_TAGS[locale],
       setLocale,

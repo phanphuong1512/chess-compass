@@ -7,6 +7,7 @@ import { Plus, Check, Search } from 'lucide-react';
 import MiniBoard from './MiniBoard';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
+import { OTHER_LINES } from '@/lib/chess/chapterTree';
 
 
 interface LibraryViewProps {
@@ -124,7 +125,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
               { label: t('Lines'), value: num(course.lines) },
               { label: t('Moves to learn'), value: num(course.positions) },
               { label: t('Up to move'), value: String(course.maxDepth) },
-              { label: t('Master coverage'), value: `${course.coverage}%` },
+              { label: t('Master coverage'), value: `${num(course.coverage)}%` },
             ];
             const shownChapters = course.chapters.slice(0, 5);
             const moreChapters = course.chapters.slice(5);
@@ -164,7 +165,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                   <ul className="mt-1 space-y-0.5 text-xs">
                     {shownChapters.map((ch) => (
                       <li key={ch.name} className="flex justify-between gap-2">
-                        <span className="truncate text-fg-2">{ch.name}</span>
+                        <span className="truncate text-fg-2">{ch.name === OTHER_LINES ? t(ch.name) : ch.name}</span>
                         <span className="shrink-0 tabular-nums text-fg-3">{ch.lines}</span>
                       </li>
                     ))}
@@ -177,7 +178,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                       <ul className="mt-1 space-y-0.5">
                         {moreChapters.map((ch) => (
                           <li key={ch.name} className="flex justify-between gap-2">
-                            <span className="truncate text-fg-2">{ch.name}</span>
+                            <span className="truncate text-fg-2">{ch.name === OTHER_LINES ? t(ch.name) : ch.name}</span>
                             <span className="shrink-0 tabular-nums text-fg-3">{ch.lines}</span>
                           </li>
                         ))}
