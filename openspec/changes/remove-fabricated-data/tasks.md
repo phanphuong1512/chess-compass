@@ -31,3 +31,4 @@
 
 ## Notes
 - 2026-12-09 claude: all tasks done; public/data/opening-book.json follows in a separate commit when the build finishes (until then the offline fallback shows no data); next: owner applies migration 0002 remotely, then archive; open: none
+- 2026-12-09 claude: owner asked to apply 0002_leaderboard.sql remotely; applied and verified (column + 2 indexes, no migrations pending); next: archive; open: none
