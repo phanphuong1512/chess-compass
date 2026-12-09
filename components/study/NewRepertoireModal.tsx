@@ -1,6 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo, useEffect } from 'react';
+import { tk } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -45,10 +47,10 @@ const COVER_STYLES: Array<{
   gradient: string;
   piece: 'knight' | 'pawn' | 'king' | 'bishop';
 }> = [
-  { id: 'vienna', label: 'Castle & Knight', gradient: '', piece: 'knight' },
-  { id: 'sicilian', label: 'Dark Citadel', gradient: '', piece: 'pawn' },
-  { id: 'classical', label: 'Royal Sun', gradient: '', piece: 'king' },
-  { id: 'caro', label: 'Forest Citadel', gradient: '', piece: 'bishop' },
+  { id: 'vienna', label: tk('Knight'), gradient: '', piece: 'knight' },
+  { id: 'sicilian', label: tk('Pawn'), gradient: '', piece: 'pawn' },
+  { id: 'classical', label: tk('King'), gradient: '', piece: 'king' },
+  { id: 'caro', label: tk('Bishop'), gradient: '', piece: 'bishop' },
 ];
 
 export default function NewRepertoireModal({
@@ -58,6 +60,7 @@ export default function NewRepertoireModal({
   onOpenGameSync,
   initialMode = 'scratch',
 }: NewRepertoireModalProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [color, setColor] = useState<ChessColor>('white');
   const [selectedCover, setSelectedCover] = useState('vienna');
@@ -94,13 +97,13 @@ export default function NewRepertoireModal({
       const res = await fetch(`/api/lichess/study?url=${encodeURIComponent(urlToFetch.trim())}`);
       const json = await res.json();
       if (!res.ok || !json.pgn) {
-        setStudyError(json.error || 'Could not load Lichess study PGN');
+        setStudyError(t(json.error || 'Could not load the Lichess study.'));
         return null;
       }
       setPgnText(json.pgn);
       return json.pgn;
     } catch (err) {
-      setStudyError(err instanceof Error ? err.message : 'Network error loading Lichess study');
+      setStudyError(t('Could not load the Lichess study.'));
       return null;
     } finally {
       setFetchingStudy(false);
@@ -174,9 +177,9 @@ export default function NewRepertoireModal({
 
           {/* Header */}
           <div className="mb-5">
-            <h2 className="text-xl font-bold text-fg tracking-tight">New repertoire</h2>
+            <h2 className="text-xl font-bold text-fg tracking-tight">{t('New repertoire')}</h2>
             <p className="text-xs text-fg-2 mt-0.5">
-              Create a new repertoire from scratch or import PGN.
+              {t('Create a new repertoire from scratch or import PGN.')}
             </p>
           </div>
 
@@ -194,9 +197,9 @@ export default function NewRepertoireModal({
                   <Swords className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-ink">Build it from your games</h4>
+                  <h4 className="text-xs font-semibold text-ink">{t('Build it from your games')}</h4>
                   <p className="text-2xs text-fg-2 mt-0.5 leading-snug">
-                    We scan your Lichess or Chess.com games and turn the openings you play most into lines.
+                    {t('We scan your Lichess or Chess.com games and turn the openings you play most into lines.')}
                   </p>
                 </div>
               </div>
@@ -207,12 +210,12 @@ export default function NewRepertoireModal({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Repertoire Name */}
             <div>
-              <label className="block text-xs font-semibold text-fg mb-1.5">Name</label>
+              <label className="block text-xs font-semibold text-fg mb-1.5">{t('Name')}</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g., My Sicilian Repertoire"
+                placeholder={t('e.g., My Sicilian Repertoire')}
                 autoFocus
                 className="w-full rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 text-sm text-fg placeholder-fg-3 outline-none transition-colors focus:border-ink/80 focus:ring-1 focus:ring-ink/80"
               />
@@ -220,7 +223,7 @@ export default function NewRepertoireModal({
 
             {/* Side Selector (2 clean options: White | Black) */}
             <div>
-              <label className="block text-xs font-semibold text-fg mb-1.5">Side</label>
+              <label className="block text-xs font-semibold text-fg mb-1.5">{t('Side')}</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -232,7 +235,7 @@ export default function NewRepertoireModal({
                   }`}
                 >
                   <span className="h-2.5 w-2.5 rounded-full bg-raised border border-line shrink-0" />
-                  White repertoire
+                  {t('White repertoire')}
                 </button>
 
                 <button
@@ -245,7 +248,7 @@ export default function NewRepertoireModal({
                   }`}
                 >
                   <span className="h-2.5 w-2.5 rounded-full bg-surface border border-line shrink-0" />
-                  Black repertoire
+                  {t('Black repertoire')}
                 </button>
               </div>
             </div>
@@ -253,7 +256,7 @@ export default function NewRepertoireModal({
             {/* Choose Cover Illustration */}
             <div>
               <label className="block text-xs font-semibold text-fg mb-1.5">
-                Cover Theme (optional)
+                {t('Cover (optional)')}
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {COVER_STYLES.map((c) => (
@@ -279,7 +282,7 @@ export default function NewRepertoireModal({
                       )}
                     </div>
                     <span className="text-2xs font-medium text-fg/90 truncate w-full">
-                      {c.label}
+                      {t(c.label)}
                     </span>
                     {selectedCover === c.id && (
                       <div className="absolute top-1 right-1 h-3.5 w-3.5 rounded-full bg-ink flex items-center justify-center text-on-ink">
@@ -304,7 +307,7 @@ export default function NewRepertoireModal({
                   }`}
                 >
                   <Hammer className="h-3.5 w-3.5" />
-                  <span>Start from scratch</span>
+                  <span>{t('Start from scratch')}</span>
                 </button>
                 <button
                   type="button"
@@ -316,7 +319,7 @@ export default function NewRepertoireModal({
                   }`}
                 >
                   <Upload className="h-3.5 w-3.5" />
-                  <span>Import PGN / Study</span>
+                  <span>{t('Import PGN / Study')}</span>
                 </button>
               </div>
 
@@ -325,11 +328,11 @@ export default function NewRepertoireModal({
                   {color === 'white' ? (
                     <>
                       <span className="block text-2xs font-semibold text-fg">
-                        Optional first move quick-pick
+                        {t('Optional first move quick-pick')}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {[
-                          { value: '', label: 'Empty board' },
+                          { value: '', label: t('Empty board') },
                           { value: 'e4', label: '1. e4' },
                           { value: 'd4', label: '1. d4' },
                           { value: 'Nf3', label: '1. Nf3' },
@@ -352,14 +355,14 @@ export default function NewRepertoireModal({
                     </>
                   ) : (
                     <p className="text-2xs text-fg-2 leading-relaxed">
-                      Starts with a clean board so you can build responses move-by-move using the Chessbook Builder, Opening Explorer (all 3,865 ECO lines), or Stockfish 19 NNUE.
+                      {t('Starts with an empty board; build your replies move by move with the builder, the opening explorer or Stockfish 19.')}
                     </p>
                   )}
                 </div>
               ) : (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-fg">PGN Source</label>
+                    <label className="text-xs font-semibold text-fg">{t('PGN Source')}</label>
                     <div className="flex rounded-lg border border-fg/10 bg-fg/5 p-0.5 text-2xs">
                       <button
                         type="button"
@@ -370,7 +373,7 @@ export default function NewRepertoireModal({
                             : 'text-fg-2 hover:text-fg'
                         }`}
                       >
-                        <Clipboard className="h-2.5 w-2.5" /> Paste
+                        <Clipboard className="h-2.5 w-2.5" /> {t('Paste')}
                       </button>
                       <button
                         type="button"
@@ -381,7 +384,7 @@ export default function NewRepertoireModal({
                             : 'text-fg-2 hover:text-fg'
                         }`}
                       >
-                        <LichessLogoIcon size={11} /> Lichess study
+                        <LichessLogoIcon size={11} /> {t('Lichess study')}
                       </button>
                       <button
                         type="button"
@@ -392,7 +395,7 @@ export default function NewRepertoireModal({
                             : 'text-fg-2 hover:text-fg'
                         }`}
                       >
-                        <FileText className="h-2.5 w-2.5" /> File
+                        <FileText className="h-2.5 w-2.5" /> {t('File')}
                       </button>
                     </div>
                   </div>
@@ -400,8 +403,8 @@ export default function NewRepertoireModal({
                   {pgnSource === 'file' ? (
                     <label className="flex flex-col items-center justify-center h-28 rounded-xl border border-dashed border-fg/20 bg-sunken hover:border-ink/50 hover:bg-sunken transition-colors cursor-pointer">
                       <Upload className="h-5 w-5 text-fg-2 mb-1" />
-                      <span className="text-xs text-fg font-medium">Upload .pgn file</span>
-                      <span className="text-2xs text-fg-3 mt-0.5">Drag & drop or browse</span>
+                      <span className="text-xs text-fg font-medium">{t('Upload .pgn file')}</span>
+                      <span className="text-2xs text-fg-3 mt-0.5">{t('Drag & drop or browse')}</span>
                       <input
                         type="file"
                         accept=".pgn,.txt"
@@ -433,7 +436,7 @@ export default function NewRepertoireModal({
                           onClick={() => fetchLichessStudyPgn(studyUrl)}
                           className="rounded-xl bg-ink/20 border border-ink/40 px-3.5 py-2 text-xs font-bold text-ink hover:bg-ink/30 disabled:opacity-40 cursor-pointer shrink-0"
                         >
-                          {fetchingStudy ? 'Loading...' : 'Load PGN'}
+                          {fetchingStudy ? t('Loading…') : t('Load PGN')}
                         </button>
                       </div>
                       {studyError && (
@@ -441,7 +444,7 @@ export default function NewRepertoireModal({
                       )}
                       {pgnText && !studyError && (
                         <p className="text-2xs text-win font-medium">
-                          ✓ Loaded study PGN ({pgnText.length} characters)
+                          ✓ {t('Study PGN loaded ({n} characters)', { n: pgnText.length })}
                         </p>
                       )}
                     </div>
@@ -449,7 +452,7 @@ export default function NewRepertoireModal({
                     <textarea
                       value={pgnText}
                       onChange={(e) => setPgnText(e.target.value)}
-                      placeholder="Paste one or more PGN games&#10;e.g. 1. e4 e5 2. Nc3 Nf6 3. Bc4..."
+                      placeholder={t('Paste one or more PGN games, e.g. 1. e4 e5 2. Nc3 Nf6 3. Bc4…')}
                       rows={4}
                       className="w-full rounded-xl border border-fg/10 bg-sunken p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80 resize-none"
                     />
@@ -461,7 +464,7 @@ export default function NewRepertoireModal({
                         <span className="font-bold flex items-center gap-1">
                           <Sparkles className="h-3 w-3" />
                           <span>
-                            {pgnPreview.chapterCount} ch · {pgnPreview.totalMoves} moves · {pgnPreview.variationCount} lines
+                            {t('{c} chapters · {m} moves · {l} lines', { c: pgnPreview.chapterCount, m: pgnPreview.totalMoves, l: pgnPreview.variationCount })}
                           </span>
                         </span>
                       </div>
@@ -483,7 +486,7 @@ export default function NewRepertoireModal({
                   )}
 
                   <span className="block text-2xs text-fg-3 mt-1">
-                    Each game becomes a chapter with automatic ECO recognition.
+                    {t('Each game becomes a chapter with automatic ECO recognition.')}
                   </span>
                 </div>
               )}
@@ -496,14 +499,14 @@ export default function NewRepertoireModal({
                 onClick={onClose}
                 className="rounded-xl px-4 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="submit"
                 disabled={(!name.trim() && !(createMode === 'pgn' && (pgnText.trim() || studyUrl.trim()))) || isSubmitting}
                 className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] disabled:opacity-40 cursor-pointer"
               >
-                {isSubmitting ? 'Creating...' : 'Create'}
+                {isSubmitting ? t('Creating…') : t('Create')}
               </button>
             </div>
           </form>

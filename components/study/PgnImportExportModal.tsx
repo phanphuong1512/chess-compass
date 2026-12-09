@@ -1,6 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo } from 'react';
+import { errorText } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -40,6 +42,7 @@ export default function PgnImportExportModal({
   onClose,
   onImportPgn,
 }: PgnImportExportModalProps) {
+  const { t, tp, num } = useI18n();
   const [activeTab, setActiveTab] = useState<'import' | 'export'>(initialTab);
 
   // Import state
@@ -89,14 +92,12 @@ export default function PgnImportExportModal({
       );
       const json = await res.json();
       if (!res.ok || !json.pgn) {
-        setStudyError(json.error || 'Could not load Lichess study PGN');
+        setStudyError(t(json.error || 'Could not load the Lichess study.'));
       } else {
         setPgnText(json.pgn);
       }
     } catch (err) {
-      setStudyError(
-        err instanceof Error ? err.message : 'Network error loading Lichess study'
-      );
+      setStudyError(t('Could not load the Lichess study.'));
     } finally {
       setFetchingStudy(false);
     }
@@ -123,7 +124,7 @@ export default function PgnImportExportModal({
       const result = await onImportPgn(pgnText, repertoire.id);
       setImportResult(result);
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Failed to import PGN');
+      setImportError(errorText(err, t, 'Could not import the PGN.'));
     } finally {
       setIsImporting(false);
     }
@@ -179,10 +180,10 @@ export default function PgnImportExportModal({
           {/* Header */}
           <div className="mb-4 pr-8">
             <h2 className="text-lg font-extrabold text-fg tracking-tight">
-              PGN Import & Export · {repertoire.name}
+              {t('PGN import and export · {name}', { name: repertoire.name })}
             </h2>
-            <p className="text-xs text-fg-2 mt-0.5 capitalize">
-              {repertoire.color} repertoire · Automatic 3,865-line ECO book detection & Chessbook transposition formatting
+            <p className="text-xs text-fg-2 mt-0.5">
+              {repertoire.color === 'white' ? t('White repertoire') : t('Black repertoire')}
             </p>
           </div>
 
@@ -198,7 +199,7 @@ export default function PgnImportExportModal({
               }`}
             >
               <Upload className="h-3.5 w-3.5" />
-              <span>Import & Merge PGN</span>
+              <span>{t('Import and merge PGN')}</span>
             </button>
             <button
               type="button"
@@ -210,7 +211,7 @@ export default function PgnImportExportModal({
               }`}
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Export to PGN</span>
+              <span>{t('Export to PGN')}</span>
             </button>
           </div>
 
@@ -219,7 +220,7 @@ export default function PgnImportExportModal({
               {/* Source Switcher */}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-fg">
-                  Import source
+                  {t('Import source')}
                 </span>
                 <div className="flex rounded-lg border border-fg/10 bg-fg/5 p-0.5 text-2xs">
                   <button
@@ -231,7 +232,7 @@ export default function PgnImportExportModal({
                         : 'text-fg-2 hover:text-fg'
                     }`}
                   >
-                    <Clipboard className="h-3 w-3" /> Paste
+                    <Clipboard className="h-3 w-3" /> {t('Paste')}
                   </button>
                   <button
                     type="button"
@@ -242,7 +243,7 @@ export default function PgnImportExportModal({
                         : 'text-fg-2 hover:text-fg'
                     }`}
                   >
-                    <LichessLogoIcon size={12} /> Lichess Study
+                    <LichessLogoIcon size={12} /> {t('Lichess study')}
                   </button>
                   <button
                     type="button"
@@ -253,7 +254,7 @@ export default function PgnImportExportModal({
                         : 'text-fg-2 hover:text-fg'
                     }`}
                   >
-                    <FileText className="h-3 w-3" /> .pgn File
+                    <FileText className="h-3 w-3" /> {t('.pgn file')}
                   </button>
                 </div>
               </div>
@@ -262,10 +263,10 @@ export default function PgnImportExportModal({
                 <label className="flex flex-col items-center justify-center h-32 rounded-xl border border-dashed border-fg/20 bg-sunken hover:border-ink/50 hover:bg-sunken transition-colors cursor-pointer">
                   <Upload className="h-5 w-5 text-fg-2 mb-1" />
                   <span className="text-xs text-fg font-medium">
-                    Upload .pgn or .txt file
+                    {t('Upload .pgn or .txt file')}
                   </span>
                   <span className="text-2xs text-fg-3 mt-0.5">
-                    Supports multi-chapter PGNs with RAV sub-variations and comments
+                    {t('Supports multi-chapter PGNs with RAV sub-variations and comments')}
                   </span>
                   <input
                     type="file"
@@ -298,7 +299,7 @@ export default function PgnImportExportModal({
                       onClick={fetchLichessStudy}
                       className="rounded-xl bg-ink/20 border border-ink/40 px-3.5 py-2 text-xs font-bold text-ink hover:bg-ink/30 disabled:opacity-40 cursor-pointer shrink-0"
                     >
-                      {fetchingStudy ? 'Loading...' : 'Load PGN'}
+                      {fetchingStudy ? t('Loading…') : t('Load PGN')}
                     </button>
                   </div>
                   {studyError && (
@@ -306,7 +307,7 @@ export default function PgnImportExportModal({
                   )}
                   {pgnText && !studyError && (
                     <p className="text-2xs text-win font-medium">
-                      ✓ Loaded study PGN ({pgnText.length.toLocaleString()} characters)
+                      ✓ {t('Study PGN loaded ({n} characters)', { n: num(pgnText.length) })}
                     </p>
                   )}
                 </div>
@@ -318,7 +319,7 @@ export default function PgnImportExportModal({
                     setImportResult(null);
                     setImportError(null);
                   }}
-                  placeholder={`Paste PGN with variations and comments...\nExample: 1. e4 e5 2. Nc3 Nf6 (2... Nc6 3. Bc4) 3. f4 d5`}
+                  placeholder={t('Paste PGN with variations and comments…\nExample: 1. e4 e5 2. Nc3 Nf6 (2... Nc6 3. Bc4) 3. f4 d5')}
                   rows={5}
                   className="w-full rounded-xl border border-fg/10 bg-sunken p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80 resize-y"
                 />
@@ -330,11 +331,10 @@ export default function PgnImportExportModal({
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-bold text-win flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>PGN Preview Ready</span>
+                      <span>{t('PGN preview')}</span>
                     </span>
                     <span className="font-mono text-2xs text-fg">
-                      {importPreview.chapterCount} chapter{importPreview.chapterCount > 1 ? 's' : ''} ·{' '}
-                      {importPreview.totalMoves} moves · {importPreview.variationCount} line{importPreview.variationCount > 1 ? 's' : ''}
+                      {t('{c} chapters · {m} moves · {l} lines', { c: importPreview.chapterCount, m: importPreview.totalMoves, l: importPreview.variationCount })}
                     </span>
                   </div>
 
@@ -352,7 +352,7 @@ export default function PgnImportExportModal({
                       ))}
                       {importPreview.detectedOpenings.length > 6 && (
                         <span className="text-2xs text-fg-2 self-center">
-                          +{importPreview.detectedOpenings.length - 6} more
+                          {t('+{n} more', { n: importPreview.detectedOpenings.length - 6 })}
                         </span>
                       )}
                     </div>
@@ -371,12 +371,12 @@ export default function PgnImportExportModal({
                   <p className="font-bold flex items-center gap-1.5">
                     <Check className="h-4 w-4 text-win" />
                     <span>
-                      Merged {importResult.addedMoves} new move{importResult.addedMoves === 1 ? '' : 's'} into {repertoire.name}!
+                      {tp(importResult.addedMoves, 'Merged {n} new move into {name}.', 'Merged {n} new moves into {name}.', { name: repertoire.name })}
                     </span>
                   </p>
                   {importResult.detectedOpenings.length > 0 && (
                     <p className="text-2xs text-win/90 truncate">
-                      Detected: {importResult.detectedOpenings.slice(0, 4).join(' · ')}
+                      {t('Detected: {list}', { list: importResult.detectedOpenings.slice(0, 4).join(' · ') })}
                     </p>
                   )}
                 </div>
@@ -388,7 +388,7 @@ export default function PgnImportExportModal({
                   onClick={onClose}
                   className="rounded-xl px-4 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                 >
-                  Close
+                  {t('Close')}
                 </button>
                 <button
                   type="button"
@@ -398,7 +398,7 @@ export default function PgnImportExportModal({
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>
-                    {isImporting ? 'Merging moves...' : 'Import & Merge into Repertoire'}
+                    {isImporting ? t('Merging moves…') : t('Import and merge into the repertoire')}
                   </span>
                 </button>
               </div>
@@ -408,7 +408,7 @@ export default function PgnImportExportModal({
               {/* Chessbook 2-Option Format Picker */}
               <div className="space-y-2">
                 <span className="block text-xs font-semibold text-fg">
-                  Choose export format
+                  {t('Choose export format')}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
@@ -423,14 +423,14 @@ export default function PgnImportExportModal({
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-xs font-bold text-fg flex items-center gap-1.5">
                         <GitBranch className="h-3.5 w-3.5 text-ink" />
-                        <span>Trim sideline transpositions</span>
+                        <span>{t('Trim sideline transpositions')}</span>
                       </span>
                       <span className="rounded bg-win/15 px-1.5 py-0.5 text-2xs font-bold text-win">
-                        Smallest size
+                        {t('Smallest size')}
                       </span>
                     </div>
                     <p className="text-2xs text-fg-2 leading-snug">
-                      Avoids repeating already-exported transpositions so your PGN stays compact.
+                      {t('Avoids repeating already-exported transpositions so your PGN stays compact.')}
                     </p>
                   </button>
 
@@ -446,14 +446,14 @@ export default function PgnImportExportModal({
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-xs font-bold text-fg flex items-center gap-1.5">
                         <GitBranch className="h-3.5 w-3.5 text-ink" />
-                        <span>Include all transpositions</span>
+                        <span>{t('Include all transpositions')}</span>
                       </span>
                       <span className="rounded bg-ink/15 px-1.5 py-0.5 text-2xs font-bold text-ink">
-                        Most compatible
+                        {t('Most compatible')}
                       </span>
                     </div>
                     <p className="text-2xs text-fg-2 leading-snug">
-                      Expands every full branch for Lichess Study, Chessable & ChessBase.
+                      {t('Expands every full branch for Lichess Study, Chessable & ChessBase.')}
                     </p>
                   </button>
                 </div>
@@ -463,10 +463,10 @@ export default function PgnImportExportModal({
               <label className="flex items-center justify-between rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 cursor-pointer">
                 <div>
                   <span className="text-xs font-semibold text-fg block">
-                    Include move comments & NAG annotations
+                    {t('Include move comments & NAG annotations')}
                   </span>
                   <span className="text-2xs text-fg-2">
-                    Preserves strategic coach notes, !/? glyphs, and [ECO] opening tags
+                    {t('Preserves strategic coach notes, !/? glyphs, and [ECO] opening tags')}
                   </span>
                 </div>
                 <input
@@ -480,8 +480,8 @@ export default function PgnImportExportModal({
               {/* Live Read-Only PGN Preview */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-2xs text-fg-2">
-                  <span>PGN Output Preview</span>
-                  <span className="font-mono">{exportedPgn.length.toLocaleString()} chars</span>
+                  <span>{t('PGN Output Preview')}</span>
+                  <span className="font-mono">{t('{n} characters', { n: num(exportedPgn.length) })}</span>
                 </div>
                 <textarea
                   readOnly
@@ -502,7 +502,7 @@ export default function PgnImportExportModal({
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  <span>{copiedPgn ? 'Copied PGN!' : 'Copy PGN'}</span>
+                  <span>{copiedPgn ? t('PGN copied') : t('Copy PGN')}</span>
                 </button>
                 <button
                   type="button"
@@ -510,7 +510,7 @@ export default function PgnImportExportModal({
                   className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download .pgn</span>
+                  <span>{t('Download .pgn')}</span>
                 </button>
               </div>
             </div>

@@ -24,7 +24,7 @@ export function usedKeys(): Map<string, string> {
   const lit = `'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)"`;
   const single = new RegExp(`(?:\\b(?:t|tr|tk|LocalizedError)\\(|\\btranslate\\(\\s*\\w+\\s*,|\\berrorText\\([^,]+,[^,]+,)\\s*(?:${lit})`, 'g');
   const pair = new RegExp(`\\b(?:tp\\([^,]+,|plural\\(\\s*\\w+\\s*,[^,]+,|pageMetadata\\()\\s*(?:${lit})\\s*,\\s*(?:${lit})`, 'g');
-  const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
+  const unescape = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
   for (const f of ROOTS.flatMap(files)) {
     const src = readFileSync(f, 'utf8');
     for (const m of src.matchAll(single)) keys.set(unescape(m[1] ?? m[2]), f);

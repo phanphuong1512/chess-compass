@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -5,7 +6,7 @@ export async function GET(request: NextRequest) {
   const rawUrl = searchParams.get('url')?.trim() || '';
 
   if (!rawUrl) {
-    return NextResponse.json({ error: 'Missing Lichess study URL' }, { status: 400 });
+    return NextResponse.json({ error: tk('Missing Lichess study URL') }, { status: 400 });
   }
 
   // Extract studyId (and optional chapterId) from URLs like:
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
   const match = rawUrl.match(/^(?:https?:\/\/)?(?:(?:www\.)?lichess\.org\/study\/)?([A-Za-z0-9]{8})(?:\/([A-Za-z0-9]{8}))?\/?(?:[?#].*)?$/);
   if (!match) {
     return NextResponse.json(
-      { error: 'Invalid Lichess study URL format. Expected https://lichess.org/study/XXXXXXXX' },
+      { error: tk('Invalid Lichess study URL format. Expected https://lichess.org/study/XXXXXXXX') },
       { status: 400 }
     );
   }
@@ -34,14 +35,14 @@ export async function GET(request: NextRequest) {
 
     if (res.status === 404 || res.status === 403) {
       return NextResponse.json(
-        { error: 'Study not found or is private. Make sure the Lichess study is Public or Unlisted.' },
+        { error: tk('Study not found or is private. Make sure the Lichess study is Public or Unlisted.') },
         { status: res.status }
       );
     }
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: `Lichess API error: HTTP ${res.status}` },
+        { error: tk('Lichess could not return the study. Try again later.') },
         { status: res.status }
       );
     }
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     console.error('Lichess study fetch error:', err);
     return NextResponse.json(
-      { error: 'Failed to fetch Lichess study PGN' },
+      { error: tk('Could not load the Lichess study.') },
       { status: 502 }
     );
   }
