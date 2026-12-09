@@ -31,6 +31,11 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && echo '## Active OpenSpec changes (from SessionStart hook)' && (npx --no-install openspec list 2>/dev/null || echo 'openspec not installed: run npm install') ; exit 0",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/agent-status.mjs 2>/dev/null || echo 'agent-status unavailable'; exit 0",
+            "timeout": 30
           }
         ]
       }

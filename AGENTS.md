@@ -100,6 +100,33 @@ Rules:
 - **Commits**: Conventional Commits (`feat(review): …`, `fix(srs): …`), and mention the
   change id in the body when there is one.
 
+### Handoff between machines and agents
+
+The same owner works from two machines, Claude Code and Google Antigravity, and the agents
+share no chat history. The repo and its change folders are the only channel.
+
+**Start a session**
+1. `git pull --rebase origin main`.
+2. `node scripts/agent-status.mjs`: branch, divergence, dirty files, active changes with
+   progress and their latest notes, and code commits that no change describes.
+3. Read `## Notes` in every active change you may touch. Claude Code gets this report
+   automatically from its SessionStart hook; other agents run step 2 by hand.
+
+**During work**
+- Work under a change (§4). Tick `- [x]` in `tasks.md` as each task finishes, not at the end.
+- Commit small, with the change id in the body. Push when a task is finished, not only at the end.
+
+**Leave a session**
+1. Push everything. `git status` must be clean and the branch not ahead of `origin`,
+   or the note must list what is local-only.
+2. Append one line to the active change's `## Notes`:
+   `- YYYY-MM-DD <claude|antigravity>: stopped at <task id>; next: <step>; open: <question or none>`
+   Notes are append-only. Never rewrite another machine's line.
+3. If no change is active (a small fix), put the same line in the commit body.
+
+**Conflicts stop work.** If code and spec disagree, or a note shows another machine on the same
+task, write a note and ask the owner. Do not pick one side silently.
+
 ## 6. Code conventions
 
 - TypeScript strict; no `any` in new code (use `unknown` + narrowing). Import via `@/…`.
