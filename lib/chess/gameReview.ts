@@ -3,7 +3,7 @@ import type { Repertoire, ImportedGame } from '@/types/chess';
 import { db } from '@/lib/db';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
 import { lookupOpeningByFen } from './openings';
-import { divideGame } from './lichessModel';
+import { divideGame, INITIAL_CP } from './lichessModel';
 import { moveComment } from './moveComment';
 import { LocalizedError, tk, type Params } from '@/lib/i18n';
 import {
@@ -297,6 +297,14 @@ const I = -0.00368208;
 /**
  * Centipawns to win probability delta in range [-1, 1]
  */
+/**
+ * Eval of the start position, in centipawns for White: the engine's when it ran, else the value
+ * Lichess itself assumes, since games graded from Lichess server analysis or PGN evals carry none.
+ */
+export function startPositionEvalCp(evalMap: ReadonlyMap<string, { scoreCp: number }>): number {
+  return evalMap.get(STARTING_FEN)?.scoreCp ?? INITIAL_CP;
+}
+
 export function centipawnsToWinProbDelta(cp: number): number {
   return 2 / (1 + Math.exp(I * cp)) - 1;
 }
@@ -1148,7 +1156,8 @@ export async function analyzeFullGameAsync(
   const rawMoves = chess.history({ verbose: true });
   const walkChess = new Chess();
   const positions: string[] = [STARTING_FEN];
-  const evalHistory: number[] = [20];
+  // Filled once the engine has run: the start position's eval comes first.
+  const evalHistory: number[] = [];
   const reviewMoves: MoveReviewItem[] = [];
 
   const counts = {
@@ -1222,6 +1231,8 @@ export async function analyzeFullGameAsync(
     onProgress(98, tk('Classifying moves and computing accuracy…'));
   }
 
+  evalHistory.push(startPositionEvalCp(evalMap));
+
   // 2b. Pre-scan Opening Book prefix (ChessAtlas `bookEnd` using expanded book + user Repertoire DAG)
   let lastBookPly = -1;
   for (let ply = 0; ply < Math.min(rawMoves.length, 24); ply++) {
@@ -1251,9 +1262,10 @@ export async function analyzeFullGameAsync(
     const fenBefore = fenBeforeList[ply];
     const fenAfter = fenAfterList[ply];
 
-    let beforeScoreCp = evalHistory[evalHistory.length - 1] ?? 15;
+    let beforeScoreCp = evalHistory[evalHistory.length - 1];
     let beforeMate: number | null = null;
-    let afterScoreCp = 15;
+    // Every branch below sets it or throws; a mate overrides it.
+    let afterScoreCp = 0;
     let afterMate: number | null = null;
     let topLines: EngineTopLine[] = [];
     let bestMove: { from: string; to: string; san: string; evalCp: number } | null = null;
