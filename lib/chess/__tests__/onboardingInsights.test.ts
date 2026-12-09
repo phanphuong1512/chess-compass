@@ -31,11 +31,12 @@ function makeGame(
 }
 
 describe('onboardingInsights', () => {
-  it('shows onboarding only when initial load finished, not dismissed, and user has 0 repertoires', () => {
+  it('shows onboarding only when initial load finished, not signed in, not dismissed, and user has 0 repertoires', () => {
     assert.equal(shouldShowOnboarding({ initialLoadDone: false, dismissed: false, repertoireCount: 0 }), false);
     assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: true, repertoireCount: 0 }), false);
     assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 1 }), false);
-    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0 }), true);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0, isAuthenticated: true }), false);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0, isAuthenticated: false }), true);
   });
 
   it('identifies legacy seed repertoire ids', () => {

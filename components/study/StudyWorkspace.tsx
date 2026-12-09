@@ -1337,6 +1337,7 @@ export default function StudyWorkspace() {
     initialLoadDone: !authLoading && initialLoadDone,
     dismissed: onboardingDismissed,
     repertoireCount: repertoires.length,
+    isAuthenticated: Boolean(authUser),
   });
 
   useEffect(() => {

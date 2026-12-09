@@ -17,7 +17,9 @@ export function shouldShowOnboarding(params: {
   initialLoadDone: boolean;
   dismissed: boolean;
   repertoireCount: number;
+  isAuthenticated?: boolean;
 }): boolean {
+  if (params.isAuthenticated) return false;
   return params.initialLoadDone && !params.dismissed && params.repertoireCount === 0;
 }
 
