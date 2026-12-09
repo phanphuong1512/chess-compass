@@ -1,5 +1,7 @@
 'use client';
 
+import { tk } from '@/lib/i18n';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo, useEffect } from 'react';
 import { walkGameInRepertoires } from '@/lib/chess/repertoireWalk';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
@@ -17,9 +19,7 @@ import {
   Eye,
   TrendingUp,
   ArrowUpDown,
-  Lock,
   ChevronDown,
-  ChevronRight,
   Info,
   CheckCircle2,
   XCircle,
@@ -28,7 +28,7 @@ import {
   BarChart3,
   Flame,
 } from 'lucide-react';
-import { Compass, XLogo, InstagramLogo, YoutubeLogo } from '@phosphor-icons/react';
+import { Compass } from '@phosphor-icons/react';
 import {
   ChessPawnIcon,
   ChessKnightIcon,
@@ -42,6 +42,7 @@ import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { computeRepertoireCoverage } from '@/lib/chess/chessbookBuilder';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
+import { TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { accuracyStats, filterGames, openingNameOf, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
 
 interface StatisticsDashboardProps {
@@ -71,6 +72,7 @@ export default function StatisticsDashboard({
   allNodes,
   onOpenRepertoire,
 }: StatisticsDashboardProps) {
+  const { t, tp } = useI18n();
   // Connected accounts
   const [accounts, setAccounts] = useState<Array<{ id: string; platform: 'lichess' | 'chesscom'; username: string }>>([]);
 
@@ -94,7 +96,9 @@ export default function StatisticsDashboard({
   const [selectedPeriod, setSelectedPeriod] = useState<string>('all');
 
   // Rating chart time-control selection
-  const [ratingTc, setRatingTc] = useState<'blitz' | 'daily' | 'rapid' | 'bullet'>('blitz');
+  const [ratingTc, setRatingTc] = useState<TimeClass>('blitz');
+  // A rating belongs to one account: Lichess and Chess.com ratings are on different scales.
+  const [ratingAccountPick, setRatingAccountPick] = useState<string | null>(null);
 
   // Expanded openings toggle
   const [showAllOpenings, setShowAllOpenings] = useState(false);
@@ -195,7 +199,7 @@ export default function StatisticsDashboard({
         losses: 0,
         score: 0,
         vsAvg: 0,
-        prepStatus: 'Active Repertoire',
+        prepStatus: tk('Active Repertoire'),
         prepRepName: rep.name,
       }));
     }
@@ -226,7 +230,7 @@ export default function StatisticsDashboard({
         score,
         // Against the user's own average score in the same games, not against 50 %.
         vsAvg: Math.round((score - overallScore) * 10) / 10,
-        prepStatus: covered ? 'In Repertoire' : 'Untracked Line',
+        prepStatus: covered ? tk('In Repertoire') : tk('Untracked Line'),
         prepRepName: covered ? item.rep : undefined,
       };
     });
@@ -245,12 +249,33 @@ export default function StatisticsDashboard({
     : 0;
   const uncoveredCount = baseOpenings.slice(0, 10).filter((o) => o.prepStatus === 'Untracked Line').length;
 
-  const tcCounts = useMemo(() => timeClassCounts(games.map((g) => g.game)), [games]);
   const accuracy = useMemo(() => accuracyStats(games), [games]);
   const unknownOpeningGames = bookWalks.filter((w) => w.opening.name === 'Unknown opening').length;
 
-  // Rating in the chosen time control over the filtered period.
-  const ratingPoints = useMemo(() => ratingSeries(games, ratingTc), [games, ratingTc]);
+  // Rating in the chosen time control over the filtered period, for one account.
+  const accountKeys = accounts.map((a) => `${a.platform}-${a.username}`);
+  const ratingAccount =
+    selectedAccount !== 'all' ? selectedAccount : ratingAccountPick && accountKeys.includes(ratingAccountPick) ? ratingAccountPick : (accountKeys[0] ?? null);
+  const ratingGames = useMemo(
+    () =>
+      ratingAccount === null
+        ? []
+        : filterGames(
+            fetchedGames,
+            accounts,
+            {
+              account: ratingAccount,
+              platform: selectedPlatform === 'lichess' || selectedPlatform === 'chesscom' ? selectedPlatform : 'all',
+              color: selectedColor,
+              timeClass: 'all',
+              period: selectedPeriod === 'all' ? 'all' : Number(selectedPeriod),
+            },
+            Date.now()
+          ),
+    [fetchedGames, accounts, ratingAccount, selectedPlatform, selectedColor, selectedPeriod]
+  );
+  const ratingTcCounts = useMemo(() => timeClassCounts(ratingGames.map((g) => g.game)), [ratingGames]);
+  const ratingPoints = useMemo(() => ratingSeries(ratingGames, ratingTc), [ratingGames, ratingTc]);
   const ratingSummary = useMemo(() => {
     if (ratingPoints.length === 0) return { current: null as number | null, diff: '', count: 0 };
     const first = ratingPoints[0].rating;
@@ -358,9 +383,9 @@ export default function StatisticsDashboard({
       <div className="flex flex-col gap-4">
         <div>
           <div>
-            <h2 className="font-narrow text-2xl font-bold text-fg">Your openings</h2>
+            <h2 className="font-narrow text-2xl font-bold text-fg">{t('Your openings')}</h2>
             <p className="text-sm text-fg-2 mt-0.5">
-              What your games say about your repertoire.
+              {t('What your games say about your repertoire.')}
             </p>
           </div>
         </div>
@@ -370,16 +395,16 @@ export default function StatisticsDashboard({
           {/* Account Filter */}
           <div className="relative">
             <select
-              aria-label="Account"
+              aria-label={t('Account')}
 
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
               className="appearance-none rounded-xl border border-fg/10 bg-surface px-3.5 py-1.5 pr-8 text-xs font-semibold text-fg hover:border-fg/20 focus:outline-none focus:border-ink/50 cursor-pointer"
             >
-              <option value="all">All accounts</option>
+              <option value="all">{t('All accounts')}</option>
               {accounts.map((acc) => (
                 <option key={`${acc.platform}-${acc.username}`} value={`${acc.platform}-${acc.username}`}>
-                  {acc.username} on {acc.platform === 'chesscom' ? 'Chess.com' : 'Lichess'}
+                  {t('{name} on {site}', { name: acc.username, site: acc.platform === 'chesscom' ? 'Chess.com' : 'Lichess' })}
                 </option>
               ))}
             </select>
@@ -389,13 +414,13 @@ export default function StatisticsDashboard({
           {/* Platform Filter */}
           <div className="relative">
             <select
-              aria-label="Platform"
+              aria-label={t('Platform')}
 
               value={selectedPlatform}
               onChange={(e) => setSelectedPlatform(e.target.value)}
               className="appearance-none rounded-xl border border-fg/10 bg-surface px-3.5 py-1.5 pr-8 text-xs font-semibold text-fg hover:border-fg/20 focus:outline-none focus:border-ink/50 cursor-pointer"
             >
-              <option value="all">Platform</option>
+              <option value="all">{t('Platform')}</option>
               <option value="chesscom">Chess.com</option>
               <option value="lichess">Lichess</option>
             </select>
@@ -405,15 +430,15 @@ export default function StatisticsDashboard({
           {/* Colour Filter */}
           <div className="relative">
             <select
-              aria-label="Colour"
+              aria-label={t('Colour')}
 
               value={selectedColor}
               onChange={(e) => setSelectedColor(e.target.value as any)}
               className="appearance-none rounded-xl border border-fg/10 bg-surface px-3.5 py-1.5 pr-8 text-xs font-semibold text-fg hover:border-fg/20 focus:outline-none focus:border-ink/50 cursor-pointer"
             >
-              <option value="both">Colour</option>
-              <option value="white">White</option>
-              <option value="black">Black</option>
+              <option value="both">{t('Colour')}</option>
+              <option value="white">{t('White')}</option>
+              <option value="black">{t('Black')}</option>
             </select>
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-fg-2" />
           </div>
@@ -421,17 +446,18 @@ export default function StatisticsDashboard({
           {/* Time control Filter */}
           <div className="relative">
             <select
-              aria-label="Time control"
+              aria-label={t('Time control')}
 
               value={selectedTimeControl}
               onChange={(e) => setSelectedTimeControl(e.target.value)}
               className="appearance-none rounded-xl border border-fg/10 bg-surface px-3.5 py-1.5 pr-8 text-xs font-semibold text-fg hover:border-fg/20 focus:outline-none focus:border-ink/50 cursor-pointer"
             >
-              <option value="all">Time control</option>
-              <option value="blitz">Blitz</option>
-              <option value="rapid">Rapid</option>
-              <option value="bullet">Bullet</option>
-              <option value="daily">Daily</option>
+              <option value="all">{t('Time control')}</option>
+              {TIME_CLASSES.map((tc) => (
+                <option key={tc.id} value={tc.id}>
+                  {t(tc.label)}
+                </option>
+              ))}
             </select>
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-fg-2" />
           </div>
@@ -439,16 +465,16 @@ export default function StatisticsDashboard({
           {/* Period Filter */}
           <div className="relative">
             <select
-              aria-label="Period"
+              aria-label={t('Period')}
 
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value)}
               className="appearance-none rounded-xl border border-fg/10 bg-surface px-3.5 py-1.5 pr-8 text-xs font-semibold text-fg hover:border-fg/20 focus:outline-none focus:border-ink/50 cursor-pointer"
             >
-              <option value="all">Period</option>
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-              <option value="365">This year</option>
+              <option value="all">{t('Period')}</option>
+              <option value="30">{t('Last 30 days')}</option>
+              <option value="90">{t('Last 90 days')}</option>
+              <option value="365">{t('Last 12 months')}</option>
             </select>
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-fg-2" />
           </div>
@@ -468,10 +494,10 @@ export default function StatisticsDashboard({
               <span className="text-2xl font-extrabold text-fg">{outsideBookCount}</span>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-fg">
-              <span>Played outside your repertoire</span>
-              <span className="text-fg-3 cursor-help" title="Games where you deviated from your prepared lines">ⓘ</span>
+              <span>{t('Played outside your repertoire')}</span>
+              <span className="text-fg-3 cursor-help" title={t('Games where you deviated from your prepared lines')}>ⓘ</span>
             </div>
-            <p className="text-2xs text-fg-3 mt-1">of {totalAnalysed} analysed</p>
+            <p className="text-2xs text-fg-3 mt-1">{t('of {n} analysed', { n: totalAnalysed })}</p>
           </div>
 
           {/* Card 2: Deep enough to judge */}
@@ -483,10 +509,10 @@ export default function StatisticsDashboard({
               <span className="text-2xl font-extrabold text-fg">{deepCount}</span>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-fg">
-              <span>Deep enough to judge</span>
-              <span className="text-fg-3 cursor-help" title="Games where the opening lasted at least 6 half-moves">ⓘ</span>
+              <span>{t('Deep enough to judge')}</span>
+              <span className="text-fg-3 cursor-help" title={t('Games where the opening lasted at least 6 half-moves')}>ⓘ</span>
             </div>
-            <p className="text-2xs text-fg-3 mt-1">of {inBookCount} that matched a repertoire</p>
+            <p className="text-2xs text-fg-3 mt-1">{t('of {n} that matched a repertoire', { n: inBookCount })}</p>
           </div>
 
           {/* Card 3: Average prep depth */}
@@ -498,10 +524,10 @@ export default function StatisticsDashboard({
               <span className="text-2xl font-extrabold text-fg">{avgDepth}</span>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-fg">
-              <span>Average prep depth</span>
-              <span className="text-fg-3 cursor-help" title="Average number of plies before leaving book">ⓘ</span>
+              <span>{t('Average prep depth')}</span>
+              <span className="text-fg-3 cursor-help" title={t('Average number of plies before leaving book')}>ⓘ</span>
             </div>
-            <p className="text-2xs text-fg-3 mt-1">half-moves</p>
+            <p className="text-2xs text-fg-3 mt-1">{t('half-moves')}</p>
           </div>
 
           {/* Card 4: Openings you don't cover */}
@@ -513,10 +539,10 @@ export default function StatisticsDashboard({
               <span className="text-2xl font-extrabold text-fg">{uncoveredCount}</span>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-fg">
-              <span>Openings you don't cover</span>
-              <span className="text-fg-3 cursor-help" title="Frequently played openings with no active repertoire">ⓘ</span>
+              <span>{t("Openings you don't cover")}</span>
+              <span className="text-fg-3 cursor-help" title={t('Frequently played openings with no active repertoire')}>ⓘ</span>
             </div>
-            <p className="text-2xs text-fg-3 mt-1">{baseOpenings.length ? `of your ${Math.min(10, baseOpenings.length)} most played` : 'No synced games yet'}</p>
+            <p className="text-2xs text-fg-3 mt-1">{baseOpenings.length ? t('of your {n} most played', { n: Math.min(10, baseOpenings.length) }) : t('No synced games yet')}</p>
           </div>
         </div>
 
@@ -528,8 +554,8 @@ export default function StatisticsDashboard({
                 <Scale className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-fg">What leaving it costs you</h3>
-                <p className="text-2xs text-fg-2">Same games, split by whether you stayed in your prep.</p>
+                <h3 className="text-sm font-bold text-fg">{t('What leaving it costs you')}</h3>
+                <p className="text-2xs text-fg-2">{t('Same games, split by whether you stayed in your prep.')}</p>
               </div>
             </div>
 
@@ -537,14 +563,14 @@ export default function StatisticsDashboard({
             <div className="mt-4 text-center">
               <p className="text-xs font-semibold text-fg">
                 {fetchedGames.length === 0 ? (
-                  <span>Sync games in Your Games to compare win rate inside vs outside prep.</span>
+                  <span>{t('Sync games in Your Games to compare win rate inside vs outside prep.')}</span>
                 ) : prepAnalytics.inPrepGames === 0 || prepAnalytics.offPrepGames === 0 ? (
-                  <span>Needs games both inside and outside your repertoire to compare.</span>
+                  <span>{t('Needs games both inside and outside your repertoire to compare.')}</span>
                 ) : (
                   <>
-                    Staying in your prep changes win score by{' '}
+                    {t('Staying in your prep changes your score by')}{' '}
                     <span className={prepAnalytics.deltaPoints >= 0 ? 'text-win font-bold' : 'text-ink font-bold'}>
-                      {prepAnalytics.deltaPoints >= 0 ? `+${prepAnalytics.deltaPoints}` : prepAnalytics.deltaPoints} points
+                      {t('{n} points', { n: prepAnalytics.deltaPoints >= 0 ? `+${prepAnalytics.deltaPoints}` : prepAnalytics.deltaPoints })}
                     </span>
                   </>
                 )}
@@ -557,11 +583,11 @@ export default function StatisticsDashboard({
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-xs text-fg">
                   <CheckCircle2 className="h-3.5 w-3.5 text-win shrink-0" />
-                  <span className="font-semibold text-xs">Following your repertoire</span>
+                  <span className="font-semibold text-xs">{t('Following your repertoire')}</span>
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-black text-fg">{prepAnalytics.inPrepScore}%</span>
-                  <span className="text-2xs text-fg-3">over {prepAnalytics.inPrepGames} games</span>
+                  <span className="text-2xs text-fg-3">{tp(prepAnalytics.inPrepGames, 'over {n} game', 'over {n} games')}</span>
                 </div>
                 {/* W / D / L Stacked Bar */}
                 <div className="h-2 w-full overflow-hidden rounded-full flex bg-fg/5">
@@ -575,11 +601,11 @@ export default function StatisticsDashboard({
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-xs text-fg">
                   <XCircle className="h-3.5 w-3.5 text-loss shrink-0" />
-                  <span className="font-semibold text-xs">After leaving it</span>
+                  <span className="font-semibold text-xs">{t('After leaving it')}</span>
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-black text-fg">{prepAnalytics.offPrepScore}%</span>
-                  <span className="text-2xs text-fg-3">over {prepAnalytics.offPrepGames} games</span>
+                  <span className="text-2xs text-fg-3">{tp(prepAnalytics.offPrepGames, 'over {n} game', 'over {n} games')}</span>
                 </div>
                 {/* W / D / L Stacked Bar */}
                 <div className="h-2 w-full overflow-hidden rounded-full flex bg-fg/5">
@@ -595,16 +621,16 @@ export default function StatisticsDashboard({
           <div className="mt-6 pt-3 border-t border-fg/5 flex items-center justify-between text-2xs text-fg-2">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-win" /> Wins
+                <span className="h-2 w-2 rounded-full bg-win" /> {t('Wins')}
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-fg-3" /> Draws
+                <span className="h-2 w-2 rounded-full bg-fg-3" /> {t('Draws')}
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-loss" /> Losses
+                <span className="h-2 w-2 rounded-full bg-loss" /> {t('Losses')}
               </span>
             </div>
-            <span>Each bar is that group's own games.</span>
+            <span>{t("Each bar is that group's own games.")}</span>
           </div>
         </div>
       </div>
@@ -618,9 +644,9 @@ export default function StatisticsDashboard({
               <Flag className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-fg">Who left the repertoire first</h3>
+              <h3 className="text-sm font-bold text-fg">{t('Who left the repertoire first')}</h3>
               <p className="text-2xs text-fg-2">
-                Only games that followed one of your repertoires for at least 6 half-moves. Open a row to see them.
+                {t('Only games that followed one of your repertoires for at least 6 half-moves.')}
               </p>
             </div>
           </div>
@@ -635,62 +661,59 @@ export default function StatisticsDashboard({
           {/* Breakdown Rows */}
           <div className="mt-5 space-y-2">
             {/* Row 1 */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-fg/[0.02] hover:bg-fg/[0.05] transition-colors cursor-pointer group">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-fg/[0.02]">
               <div className="flex items-start gap-2.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-win mt-1 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-bold text-fg group-hover:text-win transition-colors">
-                    You played your line to the end
+                  <h4 className="text-xs font-bold text-fg">
+                    {t('You played your line to the end')}
                   </h4>
                   <p className="text-2xs text-fg-2">
-                    The game stayed inside your prep, or followed it as far as it goes
+                    {t('The game stayed inside your prep, or followed it as far as it goes')}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-sm font-bold text-fg">{prepAnalytics.playedToEndCount}</span>
                 <span className="text-xs text-fg-2 font-mono">{prepAnalytics.playedToEndPct}%</span>
-                <ChevronRight className="h-4 w-4 text-fg-3 group-hover:text-fg transition-colors" />
               </div>
             </div>
 
             {/* Row 2 */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-fg/[0.02] hover:bg-fg/[0.05] transition-colors cursor-pointer group">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-fg/[0.02]">
               <div className="flex items-start gap-2.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-ink mt-1 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-bold text-fg group-hover:text-ink transition-colors">
-                    Your opponent left first
+                  <h4 className="text-xs font-bold text-fg">
+                    {t('Your opponent left first')}
                   </h4>
                   <p className="text-2xs text-fg-2">
-                    You were still on script - these moves are the gaps to prepare
+                    {t('You were still on script - these moves are the gaps to prepare')}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-sm font-bold text-fg">{prepAnalytics.oppLeftFirstCount}</span>
                 <span className="text-xs text-fg-2 font-mono">{prepAnalytics.oppLeftFirstPct}%</span>
-                <ChevronRight className="h-4 w-4 text-fg-3 group-hover:text-fg transition-colors" />
               </div>
             </div>
 
             {/* Row 3 */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-fg/[0.02] hover:bg-fg/[0.05] transition-colors cursor-pointer group">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-fg/[0.02]">
               <div className="flex items-start gap-2.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-loss mt-1 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-bold text-fg group-hover:text-loss transition-colors">
-                    You left your prep
+                  <h4 className="text-xs font-bold text-fg">
+                    {t('You left your prep')}
                   </h4>
                   <p className="text-2xs text-fg-2">
-                    The only case where the miss is yours
+                    {t('The only case where the miss is yours')}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-sm font-bold text-fg">{prepAnalytics.youLeftFirstCount}</span>
                 <span className="text-xs text-fg-2 font-mono">{prepAnalytics.youLeftFirstPct}%</span>
-                <ChevronRight className="h-4 w-4 text-fg-3 group-hover:text-fg transition-colors" />
               </div>
             </div>
           </div>
@@ -704,15 +727,15 @@ export default function StatisticsDashboard({
                 <Layers className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-fg">How deep your preparation holds</h3>
+                <h3 className="text-sm font-bold text-fg">{t('How deep your preparation holds')}</h3>
                 <p className="text-2xs text-fg-2">
-                  Share of games still following your repertoire, move by move.
+                  {t('Share of games still following your repertoire, move by move.')}
                 </p>
               </div>
             </div>
 
             <p className="mt-4 text-xs font-semibold text-fg">
-              Live book survival across moves 3–8 ({totalAnalysed} analysed games)
+              {t('Games still in book at moves 3–8 ({n} analysed games)', { n: totalAnalysed })}
             </p>
 
             {/* Step Chart Visualization driven by real holdPcts */}
@@ -766,7 +789,7 @@ export default function StatisticsDashboard({
           </div>
 
           <p className="mt-4 text-2xs text-fg-3">
-            Share of the {totalAnalysed} analysed games still following your repertoire at each move.
+            {t('Share of the {n} analysed games still following your repertoire at each move.', { n: totalAnalysed })}
           </p>
         </div>
       </div>
@@ -779,9 +802,9 @@ export default function StatisticsDashboard({
               <Target className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-fg">Moves you have no answer to</h3>
+              <h3 className="text-sm font-bold text-fg">{t('Moves you have no answer to')}</h3>
               <p className="text-2xs text-fg-2">
-                Top missing replies detected by Chessbook Gap Finder across your repertoires.
+                {t('The most frequent opponent moves your repertoires have no reply to.')}
               </p>
             </div>
           </div>
@@ -790,12 +813,12 @@ export default function StatisticsDashboard({
         {prepAnalytics.topGaps.length === 0 && !prepAnalytics.gapsMeasured ? (
           <div className="rounded-xl border border-fg/10 p-5 text-center text-xs text-fg-2">
             {repertoires.length === 0
-              ? 'No repertoire yet.'
-              : 'No game data for your repertoire positions yet, so gaps cannot be measured.'}
+              ? t('No repertoire yet.')
+              : t('No game data for your repertoire positions yet, so gaps cannot be measured.')}
           </div>
         ) : prepAnalytics.topGaps.length === 0 ? (
           <div className="rounded-xl border border-win/25 bg-win/[0.06] p-5 text-center text-xs text-win font-semibold">
-            No gaps found where game data exists: every such line you face at least once in 50 games is covered.
+            {t('No gaps found where game data exists: every such line you face at least once in 50 games is covered.')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -807,10 +830,10 @@ export default function StatisticsDashboard({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="rounded bg-ink/20 px-1.5 py-0.5 text-2xs font-extrabold text-ink">
-                      1 in {gap.expectedEveryNGames}
+                      {t('1 in {n}', { n: gap.expectedEveryNGames })}
                     </span>
                     <span className="text-xs font-bold text-fg truncate">
-                      {gap.repertoireName} ({gap.repertoireColor})
+                      {gap.repertoireName} ({gap.repertoireColor === 'white' ? t('White') : t('Black')})
                     </span>
                   </div>
                   <p className="text-2xs font-mono text-fg truncate mt-1">
@@ -822,7 +845,7 @@ export default function StatisticsDashboard({
                   onClick={() => onOpenRepertoire?.(gap.repertoireId)}
                   className="shrink-0 rounded-lg bg-ink hover:bg-ink px-3 py-1.5 text-2xs font-extrabold text-on-ink transition-colors cursor-pointer"
                 >
-                  Prepare in Builder
+                  {t('Prepare in Builder')}
                 </button>
               </div>
             ))}
@@ -837,9 +860,9 @@ export default function StatisticsDashboard({
             <List className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-fg">Opening by opening</h3>
+            <h3 className="text-sm font-bold text-fg">{t('Opening by opening')}</h3>
             <p className="text-2xs text-fg-2">
-              Every opening you played at least 3 times. Open a row for the variations inside it.
+              {t('Every opening you played at least 3 times.')}
             </p>
           </div>
         </div>
@@ -849,12 +872,12 @@ export default function StatisticsDashboard({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-fg/5 text-2xs font-bold text-fg-2">
-                <th className="pb-3 pl-2">Opening</th>
-                <th className="pb-3 px-3">W / D / L ⓘ</th>
-                <th className="pb-3 px-3">Games</th>
-                <th className="pb-3 px-3">Score ⓘ</th>
-                <th className="pb-3 px-3">VS Avg ⓘ</th>
-                <th className="pb-3 pr-2">Your Prep ⓘ</th>
+                <th className="pb-3 pl-2">{t('Opening')}</th>
+                <th className="pb-3 px-3">{t('W / D / L ⓘ')}</th>
+                <th className="pb-3 px-3">{t('Games')}</th>
+                <th className="pb-3 px-3">{t('Score ⓘ')}</th>
+                <th className="pb-3 px-3">{t('VS Avg ⓘ')}</th>
+                <th className="pb-3 pr-2">{t('Your Prep ⓘ')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-fg/[0.03] text-xs">
@@ -876,8 +899,7 @@ export default function StatisticsDashboard({
                         )}
                       </div>
                       <div>
-                        <div className="flex items-center gap-1.5 font-bold text-fg group-hover:text-ink transition-colors">
-                          <ChevronRight className="h-3 w-3 text-fg-3" />
+                        <div className="flex items-center gap-1.5 font-bold text-fg">
                           <span>{op.name}</span>
                         </div>
                         <span className="text-2xs text-fg-2 font-mono">{op.eco}</span>
@@ -919,14 +941,14 @@ export default function StatisticsDashboard({
                         className="flex items-center gap-1 text-2xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
                       >
                         <Eye className="h-3 w-3" />
-                        <span>View the line</span>
+                        <span>{t('View the line')}</span>
                       </button>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <BookOpen className="h-3.5 w-3.5 text-fg-2 shrink-0" />
                         <div className="truncate max-w-[180px]">
                           <p className="text-2xs font-semibold text-fg truncate">
-                            {op.prepStatus}
+                            {op.prepStatus ? t(op.prepStatus) : ''}
                           </p>
                           <p className="text-2xs text-fg-3 truncate">{op.prepRepName}</p>
                         </div>
@@ -947,11 +969,11 @@ export default function StatisticsDashboard({
             className="flex items-center gap-1 text-fg-2 hover:text-fg transition-colors cursor-pointer font-semibold"
           >
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllOpenings ? 'rotate-180' : ''}`} />
-            <span>{showAllOpenings ? 'Collapse openings' : `Show all ${tableOpenings.length} openings`}</span>
+            <span>{showAllOpenings ? t('Collapse openings') : t('Show all {n} openings', { n: tableOpenings.length })}</span>
           </button>
           {unknownOpeningGames > 0 && (
             <span className="text-fg-3 tabular-nums">
-              {unknownOpeningGames} game{unknownOpeningGames === 1 ? '' : 's'} could not be matched to an opening.
+              {tp(unknownOpeningGames, '{n} game could not be matched to an opening.', '{n} games could not be matched to an opening.')}
             </span>
           )}
         </div>
@@ -967,9 +989,9 @@ export default function StatisticsDashboard({
                 <Target className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-fg">How accurately you play</h3>
+                <h3 className="text-sm font-bold text-fg">{t('How accurately you play')}</h3>
                 <p className="text-2xs text-fg-2">
-                  Your most recent analysed games, under the filters above.
+                  {t('Your most recent analysed games, under the filters above.')}
                 </p>
               </div>
             </div>
@@ -978,51 +1000,29 @@ export default function StatisticsDashboard({
             <div className="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <p className="text-2xs font-semibold text-fg-2">
-                  Average accuracy
+                  {t('Average accuracy')}
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-3xl font-black text-fg tabular-nums">{accuracy.avgAccuracy === null ? '–' : `${accuracy.avgAccuracy}%`}</span>
                   <span className="text-2xs text-fg-3 tabular-nums">
-                    {accuracy.accuracyGames ? `over ${accuracy.accuracyGames} game${accuracy.accuracyGames === 1 ? '' : 's'}` : 'no analysed games'}
+                    {accuracy.accuracyGames ? tp(accuracy.accuracyGames, 'over {n} game', 'over {n} games') : t('no analysed games')}
                   </span>
                 </div>
               </div>
               <div>
                 <p className="text-2xs font-semibold text-fg-2">
-                  Blunders per game
+                  {t('Blunders per game')}
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-3xl font-black text-fg tabular-nums">{accuracy.blundersPerGame ?? '–'}</span>
                   {accuracy.judgedGames > 0 && (
-                    <span className="text-2xs text-fg-3 tabular-nums">over {accuracy.judgedGames} Lichess-analysed</span>
+                    <span className="text-2xs text-fg-3 tabular-nums">{t('over {n} Lichess-analysed', { n: accuracy.judgedGames })}</span>
                   )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Premium callout */}
-          <div className="mt-6 rounded-xl border border-ink/20 bg-ink/[0.03] p-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink/10 text-ink">
-                <Lock className="h-4 w-4" />
-              </div>
-              <div>
-                <h5 className="text-xs font-bold text-fg">
-                  Accuracy by phase: opening, middlegame, endgame
-                </h5>
-                <p className="text-2xs text-fg-2 mt-0.5">
-                  Premium shows where in the game your accuracy drops, so you know what to work on.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="shrink-0 rounded-xl bg-ink px-3.5 py-1.5 text-2xs font-bold text-on-ink hover:bg-ink-strong transition-colors cursor-pointer whitespace-nowrap"
-            >
-              See your accuracy by phase
-            </button>
-          </div>
         </div>
 
         {/* Right: What carries your score, and what drags it */}
@@ -1034,10 +1034,10 @@ export default function StatisticsDashboard({
               </div>
               <div>
                 <h3 className="text-sm font-bold text-fg">
-                  What carries your score, and what drags it
+                  {t('What carries your score, and what drags it')}
                 </h3>
                 <p className="text-2xs text-fg-2">
-                  Measured against your own average, not against 50%.
+                  {t('Measured against your own average, not against 50%.')}
                 </p>
               </div>
             </div>
@@ -1085,7 +1085,7 @@ export default function StatisticsDashboard({
           </div>
 
           <p className="mt-4 text-2xs text-fg-3">
-            Percentage points above or below your overall win rate. Openings with fewer than 3 games are left out.
+            {t('Percentage points above or below your overall win rate. Openings with fewer than 3 games are left out.')}
           </p>
         </div>
       </div>
@@ -1098,77 +1098,51 @@ export default function StatisticsDashboard({
               <TrendingUp className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-fg">Your rating</h3>
-              <p className="text-2xs text-fg-2">One account and one time control at a time.</p>
+              <h3 className="text-sm font-bold text-fg">{t('Your rating')}</h3>
+              <p className="text-2xs text-fg-2">{t('One account and one time control at a time.')}</p>
             </div>
           </div>
 
           {/* Account & TC Badges */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {accounts.length > 0 ? (
-              accounts.map((acc, idx) => (
-                <button
-                  key={`${acc.platform}-${acc.username}`}
-                  type="button"
-                  className={`rounded-full px-2.5 py-1 text-2xs font-bold border transition-colors ${
-                    idx === 0
-                      ? 'bg-ink/10 border-ink/30 text-ink'
-                      : 'bg-fg/5 border-fg/5 text-fg-2 hover:text-fg'
-                  }`}
-                >
-                  {acc.username} on {acc.platform === 'chesscom' ? 'Chess.com' : 'Lichess'}
-                </button>
-              ))
+              accounts.map((acc) => {
+                const key = `${acc.platform}-${acc.username}`;
+                const on = key === ratingAccount;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={selectedAccount !== 'all' && !on}
+                    onClick={() => setRatingAccountPick(key)}
+                    className={`rounded-full px-2.5 py-1 text-2xs font-bold border transition-colors disabled:opacity-40 ${
+                      on ? 'bg-ink/10 border-ink/30 text-ink' : 'bg-fg/5 border-fg/5 text-fg-2 hover:text-fg'
+                    }`}
+                  >
+                    {t('{name} on {site}', { name: acc.username, site: acc.platform === 'chesscom' ? 'Chess.com' : 'Lichess' })}
+                  </button>
+                );
+              })
             ) : (
               <span className="rounded-full bg-fg/5 border border-fg/5 px-2.5 py-1 text-2xs font-medium text-fg-2">
-                Connected accounts will appear here
+                {t('Connected accounts will appear here')}
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={() => setRatingTc('blitz')}
-              className={`rounded-full px-2 py-0.5 text-2xs font-bold transition-colors cursor-pointer ${
-                ratingTc === 'blitz'
-                  ? 'bg-ink text-on-ink'
-                  : 'bg-fg/5 text-fg-2 hover:text-fg'
-              }`}
-            >
-              Blitz {tcCounts.blitz}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRatingTc('daily')}
-              className={`rounded-full px-2 py-0.5 text-2xs font-bold transition-colors cursor-pointer ${
-                ratingTc === 'daily'
-                  ? 'bg-ink text-on-ink'
-                  : 'bg-fg/5 text-fg-2 hover:text-fg'
-              }`}
-            >
-              Daily {tcCounts.daily}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRatingTc('rapid')}
-              className={`rounded-full px-2 py-0.5 text-2xs font-bold transition-colors cursor-pointer ${
-                ratingTc === 'rapid'
-                  ? 'bg-ink text-on-ink'
-                  : 'bg-fg/5 text-fg-2 hover:text-fg'
-              }`}
-            >
-              Rapid {tcCounts.rapid}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRatingTc('bullet')}
-              className={`rounded-full px-2 py-0.5 text-2xs font-bold transition-colors cursor-pointer ${
-                ratingTc === 'bullet'
-                  ? 'bg-ink text-on-ink'
-                  : 'bg-fg/5 text-fg-2 hover:text-fg'
-              }`}
-            >
-              Bullet {tcCounts.bullet}
-            </button>
+            {TIME_CLASSES.map((tc) => (
+              <button
+                key={tc.id}
+                type="button"
+                aria-pressed={ratingTc === tc.id}
+                onClick={() => setRatingTc(tc.id)}
+                className={`rounded-full px-2 py-0.5 text-2xs font-bold tabular-nums transition-colors cursor-pointer ${
+                  ratingTc === tc.id ? 'bg-ink text-on-ink' : 'bg-fg/5 text-fg-2 hover:text-fg'
+                }`}
+              >
+                {t(tc.label)} {ratingTcCounts[tc.id]}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -1177,7 +1151,7 @@ export default function StatisticsDashboard({
           <span className="text-3xl font-black text-fg font-mono tabular-nums">{ratingSummary.current ?? '–'}</span>
           {ratingSummary.current !== null && (
             <span className={`text-xs font-bold font-mono tabular-nums ${ratingSummary.diff.startsWith('+') ? 'text-win' : 'text-loss'}`}>
-              {ratingSummary.diff} over {ratingSummary.count} games
+              {tp(ratingSummary.count, '{diff} over {n} game', '{diff} over {n} games', { diff: ratingSummary.diff })}
             </span>
           )}
         </div>
@@ -1216,7 +1190,7 @@ export default function StatisticsDashboard({
           </svg>
           {!ratingChart && (
             <div className="absolute inset-0 flex items-center justify-center text-xs text-fg-3">
-              Not enough rated games in this time control
+              {t('Not enough rated games in this time control')}
             </div>
           )}
 
@@ -1240,35 +1214,6 @@ export default function StatisticsDashboard({
         </div>
       </div>
 
-      {/* 8. Footer matching Screenshot 4 */}
-      <footer className="mt-12 pt-6 border-t border-fg/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-fg-3">
-        <div className="flex items-center gap-4">
-          <span>© 2026 Chess Compass</span>
-          <div className="flex items-center gap-2">
-            <span className="rounded-md border border-fg/10 bg-fg/5 px-2 py-0.5 text-2xs font-semibold text-fg-2">
-              Download on the App Store
-            </span>
-            <span className="rounded-md border border-fg/10 bg-fg/5 px-2 py-0.5 text-2xs font-semibold text-fg-2">
-              GET IT ON Google Play
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 text-xs text-fg-2">
-          <span className="hover:text-fg cursor-pointer">About</span>
-          <span className="hover:text-fg cursor-pointer">Contact</span>
-          <span className="hover:text-fg cursor-pointer">Privacy</span>
-          <span className="hover:text-fg cursor-pointer">Terms</span>
-          <span className="hover:text-fg transition-colors cursor-pointer" title="X (Twitter)">
-            <XLogo size={14} weight="bold" />
-          </span>
-          <span className="hover:text-fg transition-colors cursor-pointer" title="Instagram">
-            <InstagramLogo size={15} weight="bold" />
-          </span>
-          <span className="hover:text-fg transition-colors cursor-pointer" title="YouTube">
-            <YoutubeLogo size={15} weight="fill" />
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

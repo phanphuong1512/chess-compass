@@ -15,3 +15,4 @@
 ## Notes
 - 2026-12-09 claude: infra done; translating screens in order of 2.x
 - 2026-12-09 claude: scout report and dossier translated (report.ts, ScoutReport, ScoutReportSections); next: filters callers, statistics, games, explorer; open: none
+- 2026-12-09 claude: games + statistics translated; fixed there: games time-control filter (compared '300+0' to 'blitz'), rating chart now one account at a time (badges were inert), removed fake App Store/Play footer, dead Premium button and 'open a row' copy on non-interactive rows; next: explorer, review, onboarding, modals

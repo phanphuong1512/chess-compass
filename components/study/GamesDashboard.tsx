@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { walkGameInRepertoires } from '@/lib/chess/repertoireWalk';
 import { userColorOf } from '@/lib/chess/personalStats';
@@ -38,6 +39,7 @@ import { fetchChessComGames } from '@/lib/api/chesscom';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { createCard } from '@/lib/fsrs/scheduler';
+import { TIME_CLASSES, timeClassOf } from '@/lib/chess/scoutFilters';
 import { db } from '@/lib/db';
 import { getGameReviewKey } from '@/lib/chess/gameReview';
 import ChessBoard from './ChessBoard';
@@ -76,6 +78,7 @@ export default function GamesDashboard({
   allNodes,
   onAddToTraining,
 }: GamesDashboardProps) {
+  const { t, tp } = useI18n();
   // Connected Accounts
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
 
@@ -258,8 +261,7 @@ export default function GamesDashboard({
       if (filterColor !== 'all' && g.userColor !== filterColor) return false;
       // Time control filter
       if (filterTimeControl !== 'all') {
-        const tc = (g.timeControl || '').toLowerCase();
-        if (!tc.includes(filterTimeControl.toLowerCase())) return false;
+        if (timeClassOf(g.timeControl) !== filterTimeControl) return false;
       }
       // Period filter
       if (filterPeriod !== 'all') {
@@ -296,10 +298,10 @@ export default function GamesDashboard({
   // Format relative time (e.g. "20h ago", "5d ago")
   const formatTimeAgo = (timestamp: number) => {
     const diffHours = Math.round((Date.now() - timestamp) / (1000 * 3600));
-    if (diffHours < 1) return 'just now';
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 1) return t('just now');
+    if (diffHours < 24) return t('{n}h ago', { n: diffHours });
     const diffDays = Math.round(diffHours / 24);
-    return `${diffDays}d ago`;
+    return t('{n}d ago', { n: diffDays });
   };
 
   // Add Account handler
@@ -338,8 +340,8 @@ export default function GamesDashboard({
         id: `pgn_import_${Date.now()}`,
         platform: 'lichess',
         pgn: importPgnText,
-        white: headers.White || 'Player 1',
-        black: headers.Black || 'Player 2',
+        white: headers.White || t('Player 1'),
+        black: headers.Black || t('Player 2'),
         result: headers.Result || '*',
         date: headers.Date || new Date().toISOString().split('T')[0],
       };
@@ -347,7 +349,7 @@ export default function GamesDashboard({
       setShowPgnModal(false);
       setImportPgnText('');
     } catch (err) {
-      alert('Could not parse PGN. Please verify the format.');
+      alert(t('Could not parse PGN. Please verify the format.'));
     }
   };
 
@@ -381,9 +383,9 @@ export default function GamesDashboard({
         <div className="flex items-center gap-3.5">
 
           <div>
-            <h2 className="font-narrow text-2xl font-bold text-fg">Your games</h2>
+            <h2 className="font-narrow text-2xl font-bold text-fg">{t('Your games')}</h2>
             <p className="text-xs text-fg-2 mt-0.5">
-              {games.length > 0 ? `${games.length} games, synced ${formatTimeAgo(lastSyncTime)}` : 'No games synced yet'}
+              {games.length > 0 ? tp(games.length, '{n} game, synced {time}', '{n} games, synced {time}', { time: formatTimeAgo(lastSyncTime) }) : t('No games synced yet')}
             </p>
           </div>
         </div>
@@ -398,7 +400,7 @@ export default function GamesDashboard({
             className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 text-fg ${isSyncing ? 'animate-spin text-ink' : ''}`} />
-            <span>Sync</span>
+            <span>{t('Sync')}</span>
           </button>
 
           {/* 2. Import PGN Button */}
@@ -408,7 +410,7 @@ export default function GamesDashboard({
             className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5 text-fg" />
-            <span>Import PGN</span>
+            <span>{t('Import PGN')}</span>
           </button>
 
           {/* 3. Accounts Button & Dropdown (Screenshot 5) */}
@@ -419,9 +421,9 @@ export default function GamesDashboard({
               className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
             >
               <Settings2 className="h-3.5 w-3.5 text-fg" />
-              <span>Accounts</span>
+              <span>{t('Accounts')}</span>
               <span className="rounded-md bg-ink/20 px-1 py-0.2 text-2xs font-bold text-ink">
-                All
+                {t('All')}
               </span>
             </button>
 
@@ -435,7 +437,7 @@ export default function GamesDashboard({
                   className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
                 >
                   <span className="block text-2xs font-bold text-fg-2 mb-2.5">
-                    SHOW GAMES FROM
+                    {t('Show games from').toUpperCase()}
                   </span>
 
                   {/* All Accounts Option */}
@@ -447,7 +449,7 @@ export default function GamesDashboard({
                     className="flex items-center gap-2.5 rounded-xl bg-fg/5 p-2 px-3 hover:bg-fg/10 transition-colors cursor-pointer mb-2"
                   >
                     <Check className="h-4 w-4 text-ink" />
-                    <span className="text-xs font-semibold text-fg">All accounts</span>
+                    <span className="text-xs font-semibold text-fg">{t('All accounts')}</span>
                   </div>
 
                   {/* Connected Accounts List */}
@@ -469,7 +471,7 @@ export default function GamesDashboard({
                               </span>
                             </p>
                             <p className="text-2xs text-fg-3 truncate">
-                              synced {formatTimeAgo(acc.lastSynced)}
+                              {t('synced {time}', { time: formatTimeAgo(acc.lastSynced) })}
                             </p>
                           </div>
                         </div>
@@ -478,7 +480,7 @@ export default function GamesDashboard({
                           type="button"
                           onClick={() => handleDeleteAccount(acc.id)}
                           className="text-fg-3 hover:text-loss transition-colors p-1 shrink-0"
-                          title="Delete account"
+                          title={t('Delete account')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -490,7 +492,7 @@ export default function GamesDashboard({
                   <div className="border-t border-fg/[0.08] pt-3">
                     <div className="flex gap-1.5 items-center min-w-0">
                       <select
-                        aria-label="Platform"
+                        aria-label={t('Platform')}
 
                         value={newPlatform}
                         onChange={(e) => setNewPlatform(e.target.value as any)}
@@ -504,7 +506,7 @@ export default function GamesDashboard({
                         type="text"
                         value={newUsername}
                         onChange={(e) => setNewUsername(e.target.value)}
-                        placeholder="Username"
+                        placeholder={t('Username')}
                         onKeyDown={(e) => e.key === 'Enter' && handleAddAccount()}
                         className="flex-1 min-w-0 w-full rounded-xl border border-fg/10 bg-canvas px-2.5 py-1.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70"
                       />
@@ -514,7 +516,7 @@ export default function GamesDashboard({
                         onClick={handleAddAccount}
                         disabled={!newUsername.trim() || isAddingAccount}
                         className="shrink-0 flex h-7 w-7 items-center justify-center rounded-xl bg-ink text-on-ink hover:bg-ink disabled:opacity-50 transition-colors cursor-pointer"
-                        title="Add account"
+                        title={t('Add account')}
                       >
                         <Plus className="h-4 w-4" />
                       </button>
@@ -533,13 +535,13 @@ export default function GamesDashboard({
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {/* Filter: Repertoire */}
         <select
-          aria-label="Filter by repertoire"
+          aria-label={t('Filter by repertoire')}
 
           value={filterRepertoire}
           onChange={(e) => setFilterRepertoire(e.target.value)}
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
-          <option value="all">Repertoire</option>
+          <option value="all">{t('Repertoire')}</option>
           {repertoires.map((r) => (
             <option key={r.id} value={r.name}>{r.name}</option>
           ))}
@@ -547,69 +549,71 @@ export default function GamesDashboard({
 
         {/* Filter: Color */}
         <select
-          aria-label="Filter by colour"
+          aria-label={t('Filter by colour')}
 
           value={filterColor}
           onChange={(e) => setFilterColor(e.target.value)}
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
-          <option value="all">Color</option>
-          <option value="white">White</option>
-          <option value="black">Black</option>
+          <option value="all">{t('Color')}</option>
+          <option value="white">{t('White')}</option>
+          <option value="black">{t('Black')}</option>
         </select>
 
         {/* Filter: Result */}
         <select
-          aria-label="Filter by result"
+          aria-label={t('Filter by result')}
 
           value={filterResult}
           onChange={(e) => setFilterResult(e.target.value)}
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
-          <option value="all">Result</option>
-          <option value="win">Wins</option>
-          <option value="loss">Losses</option>
-          <option value="draw">Draws</option>
+          <option value="all">{t('Result')}</option>
+          <option value="win">{t('Wins')}</option>
+          <option value="loss">{t('Losses')}</option>
+          <option value="draw">{t('Draws')}</option>
         </select>
 
         {/* Filter: Platform */}
         <select
-          aria-label="Filter by platform"
+          aria-label={t('Filter by platform')}
 
           value={filterPlatform}
           onChange={(e) => setFilterPlatform(e.target.value)}
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
-          <option value="all">Platform</option>
+          <option value="all">{t('Platform')}</option>
           <option value="lichess">Lichess</option>
           <option value="chesscom">Chess.com</option>
         </select>
 
         {/* Filter: Time Control */}
         <select
-          aria-label="Filter by time control"
+          aria-label={t('Filter by time control')}
 
           value={filterTimeControl}
           onChange={(e) => setFilterTimeControl(e.target.value)}
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
-          <option value="all">Time control</option>
-          <option value="blitz">Blitz (3-5 min)</option>
-          <option value="rapid">Rapid (10-15 min)</option>
-          <option value="bullet">Bullet (1-2 min)</option>
+          <option value="all">{t('Time control')}</option>
+          {TIME_CLASSES.map((tc) => (
+            <option key={tc.id} value={tc.id}>
+              {t(tc.label)}
+            </option>
+          ))}
         </select>
 
         {/* Filter: Period */}
         <select
-          aria-label="Filter by period"
+          aria-label={t('Filter by period')}
 
           value={filterPeriod}
           onChange={(e) => setFilterPeriod(e.target.value)}
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
-          <option value="all">Period</option>
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
+          <option value="all">{t('Period')}</option>
+          <option value="7d">{t('Last 7 days')}</option>
+          <option value="30d">{t('Last 30 days')}</option>
         </select>
       </div>
 
@@ -619,11 +623,11 @@ export default function GamesDashboard({
       <div className="rounded-2xl border border-fg/[0.08] bg-surface overflow-hidden">
         {/* Table Header */}
         <div className="grid grid-cols-12 gap-3 px-5 py-3 text-2xs font-bold text-fg-3 border-b border-fg/[0.06]">
-          <span className="col-span-4">Players</span>
-          <span className="col-span-2 text-center">Result</span>
-          <span className="col-span-3">Repertoire</span>
-          <span className="col-span-1">Date</span>
-          <span className="col-span-2 text-right"><span className="sr-only">Action</span></span>
+          <span className="col-span-4">{t('Players')}</span>
+          <span className="col-span-2 text-center">{t('Result')}</span>
+          <span className="col-span-3">{t('Repertoire')}</span>
+          <span className="col-span-1">{t('Date')}</span>
+          <span className="col-span-2 text-right"><span className="sr-only">{t('Action')}</span></span>
         </div>
 
         {/* Table Rows */}
@@ -633,10 +637,10 @@ export default function GamesDashboard({
               {isSyncing ? (
                 <div className="flex flex-col items-center gap-2">
                   <Loader2 className="h-6 w-6 animate-spin text-ink" />
-                  <span>Syncing games from Lichess & Chess.com...</span>
+                  <span>{t('Syncing games from Lichess & Chess.com...')}</span>
                 </div>
               ) : (
-                'No games found matching the selected filters.'
+                t('No games found matching the selected filters.')
               )}
             </div>
           ) : (
@@ -717,13 +721,13 @@ export default function GamesDashboard({
                     {isReviewed && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-win/15 px-1.5 py-0.5 text-2xs font-bold text-win border border-win/30">
                         <CheckCircle2 className="h-3 w-3 text-win shrink-0" />
-                        <span>Reviewed ({reviewMeta?.whiteAccuracy ?? 0}% / {reviewMeta?.blackAccuracy ?? 0}%)</span>
+                        <span>{t('Reviewed ({white}% / {black}%)', { white: reviewMeta?.whiteAccuracy ?? 0, black: reviewMeta?.blackAccuracy ?? 0 })}</span>
                       </span>
                     )}
 
                     {game.repertoireMatch?.status === 'off-book' ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-fg/5 px-2 py-0.5 text-2xs font-semibold text-fg-2 border border-fg/5">
-                        ⊘ Off-book
+                        ⊘ {t('Off-book')}
                       </span>
                     ) : (
                       <>
@@ -735,28 +739,28 @@ export default function GamesDashboard({
                         {game.repertoireMatch?.status === 'opp-off-book' && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-ink/15 px-1.5 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
                             <Lightbulb className="h-3 w-3 text-ink shrink-0" />
-                            <span>Opp. off-book</span>
+                            <span>{t('Opp. off-book')}</span>
                           </span>
                         )}
 
                         {game.repertoireMatch?.status === 'mistake' && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-loss/15 px-1.5 py-0.5 text-2xs font-semibold text-loss border border-loss/30">
                             <AlertTriangle className="h-3 w-3 text-loss shrink-0" />
-                            <span>Mistake</span>
+                            <span>{t('Mistake')}</span>
                           </span>
                         )}
 
                         {game.repertoireMatch?.status === 'deviated' && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-ink/15 px-1.5 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
                             <AlertTriangle className="h-3 w-3 text-ink shrink-0" />
-                            <span>Deviated</span>
+                            <span>{t('Deviated')}</span>
                           </span>
                         )}
 
                         {game.repertoireMatch?.isTrained && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-win/15 px-1.5 py-0.5 text-2xs font-semibold text-win border border-win/30">
                             <CheckCircle2 className="h-3 w-3 text-win shrink-0" />
-                            <span>Trained</span>
+                            <span>{t('Trained')}</span>
                           </span>
                         )}
                       </>
@@ -778,10 +782,10 @@ export default function GamesDashboard({
                           setPreviewPly(0);
                         }}
                         className="flex items-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
-                        title="Review ready to view instantly"
+                        title={t('Review ready to view instantly')}
                       >
                         <BarChart3 className="h-3.5 w-3.5 fill-canvas" />
-                        <span>View Review</span>
+                        <span>{t('View Review')}</span>
                       </button>
                     ) : game.repertoireMatch?.status === 'mistake' || game.repertoireMatch?.status === 'deviated' ? (
                       <button
@@ -793,7 +797,7 @@ export default function GamesDashboard({
                         className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
                       >
                         <BarChart3 className="h-3.5 w-3.5 text-ink" />
-                        <span>Review Game</span>
+                        <span>{t('Review Game')}</span>
                       </button>
                     ) : (
                       <button
@@ -805,7 +809,7 @@ export default function GamesDashboard({
                         className="flex items-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        <span>Review Game</span>
+                        <span>{t('Review Game')}</span>
                       </button>
                     )}
                   </div>
@@ -840,10 +844,10 @@ export default function GamesDashboard({
 
               <div className="mb-4">
                 <h2 className="text-xl font-bold text-fg tracking-tight">
-                  Import games from PGN
+                  {t('Import games from PGN')}
                 </h2>
                 <p className="text-xs text-fg-2 mt-1 leading-snug">
-                  For games played anywhere else - Chessiverse, over the board, another site. They are checked against your repertoire like your synced games.
+                  {t('For games played anywhere else - Chessiverse, over the board, another site. They are checked against your repertoire like your synced games.')}
                 </p>
               </div>
 
@@ -855,7 +859,7 @@ export default function GamesDashboard({
                 <textarea
                   value={importPgnText}
                   onChange={(e) => setImportPgnText(e.target.value)}
-                  placeholder="Paste one or more games, or upload a .pgn file below..."
+                  placeholder={t('Paste one or more games, or upload a .pgn file below...')}
                   rows={5}
                   className="w-full rounded-xl border border-ink/40 bg-canvas p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink"
                 />
@@ -863,9 +867,9 @@ export default function GamesDashboard({
 
               {/* File Upload Line */}
               <div className="flex items-center justify-between text-xs text-fg-2 mb-5">
-                <span>{importPgnText ? 'Game detected in box' : 'No game detected yet.'}</span>
+                <span>{importPgnText ? t('Game detected in box') : t('No game detected yet.')}</span>
                 <label className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-fg/10 cursor-pointer transition-colors">
-                  <span>Choose File</span>
+                  <span>{t('Choose File')}</span>
                   <input
                     type="file"
                     accept=".pgn"
@@ -885,7 +889,7 @@ export default function GamesDashboard({
               {/* Which side did you play? */}
               <div className="mb-5">
                 <span className="block text-xs font-bold text-fg mb-2">
-                  Which side did you play?
+                  {t('Which side did you play?')}
                 </span>
                 <div className="grid grid-cols-3 gap-2.5">
                   {/* Option 1: White */}
@@ -898,8 +902,8 @@ export default function GamesDashboard({
                     }`}
                   >
                     <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full bg-raised" />
-                    <span className="block text-xs font-bold text-fg">White</span>
-                    <span className="block text-2xs text-fg-2">In every game</span>
+                    <span className="block text-xs font-bold text-fg">{t('White')}</span>
+                    <span className="block text-2xs text-fg-2">{t('In every game')}</span>
                   </div>
 
                   {/* Option 2: Black */}
@@ -912,8 +916,8 @@ export default function GamesDashboard({
                     }`}
                   >
                     <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full border border-line-strong bg-transparent" />
-                    <span className="block text-xs font-bold text-fg">Black</span>
-                    <span className="block text-2xs text-fg-2">In every game</span>
+                    <span className="block text-xs font-bold text-fg">{t('Black')}</span>
+                    <span className="block text-2xs text-fg-2">{t('In every game')}</span>
                   </div>
 
                   {/* Option 3: By Name */}
@@ -926,8 +930,8 @@ export default function GamesDashboard({
                     }`}
                   >
                     <User className="mx-auto mb-1 h-3.5 w-3.5 text-fg" />
-                    <span className="block text-xs font-bold text-fg">By name</span>
-                    <span className="block text-2xs text-fg-2">From the players</span>
+                    <span className="block text-xs font-bold text-fg">{t('By name')}</span>
+                    <span className="block text-2xs text-fg-2">{t('From the players')}</span>
                   </div>
                 </div>
               </div>
@@ -939,7 +943,7 @@ export default function GamesDashboard({
                   onClick={() => setShowPgnModal(false)}
                   className="rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="button"
@@ -947,7 +951,7 @@ export default function GamesDashboard({
                   disabled={!importPgnText.trim()}
                   className="rounded-xl bg-ink hover:bg-ink disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                 >
-                  Import
+                  {t('Import')}
                 </button>
               </div>
             </motion.div>
