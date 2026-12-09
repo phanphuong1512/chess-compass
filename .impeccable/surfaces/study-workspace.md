@@ -1,13 +1,13 @@
 ---
 version: 1
-slug: "app-page-tsx"
-primary_target: "app/page.tsx"
-related_targets: ["components/study"]
+slug: "study-workspace"
+primary_target: "components/study/StudyWorkspace.tsx"
+related_targets: ["app/(workspace)", "components/study"]
 ---
 
 # Study workspace (app shell, all study views)
 
-Scope: the signed-in study app at `/` (sidebar views: repertoire, games, scout, review, puzzles, statistics, explorer, library, community). Mode: Operate.
+Scope: the study app across `app/(workspace)/*` (`/onboarding`, `/repertoire`, `/scout`, `/explorer`, `/library`, `/mistakes`, `/puzzles`, `/games`, `/statistics`, `/leaderboard`, `/achievements`). Mode: Operate.
 
 Audience and job: club and tournament players (1200–2400) preparing before a game, reviewing right after one, and drilling daily. They come to find what to study next and to read an opponent fast; numbers must be glanceable, lines must be playable.
 
