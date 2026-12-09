@@ -1,0 +1,33 @@
+## ADDED Requirements
+
+### Requirement: Free exploration on a dedicated board
+The system SHALL offer an explorer page with its own board, where the user can play moves, step back and forward with buttons or arrow keys, flip the board and load or copy a FEN, without changing any repertoire.
+
+#### Scenario: Exploring does not edit a repertoire
+- **WHEN** the user plays a move on the explorer board that is not in any repertoire
+- **THEN** the board shows the new position and no repertoire gains a move
+
+#### Scenario: Load a FEN
+- **WHEN** the user pastes a legal FEN and presses Enter
+- **THEN** the explorer shows that position; an illegal FEN shows an error and keeps the current position
+
+### Requirement: Your moves and the database side by side
+The system SHALL list, for the current position, the user's repertoire moves of the chosen colour with the number of lines and the repertoires that play each, merged with the database moves of the chosen source (Masters or Lichess players) with their share of games, game count and White/draw/Black split.
+
+#### Scenario: Repertoire move missing from the database
+- **WHEN** a repertoire move has no database games
+- **THEN** it is still listed with its line count and "no games"
+
+### Requirement: Review status of your lines
+The system SHALL show the user's lines through the position with a review status per line (never missed, missed but passed 60% or more, passed under 60%, not learned) as a list or as a ring chart, and SHALL show for a branch the number of lines, positions learned, pass rate, reviews and misses, counting each position once.
+
+#### Scenario: Weak branch
+- **WHEN** a line's cards have all been reviewed and passed fewer than 60% of reviews
+- **THEN** the line and its branch in the ring chart are marked as passed under 60%
+
+### Requirement: Library courses on the position
+The system SHALL list the library courses whose lines reach the current position, with the number of lines and the moves they play next.
+
+#### Scenario: Course next move
+- **WHEN** the user clicks a course's next move
+- **THEN** the move is played on the explorer board

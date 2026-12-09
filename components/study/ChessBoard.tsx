@@ -92,6 +92,7 @@ export default function ChessBoard({
       if (a.color === 'red' || a.color.includes('red') || a.color.includes('EF4444')) brush = 'red';
       else if (a.color === 'blue' || a.color.includes('blue') || a.color.includes('3B82F6')) brush = 'blue';
       else if (a.color === 'yellow' || a.color.includes('yellow') || a.color.includes('EAB308')) brush = 'yellow';
+      else if (a.color === 'grey' || a.color === 'paleGrey') brush = 'paleGrey';
       return {
         orig: a.from as Key,
         dest: a.to as Key,

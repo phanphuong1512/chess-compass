@@ -48,6 +48,8 @@ export class RepertoireDAG {
 
   private addEdgeInternal(edge: RepertoireEdge): void {
     const fromEdges = this.edges.get(edge.fromNodeId) ?? [];
+    // The same move stored twice (e.g. seeded twice) must not double every path through it.
+    if (fromEdges.some((e) => e.repertoireId === edge.repertoireId && e.san === edge.san)) return;
     fromEdges.push(edge);
     this.edges.set(edge.fromNodeId, fromEdges);
 

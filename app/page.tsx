@@ -64,6 +64,7 @@ import RepertoireTree from '@/components/study/RepertoireTree';
 import RepertoireLinesList from '@/components/study/RepertoireLinesList';
 import TrainingSession from '@/components/study/TrainingSession';
 import ExplorerPanel from '@/components/study/ExplorerPanel';
+import ExplorerView from '@/components/study/ExplorerView';
 import DeviationDashboard from '@/components/study/DeviationDashboard';
 import RepertoireGraph from '@/components/study/RepertoireGraph';
 import RepertoireDashboard from '@/components/study/RepertoireDashboard';
@@ -245,8 +246,7 @@ export default function StudyPage() {
   // Live Stockfish 19 NNUE + Lichess 94MB Cloud NNUE Engine (shared across EvalBar, Board Arrows, Builder, & LiveEngineBar)
   const liveEngineActive =
     !isTraining &&
-    ((studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') ||
-      studyNavTab === 'explorer');
+    studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board';
   const liveEngine = useStockfishLive(currentFen, liveEngineActive);
 
   const effectiveEngineScore =
@@ -1978,18 +1978,7 @@ export default function StudyPage() {
               }}
             />
           ) : studyNavTab === 'explorer' ? (
-            <div className="max-w-4xl mx-auto p-6 space-y-4">
-              <LiveEngineBar
-                engine={liveEngine}
-                fen={currentFen}
-                orientation={orientation}
-                onPlayMoves={handlePlayPvSequence}
-                defaultShowLines={true}
-              />
-              <div className="rounded-2xl border border-fg/10 bg-surface p-5">
-                <ExplorerPanel fen={currentFen} onSelectMove={handleExplorerMove} />
-              </div>
-            </div>
+            <ExplorerView repertoires={repertoires} allNodes={allNodes} allEdges={allEdges} cards={allCards} />
           ) : studyNavTab === 'puzzles' ? (
             <PuzzlesView />
           ) : studyNavTab === 'library' ? (

@@ -3,7 +3,18 @@ import { RepertoireDAG, STARTING_FEN, fenToNodeId } from './dag';
 import { createCard } from '@/lib/fsrs/scheduler';
 import type { Repertoire, RepertoireNode } from '@/types/chess';
 
-export async function ensureDefaultRepertoire(): Promise<string> {
+let seeding: Promise<string> | null = null;
+
+/**
+ * Seeds the default repertoires once. Concurrent callers (React runs mount effects twice in
+ * development) share one run, so moves are not written twice.
+ */
+export function ensureDefaultRepertoire(): Promise<string> {
+  if (!seeding) seeding = seedDefaultRepertoire().finally(() => (seeding = null));
+  return seeding;
+}
+
+async function seedDefaultRepertoire(): Promise<string> {
   const existingReps = await db.repertoires.toArray();
   const viennaExists = existingReps.some((r) => r.id === 'rep_vienna');
   
