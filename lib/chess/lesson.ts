@@ -1,3 +1,4 @@
+import { englishT, plural, tk, type Translator } from '@/lib/i18n';
 import type { FSRSCard, MoveAnnotation, NAGSymbol } from '@/types/chess';
 import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from './dag';
@@ -30,16 +31,17 @@ export interface LessonStep {
 export type AnnotationLookup = (fromFen: string, san: string) => MoveAnnotation | undefined;
 
 const NAG_TEXT: Partial<Record<NAGSymbol, string>> = {
-  '?': 'A mistake: the engine shows it loses ground. Make it pay.',
-  '?!': 'Dubious: the engine prefers another move here.',
-  '??': 'A blunder.',
-  '!': 'A strong move.',
-  '!!': 'A brilliant move.',
-  '!?': 'An interesting try.',
+  '?': tk('A mistake: the engine shows it loses ground. Make it pay.'),
+  '?!': tk('Dubious: the engine prefers another move here.'),
+  '??': tk('A blunder.'),
+  '!': tk('A strong move.'),
+  '!!': tk('A brilliant move.'),
+  '!?': tk('An interesting try.'),
 };
 
-export function nagNote(nag: NAGSymbol | null | undefined): string | null {
-  return nag ? NAG_TEXT[nag] ?? null : null;
+export function nagNote(nag: NAGSymbol | null | undefined, t: Translator = englishT): string | null {
+  const key = nag ? NAG_TEXT[nag] : undefined;
+  return key ? t(key) : null;
 }
 
 export function buildLessonSteps(
@@ -72,15 +74,22 @@ export function moveLabel(san: string, ply: number): string {
 }
 
 /** The opening message of a lesson. */
-export function introMessage(mode: LessonMode, title: string, color: 'white' | 'black', lines: number): string {
-  const side = color === 'white' ? 'White' : 'Black';
+export function introMessage(
+  mode: LessonMode,
+  title: string,
+  color: 'white' | 'black',
+  lines: number,
+  t: Translator = englishT
+): string {
   if (mode === 'learn') {
-    return `Let's learn ${title}. You play ${side}. Follow the arrow for each of your moves; the opponent's replies are played for you, with the idea behind every key move.`;
+    return color === 'white'
+      ? t("Let's learn {title}. You play White. Follow the arrow for each of your moves; the opponent's replies are played for you, with the idea behind every key move.", { title })
+      : t("Let's learn {title}. You play Black. Follow the arrow for each of your moves; the opponent's replies are played for you, with the idea behind every key move.", { title });
   }
   if (mode === 'review') {
-    return `Review: ${lines} ${lines === 1 ? 'line' : 'lines'} of ${title}. Play your prepared moves without arrows. Anything you miss comes back at the end of the line.`;
+    return plural(t, lines, 'Review: {n} line of {title}. Play your prepared moves without arrows. Anything you miss comes back at the end of the line.', 'Review: {n} lines of {title}. Play your prepared moves without arrows. Anything you miss comes back at the end of the line.', { title });
   }
-  return `Practice ${title} at your own pace. Your schedule is not changed.`;
+  return t('Practice {title} at your own pace. Your schedule is not changed.', { title });
 }
 
 /** Card state used to decide whether a move needs grading in this session. */

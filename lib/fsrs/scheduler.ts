@@ -1,3 +1,4 @@
+import { englishT, type Translator } from '@/lib/i18n';
 import type { FSRSCard, FSRSRating, FSRSState, ReviewLog, SrsSettings } from '@/types/chess';
 
 // Fixed Step-Ladder SRS schedule requested by user: 1, 3, 7, 14, 30 days
@@ -358,11 +359,11 @@ export function getDueCards(cards: FSRSCard[], targetRetention: number = PARAMS.
   });
 }
 
-export function formatInterval(days: number): string {
-  if (days < 1) return 'Now';
-  if (days < 30) return `${Math.round(days)}d`;
-  if (days < 365) return `${Math.round(days / 30)}mo`;
-  return `${(days / 365).toFixed(1)}yr`;
+export function formatInterval(days: number, t: Translator = englishT): string {
+  if (days < 1) return t('Now');
+  if (days < 30) return t('{n}d', { n: Math.round(days) });
+  if (days < 365) return t('{n}mo', { n: Math.round(days / 30) });
+  return t('{n}y', { n: (days / 365).toFixed(1) });
 }
 
 // Exact prediction of next intervals for all 4 ratings using active SRS mode

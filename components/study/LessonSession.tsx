@@ -1,9 +1,11 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ArrowDownUp, Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
 import ChessBoard from './ChessBoard';
+import { tk, type Translator } from '@/lib/i18n';
 import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
 import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from '@/lib/chess/dag';
@@ -46,6 +48,8 @@ interface FeedItem {
   kind: FeedKind;
   label?: string;
   text?: string;
+  /** The prompt for your move, turned into a record of it once played. */
+  prompt?: boolean;
 }
 
 type Phase = 'play' | 'opponent' | 'retry' | 'lineDone' | 'sessionDone' | 'empty';
@@ -54,13 +58,13 @@ const OPP_DELAY = 550;
 const AUTO_NEXT_KEY = 'cc:lesson:autoNext';
 
 const MODE_META: Record<LessonMode, { title: string; Icon: typeof GraduationCap }> = {
-  learn: { title: 'Learn', Icon: GraduationCap },
-  review: { title: 'Review', Icon: RotateCcw },
-  overstudy: { title: 'Practice', Icon: Brain },
+  learn: { title: tk('Learn'), Icon: GraduationCap },
+  review: { title: tk('Review'), Icon: RotateCcw },
+  overstudy: { title: tk('Practice'), Icon: Brain },
 };
 
-function stepText(step: LessonStep): string | undefined {
-  const parts = [step.note, nagNote(step.nag), step.opening && !step.note ? `This is the ${step.opening}.` : null].filter(Boolean);
+function stepText(step: LessonStep, t: Translator): string | undefined {
+  const parts = [step.note, nagNote(step.nag, t), step.opening && !step.note ? t('This is the {opening}.', { opening: step.opening }) : null].filter(Boolean);
   return parts.length ? parts.join(' ') : undefined;
 }
 
@@ -79,6 +83,7 @@ export default function LessonSession({
   mode = 'learn',
   onOpenSrsSettings,
 }: Props) {
+  const { t, tp } = useI18n();
   const srs = useMemo(() => loadSrsSettings(repertoireId), [repertoireId]);
 
   // Freeze the card snapshot and line list when the session starts, so grading mid-session
@@ -153,7 +158,7 @@ export default function LessonSession({
     feedEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [feed.length]);
 
-  const side = (white: boolean) => (white ? 'White' : 'Black');
+  const side = (white: boolean) => (white ? t('White') : t('Black'));
   const title = chapterTitle || repertoireName || 'this repertoire';
 
   // Start each line: intro, then let the opponent move or prompt the learner.
@@ -169,8 +174,8 @@ export default function LessonSession({
     setFeed([]);
     setPass('guided');
     feedId.current = 0;
-    if (lineIdx === 0) push({ kind: 'coach', text: introMessage(mode, title, color, lines.length) });
-    else push({ kind: 'coach', label: `Line ${lineIdx + 1} of ${lines.length}`, text: line.formattedMoves.length > 90 ? undefined : line.formattedMoves });
+    if (lineIdx === 0) push({ kind: 'coach', text: introMessage(mode, title, color, lines.length, t) });
+    else push({ kind: 'coach', label: t('Line {n} of {total}', { n: lineIdx + 1, total: lines.length }), text: line.formattedMoves.length > 90 ? undefined : line.formattedMoves });
     setPhase('opponent');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineIdx, line]);
@@ -188,14 +193,14 @@ export default function LessonSession({
     if (step.ours) {
       setPhase('play');
       if (!drill) {
-        push({ kind: 'coach', label: `Your move · ${moveLabel(step.move.san, ply)}`, text: stepText(step) ?? 'Play the move shown by the arrow.' });
+        push({ kind: 'coach', prompt: true, label: t('Your move · {move}', { move: moveLabel(step.move.san, ply) }), text: stepText(step, t) ?? t('Play the move shown by the arrow.') });
       } else {
-        push({ kind: 'coach', text: 'Your turn: find the right move.' });
+        push({ kind: 'coach', prompt: true, text: t('Your turn: find the right move.') });
       }
       return;
     }
     later(() => {
-      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step) });
+      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t) });
       setPly((p) => p + 1);
     }, ply === 0 ? 300 : OPP_DELAY);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,7 +209,7 @@ export default function LessonSession({
   function finishMainPass() {
     if (!drill) {
       // Guided pass done: review the same line straight away, from memory.
-      push({ kind: 'coach', label: 'Now from memory', text: 'Play the same line again, without arrows.' });
+      push({ kind: 'coach', label: t('Now from memory'), text: t('Play the same line again, without arrows.') });
       setPass('recall');
       setPly(0);
       setMissed([]);
@@ -216,7 +221,7 @@ export default function LessonSession({
     }
     // Side effects stay out of state updaters: React may run an updater twice.
     if (missed.length > 0) {
-      push({ kind: 'coach', label: 'Fix your mistakes', text: `Let's play the ${missed.length === 1 ? 'move' : `${missed.length} moves`} you missed once more.` });
+      push({ kind: 'coach', label: t('Fix your mistakes'), text: missed.length === 1 ? t("Let's play the move you missed once more.") : t("Let's play the {n} moves you missed once more.", { n: missed.length }) });
       setRetryIdx(0);
       setWrongOnStep(0);
       setHinted(false);
@@ -230,7 +235,7 @@ export default function LessonSession({
     setPhase('lineDone');
     setStats((s) => ({ ...s, linesDone: s.linesDone + 1 }));
     const last = lineIdx + 1 >= lines.length;
-    push({ kind: 'done', label: 'Line complete', text: last ? 'That was the last line of this session.' : autoNext ? 'Next line in a moment…' : undefined });
+    push({ kind: 'done', label: t('Line complete'), text: last ? t('That was the last line of this session.') : autoNext ? t('Next line in a moment…') : undefined });
     if (last) later(() => setPhase('sessionDone'), 1400);
     else if (autoNext) later(() => setLineIdx((i) => i + 1), 1300);
   }
@@ -263,9 +268,9 @@ export default function LessonSession({
       const { card: next, log } = scheduleReview(strict, rating, srs);
       cardMap.current.set(nodeId, next);
       onUpdateCard(next, log);
-      setSrsNote(rating === 1 ? 'Scheduled again soon' : `Next review in ${formatInterval(next.scheduledDays)}`);
+      setSrsNote(rating === 1 ? t('Scheduled again soon') : t('Next review in {time}', { time: formatInterval(next.scheduledDays, t) }));
     },
-    [mode, onUpdateCard, repertoireId, srs]
+    [mode, onUpdateCard, repertoireId, srs, t]
   );
 
   const handleMove = useCallback(
@@ -294,7 +299,7 @@ export default function LessonSession({
             grade(activeStep, { wrong: true, hinted });
           }
         }
-        push({ kind: 'wrong', text: tries >= 2 ? `${mv.san} is not in your repertoire. Follow the arrow.` : `${mv.san} is not the move. Try again.` });
+        push({ kind: 'wrong', text: tries >= 2 ? t('{move} is not in your repertoire. Follow the arrow.', { move: mv.san }) : t('{move} is not the move. Try again.', { move: mv.san }) });
         if (tries >= 2) setHinted(true);
         return;
       }
@@ -313,8 +318,8 @@ export default function LessonSession({
         setFeed((f) => {
           const copy = [...f];
           for (let i = copy.length - 1; i >= 0; i--) {
-            if (copy[i].kind === 'coach' && (copy[i].label?.startsWith('Your move') || copy[i].text?.startsWith('Your turn'))) {
-              copy[i] = { id: copy[i].id, kind: 'you', label: `You · ${moveLabel(expected.san, activeStepIdx)}`, text: !drill ? copy[i].text : stepText(activeStep) };
+            if (copy[i].kind === 'coach' && copy[i].prompt) {
+              copy[i] = { id: copy[i].id, kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: !drill ? copy[i].text : stepText(activeStep, t) };
               break;
             }
           }
@@ -326,7 +331,7 @@ export default function LessonSession({
         setPhase('opponent');
       } else {
         // Retry pass.
-        push({ kind: 'you', label: `You · ${moveLabel(expected.san, activeStepIdx)}`, text: 'Fixed.' });
+        push({ kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: t('Fixed.') });
         setWrongOnStep(0);
         setHinted(false);
         if (retryIdx + 1 < missed.length) setRetryIdx((i) => i + 1);
@@ -376,18 +381,18 @@ export default function LessonSession({
             {phase === 'empty' ? <Compass className="h-6 w-6" /> : <Check className="h-6 w-6" />}
           </span>
           <h2 className="mt-3 font-narrow text-2xl font-bold text-fg">
-            {phase === 'empty' ? (mode === 'review' ? 'Nothing due' : 'Nothing new to learn') : 'Session complete'}
+            {phase === 'empty' ? (mode === 'review' ? t('Nothing due') : t('Nothing new to learn')) : t('Session complete')}
           </h2>
           <p className="mt-1 text-sm text-fg-2">
             {phase === 'empty'
               ? mode === 'review'
-                ? 'Every move in these lines is scheduled for later. Practice them anyway or learn new lines.'
-                : 'You have learned every move in these lines. Review or practice them instead.'
-              : `${stats.linesDone} ${stats.linesDone === 1 ? 'line' : 'lines'} · ${acc}% first-try accuracy · best streak ${streak}`}
+                ? t('Every move in these lines is scheduled for later. Practice them anyway or learn new lines.')
+                : t('You have learned every move in these lines. Review or practice them instead.')
+              : `${tp(stats.linesDone, '{n} line', '{n} lines')} · ${t('{n}% right on the first try', { n: acc })} · ${t('best streak {n}', { n: streak })}`}
           </p>
           {srsNote && phase === 'sessionDone' && <p className="mt-1 text-xs text-fg-3">{srsNote}</p>}
           <button type="button" onClick={onComplete} className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink hover:bg-ink-strong">
-            Back to repertoire
+            {t('Back to repertoire')}
           </button>
         </div>
       </div>
@@ -400,7 +405,7 @@ export default function LessonSession({
         <div
           className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10"
           role="progressbar"
-          aria-label="Session progress"
+          aria-label={t('Session progress')}
           aria-valuenow={Math.round(sessionProgress)}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -430,18 +435,18 @@ export default function LessonSession({
                 <Meta.Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-fg">{Meta.title}</p>
+                <p className="text-sm font-bold text-fg">{t(Meta.title)}</p>
                 <p className="truncate text-xs text-fg-2">{title}</p>
               </div>
               {streak >= 2 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-bold tabular-nums text-warn" title="Streak">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-bold tabular-nums text-warn" title={t('Streak')}>
                   <Flame className="h-3.5 w-3.5" aria-hidden="true" /> {streak}
                 </span>
               )}
-              <button type="button" onClick={() => setFlipped((f) => !f)} aria-label="Flip board" className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-2 hover:bg-sunken hover:text-fg">
+              <button type="button" onClick={() => setFlipped((f) => !f)} aria-label={t('Flip board')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-2 hover:bg-sunken hover:text-fg">
                 <ArrowDownUp className="h-4 w-4" />
               </button>
-              <button type="button" onClick={onComplete} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 hover:text-fg">
+              <button type="button" onClick={onComplete} aria-label={t('Close')} className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 hover:text-fg">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -450,7 +455,7 @@ export default function LessonSession({
                 <div className="h-full rounded-full bg-win transition-[width] duration-300" style={{ width: `${lineProgress}%` }} />
               </div>
               <span className="text-xs tabular-nums text-fg-2">
-                Line {lineIdx + 1}/{lines.length}
+                {t('Line {n}/{total}', { n: lineIdx + 1, total: lines.length })}
               </span>
             </div>
           </header>
@@ -494,7 +499,7 @@ export default function LessonSession({
               disabled={!yourTurn || hinted || (!drill && phase === 'play')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg hover:border-warn disabled:opacity-40"
             >
-              <Lightbulb className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> Hint
+              <Lightbulb className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> {t('Hint')}
               <kbd className="text-2xs text-fg-3">H</kbd>
             </button>
             <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-fg-2">
@@ -507,24 +512,24 @@ export default function LessonSession({
                 }}
                 className="accent-[var(--ink)]"
               />
-              Auto-next
+              {t('Auto-next')}
             </label>
             <button
               type="button"
               onClick={nextLine}
               disabled={phase !== 'lineDone'}
-              aria-label="Next line"
+              aria-label={t('Next line')}
               className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-strong px-2.5 text-xs font-semibold text-fg hover:border-ink disabled:opacity-40"
             >
-              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> Next
+              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> {t('Next')}
             </button>
           </footer>
           {(srsNote || onOpenSrsSettings) && mode !== 'overstudy' && (
             <div className="flex items-center justify-between border-t border-line bg-sunken px-4 py-1.5 text-2xs text-fg-3">
-              <span className="tabular-nums">{srsNote ?? 'Spaced repetition on'}</span>
+              <span className="tabular-nums">{srsNote ?? t('Spaced repetition on')}</span>
               {onOpenSrsSettings && (
                 <button type="button" onClick={onOpenSrsSettings} className="hover:text-fg">
-                  SRS settings
+                  {t('SRS settings')}
                 </button>
               )}
             </div>
