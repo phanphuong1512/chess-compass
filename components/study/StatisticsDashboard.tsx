@@ -40,6 +40,7 @@ import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { computeRepertoireCoverage } from '@/lib/chess/chessbookBuilder';
 import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
+import { accuracyStats, filterGames, openingNameOf, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
 
 interface StatisticsDashboardProps {
   repertoires: Repertoire[];
@@ -87,7 +88,7 @@ export default function StatisticsDashboard({
   const [selectedAccount, setSelectedAccount] = useState<string>('all');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [selectedColor, setSelectedColor] = useState<'both' | 'white' | 'black'>('both');
-  const [selectedTimeControl, setSelectedTimeControl] = useState<string>('blitz');
+  const [selectedTimeControl, setSelectedTimeControl] = useState<string>('all');
   const [selectedPeriod, setSelectedPeriod] = useState<string>('all');
 
   // Rating chart time-control selection
@@ -140,12 +141,62 @@ export default function StatisticsDashboard({
     };
   }, [accounts]);
 
-  // Compute stats dynamically from real fetched games or repertoire definitions
+  // Games of the connected accounts that pass the filters, with the user's colour and score.
+  const games = useMemo(
+    () =>
+      filterGames(
+        fetchedGames,
+        accounts,
+        {
+          account: selectedAccount,
+          platform: selectedPlatform === 'lichess' || selectedPlatform === 'chesscom' ? selectedPlatform : 'all',
+          color: selectedColor,
+          timeClass: (['bullet', 'blitz', 'rapid', 'classical', 'daily'] as const).find((t) => t === selectedTimeControl) ?? 'all',
+          period: selectedPeriod === 'all' ? 'all' : Number(selectedPeriod),
+        },
+        Date.now()
+      ),
+    [fetchedGames, accounts, selectedAccount, selectedPlatform, selectedColor, selectedTimeControl, selectedPeriod]
+  );
+
+  // Walk every game through the repertoire of its colour once; the cards and the prep figures read this.
+  const bookWalks = useMemo(() => {
+    const dag = new RepertoireDAG(allNodes, allEdges);
+    return games.map(({ game, color, score }) => {
+      const rep = repertoires.find((r) => r.color === color);
+      let inBookPlies = 0;
+      let whoLeft: 'end' | 'opp' | 'you' = 'end';
+      if (rep) {
+        try {
+          const c = new Chess();
+          c.loadPgn(game.pgn);
+          const hist = c.history({ verbose: true });
+          const walk = new Chess();
+          for (let ply = 0; ply < Math.min(hist.length, 60); ply++) {
+            const edges = dag.getEdgesFrom(fenToNodeId(walk.fen()), rep.id);
+            // No prepared move here: the repertoire simply ends, nobody left it.
+            if (edges.length === 0) break;
+            const mv = hist[ply];
+            if (!edges.some((e) => e.san === mv.san)) {
+              whoLeft = (walk.turn() === 'w' ? 'white' : 'black') === color ? 'you' : 'opp';
+              break;
+            }
+            inBookPlies++;
+            walk.move(mv);
+          }
+        } catch {}
+      }
+      return { game, color, score, hasRep: Boolean(rep), inBookPlies, whoLeft, opening: openingNameOf(game) };
+    });
+  }, [games, repertoires, allNodes, allEdges]);
+
+  const overallScore = games.length ? (games.reduce((n, g) => n + g.score, 0) / games.length) * 100 : 50;
+
   const baseOpenings: OpeningStat[] = useMemo(() => {
-    if (fetchedGames.length === 0) {
+    if (bookWalks.length === 0) {
       return repertoires.map((rep) => ({
         name: rep.name,
-        eco: rep.color === 'white' ? '1.e4' : '1...e5',
+        eco: '',
         games: 0,
         wins: 0,
         draws: 0,
@@ -156,44 +207,23 @@ export default function StatisticsDashboard({
         prepRepName: rep.name,
       }));
     }
-
-    const map = new Map<string, { name: string; eco: string; wins: number; draws: number; losses: number; games: number }>();
-
-    for (const g of fetchedGames) {
-      let openingName = 'Open Game';
-      let eco = 'ECO';
-      try {
-        const c = new Chess();
-        c.loadPgn(g.pgn);
-        const headers = c.header();
-        openingName = headers.Opening || headers.Event || 'Unknown Opening';
-        eco = headers.ECO || '';
-      } catch {
-        // Fallback
+    const map = new Map<string, { name: string; eco: string; wins: number; draws: number; losses: number; games: number; matched: number; rep?: string }>();
+    for (const w of bookWalks) {
+      const cur = map.get(w.opening.name) ?? { name: w.opening.name, eco: w.opening.eco, wins: 0, draws: 0, losses: 0, games: 0, matched: 0 };
+      cur.games++;
+      if (w.score === 1) cur.wins++;
+      else if (w.score === 0.5) cur.draws++;
+      else cur.losses++;
+      // Covered when the game followed the repertoire for at least one move of each side.
+      if (w.inBookPlies >= 2) {
+        cur.matched++;
+        cur.rep = repertoires.find((r) => r.color === w.color)?.name;
       }
-
-      const key = openingName;
-      const current = map.get(key) || { name: openingName, eco, wins: 0, draws: 0, losses: 0, games: 0 };
-      current.games += 1;
-
-      const isWhite = accounts.some((a) => a.username.toLowerCase() === g.white.toLowerCase());
-      const userColor = isWhite ? 'white' : 'black';
-
-      if (g.result === '1/2-1/2') {
-        current.draws += 1;
-      } else if ((userColor === 'white' && g.result === '1-0') || (userColor === 'black' && g.result === '0-1')) {
-        current.wins += 1;
-      } else {
-        current.losses += 1;
-      }
-
-      map.set(key, current);
+      map.set(w.opening.name, cur);
     }
-
-    const list: OpeningStat[] = Array.from(map.values()).map((item) => {
-      const score = item.games > 0 ? Math.round(((item.wins + 0.5 * item.draws) / item.games) * 1000) / 10 : 0;
-      const vsAvg = Math.round((score - 50.0) * 10) / 10;
-      const matchingRep = repertoires.find((r) => item.name.toLowerCase().includes(r.name.toLowerCase()));
+    const list: OpeningStat[] = [...map.values()].map((item) => {
+      const score = Math.round(((item.wins + 0.5 * item.draws) / item.games) * 1000) / 10;
+      const covered = item.matched * 2 >= item.games;
       return {
         name: item.name,
         eco: item.eco,
@@ -202,158 +232,81 @@ export default function StatisticsDashboard({
         draws: item.draws,
         losses: item.losses,
         score,
-        vsAvg,
-        prepStatus: matchingRep ? 'In Repertoire' : 'Untracked Line',
-        prepRepName: matchingRep?.name,
+        // Against the user's own average score in the same games, not against 50 %.
+        vsAvg: Math.round((score - overallScore) * 10) / 10,
+        prepStatus: covered ? 'In Repertoire' : 'Untracked Line',
+        prepRepName: covered ? item.rep : undefined,
       };
     });
-
     list.sort((a, b) => b.games - a.games);
     return list;
-  }, [fetchedGames, accounts, repertoires]);
+  }, [bookWalks, repertoires, overallScore]);
 
   // Dynamic metrics calculations
-  const totalAnalysed = fetchedGames.length;
-  const inBookCount = useMemo(() => {
-    return fetchedGames.filter((g) => {
-      return allEdges.some((e) => g.pgn.includes(e.san));
-    }).length;
-  }, [fetchedGames, allEdges]);
+  const totalAnalysed = games.length;
+  const matchedWalks = bookWalks.filter((w) => w.inBookPlies >= 2);
+  const inBookCount = matchedWalks.length;
+  const outsideBookCount = bookWalks.filter((w) => w.whoLeft === 'you').length;
+  const deepCount = matchedWalks.filter((w) => w.inBookPlies >= 6).length;
+  const avgDepth = matchedWalks.length
+    ? Math.round((matchedWalks.reduce((n, w) => n + w.inBookPlies, 0) / matchedWalks.length) * 10) / 10
+    : 0;
+  const uncoveredCount = baseOpenings.slice(0, 10).filter((o) => o.prepStatus === 'Untracked Line').length;
 
-  const outsideBookCount = Math.max(0, totalAnalysed - inBookCount);
-  const deepCount = useMemo(() => {
-    return fetchedGames.filter((g) => (g.pgn.match(/\d+\./g) || []).length >= 6).length;
-  }, [fetchedGames]);
-  const avgDepth = totalAnalysed > 0 ? Math.round((deepCount / totalAnalysed) * 12 * 10) / 10 : 0;
-  const uncoveredCount = baseOpenings.filter((o) => o.prepStatus === 'Untracked Line').length;
+  const tcCounts = useMemo(() => timeClassCounts(games.map((g) => g.game)), [games]);
+  const accuracy = useMemo(() => accuracyStats(games), [games]);
+  const unknownOpeningGames = bookWalks.filter((w) => w.opening.name === 'Unknown opening').length;
 
-  // Dynamic time control counts from real games
-  const tcCounts = useMemo(() => {
-    const counts = { blitz: 0, daily: 0, rapid: 0, bullet: 0 };
-    for (const g of fetchedGames) {
-      const tc = (g.timeControl || '').toLowerCase();
-      if (tc.includes('blitz') || tc === '180' || tc === '300' || tc === '180+2' || tc === '300+2') counts.blitz++;
-      else if (tc.includes('daily') || tc.includes('1/') || tc.includes('correspondence')) counts.daily++;
-      else if (tc.includes('rapid') || tc === '600' || tc === '900+10' || tc === '1800') counts.rapid++;
-      else if (tc.includes('bullet') || tc === '60' || tc === '120+1' || tc === '60+1') counts.bullet++;
-      else counts.blitz++;
-    }
-    return counts;
-  }, [fetchedGames]);
-
-  // Dynamic rating summary
+  // Rating in the chosen time control over the filtered period.
+  const ratingPoints = useMemo(() => ratingSeries(games, ratingTc), [games, ratingTc]);
   const ratingSummary = useMemo(() => {
-    let latestRating = 1500;
-    let initialRating = 1500;
-    const ratings: number[] = [];
-
-    for (const g of fetchedGames) {
-      const isWhite = accounts.some((a) => a.username.toLowerCase() === g.white.toLowerCase());
-      const r = isWhite ? g.whiteRating : g.blackRating;
-      if (r && r > 0) {
-        ratings.push(r);
-      }
-    }
-
-    if (ratings.length > 0) {
-      initialRating = ratings[ratings.length - 1];
-      latestRating = ratings[0];
-    }
-
-    const diff = latestRating - initialRating;
+    if (ratingPoints.length === 0) return { current: null as number | null, diff: '', count: 0 };
+    const first = ratingPoints[0].rating;
+    const last = ratingPoints[ratingPoints.length - 1].rating;
+    const diff = last - first;
+    return { current: last, diff: diff >= 0 ? `+${diff}` : `${diff}`, count: ratingPoints.length };
+  }, [ratingPoints]);
+  const ratingChart = useMemo(() => {
+    if (ratingPoints.length < 2) return null;
+    const values = ratingPoints.map((p) => p.rating);
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    const span = Math.max(1, hi - lo);
+    const x = (i: number) => 20 + (i / (ratingPoints.length - 1)) * 550;
+    const y = (v: number) => 135 - ((v - lo) / span) * 110;
+    const line = ratingPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)},${y(p.rating).toFixed(1)}`).join(' ');
     return {
-      current: latestRating,
-      diff: diff >= 0 ? `+${diff}` : `${diff}`,
-      count: ratings.length,
+      line,
+      area: `${line} L ${x(ratingPoints.length - 1).toFixed(1)},135 L 20,135 Z`,
+      labels: [hi, Math.round(lo + (span * 2) / 3), Math.round(lo + span / 3), lo],
     };
-  }, [fetchedGames, accounts]);
+  }, [ratingPoints]);
 
-  // Compute real preparation impact metrics across fetched games & DAG
+  // Preparation impact across the filtered games.
   const prepAnalytics = useMemo(() => {
     const dag = new RepertoireDAG(allNodes, allEdges);
+    const tallyOf = (list: typeof bookWalks) => {
+      const wins = list.filter((w) => w.score === 1).length;
+      const draws = list.filter((w) => w.score === 0.5).length;
+      const losses = list.length - wins - draws;
+      const n = list.length;
+      return {
+        n,
+        score: n ? Math.round(((wins + 0.5 * draws) / n) * 1000) / 10 : 0,
+        w: n ? (wins / n) * 100 : 0,
+        d: n ? (draws / n) * 100 : 0,
+        l: n ? (losses / n) * 100 : 0,
+      };
+    };
+    // "In prep": at least 4 half-moves of the repertoire were on the board.
+    const inPrep = tallyOf(bookWalks.filter((w) => w.inBookPlies >= 4));
+    const offPrep = tallyOf(bookWalks.filter((w) => w.hasRep && w.inBookPlies < 4));
+    const judged = bookWalks.filter((w) => w.inBookPlies >= 6);
+    const playedToEndCount = judged.filter((w) => w.whoLeft === 'end').length;
+    const oppLeftFirstCount = judged.filter((w) => w.whoLeft === 'opp').length;
+    const youLeftFirstCount = judged.filter((w) => w.whoLeft === 'you').length;
+    const totalJudged = Math.max(1, judged.length);
 
-    let inPrepGames = 0;
-    let inPrepWins = 0;
-    let inPrepDraws = 0;
-    let inPrepLosses = 0;
-
-    let offPrepGames = 0;
-    let offPrepWins = 0;
-    let offPrepDraws = 0;
-    let offPrepLosses = 0;
-
-    let playedToEndCount = 0;
-    let oppLeftFirstCount = 0;
-    let youLeftFirstCount = 0;
-    const plyCountsAtMove = [0, 0, 0, 0, 0, 0]; // moves 3..8
-
-    for (const g of fetchedGames) {
-      const isWhite = accounts.some((a) => a.username.toLowerCase() === g.white.toLowerCase());
-      const userColor = isWhite ? 'white' : 'black';
-      const userWon =
-        (userColor === 'white' && g.result === '1-0') ||
-        (userColor === 'black' && g.result === '0-1');
-      const isDraw = g.result === '1/2-1/2';
-
-      const rep = repertoires.find((r) => r.color === userColor);
-      let inBookPlies = 0;
-      let whoLeft: 'end' | 'opp' | 'you' = 'end';
-
-      try {
-        const c = new Chess();
-        c.loadPgn(g.pgn);
-        const hist = c.history({ verbose: true });
-        const walk = new Chess();
-
-        for (let ply = 0; ply < Math.min(hist.length, 20); ply++) {
-          const edges = dag.getEdgesFrom(fenToNodeId(walk.fen()), rep?.id);
-          const sideTurn = walk.turn() === 'w' ? 'white' : 'black';
-          const mv = hist[ply];
-          if (edges.some((e) => e.san === mv.san)) {
-            inBookPlies++;
-            walk.move(mv);
-          } else {
-            if (edges.length > 0 && sideTurn === userColor) {
-              whoLeft = 'you';
-            } else {
-              whoLeft = 'opp';
-            }
-            break;
-          }
-        }
-      } catch {}
-
-      const moveDepth = Math.ceil(inBookPlies / 2);
-      for (let mIdx = 0; mIdx < plyCountsAtMove.length; mIdx++) {
-        if (moveDepth >= mIdx + 3) plyCountsAtMove[mIdx]++;
-      }
-
-      if (inBookPlies >= 4) {
-        inPrepGames++;
-        if (userWon) inPrepWins++;
-        else if (isDraw) inPrepDraws++;
-        else inPrepLosses++;
-      } else {
-        offPrepGames++;
-        if (userWon) offPrepWins++;
-        else if (isDraw) offPrepDraws++;
-        else offPrepLosses++;
-      }
-
-      if (inBookPlies >= 6 || fetchedGames.length <= 10) {
-        if (whoLeft === 'end') playedToEndCount++;
-        else if (whoLeft === 'opp') oppLeftFirstCount++;
-        else youLeftFirstCount++;
-      }
-    }
-
-    const totalJudged = Math.max(1, playedToEndCount + oppLeftFirstCount + youLeftFirstCount);
-    const inPrepScore =
-      inPrepGames > 0 ? Math.round(((inPrepWins + 0.5 * inPrepDraws) / inPrepGames) * 1000) / 10 : 0;
-    const offPrepScore =
-      offPrepGames > 0 ? Math.round(((offPrepWins + 0.5 * offPrepDraws) / offPrepGames) * 1000) / 10 : 0;
-
-    // Collect top real Chessbook repertoire gaps across active repertoires
     const allRepGaps = repertoires.flatMap((rep) => {
       const report = computeRepertoireCoverage(dag, rep.id, rep.color, 50);
       return report.gaps.slice(0, 4).map((gap) => ({
@@ -365,22 +318,23 @@ export default function StatisticsDashboard({
     });
     allRepGaps.sort((a, b) => b.incidence - a.incidence);
 
-    const holdPcts = plyCountsAtMove.map((cnt) =>
-      fetchedGames.length > 0 ? Math.round((cnt / fetchedGames.length) * 100) : 0
+    // Share of games still in the repertoire after move 3..8 (both sides' moves played).
+    const holdPcts = [3, 4, 5, 6, 7, 8].map((move) =>
+      bookWalks.length ? Math.round((bookWalks.filter((w) => Math.floor(w.inBookPlies / 2) >= move).length / bookWalks.length) * 100) : 0
     );
 
     return {
-      inPrepGames,
-      inPrepScore,
-      inPrepW: inPrepGames > 0 ? (inPrepWins / inPrepGames) * 100 : 0,
-      inPrepD: inPrepGames > 0 ? (inPrepDraws / inPrepGames) * 100 : 0,
-      inPrepL: inPrepGames > 0 ? (inPrepLosses / inPrepGames) * 100 : 0,
-      offPrepGames,
-      offPrepScore,
-      offPrepW: offPrepGames > 0 ? (offPrepWins / offPrepGames) * 100 : 0,
-      offPrepD: offPrepGames > 0 ? (offPrepDraws / offPrepGames) * 100 : 0,
-      offPrepL: offPrepGames > 0 ? (offPrepLosses / offPrepGames) * 100 : 0,
-      deltaPoints: Math.round((inPrepScore - offPrepScore) * 10) / 10,
+      inPrepGames: inPrep.n,
+      inPrepScore: inPrep.score,
+      inPrepW: inPrep.w,
+      inPrepD: inPrep.d,
+      inPrepL: inPrep.l,
+      offPrepGames: offPrep.n,
+      offPrepScore: offPrep.score,
+      offPrepW: offPrep.w,
+      offPrepD: offPrep.d,
+      offPrepL: offPrep.l,
+      deltaPoints: inPrep.n && offPrep.n ? Math.round((inPrep.score - offPrep.score) * 10) / 10 : 0,
       playedToEndCount,
       playedToEndPct: Math.round((playedToEndCount / totalJudged) * 100),
       oppLeftFirstCount,
@@ -390,14 +344,16 @@ export default function StatisticsDashboard({
       holdPcts,
       topGaps: allRepGaps.slice(0, 6),
     };
-  }, [fetchedGames, accounts, repertoires, allNodes, allEdges]);
+  }, [bookWalks, repertoires, allNodes, allEdges]);
 
   // Display list (top 4 or all)
-  const displayedOpenings = showAllOpenings ? baseOpenings : baseOpenings.slice(0, 4);
+  // The table and the carriers/draggers say "at least 3 games"; hold them to it.
+  const tableOpenings = bookWalks.length === 0 ? baseOpenings : baseOpenings.filter((o) => o.games >= 3);
+  const displayedOpenings = showAllOpenings ? tableOpenings : tableOpenings.slice(0, 4);
 
   // Positives & Negatives for "What carries your score, and what drags it"
-  const carriers = baseOpenings.filter((o) => o.vsAvg > 0).sort((a, b) => b.vsAvg - a.vsAvg);
-  const draggers = baseOpenings.filter((o) => o.vsAvg < 0).sort((a, b) => a.vsAvg - b.vsAvg);
+  const carriers = tableOpenings.filter((o) => o.games >= 3 && o.vsAvg > 0).sort((a, b) => b.vsAvg - a.vsAvg);
+  const draggers = tableOpenings.filter((o) => o.games >= 3 && o.vsAvg < 0).sort((a, b) => a.vsAvg - b.vsAvg);
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 text-fg sm:px-6">
@@ -585,6 +541,8 @@ export default function StatisticsDashboard({
               <p className="text-xs font-semibold text-fg">
                 {fetchedGames.length === 0 ? (
                   <span>Sync games in Your Games to compare win rate inside vs outside prep.</span>
+                ) : prepAnalytics.inPrepGames === 0 || prepAnalytics.offPrepGames === 0 ? (
+                  <span>Needs games both inside and outside your repertoire to compare.</span>
                 ) : (
                   <>
                     Staying in your prep changes win score by{' '}
@@ -986,9 +944,13 @@ export default function StatisticsDashboard({
             className="flex items-center gap-1 text-fg-2 hover:text-fg transition-colors cursor-pointer font-semibold"
           >
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllOpenings ? 'rotate-180' : ''}`} />
-            <span>{showAllOpenings ? 'Collapse openings' : 'Show all 10 openings'}</span>
+            <span>{showAllOpenings ? 'Collapse openings' : `Show all ${tableOpenings.length} openings`}</span>
           </button>
-          <span className="text-fg-3">6 games could not be matched to an opening.</span>
+          {unknownOpeningGames > 0 && (
+            <span className="text-fg-3 tabular-nums">
+              {unknownOpeningGames} game{unknownOpeningGames === 1 ? '' : 's'} could not be matched to an opening.
+            </span>
+          )}
         </div>
       </div>
 
@@ -1016,8 +978,10 @@ export default function StatisticsDashboard({
                   Average accuracy
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-3xl font-black text-fg">90%</span>
-                  <span className="text-2xs text-fg-3">over 1 game</span>
+                  <span className="text-3xl font-black text-fg tabular-nums">{accuracy.avgAccuracy === null ? '–' : `${accuracy.avgAccuracy}%`}</span>
+                  <span className="text-2xs text-fg-3 tabular-nums">
+                    {accuracy.accuracyGames ? `over ${accuracy.accuracyGames} game${accuracy.accuracyGames === 1 ? '' : 's'}` : 'no analysed games'}
+                  </span>
                 </div>
               </div>
               <div>
@@ -1025,7 +989,10 @@ export default function StatisticsDashboard({
                   Blunders per game
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-3xl font-black text-fg">1</span>
+                  <span className="text-3xl font-black text-fg tabular-nums">{accuracy.blundersPerGame ?? '–'}</span>
+                  {accuracy.judgedGames > 0 && (
+                    <span className="text-2xs text-fg-3 tabular-nums">over {accuracy.judgedGames} Lichess-analysed</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -1204,10 +1171,12 @@ export default function StatisticsDashboard({
 
         {/* Big rating readout */}
         <div className="flex items-baseline gap-2 mb-4">
-          <span className="text-3xl font-black text-fg font-mono">{ratingSummary.current}</span>
-          <span className={`text-xs font-bold font-mono ${ratingSummary.diff.startsWith('+') ? 'text-win' : 'text-loss'}`}>
-            {ratingSummary.diff} over this period
-          </span>
+          <span className="text-3xl font-black text-fg font-mono tabular-nums">{ratingSummary.current ?? '–'}</span>
+          {ratingSummary.current !== null && (
+            <span className={`text-xs font-bold font-mono tabular-nums ${ratingSummary.diff.startsWith('+') ? 'text-win' : 'text-loss'}`}>
+              {ratingSummary.diff} over {ratingSummary.count} games
+            </span>
+          )}
         </div>
 
         {/* Golden Rating Trendline SVG Chart */}
@@ -1228,39 +1197,43 @@ export default function StatisticsDashboard({
             <line x1="0" y1="135" x2="600" y2="135" stroke="var(--line)" />
 
             {/* Filled Area */}
-            <path
-              d="M 20,135 L 50,132 Q 80,130 90,80 T 130,85 T 180,105 T 230,80 T 290,90 T 360,88 T 420,40 T 490,25 T 570,25 L 570,135 Z"
-              fill="url(#ratingGradient)"
-            />
+            {ratingChart && <path d={ratingChart.area} fill="url(#ratingGradient)" />}
 
-            {/* Golden Smooth Curve */}
-            <path
-              d="M 20,135 L 50,132 Q 80,130 90,80 T 130,85 T 180,105 T 230,80 T 290,90 T 360,88 T 420,40 T 490,25 T 570,25"
-              fill="none"
-              stroke="var(--ink)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
+            {/* Rating line from the games */}
+            {ratingChart && (
+              <path
+                d={ratingChart.line}
+                fill="none"
+                stroke="var(--ink)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
+          {!ratingChart && (
+            <div className="absolute inset-0 flex items-center justify-center text-xs text-fg-3">
+              Not enough rated games in this time control
+            </div>
+          )}
 
           {/* Y Axis Labels */}
-          <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-2xs font-mono text-fg-3 pointer-events-none -translate-x-1">
-            <span>1633</span>
-            <span>1595</span>
-            <span>1540</span>
-            <span>1485</span>
-            <span>1430</span>
-          </div>
+          {ratingChart && (
+            <div className="absolute left-0 top-0 h-full flex flex-col justify-between py-[5%] text-2xs font-mono tabular-nums text-fg-3 pointer-events-none -translate-x-1">
+              {ratingChart.labels.map((v, i) => (
+                <span key={i}>{v}</span>
+              ))}
+            </div>
+          )}
 
           {/* X Axis Labels */}
-          <div className="mt-2 flex justify-between text-2xs font-mono text-fg-3 px-6">
-            <span>Jul 26</span>
-            <span>Jul 26</span>
-            <span>Aug 26</span>
-            <span>Aug 26</span>
-            <span>Sep 26</span>
-            <span>Sep 26</span>
-          </div>
+          {ratingChart && (
+            <div className="mt-2 flex justify-between text-2xs font-mono tabular-nums text-fg-3 px-6">
+              {[0, Math.floor((ratingPoints.length - 1) / 2), ratingPoints.length - 1].map((i) => (
+                <span key={i}>{ratingPoints[i].date}</span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

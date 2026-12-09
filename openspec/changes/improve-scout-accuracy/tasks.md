@@ -18,8 +18,14 @@
 - [x] 3.1 Shrunk score for exploit/avoid, structures, nemesis/prey and target lines
 - [x] 3.2 Anonymous players are not rivals; tilt and time-of-day use exact start times only
 
-## 4. Check
+## 4. Statistics page
 
-- [x] 4.1 Delta specs for opponent-dossier and mistake-review; `npm run check`
+- [x] 4.1 `lib/chess/personalStats.ts` (filters, opening names, rating series, accuracy, counts) with tests
+- [x] 4.2 Filters apply; repertoire walk drives the cards and prep figures; real rating chart and accuracy
+- [x] 4.3 Checked in the browser at desktop and mobile width
+
+## 5. Check
+
+- [x] 5.1 Delta specs for opponent-dossier, mistake-review and personal-statistics; `npm run check`
 
 ## Notes

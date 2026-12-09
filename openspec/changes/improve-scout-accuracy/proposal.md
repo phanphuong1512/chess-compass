@@ -39,4 +39,10 @@ can go. An audit against Lichess's own source (scalachess `Divider`, lila `Advic
   toward the player's average (4 pseudo-games); the raw score is still what is shown.
 - Game review's phase split (`detectGamePhases`) uses the same divider.
 
+- Statistics page (`lib/chess/personalStats.ts`): its filters did nothing, the rating chart and its
+  axis labels were drawn by hand, accuracy ("90 % over 1 game"), blunders and "6 games could not be
+  matched" were fixed text, Chess.com openings were named after the event ("Live Chess"), "in book"
+  was a substring search of the PGN and prep depth a made-up formula. All of these are now computed
+  from the filtered games and a walk through the repertoire.
+
 No new dependency. `types/chess.ts` is not touched.
