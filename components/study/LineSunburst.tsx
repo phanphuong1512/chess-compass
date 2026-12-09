@@ -1,8 +1,10 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
 import { dominantStatus, type LineStatus, type LineTreeNode } from '@/lib/chess/explorer';
 import { LegendDot } from './charts';
+import { tk } from '@/lib/i18n';
 
 const RING = 30;
 const HOLE = 44;
@@ -18,10 +20,10 @@ export const STATUS_FILL: Record<LineStatus, string> = {
 };
 
 export const STATUS_LABEL: Record<LineStatus, string> = {
-  clean: 'Never missed',
-  shaky: 'Missed, passed 60% or more',
-  weak: 'Passed under 60%',
-  unlearned: 'Not learned yet',
+  clean: tk('Never missed'),
+  shaky: tk('Missed, passed 60% or more'),
+  weak: tk('Passed under 60%'),
+  unlearned: tk('Not learned yet'),
 };
 
 const STATUS_DOT: Record<LineStatus, string> = { clean: 'bg-win', shaky: 'bg-warn', weak: 'bg-loss', unlearned: 'bg-line-strong' };
@@ -81,6 +83,7 @@ interface Props {
  * arc width is the share of lines, colour is how well those lines are known.
  */
 export default function LineSunburst({ tree, startPly, centerLabel, onPlay }: Props) {
+  const { t, tp } = useI18n();
   const arcs = useMemo(() => layout(tree), [tree]);
   const [active, setActive] = useState<LineTreeNode | null>(null);
   const shown = active ?? tree;
@@ -89,7 +92,7 @@ export default function LineSunburst({ tree, startPly, centerLabel, onPlay }: Pr
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start">
       <figure className="mx-auto w-full max-w-[26rem]">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-auto w-full" role="group" aria-label="Your lines from this position by depth">
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-auto w-full" role="group" aria-label={t('Your lines from this position by depth')}>
           {arcs.map((arc) => {
             const r0 = HOLE + (arc.depth - 1) * RING;
             const r1 = r0 + RING;
@@ -103,7 +106,7 @@ export default function LineSunburst({ tree, startPly, centerLabel, onPlay }: Pr
                 key={arc.node.path.join(' ')}
                 tabIndex={0}
                 role="button"
-                aria-label={`${pathText(arc.node.path, startPly)}: ${arc.node.lines} lines, ${STATUS_LABEL[status].toLowerCase()}`}
+                aria-label={`${pathText(arc.node.path, startPly)}: ${tp(arc.node.lines, '{n} line', '{n} lines')}, ${t(STATUS_LABEL[status]).toLowerCase()}`}
                 onMouseEnter={() => setActive(arc.node)}
                 onFocus={() => setActive(arc.node)}
                 onClick={() => onPlay(arc.node.path)}
@@ -142,27 +145,27 @@ export default function LineSunburst({ tree, startPly, centerLabel, onPlay }: Pr
         <figcaption className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-fg-3">
           {(['clean', 'shaky', 'weak', 'unlearned'] as const).map((s) => (
             <LegendDot key={s} className={STATUS_DOT[s]}>
-              {STATUS_LABEL[s]}
+              {t(STATUS_LABEL[s])}
             </LegendDot>
           ))}
         </figcaption>
       </figure>
 
       <aside className="rounded-lg border border-line bg-sunken p-3 text-sm" aria-live="polite">
-        <p className="text-xs text-fg-3">{active ? 'Branch' : 'All lines from here'}</p>
+        <p className="text-xs text-fg-3">{active ? t('Branch') : t('All lines from here')}</p>
         <p className="mt-1 min-h-[1.25rem] font-semibold tabular-nums text-fg">{active ? pathText(active.path, startPly) : centerLabel}</p>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs tabular-nums">
-          <dt className="text-fg-3">Lines</dt>
+          <dt className="text-fg-3">{t('Lines')}</dt>
           <dd className="text-right text-fg">{shown.lines}</dd>
-          <dt className="text-fg-3">Positions learned</dt>
+          <dt className="text-fg-3">{t('Positions learned')}</dt>
           <dd className="text-right text-fg">
             {shown.learned} / {shown.cards}
           </dd>
-          <dt className="text-fg-3">Pass rate</dt>
+          <dt className="text-fg-3">{t('Pass rate')}</dt>
           <dd className="text-right text-fg">{passRate === null ? '–' : `${passRate}%`}</dd>
-          <dt className="text-fg-3">Reviews</dt>
+          <dt className="text-fg-3">{t('Reviews')}</dt>
           <dd className="text-right text-fg">{shown.reps}</dd>
-          <dt className="text-fg-3">Misses</dt>
+          <dt className="text-fg-3">{t('Misses')}</dt>
           <dd className={`text-right ${shown.lapses ? 'text-loss' : 'text-fg'}`}>{shown.lapses}</dd>
         </dl>
         <div className="mt-3 space-y-1">
@@ -170,12 +173,12 @@ export default function LineSunburst({ tree, startPly, centerLabel, onPlay }: Pr
             .filter((s) => shown.status[s] > 0)
             .map((s) => (
               <p key={s} className="flex items-center justify-between gap-2 text-xs">
-                <LegendDot className={STATUS_DOT[s]}>{STATUS_LABEL[s]}</LegendDot>
+                <LegendDot className={STATUS_DOT[s]}>{t(STATUS_LABEL[s])}</LegendDot>
                 <span className="tabular-nums text-fg-2">{shown.status[s]}</span>
               </p>
             ))}
         </div>
-        {active && <p className="mt-3 text-2xs text-fg-3">Click the arc to play this branch on the board.</p>}
+        {active && <p className="mt-3 text-2xs text-fg-3">{t('Click the arc to play this branch on the board.')}</p>}
       </aside>
     </div>
   );

@@ -1,4 +1,4 @@
-import { LocalizedError } from '@/lib/i18n';
+import { LocalizedError, tk } from '@/lib/i18n';
 import type {
   ExplorerResult,
   ImportedGame,
@@ -232,9 +232,9 @@ export async function fetchTablebase(fen: string): Promise<LichessTablebase | nu
 // Verify a Lichess Personal Access Token
 export async function verifyLichessToken(
   token: string
-): Promise<{ valid: boolean; user?: LichessUser; error?: string }> {
+): Promise<{ valid: boolean; user?: LichessUser; /** An i18n key. */ error?: string }> {
   if (!token.trim()) {
-    return { valid: false, error: 'Token is empty' };
+    return { valid: false, error: tk('Paste a token first.') };
   }
 
   try {
@@ -243,17 +243,17 @@ export async function verifyLichessToken(
     });
 
     if (res.status === 401) {
-      return { valid: false, error: 'Invalid token or token expired' };
+      return { valid: false, error: tk('Lichess did not accept this token: it is wrong or has expired.') };
     }
 
     if (!res.ok) {
-      return { valid: false, error: `Lichess error: HTTP ${res.status}` };
+      return { valid: false, error: tk('Lichess could not check the token. Try again later.') };
     }
 
     const user: LichessUser = await res.json();
     return { valid: true, user };
   } catch (err) {
-    return { valid: false, error: err instanceof Error ? err.message : 'Network error' };
+    return { valid: false, error: tk('Could not reach Lichess.') };
   }
 }
 

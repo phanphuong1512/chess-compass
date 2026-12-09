@@ -1,5 +1,6 @@
 'use client';
 
+import { tk } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import type { ExplorerResult } from '@/types/chess';
 import {
@@ -62,7 +63,7 @@ export function useOpeningDatabase(fen: string, source: DatabaseSource): Opening
           setResult(null);
           setOffline(false);
           setNeedsToken(err instanceof LichessAuthError);
-          if (!(err instanceof LichessAuthError)) setError('Could not reach the Lichess database.');
+          if (!(err instanceof LichessAuthError)) setError(tk('Could not reach the Lichess database.'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -79,9 +80,9 @@ export function useOpeningDatabase(fen: string, source: DatabaseSource): Opening
   const saveToken = useCallback(
     async (token: string): Promise<string | null> => {
       const trimmed = token.trim();
-      if (!trimmed) return 'Paste a token first.';
+      if (!trimmed) return tk('Paste a token first.');
       const check = await verifyLichessToken(trimmed);
-      if (!check.valid) return check.error || 'Lichess did not accept this token.';
+      if (!check.valid) return check.error || tk('Lichess did not accept this token.');
       localStorage.setItem('cc_lichess_token', trimmed);
       localStorage.removeItem('hb_lichess_token');
       setHasToken(true);

@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { errorText, tk } from '@/lib/i18n';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Globe,
@@ -35,6 +37,20 @@ interface ExplorerPanelProps {
   onSelectMove?: (san: string) => void;
 }
 
+/** Lichess tablebase categories, from the side to move. */
+const TABLEBASE_VERDICT: Record<string, string> = {
+  win: tk('win for the side to move'),
+  'syzygy-win': tk('win for the side to move'),
+  'maybe-win': tk('probably a win for the side to move'),
+  'cursed-win': tk('win, but drawn by the 50-move rule'),
+  draw: tk('draw'),
+  'blessed-loss': tk('loss, but saved by the 50-move rule'),
+  'maybe-loss': tk('probably a loss for the side to move'),
+  'syzygy-loss': tk('loss for the side to move'),
+  loss: tk('loss for the side to move'),
+  unknown: tk('unknown'),
+};
+
 const RATING_GROUPS = [
   { label: '1400-1600', values: [1400, 1600] },
   { label: '1600-1800', values: [1600, 1800] },
@@ -45,6 +61,7 @@ const RATING_GROUPS = [
 ];
 
 export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps) {
+  const { t, tp, num } = useI18n();
   const [source, setSource] = useState<'masters' | 'community'>('masters');
   const [result, setResult] = useState<ExplorerResult | null>(null);
   const [cloudEval, setCloudEval] = useState<LichessCloudEval | null>(null);
@@ -125,7 +142,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         setUsingOfflineBook(false);
         setResult(null);
       } else {
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to query Lichess Explorer');
+        setErrorMessage(errorText(err, t, 'Could not reach the Lichess explorer.'));
         setUsingOfflineBook(false);
         setResult(null);
       }
@@ -158,14 +175,14 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       localStorage.removeItem('hb_lichess_token');
       setConnectedUser(check.user);
       setAuthRequired(false);
-      setTokenSuccessMsg(`Connected as @${check.user.username}`);
+      setTokenSuccessMsg(t('Connected as @{name}', { name: check.user.username }));
       setTimeout(() => {
         setTokenSuccessMsg(null);
         setShowTokenDialog(false);
       }, 1500);
       fetchExplorer();
     } else {
-      setErrorMessage(check.error || 'Token verification failed. Please check your token.');
+      setErrorMessage(t(check.error || 'Lichess did not accept this token.'));
     }
   };
 
@@ -189,7 +206,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         <div className="flex items-center gap-2 shrink-0">
           <Globe className="h-4 w-4 text-win" />
           <h3 className="text-xs font-bold text-fg">
-            Lichess Explorer
+            {t('Lichess Explorer')}
           </h3>
         </div>
 
@@ -205,7 +222,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                   : 'text-fg-2 hover:text-fg'
               }`}
             >
-              Masters (2M+)
+              {t('Masters')}
             </button>
             <button
               type="button"
@@ -216,7 +233,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                   : 'text-fg-2 hover:text-fg'
               }`}
             >
-              Lichess Games
+              {t('Lichess Games')}
             </button>
           </div>
 
@@ -228,10 +245,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                 ? 'border-win/40 bg-win/15 text-win hover:bg-win/25'
                 : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10'
             }`}
-            title="Manage Lichess Personal Access Token"
+            title={t('Manage Lichess Personal Access Token')}
           >
             <Key className="h-3 w-3" />
-            <span>{connectedUser ? `@${connectedUser.username}` : 'Token'}</span>
+            <span>{connectedUser ? `@${connectedUser.username}` : t('Token')}</span>
           </button>
         </div>
       </div>
@@ -242,12 +259,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           <div className="flex items-center gap-2 min-w-0">
             <Cpu className="h-4 w-4 text-win shrink-0" />
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-bold text-fg">SF 19</span>
-              <span className="hidden sm:inline text-2xs text-fg">94MB</span>
-              <span className="font-semibold text-win">NNUE</span>
-              <span className="rounded bg-win/20 border border-win/35 px-1.5 py-0.2 text-2xs font-extrabold text-win">
-                CLOUD
-              </span>
+              <span className="font-bold text-fg">{t('Lichess cloud eval')}</span>
               <span className="text-fg-2 font-mono text-2xs">d{cloudEval.depth}</span>
               <span className="font-mono font-bold text-fg ml-0.5">
                 {cloudEval.pvs[0].cp !== undefined
@@ -270,13 +282,13 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           <div className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-win shrink-0" />
             <span className="font-semibold text-win capitalize">
-              7-Piece Tablebase: {tablebase.category}
-              {tablebase.dtm ? ` in ${Math.abs(tablebase.dtm)} moves (DTM)` : ''}
+              {t('Tablebase: {verdict}', { verdict: t(TABLEBASE_VERDICT[tablebase.category] ?? tablebase.category) })}
+              {tablebase.dtm ? ` · DTM ${Math.abs(tablebase.dtm)}` : ''}
             </span>
           </div>
           {tablebase.moves.length > 0 && (
             <span className="font-mono text-win font-bold">
-              Best: {tablebase.moves[0].san}
+              {t('Best: {move}', { move: tablebase.moves[0].san })}
             </span>
           )}
         </div>
@@ -288,12 +300,12 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-win" />
-              <span className="font-bold text-fg">Lichess Personal Access Token</span>
+              <span className="font-bold text-fg">{t('Lichess Personal Access Token')}</span>
             </div>
             <button
               type="button"
               onClick={() => setShowTokenDialog(false)}
-              aria-label="Close token settings"
+              aria-label={t('Close token settings')}
               className="text-fg-2 hover:text-fg cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -301,8 +313,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           </div>
 
           <p className="text-xs text-fg mb-3 leading-relaxed">
-            Lichess asks for a personal access token to query the Opening Explorer.
-            The token is free and needs no scopes.
+            {t('Lichess asks for a personal access token to query the Opening Explorer. The token is free and needs no scopes.')}
           </p>
 
           <div className="flex flex-col gap-2 mb-3">
@@ -311,7 +322,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                 type="password"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="Paste your lip_… token"
+                placeholder={t('Paste your lip_… token')}
                 className="flex-1 rounded-lg bg-scrim border border-fg/20 px-3 py-2 text-xs text-fg placeholder-fg-3 outline-none focus:border-win"
                 onKeyDown={(e) => e.key === 'Enter' && handleSaveAndVerifyToken()}
               />
@@ -326,7 +337,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                 ) : (
                   <Check className="h-3.5 w-3.5" />
                 )}
-                <span>Save and verify</span>
+                <span>{t('Save and verify')}</span>
               </button>
             </div>
 
@@ -342,7 +353,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-win hover:underline font-medium"
             >
-              <span>Create a token on Lichess</span>
+              <span>{t('Create a token on Lichess')}</span>
               <ExternalLink className="h-3 w-3" />
             </a>
 
@@ -358,7 +369,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                 }}
                 className="text-loss hover:underline cursor-pointer"
               >
-                Remove token
+                {t('Remove token')}
               </button>
             )}
           </div>
@@ -368,13 +379,13 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       {/* Non-blocking Built-in Master Book Notice (when Lichess Token is not set) */}
       {usingOfflineBook && !connectedUser && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/25 bg-ink/10 px-3 py-2 text-2xs text-ink">
-          <span>Showing Masters games from a saved copy of the Lichess Masters database. Add a free Lichess token for live data at your rating.</span>
+          <span>{t('Showing Masters games from a saved copy of the Lichess Masters database. Add a free Lichess token for live data at your rating.')}</span>
           <button
             type="button"
             onClick={() => setShowTokenDialog(true)}
             className="shrink-0 rounded-md bg-ink/20 border border-ink/40 px-2 py-0.5 text-2xs font-bold text-ink hover:bg-ink/30 cursor-pointer"
           >
-            Connect
+            {t('Connect')}
           </button>
         </div>
       )}
@@ -384,10 +395,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
         <div className="rounded-xl border border-ink/30 bg-ink/10 p-4 text-center">
           <AlertCircle className="mx-auto h-8 w-8 text-ink mb-2" />
           <h4 className="text-sm font-bold text-fg mb-1">
-            Connect a Lichess token
+            {t('Connect a Lichess token')}
           </h4>
           <p className="text-xs text-fg max-w-md mx-auto mb-3 leading-relaxed">
-            To see live statistics from the Lichess Opening Explorer, add a free personal access token.
+            {t('To see live statistics from the Lichess Opening Explorer, add a free personal access token.')}
           </p>
           <div className="flex items-center justify-center gap-2">
             <a
@@ -396,7 +407,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-lg bg-ink px-3.5 py-1.5 text-xs font-bold text-on-ink hover:bg-ink transition-colors"
             >
-              <span>1. Create a token on Lichess</span>
+              <span>{t('1. Create a token on Lichess')}</span>
               <ExternalLink className="h-3 w-3" />
             </a>
             <button
@@ -404,7 +415,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
               onClick={() => setShowTokenDialog(true)}
               className="rounded-lg bg-fg/10 px-3.5 py-1.5 text-xs font-semibold text-fg hover:bg-fg/20 transition-colors cursor-pointer"
             >
-              2. Paste it here
+              {t('2. Paste it here')}
             </button>
           </div>
         </div>
@@ -414,14 +425,14 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       {source === 'community' && (
         <div className="flex items-center justify-between">
           <span className="text-2xs text-fg-2 font-semibold">
-            Rating filter
+            {t('Rating filter')}
           </span>
           <button
             type="button"
             onClick={() => setShowRatingFilter(!showRatingFilter)}
             className="flex items-center gap-1 rounded bg-fg/5 px-2 py-0.5 text-2xs text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >
-            Ratings <ChevronDown className="h-3 w-3" />
+            {t('Ratings')} <ChevronDown className="h-3 w-3" />
           </button>
         </div>
       )}
@@ -458,7 +469,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       {loading && (
         <div className="flex flex-col items-center justify-center py-8 gap-2">
           <Loader2 className="h-6 w-6 animate-spin text-win" />
-          <span className="text-xs text-fg-2">Loading Lichess data…</span>
+          <span className="text-xs text-fg-2">{t('Loading Lichess data…')}</span>
         </div>
       )}
 
@@ -471,7 +482,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
             onClick={fetchExplorer}
             className="mt-2 inline-flex items-center gap-1 text-2xs text-loss hover:underline cursor-pointer"
           >
-            <RefreshCw className="h-3 w-3" aria-hidden="true" /> Try again
+            <RefreshCw className="h-3 w-3" aria-hidden="true" /> {t('Try again')}
           </button>
         </div>
       )}
@@ -486,28 +497,30 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                 <div
                   className="bg-side-w"
                   style={{ width: `${(result.white / totalGames) * 100}%` }}
-                  title={`White wins: ${((result.white / totalGames) * 100).toFixed(1)}%`}
+                  title={t('White wins: {n}%', { n: ((result.white / totalGames) * 100).toFixed(1) })}
                 />
                 <div
                   className="bg-draw"
                   style={{ width: `${(result.draws / totalGames) * 100}%` }}
-                  title={`Draws: ${((result.draws / totalGames) * 100).toFixed(1)}%`}
+                  title={t('Draws: {n}%', { n: ((result.draws / totalGames) * 100).toFixed(1) })}
                 />
                 <div
                   className="bg-side-b"
                   style={{ width: `${(result.black / totalGames) * 100}%` }}
-                  title={`Black wins: ${((result.black / totalGames) * 100).toFixed(1)}%`}
+                  title={t('Black wins: {n}%', { n: ((result.black / totalGames) * 100).toFixed(1) })}
                 />
               </div>
 
               <div className="mt-2 flex justify-between text-2xs text-fg font-mono">
                 <span className="font-semibold text-fg">
-                  {totalGames.toLocaleString()} games
+                  {tp(totalGames, '{n} game', '{n} games', { n: num(totalGames) })}
                 </span>
                 <span>
-                  {((result.white / totalGames) * 100).toFixed(0)}% W /{' '}
-                  {((result.draws / totalGames) * 100).toFixed(0)}% D /{' '}
-                  {((result.black / totalGames) * 100).toFixed(0)}% B
+                  {t('{w}% White / {d}% draw / {b}% Black', {
+                    w: ((result.white / totalGames) * 100).toFixed(0),
+                    d: ((result.draws / totalGames) * 100).toFixed(0),
+                    b: ((result.black / totalGames) * 100).toFixed(0),
+                  })}
                 </span>
               </div>
 
@@ -523,7 +536,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           ) : (
             <div className="rounded-xl border border-fg/10 bg-fg/[0.02] p-3 text-center space-y-1.5">
               <p className="text-xs text-fg-3 italic">
-                No games in the database reach this position.
+                {t('No games in the database reach this position.')}
               </p>
               {result.opening && (
                 <div className="flex items-center justify-center gap-1.5 text-xs text-ink font-semibold">
@@ -540,10 +553,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           {result.moves.length > 0 && (
             <div className="text-xs">
               <div className="grid grid-cols-[minmax(88px,1.55fr)_58px_46px_1.1fr] gap-x-1.5 px-1.5 pb-1 text-2xs font-bold text-fg-2 border-b border-fg/10 mb-1">
-                <span>Move</span>
-                <span>Games</span>
-                <span>Avg rating</span>
-                <span className="text-right pr-1">White / draw / Black</span>
+                <span>{t('Move')}</span>
+                <span>{t('Games')}</span>
+                <span>{t('Avg rating')}</span>
+                <span className="text-right pr-1">{t('White / draw / Black')}</span>
               </div>
 
               <div className="space-y-0.5 max-h-[300px] overflow-y-auto [scrollbar-width:thin]">
@@ -567,10 +580,10 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                               title={
                                 move.opening
                                   ? `${move.opening.eco} ${move.opening.name}`
-                                  : 'Official ECO Book Move'
+                                  : t('Opening book move')
                               }
                             >
-                              BOOK
+                              {t('BOOK')}
                             </span>
                           )}
                         </div>
@@ -602,7 +615,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
           {result.topGames && result.topGames.length > 0 && (
             <div className="mt-2 border-t border-fg/[0.08] pt-2">
               <h4 className="text-2xs font-bold text-fg-2 mb-1.5">
-                Top master games ({result.topGames.length})
+                {t('Top master games ({n})', { n: result.topGames.length })}
               </h4>
               <div className="space-y-1">
                 {result.topGames.map((game) => (
@@ -615,7 +628,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
                   >
                     <div className="truncate">
                       <span className="font-medium text-fg group-hover:text-win">
-                        {game.white.name} ({game.white.rating}) vs {game.black.name} ({game.black.rating})
+                        {game.white.name} ({game.white.rating}) – {game.black.name} ({game.black.rating})
                       </span>
                       <span className="ml-1 text-2xs text-fg-3">{game.year}</span>
                     </div>

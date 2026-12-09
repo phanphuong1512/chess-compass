@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
@@ -115,6 +116,7 @@ function Segmented<T extends string>({
 
 /** White / draw / Black split of database games. */
 function WdbBar({ white, draws, black }: { white: number; draws: number; black: number }) {
+  const { t } = useI18n();
   const total = white + draws + black;
   if (!total) return <div className="h-4 rounded bg-sunken" />;
   const pct = (n: number) => Math.round((n / total) * 100);
@@ -122,7 +124,7 @@ function WdbBar({ white, draws, black }: { white: number; draws: number; black: 
     <div
       className="flex h-4 overflow-hidden rounded border border-line text-2xs font-semibold tabular-nums"
       role="img"
-      aria-label={`White wins ${pct(white)}%, draws ${pct(draws)}%, Black wins ${pct(black)}%`}
+      aria-label={t('White wins {w}%, draws {d}%, Black wins {b}%', { w: pct(white), d: pct(draws), b: pct(black) })}
     >
       <div className="flex items-center justify-center bg-side-w text-side-b" style={{ width: `${pct(white)}%` }}>
         {pct(white) >= 18 ? `${pct(white)}%` : ''}
@@ -138,6 +140,7 @@ function WdbBar({ white, draws, black }: { white: number; draws: number; black: 
 }
 
 function TokenForm({ onSave }: { onSave: (token: string) => Promise<string | null> }) {
+  const { t } = useI18n();
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -156,13 +159,13 @@ function TokenForm({ onSave }: { onSave: (token: string) => Promise<string | nul
         value={token}
         onChange={(e) => setToken(e.target.value)}
         placeholder="lip_…"
-        aria-label="Lichess personal access token"
+        aria-label={t('Lichess personal access token')}
         autoComplete="off"
         spellCheck={false}
         className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 py-1.5 text-sm text-fg"
       />
       <button type="submit" disabled={busy} className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink hover:bg-ink-strong disabled:opacity-60">
-        {busy ? 'Checking…' : 'Save token'}
+        {busy ? t('Checking…') : t('Save token')}
       </button>
       <a
         href="https://lichess.org/account/oauth/token/create?description=Chess+Compass+Explorer"
@@ -170,11 +173,11 @@ function TokenForm({ onSave }: { onSave: (token: string) => Promise<string | nul
         rel="noreferrer"
         className="self-center text-xs font-semibold text-ink hover:underline"
       >
-        Create one on Lichess
+        {t('Create one on Lichess')}
       </a>
       {msg && (
         <p role="alert" className="text-xs text-loss sm:basis-full">
-          {msg}
+          {t(msg)}
         </p>
       )}
     </form>
@@ -182,6 +185,7 @@ function TokenForm({ onSave }: { onSave: (token: string) => Promise<string | nul
 }
 
 export default function ExplorerView({ repertoires, allNodes, allEdges, cards }: Props) {
+  const { t, tp } = useI18n();
   const [side, setSideState] = useState<Side>('white');
   const [rootFen, setRootFen] = useState(STARTING_FEN);
   const [moves, setMoves] = useState<string[]>([]);
@@ -289,7 +293,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const engine = useStockfishLive(fen, engineOn);
 
   const opening = useMemo(() => lookupOpeningByFen(fen) ?? db.result?.opening ?? null, [fen, db.result]);
-  const positionName = opening ? `${opening.eco} ${opening.name}` : cursor === 0 && rootFen === STARTING_FEN ? 'Starting position' : 'Position';
+  const positionName = opening ? `${opening.eco} ${opening.name}` : cursor === 0 && rootFen === STARTING_FEN ? t('Starting position') : t('Position');
 
   const maxLines = Math.max(1, ...rows.map((r) => r.yourLines));
   const shownRows = showAllMoves ? rows : rows.slice(0, MOVE_CAP);
@@ -339,7 +343,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
       setFenDraft(null);
       setFenError(null);
     } catch {
-      setFenError('That FEN is not a legal position.');
+      setFenError(t('That FEN is not a legal position.'));
     }
   };
 
@@ -354,16 +358,16 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
     <div className="mx-auto w-full max-w-[1280px] px-4 py-4 sm:px-6">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-3">
-          <h2 className="font-narrow text-xl font-bold text-fg">Opening explorer</h2>
-          <p className="hidden truncate text-xs text-fg-3 md:block">Your repertoire, your review history and the database for any position.</p>
+          <h2 className="font-narrow text-xl font-bold text-fg">{t('Opening explorer')}</h2>
+          <p className="hidden truncate text-xs text-fg-3 md:block">{t('Your repertoire, your review history and the database for any position.')}</p>
         </div>
         <Segmented
-          label="Repertoire colour"
+          label={t('Repertoire colour')}
           value={side}
           onChange={setSide}
           options={[
-            { id: 'white', label: 'My White' },
-            { id: 'black', label: 'My Black' },
+            { id: 'white', label: t('My White') },
+            { id: 'black', label: t('My Black') },
           ]}
         />
       </header>
@@ -392,19 +396,19 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center rounded-lg border border-line bg-surface p-0.5">
-              <button type="button" className={navBtn} onClick={() => go(0)} disabled={cursor === 0} aria-label="First move">
+              <button type="button" className={navBtn} onClick={() => go(0)} disabled={cursor === 0} aria-label={t('First move')}>
                 <ChevronFirst className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={navBtn} onClick={() => go(cursor - 1)} disabled={cursor === 0} aria-label="Previous move">
+              <button type="button" className={navBtn} onClick={() => go(cursor - 1)} disabled={cursor === 0} aria-label={t('Previous move')}>
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={navBtn} onClick={() => go(cursor + 1)} disabled={cursor >= moves.length} aria-label="Next move">
+              <button type="button" className={navBtn} onClick={() => go(cursor + 1)} disabled={cursor >= moves.length} aria-label={t('Next move')}>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={navBtn} onClick={() => go(moves.length)} disabled={cursor >= moves.length} aria-label="Last move">
+              <button type="button" className={navBtn} onClick={() => go(moves.length)} disabled={cursor >= moves.length} aria-label={t('Last move')}>
                 <ChevronLast className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={navBtn} onClick={() => setFlipped((f) => !f)} aria-label="Flip board">
+              <button type="button" className={navBtn} onClick={() => setFlipped((f) => !f)} aria-label={t('Flip board')}>
                 <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -417,15 +421,15 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               }`}
             >
               <Cpu className="h-4 w-4" aria-hidden="true" />
-              Engine
+              {t('Engine')}
             </button>
           </div>
 
           {/* Move list */}
-          <ol className="flex min-h-[2.25rem] flex-wrap items-center gap-x-1 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm tabular-nums" aria-label="Moves played">
+          <ol className="flex min-h-[2.25rem] flex-wrap items-center gap-x-1 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm tabular-nums" aria-label={t('Moves played')}>
             <li>
               <button type="button" onClick={() => go(0)} className={`rounded px-1.5 py-0.5 text-xs ${cursor === 0 ? 'bg-ink text-on-ink' : 'text-fg-3 hover:text-fg'}`}>
-                Start
+                {t('Start')}
               </button>
             </li>
             {moves.map((san, i) => {
@@ -469,13 +473,13 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 }}
                 spellCheck={false}
                 autoComplete="off"
-                title="Paste a FEN and press Enter to explore it. Arrow keys step through moves."
+                title={t('Paste a FEN and press Enter to explore it. Arrow keys step through moves.')}
                 className="min-w-0 flex-1 truncate rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs tabular-nums text-fg"
               />
               <button
                 type="button"
                 onClick={copyFen}
-                aria-label="Copy FEN"
+                aria-label={t('Copy FEN')}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 hover:text-fg"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -513,45 +517,45 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
           <Panel
             className="shrink-0"
-            title="Moves here"
+            title={t('Moves here')}
             action={
               <Segmented
-                label="Database"
+                label={t('Database')}
                 value={source}
                 onChange={setSource}
                 options={[
-                  { id: 'masters', label: 'Masters', title: 'Over-the-board games of 2200+ players' },
-                  { id: 'lichess', label: 'Lichess players', title: 'Rated Lichess games, 1600 and up' },
+                  { id: 'masters', label: t('Masters'), title: t('Over-the-board games of 2200+ players') },
+                  { id: 'lichess', label: t('Lichess players'), title: t('Rated Lichess games, 1600 and up') },
                 ]}
               />
             }
           >
             <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-fg-3">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-ink" /> your lines
+                <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-ink" /> {t('your lines')}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-fg-3" /> share of database games
+                <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-fg-3" /> {t('share of database games')}
               </span>
-              {db.loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Loading database" />}
+              {db.loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label={t('Loading database')} />}
             </div>
 
             {rows.length === 0 && !db.loading ? (
               <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-sm text-fg-3">
                 {db.needsToken
-                  ? 'No offline data for this position. Add a Lichess token to see database moves.'
+                  ? t('No offline data for this position. Add a Lichess token to see database moves.')
                   : db.error
-                    ? db.error
-                    : 'No games and no lines of yours reach this position.'}
+                    ? t(db.error)
+                    : t('No games and no lines of yours reach this position.')}
               </p>
             ) : (
               <table className="w-full table-fixed text-sm">
                 <thead className="sr-only">
                   <tr>
-                    <th>Move</th>
-                    <th>Your lines</th>
-                    <th>Database</th>
-                    <th>Results</th>
+                    <th>{t('Move')}</th>
+                    <th>{t('Your lines')}</th>
+                    <th>{t('Database')}</th>
+                    <th>{t('Results')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -580,15 +584,15 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                           {r.repertoires.length > 0 && (
                             <p className="truncate text-2xs text-fg-3">
                               {r.repertoires[0]}
-                              {r.repertoires.length > 1 ? ` and ${r.repertoires.length - 1} more` : ''}
+                              {r.repertoires.length > 1 ? ` ${t('and {n} more', { n: r.repertoires.length - 1 })}` : ''}
                             </p>
                           )}
                         </div>
                       </td>
                       <td className="w-24 py-1 text-right align-middle text-2xs leading-tight tabular-nums">
-                        <span className="block text-fg">{r.yourLines ? `${r.yourLines} line${r.yourLines > 1 ? 's' : ''}` : <span className="text-fg-3">not in your lines</span>}</span>
+                        <span className="block text-fg">{r.yourLines ? tp(r.yourLines, '{n} line', '{n} lines') : <span className="text-fg-3">{t('not in your lines')}</span>}</span>
                         <span className="block text-fg-3">
-                          {r.share !== null ? `${r.share}%, ${compact.format(r.games)}` : 'no games'}
+                          {r.share !== null ? `${r.share}%, ${compact.format(r.games)}` : t('no games')}
                         </span>
                       </td>
                       <td className="hidden w-36 py-1 pl-3 align-middle sm:table-cell">
@@ -601,49 +605,49 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             )}
             {rows.length > MOVE_CAP && (
               <button type="button" onClick={() => setShowAllMoves((v) => !v)} className="mt-1 text-xs font-semibold text-ink hover:underline">
-                {showAllMoves ? 'Show fewer moves' : `Show ${rows.length - MOVE_CAP} more moves`}
+                {showAllMoves ? t('Show fewer moves') : t('Show {n} more moves', { n: rows.length - MOVE_CAP })}
               </button>
             )}
             {(db.offline || db.needsToken) && (
               <div className="mt-3 rounded-lg bg-sunken px-3 py-2.5 text-xs text-fg-2">
                 <p className="flex items-center gap-1.5">
                   <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {db.offline ? 'Lichess is unreachable, so these are Masters games from a saved copy of the Lichess Masters database.' : 'The Lichess database needs a free token.'} A Lichess token (no
-                  permissions needed) unlocks live numbers.
+                  {db.offline ? t('Lichess is unreachable, so these are Masters games from a saved copy of the Lichess Masters database.') : t('The Lichess database needs a free token.')}{' '}
+                  {t('A Lichess token (no permissions needed) unlocks live numbers.')}
                 </p>
                 <TokenForm onSave={db.saveToken} />
               </div>
             )}
             {db.error && rows.length > 0 && (
               <button type="button" onClick={db.retry} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink">
-                <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry database
+                <RefreshCw className="h-3 w-3" aria-hidden="true" /> {t('Retry database')}
               </button>
             )}
           </Panel>
 
           <Panel
             title={
-              <span role="tablist" aria-label="Lines through this position" className="flex items-center gap-1">
+              <span role="tablist" aria-label={t('Lines through this position')} className="flex items-center gap-1">
                 {(
                   [
-                    { id: 'lines', label: 'Your lines', count: through.length },
-                    { id: 'courses', label: 'Library courses', count: courses.length },
+                    { id: 'lines', label: t('Your lines'), count: through.length },
+                    { id: 'courses', label: t('Library courses'), count: courses.length },
                   ] as const
-                ).map((t) => (
+                ).map((tb) => (
                   <button
-                    key={t.id}
+                    key={tb.id}
                     type="button"
                     role="tab"
-                    id={`explorer-tab-${t.id}`}
-                    aria-selected={linesTab === t.id}
+                    id={`explorer-tab-${tb.id}`}
+                    aria-selected={linesTab === tb.id}
                     aria-controls="explorer-lines-panel"
-                    onClick={() => setLinesTab(t.id)}
+                    onClick={() => setLinesTab(tb.id)}
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm transition-colors ${
-                      linesTab === t.id ? 'bg-sunken font-semibold text-fg' : 'font-medium text-fg-3 hover:text-fg'
+                      linesTab === tb.id ? 'bg-sunken font-semibold text-fg' : 'font-medium text-fg-3 hover:text-fg'
                     }`}
                   >
-                    {t.id === 'courses' && <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {t.label} <span className="font-normal tabular-nums text-fg-3">({t.count})</span>
+                    {tb.id === 'courses' && <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {tb.label} <span className="font-normal tabular-nums text-fg-3">({tb.count})</span>
                   </button>
                 ))}
               </span>
@@ -653,12 +657,12 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             action={
               linesTab === 'lines' && (
               <Segmented
-                label="Lines view"
+                label={t('Lines view')}
                 value={linesView}
                 onChange={setLinesView}
                 options={[
-                  { id: 'list', label: <ListTree className="h-3.5 w-3.5" aria-label="List" /> , title: 'List' },
-                  { id: 'coverage', label: <PieChart className="h-3.5 w-3.5" aria-label="Coverage chart" />, title: 'Coverage chart' },
+                  { id: 'list', label: <ListTree className="h-3.5 w-3.5" aria-label={t('List')} />, title: t('List') },
+                  { id: 'coverage', label: <PieChart className="h-3.5 w-3.5" aria-label={t('Coverage chart')} />, title: t('Coverage chart') },
                 ]}
               />
               )
@@ -667,7 +671,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             <div id="explorer-lines-panel" role="tabpanel" aria-labelledby={`explorer-tab-${linesTab}`}>
             {linesTab === 'courses' ? (
               courses.length === 0 ? (
-                <p className="py-2 text-sm text-fg-3">No library course reaches this position.</p>
+                <p className="py-2 text-sm text-fg-3">{t('No library course reaches this position.')}</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {courses.map((c) => (
@@ -675,7 +679,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-fg">{c.title}</p>
                         <p className="text-xs text-fg-3">
-                          For {c.color === 'white' ? 'White' : 'Black'}, {c.lines} line{c.lines > 1 ? 's' : ''} through here
+                          {c.color === 'white' ? tp(c.lines, 'For White, {n} line through here', 'For White, {n} lines through here') : tp(c.lines, 'For Black, {n} line through here', 'For Black, {n} lines through here')}
                         </p>
                       </div>
                       <div className="flex shrink-0 gap-1">
@@ -685,12 +689,12 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                             type="button"
                             onClick={() => play(n.san)}
                             className="rounded-md border border-line px-2 py-1 text-xs font-semibold tabular-nums text-fg hover:border-ink hover:text-ink"
-                            aria-label={`Play ${n.san}, ${n.lines} line${n.lines > 1 ? 's' : ''} of ${c.title}`}
+                            aria-label={tp(n.lines, 'Play {move}, {n} line of {course}', 'Play {move}, {n} lines of {course}', { move: n.san, course: c.title })}
                           >
                             {n.san} <span className="font-normal text-fg-3">{n.lines}</span>
                           </button>
                         ))}
-                        {c.next.length === 0 && <span className="text-xs text-fg-3">ends here</span>}
+                        {c.next.length === 0 && <span className="text-xs text-fg-3">{t('ends here')}</span>}
                       </div>
                     </li>
                   ))}
@@ -699,14 +703,18 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             ) : through.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-sm text-fg-3">
                 {sideRepCount === 0
-                  ? `You have no ${side} repertoire yet. Build one in My Repertoire or copy a course from the Library.`
-                  : `None of your ${side} lines reach this position.`}
+                  ? side === 'white'
+                    ? t('You have no White repertoire yet. Build one in My Repertoire or copy a course from the Library.')
+                    : t('You have no Black repertoire yet. Build one in My Repertoire or copy a course from the Library.')
+                  : side === 'white'
+                    ? t('None of your White lines reach this position.')
+                    : t('None of your Black lines reach this position.')}
               </p>
             ) : linesView === 'coverage' ? (
               <LineSunburst
                 tree={tree}
                 startPly={plyOffset + cursor}
-                centerLabel={cursor === 0 ? 'Here' : moves[cursor - 1]}
+                centerLabel={cursor === 0 ? t('Here') : moves[cursor - 1]}
                 onPlay={playPath}
               />
             ) : (
@@ -731,7 +739,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                             counts[s] ? <span key={s} className={STATUS_DOT[s]} style={{ width: `${(counts[s] / g.lines.length) * 100}%` }} /> : null
                           )}
                         </span>
-                        <span className="w-16 text-right text-xs tabular-nums text-fg-3">{g.lines.length} lines</span>
+                        <span className="w-16 text-right text-xs tabular-nums text-fg-3">{tp(g.lines.length, '{n} line', '{n} lines')}</span>
                       </button>
                       {open && (
                         <ul className="mb-1 ml-6 space-y-0.5">
@@ -746,13 +754,13 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                                   onClick={() => jumpToLine(l)}
                                   disabled={rest.length === 0}
                                   className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-sunken disabled:cursor-default disabled:hover:bg-transparent"
-                                  title={STATUS_LABEL[st]}
+                                  title={t(STATUS_LABEL[st])}
                                 >
                                   <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[st]}`} />
-                                  <span className="sr-only">{STATUS_LABEL[st]}:</span>
+                                  <span className="sr-only">{t(STATUS_LABEL[st])}:</span>
                                   <span className="min-w-0 flex-1 truncate text-fg">{l.line.title}</span>
                                   <span className="hidden truncate text-xs tabular-nums text-fg-3 sm:block sm:max-w-[45%]">
-                                    {rest.length ? rest.map((m) => m.san).join(' ') : 'ends here'}
+                                    {rest.length ? rest.map((m) => m.san).join(' ') : t('ends here')}
                                   </span>
                                 </button>
                               </li>
@@ -760,7 +768,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                           })}
                           {g.lines.length > LIST_CAP && (
                             <li className="px-2 py-1 text-xs text-fg-3">
-                              {g.lines.length - LIST_CAP} more lines. Play a move to narrow them down.
+                              {t('{n} more lines. Play a move to narrow them down.', { n: g.lines.length - LIST_CAP })}
                             </li>
                           )}
                         </ul>
@@ -775,10 +783,10 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 {(['clean', 'shaky', 'weak', 'unlearned'] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1">
                     <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[s]}`} />
-                    {STATUS_LABEL[s]}
+                    {t(STATUS_LABEL[s])}
                   </span>
                 ))}
-                <span>Status of the branch: {STATUS_LABEL[dominantStatus(tree.status)].toLowerCase()}.</span>
+                <span>{t('Status of the branch: {status}.', { status: t(STATUS_LABEL[dominantStatus(tree.status)]).toLowerCase() })}</span>
               </p>
             )}
             </div>
