@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 import { NextResponse } from 'next/server';
 import { parseLichessPuzzle } from '@/lib/chess/puzzles';
 
@@ -9,13 +10,13 @@ export async function fetchLichessPuzzle(url: string): Promise<NextResponse> {
       cache: 'no-store',
     });
     if (res.status === 429) {
-      return NextResponse.json({ error: 'Lichess is rate-limiting puzzle requests. Try again in a minute.' }, { status: 503 });
+      return NextResponse.json({ error: tk('Lichess is rate-limiting puzzle requests. Try again in a minute.') }, { status: 503 });
     }
-    if (!res.ok) return NextResponse.json({ error: 'Lichess did not return a puzzle.' }, { status: 502 });
+    if (!res.ok) return NextResponse.json({ error: tk('Lichess did not return a puzzle.') }, { status: 502 });
     const puzzle = parseLichessPuzzle(await res.json());
-    if (!puzzle) return NextResponse.json({ error: 'Lichess returned a puzzle this app could not read.' }, { status: 502 });
+    if (!puzzle) return NextResponse.json({ error: tk('Lichess returned a puzzle this app could not read.') }, { status: 502 });
     return NextResponse.json({ success: true, data: puzzle });
   } catch {
-    return NextResponse.json({ error: 'Could not reach Lichess.' }, { status: 502 });
+    return NextResponse.json({ error: tk('Could not reach Lichess.') }, { status: 502 });
   }
 }

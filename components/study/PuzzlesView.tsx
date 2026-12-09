@@ -6,7 +6,7 @@ import { Chess } from 'chess.js';
 import { ArrowRight, CheckCircle2, ExternalLink, Eye, Lightbulb, Loader2, RotateCcw, XCircle } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import { checkPuzzleMove, themeLabel, type Puzzle } from '@/lib/chess/puzzles';
-import { tk } from '@/lib/i18n';
+import { errorText, LocalizedError, tk } from '@/lib/i18n';
 import ChessBoard from './ChessBoard';
 
 type Status = 'solving' | 'wrong' | 'solved' | 'revealed';
@@ -87,7 +87,7 @@ export default function PuzzlesView() {
     try {
       const res = await fetch(url, { cache: 'no-store' });
       const body = await res.json();
-      if (!res.ok || !body.success) throw new Error(t('Could not load a puzzle.'));
+      if (!res.ok || !body.success) throw new LocalizedError(typeof body?.error === 'string' ? body.error : 'Could not load a puzzle.');
       const p = body.data as Puzzle;
       setPuzzle(p);
       setFen(p.fen);
@@ -98,7 +98,7 @@ export default function PuzzlesView() {
       setHint(false);
       setBusy(false);
     } catch (err) {
-      setError(t('Could not load a puzzle.'));
+      setError(errorText(err, t, 'Could not load a puzzle.'));
     } finally {
       setLoading(false);
     }

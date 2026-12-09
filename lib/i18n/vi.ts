@@ -2236,4 +2236,7 @@ export const vi: Record<string, string> = {
   "Promote to a rook": "Phong Xe",
   "Promote to a bishop": "Phong Tượng",
   "Promote to a knight": "Phong Mã",
+  "Lichess is rate-limiting puzzle requests. Try again in a minute.": "Lichess đang giới hạn số lượt lấy bài tập. Hãy thử lại sau một phút.",
+  "Lichess did not return a puzzle.": "Lichess không trả về bài tập nào.",
+  "Lichess returned a puzzle this app could not read.": "Lichess trả về một bài tập mà ứng dụng không đọc được.",
 };
