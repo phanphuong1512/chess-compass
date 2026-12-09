@@ -1,6 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useRef } from 'react';
+import { errorText } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -43,6 +45,7 @@ export default function BuildFromGamesModal({
   onRepertoireCreated,
   existingRepertoires = [],
 }: BuildFromGamesModalProps) {
+  const { t, tp } = useI18n();
   // Step: 'input' | 'analyzing' | 'select'
   const [step, setStep] = useState<'input' | 'analyzing' | 'select'>('input');
 
@@ -77,7 +80,7 @@ export default function BuildFromGamesModal({
 
   // Clean and format opening name from ECO URL or Lichess opening
   const formatOpeningName = (rawName: string): string => {
-    if (!rawName) return 'Main Opening Line';
+    if (!rawName) return t('Main line');
     // If from Chess.com ECOUrl like "Caro-Kann-Defense-Advance-Variation-3...cxd5-4.Nf3"
     let clean = rawName;
     if (clean.includes('/openings/')) {
@@ -97,7 +100,7 @@ export default function BuildFromGamesModal({
     const chesscom = chesscomUsername.trim();
 
     if (!lichess && !chesscom) {
-      setError('Please enter at least one Lichess or Chess.com username.');
+      setError(t('Enter at least one Lichess or Chess.com username.'));
       return;
     }
 
@@ -155,7 +158,7 @@ export default function BuildFromGamesModal({
               white: g.white,
               black: g.black,
               winner,
-              openingName: g.opening || 'Open Game',
+              openingName: g.opening || t('Unknown opening'),
               sanMoves,
             });
           }
@@ -175,7 +178,7 @@ export default function BuildFromGamesModal({
 
             const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : 'draw';
 
-            let openingName = 'Open Game';
+            let openingName = t('Unknown opening');
             const ecoMatch = g.pgn.match(/\[ECOUrl "([^"]+)"\]/);
             if (ecoMatch && ecoMatch[1]) {
               openingName = formatOpeningName(ecoMatch[1]);
@@ -215,7 +218,7 @@ export default function BuildFromGamesModal({
       setScannedGamesCount(allRawGames.length);
 
       if (allRawGames.length === 0) {
-        setError('No games found for the specified username(s). Please verify the spelling.');
+        setError(t('No games found for these usernames. Check the spelling.'));
         setIsAnalyzing(false);
         setStep('input');
         return;
@@ -240,7 +243,7 @@ export default function BuildFromGamesModal({
           (chesscom && g.white.toLowerCase() === chesscom.toLowerCase());
         const side: 'white' | 'black' = isWhite ? 'white' : 'black';
 
-        const rawOpName = g.openingName || 'General System';
+        const rawOpName = g.openingName || t('Unknown opening');
         const formattedName = formatOpeningName(rawOpName);
         const groupKey = `${formattedName}__${side}`;
 
@@ -307,7 +310,7 @@ export default function BuildFromGamesModal({
       setStep('select');
     } catch (err) {
       console.error('Analysis error:', err);
-      setError(err instanceof Error ? err.message : 'Failed to analyze games. Please check your internet connection.');
+      setError(errorText(err, t, 'Could not analyse the games. Check your internet connection.'));
       setIsAnalyzing(false);
       setStep('input');
     }
@@ -353,8 +356,8 @@ export default function BuildFromGamesModal({
       ): Promise<string> => {
         const now = Date.now();
         const repId = `rep_${color}_games_${now}`;
-        const repName = color === 'white' ? 'My White Repertoire' : 'My Black Repertoire';
-        const description = `Built automatically from your recent games (${openings.length} openings)`;
+        const repName = color === 'white' ? t('My White repertoire') : t('My Black repertoire');
+        const description = tp(openings.length, 'Built from your recent games ({n} opening)', 'Built from your recent games ({n} openings)');
 
         // 1. Create Repertoire in D1
         await fetch('/api/study/repertoires', {
@@ -393,7 +396,7 @@ export default function BuildFromGamesModal({
         const rootNode: RepertoireNode = {
           id: fenToNodeId(STARTING_FEN),
           fen: STARTING_FEN,
-          comments: 'Starting Position',
+          comments: t('Starting position'),
           annotations: [],
         };
         await db.nodes.put(rootNode);
@@ -507,7 +510,7 @@ export default function BuildFromGamesModal({
       }
     } catch (err) {
       console.error('Failed to create repertoire from games:', err);
-      setError(err instanceof Error ? err.message : 'Failed to save repertoire to database.');
+      setError(errorText(err, t, 'Could not save the repertoire.'));
       setIsSaving(false);
     }
   };
@@ -528,7 +531,7 @@ export default function BuildFromGamesModal({
             type="button"
             onClick={onClose}
             className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -541,10 +544,10 @@ export default function BuildFromGamesModal({
               {/* Header */}
               <div className="mb-6">
                 <h2 className="text-2xl font-bold tracking-tight text-fg">
-                  Build a repertoire from your games
+                  {t('Build a repertoire from your games')}
                 </h2>
                 <p className="text-sm text-fg-2 mt-1 leading-snug">
-                  We scan your recent games and turn the openings you play most into ready-to-train lines.
+                  {t('We scan your recent games and turn the openings you play most into ready-to-train lines.')}
                 </p>
               </div>
 
@@ -565,13 +568,13 @@ export default function BuildFromGamesModal({
 
                   <div className="flex-1 min-w-0">
                     <span className="block text-2xs font-bold text-fg-2">
-                      LICHESS USERNAME
+                      {t('LICHESS USERNAME')}
                     </span>
                     <input
                       type="text"
                       value={lichessUsername}
                       onChange={(e) => setLichessUsername(e.target.value)}
-                      placeholder="e.g. magnuscarlsen"
+                      placeholder={t('e.g. magnuscarlsen')}
                       disabled={isAnalyzing}
                       onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
                       className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
@@ -601,13 +604,13 @@ export default function BuildFromGamesModal({
 
                   <div className="flex-1 min-w-0">
                     <span className="block text-2xs font-bold text-fg-2">
-                      CHESS.COM USERNAME
+                      {t('CHESS.COM USERNAME')}
                     </span>
                     <input
                       type="text"
                       value={chesscomUsername}
                       onChange={(e) => setChesscomUsername(e.target.value)}
-                      placeholder="e.g. hikaru"
+                      placeholder={t('e.g. hikaru')}
                       disabled={isAnalyzing}
                       onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
                       className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
@@ -626,7 +629,7 @@ export default function BuildFromGamesModal({
               {/* Security Note */}
               <div className="flex items-center gap-2 text-xs text-fg-2 mb-6">
                 <Check className="h-4 w-4 text-win shrink-0" />
-                <span>Only your public games are scanned. We never ask for a password.</span>
+                <span>{t('Only your public games are scanned. We never ask for a password.')}</span>
               </div>
 
               {/* Analyzing Progress Card (Screenshot 2) */}
@@ -640,8 +643,8 @@ export default function BuildFromGamesModal({
                     <Loader2 className="h-5 w-5 animate-spin text-ink shrink-0" />
                     <span className="text-sm font-medium text-fg">
                       {scannedGamesCount > 0
-                        ? `Analyzing ${scannedGamesCount} games...`
-                        : 'Connecting to Lichess & Chess.com...'}
+                        ? tp(scannedGamesCount, 'Analysing {n} game…', 'Analysing {n} games…')
+                        : t('Connecting to Lichess and Chess.com…')}
                     </span>
                   </div>
                   <button
@@ -649,7 +652,7 @@ export default function BuildFromGamesModal({
                     onClick={handleCancelAnalysis}
                     className="text-xs text-fg-2 hover:text-fg transition-colors cursor-pointer"
                   >
-                    Cancel
+                    {t('Cancel')}
                   </button>
                 </motion.div>
               )}
@@ -670,7 +673,7 @@ export default function BuildFromGamesModal({
                   disabled={isAnalyzing}
                   className="rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="button"
@@ -681,12 +684,12 @@ export default function BuildFromGamesModal({
                   {isAnalyzing ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-on-ink" />
-                      <span>Analyzing...</span>
+                      <span>{t('Analysing…')}</span>
                     </>
                   ) : (
                     <>
                       <Search className="h-4 w-4 text-on-ink" />
-                      <span>Analyze my games</span>
+                      <span>{t('Analyze my games')}</span>
                     </>
                   )}
                 </button>
@@ -700,10 +703,10 @@ export default function BuildFromGamesModal({
               {/* Header */}
               <div className="mb-5">
                 <h2 className="text-2xl font-bold tracking-tight text-fg">
-                  Pick the openings to keep
+                  {t('Pick the openings to keep')}
                 </h2>
                 <p className="text-xs text-fg-2 mt-1 leading-snug">
-                  Each opening becomes a chapter: the theory, then the continuation you play most. You get one repertoire per side.
+                  {t('Each opening becomes a chapter: the theory, then the continuation you play most. You get one repertoire per side.')}
                 </p>
               </div>
 
@@ -743,12 +746,12 @@ export default function BuildFromGamesModal({
                             {opening.side === 'white' ? (
                               <>
                                 <span className="inline-block h-2 w-2 rounded-full bg-raised" />
-                                <span>As White, {opening.gamesCount} games</span>
+                                <span>{tp(opening.gamesCount, 'As White, {n} game', 'As White, {n} games')}</span>
                               </>
                             ) : (
                               <>
                                 <span className="inline-block h-2 w-2 rounded-full border border-line-strong bg-transparent" />
-                                <span>As Black, {opening.gamesCount} games</span>
+                                <span>{tp(opening.gamesCount, 'As Black, {n} game', 'As Black, {n} games')}</span>
                               </>
                             )}
                           </div>
@@ -761,7 +764,7 @@ export default function BuildFromGamesModal({
                           {opening.scorePercent}%
                         </span>
                         <span className="block text-2xs font-bold text-fg-2">
-                          SCORE
+                          {t('Score').toUpperCase()}
                         </span>
                       </div>
                     </div>
@@ -786,9 +789,9 @@ export default function BuildFromGamesModal({
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold text-fg">I already know these lines</h4>
+                  <h4 className="text-xs font-bold text-fg">{t('I already know these lines')}</h4>
                   <p className="text-2xs text-fg-2 mt-0.5 leading-snug">
-                    Mark everything as learned so it goes straight to the review queue. Leave unchecked to learn the lines from scratch.
+                    {t('Mark everything as learned so it goes straight to the review queue. Leave unchecked to learn the lines from scratch.')}
                   </p>
                 </div>
               </div>
@@ -810,7 +813,7 @@ export default function BuildFromGamesModal({
                   className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>Back</span>
+                  <span>{t('Back')}</span>
                 </button>
                 <button
                   type="button"
@@ -821,10 +824,10 @@ export default function BuildFromGamesModal({
                   {isSaving ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-on-ink" />
-                      <span>Saving to Repertoire...</span>
+                      <span>{t('Saving…')}</span>
                     </>
                   ) : (
-                    <span>Create repertoire</span>
+                    <span>{t('Create repertoire')}</span>
                   )}
                 </button>
               </div>
