@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const user = await getCurrentUser();
-  return NextResponse.json({
-    success: true,
-    user,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      user,
+    },
+    { headers: { 'Cache-Control': 'no-store, private' } }
+  );
 }

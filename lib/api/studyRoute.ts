@@ -5,6 +5,11 @@ import { RepertoireNotFoundError, StudyValidationError } from '@/lib/db/studyRep
 
 type Handler = (ctx: { db: D1DatabaseLike; userId: string }) => Promise<NextResponse>;
 
+function withNoStore(response: NextResponse): NextResponse {
+  response.headers.set('Cache-Control', 'no-store, private');
+  return response;
+}
+
 /**
  * Wraps an /api/study/* handler: 401 without a session, 503 without D1,
  * 400/404 for validation and ownership errors, 500 (no internal details) otherwise.
@@ -12,22 +17,26 @@ type Handler = (ctx: { db: D1DatabaseLike; userId: string }) => Promise<NextResp
 export async function withStudyUser(label: string, handler: Handler): Promise<NextResponse> {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+    return withNoStore(NextResponse.json({ error: 'unauthorized' }, { status: 401 }));
   }
   const db = await getD1Database();
   if (!db) {
-    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+    return withNoStore(NextResponse.json({ error: 'Database unavailable' }, { status: 503 }));
   }
   try {
-    return await handler({ db, userId: user.id });
+    return withNoStore(await handler({ db, userId: user.id }));
   } catch (err) {
     if (err instanceof RepertoireNotFoundError) {
-      return NextResponse.json({ error: 'repertoire_not_found', repertoireId: err.repertoireId }, { status: 404 });
+      return withNoStore(
+        NextResponse.json({ error: 'repertoire_not_found', repertoireId: err.repertoireId }, { status: 404 })
+      );
     }
     if (err instanceof StudyValidationError || err instanceof SyntaxError) {
-      return NextResponse.json({ error: err instanceof SyntaxError ? 'Invalid JSON body' : err.message }, { status: 400 });
+      return withNoStore(
+        NextResponse.json({ error: err instanceof SyntaxError ? 'Invalid JSON body' : err.message }, { status: 400 })
+      );
     }
     console.error(`${label} error:`, err);
-    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+    return withNoStore(NextResponse.json({ error: 'Internal error' }, { status: 500 }));
   }
 }

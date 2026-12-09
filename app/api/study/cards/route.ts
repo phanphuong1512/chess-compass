@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
 import { listCards, upsertCard } from '@/lib/db/studyRepository';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   return withStudyUser('study cards GET', async ({ db, userId }) => {
     const repertoireId = request.nextUrl.searchParams.get('repertoireId');

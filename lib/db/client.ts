@@ -65,7 +65,7 @@ export async function clearLocalStudyCache(): Promise<void> {
 
 export async function fetchRepertoiresFromD1(): Promise<Repertoire[]> {
   try {
-    const res = await fetch('/api/study/repertoires');
+    const res = await fetch('/api/study/repertoires', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -78,17 +78,21 @@ export async function fetchRepertoiresFromD1(): Promise<Repertoire[]> {
         }
         return [...serverReps].sort((a, b) => a.createdAt - b.createdAt);
       }
-    } else if (res.status === 401) {
+      return [];
+    }
+    if (res.status === 401) {
       const localReps = await dexieDb.repertoires.toArray();
       return localReps
         .filter((r) => !isLegacySeedRepertoire(r.id))
         .sort((a, b) => a.createdAt - b.createdAt);
     }
+    console.warn('D1 repertoires request failed with status', res.status);
+    return [];
   } catch (err) {
     console.warn('Network fetch from D1 repertoires failed, using local cache:', err);
   }
 
-  // Fallback to local Dexie (never re-expose legacy seeded defaults)
+  // Offline fallback to local Dexie (never re-expose legacy seeded defaults)
   const fallbackReps = await dexieDb.repertoires.toArray();
   return fallbackReps
     .filter((r) => !isLegacySeedRepertoire(r.id))
@@ -130,7 +134,7 @@ export async function fetchGraphFromD1(
     const url = repertoireId
       ? `/api/study/moves?repertoireId=${encodeURIComponent(repertoireId)}`
       : '/api/study/moves';
-    const res = await fetch(url);
+    const res = await fetch(url, { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data) {
@@ -304,7 +308,7 @@ export async function fetchDeviationsFromD1(repertoireId?: string): Promise<Devi
     const url = repertoireId
       ? `/api/study/deviations?repertoireId=${encodeURIComponent(repertoireId)}`
       : '/api/study/deviations';
-    const res = await fetch(url);
+    const res = await fetch(url, { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {

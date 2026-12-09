@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
 import { deleteRepertoire, listRepertoires, upsertRepertoire } from '@/lib/db/studyRepository';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   return withStudyUser('study repertoires GET', async ({ db, userId }) =>
     NextResponse.json({ success: true, data: await listRepertoires(db, userId) })

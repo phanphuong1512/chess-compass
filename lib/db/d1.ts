@@ -29,10 +29,41 @@ function getLocalNodeSqlite(): D1DatabaseLike | null {
 
       const d1Dir = path.join(process.cwd(), '.wrangler/state/v3/d1/miniflare-D1DatabaseObject');
       if (fs.existsSync(d1Dir)) {
-        const files = fs.readdirSync(d1Dir).filter((f: string) => f.endsWith('.sqlite'));
-        if (files.length > 0) {
-          const dbPath = path.join(d1Dir, files[0]);
-          localNodeSqliteDb = new DatabaseSync(dbPath);
+        const files: string[] = fs
+          .readdirSync(d1Dir)
+          .filter((f: string) => f.endsWith('.sqlite') && f !== 'metadata.sqlite');
+
+        const mtimeFor = (f: string): number => {
+          const base = path.join(d1Dir, f);
+          let best = fs.statSync(base).mtimeMs;
+          const wal = `${base}-wal`;
+          if (fs.existsSync(wal)) {
+            best = Math.max(best, fs.statSync(wal).mtimeMs);
+          }
+          return best;
+        };
+
+        files.sort((a, b) => mtimeFor(b) - mtimeFor(a));
+
+        for (const f of files) {
+          const dbPath = path.join(d1Dir, f);
+          const candidate = new DatabaseSync(dbPath);
+          try {
+            const cols = candidate.prepare('PRAGMA table_info(study_repertoires)').all() as Array<{
+              name?: string;
+            }>;
+            if (cols.some((c) => c.name === 'user_id')) {
+              localNodeSqliteDb = candidate;
+              break;
+            }
+          } catch {
+            // Table may not exist in an uninitialized SQLite file
+          }
+          candidate.close();
+        }
+
+        if (!localNodeSqliteDb && files.length > 0) {
+          localNodeSqliteDb = new DatabaseSync(path.join(d1Dir, files[0]));
         }
       }
     }
