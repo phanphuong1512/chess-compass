@@ -21,6 +21,7 @@ import {
   ChessKingIcon,
   ChessBishopIcon,
 } from '@/components/icons/ChessPieceIcons';
+import { LichessLogoIcon } from '@/components/icons/PlatformIcons';
 import type { ChessColor } from '@/types/chess';
 import { previewPgnImport } from '@/lib/chess/pgnParser';
 
@@ -380,7 +381,7 @@ export default function NewRepertoireModal({
                             : 'text-fg-2 hover:text-fg'
                         }`}
                       >
-                        <LinkIcon className="h-2.5 w-2.5" /> Lichess study
+                        <LichessLogoIcon size={11} /> Lichess study
                       </button>
                       <button
                         type="button"

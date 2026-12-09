@@ -51,6 +51,25 @@ export function ChessComLogoIcon({
 }
 
 /**
+ * Renders the matching official Lichess or Chess.com brand mark.
+ */
+export function PlatformLogo({
+  platform,
+  size = 16,
+  className = '',
+}: {
+  platform: 'lichess' | 'chesscom';
+  size?: number;
+  className?: string;
+}) {
+  return platform === 'chesscom' ? (
+    <ChessComLogoIcon size={size} className={className} />
+  ) : (
+    <LichessLogoIcon size={size} className={className} />
+  );
+}
+
+/**
  * Crisp vector coach mascot for the New User Game Import hero card.
  */
 export function OnboardingCoachMascot({

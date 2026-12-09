@@ -20,6 +20,7 @@ import {
 import type { DeviationReport, ImportedGame, Repertoire } from '@/types/chess';
 import { fetchLichessGames, fetchLichessUser } from '@/lib/api/lichess';
 import { fetchChessComGames, fetchChessComProfile } from '@/lib/api/chesscom';
+import { ChessComLogoIcon, LichessLogoIcon, PlatformLogo } from '@/components/icons/PlatformIcons';
 import { detectDeviations, type AnalysisSummary } from '@/lib/chess/deviations';
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import { db } from '@/lib/db';
@@ -151,24 +152,26 @@ export default function DeviationDashboard({
           <button
             type="button"
             onClick={() => setPlatform('lichess')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               platform === 'lichess'
                 ? 'bg-win text-fg'
                 : 'bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10'
             }`}
           >
-            Lichess.org (NDJSON API)
+            <LichessLogoIcon size={14} />
+            <span>Lichess.org (NDJSON API)</span>
           </button>
           <button
             type="button"
             onClick={() => setPlatform('chesscom')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               platform === 'chesscom'
                 ? 'bg-win text-fg'
                 : 'bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10'
             }`}
           >
-            Chess.com (Public REST API)
+            <ChessComLogoIcon size={14} />
+            <span>Chess.com (Public REST API)</span>
           </button>
         </div>
 
@@ -369,8 +372,11 @@ export default function DeviationDashboard({
                         </span>
                       )}
 
-                      <span className="text-2xs text-fg-2">
-                        {dev.platform === 'lichess' ? 'Lichess' : 'Chess.com'} · @{dev.playerUsername} ({dev.playerColor})
+                      <span className="inline-flex items-center gap-1.5 text-2xs text-fg-2">
+                        <PlatformLogo platform={dev.platform} size={12} />
+                        <span>
+                          {dev.platform === 'lichess' ? 'Lichess' : 'Chess.com'} · @{dev.playerUsername} ({dev.playerColor})
+                        </span>
                       </span>
                     </div>
 

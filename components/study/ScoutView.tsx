@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { Perspective } from '@/lib/chess/dossier/insights';
 import type { Repertoire } from '@/types/chess';
 import {
@@ -56,11 +57,12 @@ function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange
           type="button"
           onClick={() => onChange(p)}
           aria-pressed={value === p}
-          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
             value === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
           }`}
         >
-          {platformLabel(p)}
+          <PlatformLogo platform={p} size={13} />
+          <span>{platformLabel(p)}</span>
         </button>
       ))}
     </div>
@@ -262,10 +264,11 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                         setPlatform(o.platform);
                         run(o.platform, o.username);
                       }}
-                      className="font-semibold text-fg hover:text-ink"
+                      className="inline-flex items-center gap-1.5 font-semibold text-fg hover:text-ink"
                     >
-                      {o.username}
-                      <span className="ml-1.5 font-normal text-fg-3">{platformLabel(o.platform)}</span>
+                      <PlatformLogo platform={o.platform} size={13} />
+                      <span>{o.username}</span>
+                      <span className="font-normal text-fg-3">{platformLabel(o.platform)}</span>
                     </button>
                     <button
                       type="button"

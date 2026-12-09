@@ -22,6 +22,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import type { ChessColor } from '@/types/chess';
+import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import {
   fetchAndIndexOpponent,
@@ -213,8 +214,8 @@ export default function OpponentScoutPanel({
         <div className="rounded-xl border border-ink/30 bg-ink/[0.06] p-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-ink/20 text-ink font-black text-2xs shrink-0">
-                {sample.opponent.platform === 'chesscom' ? 'CC' : 'LI'}
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-surface border border-line shrink-0 text-fg">
+                <PlatformLogo platform={sample.opponent.platform} size={14} />
               </span>
               <span className="font-extrabold text-sm text-fg truncate">
                 {sample.opponent.username}
@@ -282,9 +283,7 @@ export default function OpponentScoutPanel({
                   }}
                   className="font-semibold text-fg hover:text-ink cursor-pointer flex items-center gap-1"
                 >
-                  <span className="text-2xs text-fg-2">
-                    {item.platform === 'chesscom' ? 'CC' : 'LI'}
-                  </span>
+                  <PlatformLogo platform={item.platform} size={12} />
                   <span>{item.username}</span>
                 </button>
                 <button
@@ -337,13 +336,14 @@ export default function OpponentScoutPanel({
                     key={p}
                     type="button"
                     onClick={() => setPlatform(p)}
-                    className={`rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer ${
                       platform === p
                         ? 'bg-ink text-on-ink'
                         : 'text-fg-2 hover:text-fg'
                     }`}
                   >
-                    {p === 'chesscom' ? 'Chess.com' : 'Lichess'}
+                    <PlatformLogo platform={p} size={12} />
+                    <span>{p === 'chesscom' ? 'Chess.com' : 'Lichess'}</span>
                   </button>
                 ))}
               </div>

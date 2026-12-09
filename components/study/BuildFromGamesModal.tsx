@@ -18,7 +18,7 @@ import { fetchChessComGames } from '@/lib/api/chesscom';
 import { fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { db } from '@/lib/db';
 import { createCard } from '@/lib/fsrs/scheduler';
-import { ChessPawnIcon } from '@/components/icons/ChessPieceIcons';
+import { LichessLogoIcon, ChessComLogoIcon } from '@/components/icons/PlatformIcons';
 
 export interface DetectedOpening {
   key: string;
@@ -558,13 +558,9 @@ export default function BuildFromGamesModal({
                       : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
                   }`}
                 >
-                  {/* Knight Icon Circle */}
+                  {/* Official Lichess Icon Circle */}
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg/5 border border-fg/10 text-fg">
-                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M19 20v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <path d="M12 4a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3z" />
-                      <circle cx="10" cy="8" r="1" fill="currentColor" />
-                    </svg>
+                    <LichessLogoIcon size={22} />
                   </div>
 
                   <div className="flex-1 min-w-0">
@@ -598,9 +594,9 @@ export default function BuildFromGamesModal({
                       : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
                   }`}
                 >
-                  {/* Green Pawn Icon Circle */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-win/10 border border-win/20 text-win">
-                    <ChessPawnIcon color="black" size={22} className="text-win fill-win" />
+                  {/* Official Chess.com Icon Circle */}
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-win/10 border border-win/20">
+                    <ChessComLogoIcon size={22} />
                   </div>
 
                   <div className="flex-1 min-w-0">

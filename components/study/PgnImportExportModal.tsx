@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { Repertoire } from '@/types/chess';
+import { LichessLogoIcon } from '@/components/icons/PlatformIcons';
 import type { RepertoireDAG } from '@/lib/chess/dag';
 import { previewPgnImport } from '@/lib/chess/pgnParser';
 
@@ -241,7 +242,7 @@ export default function PgnImportExportModal({
                         : 'text-fg-2 hover:text-fg'
                     }`}
                   >
-                    <LinkIcon className="h-3 w-3" /> Lichess Study
+                    <LichessLogoIcon size={12} /> Lichess Study
                   </button>
                   <button
                     type="button"

@@ -33,6 +33,7 @@ import { Chess } from 'chess.js';
 import type { Repertoire, ImportedGame, DeviationReport, FSRSCard } from '@/types/chess';
 import { fetchLichessGames } from '@/lib/api/lichess';
 import { fetchChessComGames } from '@/lib/api/chesscom';
+import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { createCard } from '@/lib/fsrs/scheduler';
 import { db } from '@/lib/db';
@@ -529,12 +530,14 @@ export default function GamesDashboard({
                         className="flex items-center justify-between gap-2 rounded-xl p-2 px-3 hover:bg-fg/5 transition-colors group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <span className={`h-2 w-2 rounded-full shrink-0 ${acc.platform === 'lichess' ? 'bg-raised' : 'bg-win'}`} />
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken text-fg">
+                            <PlatformLogo platform={acc.platform} size={14} />
+                          </span>
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-bold text-fg leading-tight truncate">
                               {acc.username}{' '}
                               <span className="font-normal text-fg-2 text-2xs">
-                                {acc.platform === 'lichess' ? 'Lichess' : 'Chess.Com'}
+                                {acc.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
                               </span>
                             </p>
                             <p className="text-2xs text-fg-3 truncate">
@@ -731,8 +734,9 @@ export default function GamesDashboard({
                       <span className="block text-2xs font-bold text-fg">
                         {game.timeControl || '5 min'}
                       </span>
-                      <span className="block text-2xs text-fg-3 capitalize">
-                        {game.platform}
+                      <span className="inline-flex items-center justify-center gap-1 text-2xs text-fg-3">
+                        <PlatformLogo platform={game.platform} size={11} />
+                        <span>{game.platform === 'chesscom' ? 'Chess.com' : 'Lichess'}</span>
                       </span>
                     </div>
 

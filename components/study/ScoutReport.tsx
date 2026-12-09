@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Brain, ChevronDown, ChevronRight, Crosshair, Search, Shield, Stethoscope, Swords, Timer } from 'lucide-react';
+import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
 import { readDossier, wordsFor, type Perspective } from '@/lib/chess/dossier/insights';
 import {
@@ -121,9 +122,10 @@ function PlayerCardPanel({
             type="button"
             aria-expanded={filtersOpen}
             onClick={onToggleFilters}
-            className="mt-0.5 inline-flex items-center gap-1 rounded text-xs tabular-nums text-fg-2 hover:text-fg"
+            className="mt-0.5 inline-flex items-center gap-1.5 rounded text-xs tabular-nums text-fg-2 hover:text-fg"
           >
-            {sample.opponent.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} · {periodLabel} · {d.overall.games} games
+            <PlatformLogo platform={sample.opponent.platform} size={13} />
+            <span>{sample.opponent.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} · {periodLabel} · {d.overall.games} games</span>
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </div>
