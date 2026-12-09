@@ -175,6 +175,13 @@ export async function queryPlayerExplorer(
   return res.json();
 }
 
+export function lichessRequestHeaders(
+  extra: Record<string, string> = {},
+  isBrowser: boolean = typeof window !== 'undefined'
+): Record<string, string> {
+  return isBrowser ? { ...extra } : { ...extra, 'User-Agent': 'ChessCompass/1.0' };
+}
+
 // Query Lichess Cloud Engine Evaluation (Depth 50-75+ Stockfish)
 // Completely free and open — No authentication required!
 export async function fetchCloudEval(
@@ -187,10 +194,7 @@ export async function fetchCloudEval(
       multiPv: String(multiPv),
     });
     const res = await fetch(`${LICHESS_API_BASE}/cloud-eval?${params.toString()}`, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'ChessCompass/1.0',
-      },
+      headers: lichessRequestHeaders({ Accept: 'application/json' }),
       next: { revalidate: 3600 },
     });
 
@@ -214,10 +218,7 @@ export async function fetchTablebase(fen: string): Promise<LichessTablebase | nu
 
   try {
     const res = await fetch(`${TABLEBASE_BASE}/standard?fen=${encodeURIComponent(fen)}`, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'ChessCompass/1.0',
-      },
+      headers: lichessRequestHeaders({ Accept: 'application/json' }),
     });
 
     if (!res.ok) return null;
@@ -237,10 +238,7 @@ export async function verifyLichessToken(
 
   try {
     const res = await fetch(`${LICHESS_API_BASE}/account`, {
-      headers: {
-        Authorization: `Bearer ${token.trim()}`,
-        'User-Agent': 'ChessCompass/1.0',
-      },
+      headers: lichessRequestHeaders({ Authorization: `Bearer ${token.trim()}` }),
     });
 
     if (res.status === 401) {
@@ -262,10 +260,7 @@ export async function verifyLichessToken(
 export async function fetchLichessUser(username: string): Promise<LichessUser | null> {
   try {
     const res = await fetch(`${LICHESS_API_BASE}/user/${encodeURIComponent(username)}`, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'ChessCompass/1.0',
-      },
+      headers: lichessRequestHeaders({ Accept: 'application/json' }),
     });
     if (!res.ok) return null;
     return await res.json();
@@ -313,13 +308,13 @@ export async function fetchLichessGames(
   options: LichessGamesOptions = {}
 ): Promise<ImportedGame[]> {
   const token = getSavedLichessToken();
-  const headers: Record<string, string> = {
+  const extra: Record<string, string> = {
     Accept: 'application/x-ndjson',
-    'User-Agent': 'ChessCompass/1.0',
   };
   if (token) {
-    headers.Authorization = `Bearer ${token}`;
+    extra.Authorization = `Bearer ${token}`;
   }
+  const headers = lichessRequestHeaders(extra);
 
   const response = await fetch(
     `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?${lichessGamesQuery(max, options)}`,
