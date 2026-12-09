@@ -1339,7 +1339,7 @@ export default function StudyPage() {
                     : studyNavTab === 'games'
                     ? 'Games'
                     : studyNavTab === 'scout'
-                    ? 'Opponent Scout'
+                    ? 'Scout'
                     : studyNavTab === 'blunder-review'
                     ? 'Blunder Review'
                     : studyNavTab === 'statistics'

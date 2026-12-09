@@ -58,7 +58,7 @@ export default function StudySidebar({
       label: 'Prepare',
       items: [
         { id: 'repertoire', label: 'My Repertoire', Icon: BookOpen },
-        { id: 'scout', label: 'Opponent Scout', Icon: Crosshair },
+        { id: 'scout', label: 'Scout', Icon: Crosshair },
         { id: 'explorer', label: 'Explorer', Icon: Compass },
         { id: 'library', label: 'Library', Icon: Books },
       ],

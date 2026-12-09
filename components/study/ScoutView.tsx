@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Crosshair, Loader2, RefreshCw, Search, X } from 'lucide-react';
+import { AlertTriangle, Crosshair, Loader2, RefreshCw, Search, Stethoscope, X } from 'lucide-react';
+import type { Perspective } from '@/lib/chess/dossier/insights';
 import type { Repertoire } from '@/types/chess';
 import {
   fetchAndIndexOpponent,
@@ -36,6 +37,42 @@ const CADENCES: Array<{ id: OpponentCadence; label: string }> = [
   { id: 'classical', label: 'Classical' },
 ];
 
+const MODES: Array<{ id: Perspective; label: string; hint: string }> = [
+  { id: 'hunter', label: 'Hunter mode', hint: 'Prepare for an opponent' },
+  { id: 'self', label: 'Self-analysis', hint: 'Find your own leaks' },
+];
+
+const MODE_KEY = 'cc_scout_mode';
+
+/** Segmented switch between the two readings of the same dossier. */
+function ModeSwitch({ mode, onChange, className = '' }: { mode: Perspective; onChange: (m: Perspective) => void; className?: string }) {
+  return (
+    <div className={`grid grid-cols-2 rounded-lg bg-sunken p-0.5 ${className}`} role="group" aria-label="Scout mode">
+      {MODES.map((m) => {
+        const Icon = m.id === 'hunter' ? Crosshair : Stethoscope;
+        const on = mode === m.id;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(m.id)}
+            className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-left transition-colors ${
+              on ? 'bg-raised text-fg ring-1 ring-ink/60' : 'text-fg-2 hover:text-fg'
+            }`}
+          >
+            <Icon className={`h-4 w-4 shrink-0 ${on ? 'text-ink' : ''}`} aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{m.label}</span>
+              <span className="block truncate text-2xs text-fg-3">{m.hint}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -53,12 +90,26 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(!sample);
+  const [mode, setModeState] = useState<Perspective>('hunter');
 
   const { dossier, myName, setMyName, runEngineScan, scanProgress, scanError } = useOpponentDossier(sample);
 
   useEffect(() => {
     setSaved(loadSavedOpponents());
+    const stored = localStorage.getItem(MODE_KEY);
+    if (stored === 'self' || stored === 'hunter') setModeState(stored);
   }, []);
+
+  const setMode = (m: Perspective) => {
+    setModeState(m);
+    localStorage.setItem(MODE_KEY, m);
+  };
+
+  // Scouting your own account means self-analysis.
+  const scoutedName = sample?.opponent.username ?? '';
+  useEffect(() => {
+    if (scoutedName && myName && scoutedName.toLowerCase() === myName.trim().toLowerCase()) setModeState('self');
+  }, [scoutedName, myName]);
 
   const run = async (p: OpponentPlatform, name: string, c: OpponentCadence) => {
     const clean = name.trim();
@@ -74,6 +125,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         return;
       }
       setSaved(persistSavedOpponent(indexed.opponent));
+      if (mode === 'self' && !myName.trim()) setMyName(clean);
       onSampleLoaded(indexed);
       setSearching(false);
     } catch (err) {
@@ -90,12 +142,16 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       {showSearch && (
         <div className="mx-auto max-w-2xl space-y-5 pt-2 sm:pt-10">
           <div className="space-y-2">
-            <h1 className="font-narrow text-3xl font-bold text-fg">Know your opponent before the game</h1>
+            <h1 className="font-narrow text-3xl font-bold text-fg">
+              {mode === 'self' ? 'Find where you lose points' : 'Know your opponent before the game'}
+            </h1>
             <p className="max-w-xl text-sm text-fg-2">
-              Enter a username. You get the openings they lose with, the structures they misplay, how they handle the clock, and a
-              ranked game plan, all from their recent games.
+              {mode === 'self'
+                ? 'Enter your own username. You get your weakest openings, the mistakes you repeat, how you handle the clock and losses, and a ranked improvement plan.'
+                : 'Enter their username. You get the openings they lose with, the structures they misplay, how they handle the clock, and a ranked game plan.'}
             </p>
           </div>
+          <ModeSwitch mode={mode} onChange={setMode} />
 
           <form
             onSubmit={(e) => {
@@ -126,7 +182,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={`${platformLabel(platform)} username…`}
-                  aria-label="Opponent username"
+                  aria-label={mode === 'self' ? 'Your username' : 'Opponent username'}
                   name="opponent"
                   autoComplete="off"
                   spellCheck={false}
@@ -177,7 +233,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
-                {loading ? 'Downloading and analysing games…' : 'Scout opponent'}
+                {loading ? 'Downloading and analysing games…' : mode === 'self' ? 'Analyse my games' : 'Scout opponent'}
               </button>
               {sample && dossier && (
                 <button
@@ -200,7 +256,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
           {saved.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-fg-2">Recent opponents</p>
+              <p className="text-xs font-medium text-fg-2">Recent searches</p>
               <div className="flex flex-wrap gap-1.5">
                 {saved.map((o) => (
                   <span key={opponentKey(o)} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface py-1 pl-2.5 pr-1 text-xs">
@@ -238,7 +294,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
       {!showSearch && sample && dossier && (
         <>
-          <section aria-label="Opponent summary" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <section aria-label="Player summary" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p className="text-xs text-fg-3">
@@ -273,6 +329,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                 </button>
               </div>
             </div>
+            <ModeSwitch mode={mode} onChange={setMode} className="mt-4 sm:max-w-md" />
             <div className="mt-5 grid gap-5 sm:grid-cols-3">
               {[
                 { label: 'Overall', t: dossier.overall },
@@ -284,7 +341,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                     <span className="text-sm text-fg-2">{x.label}</span>
                     <span
                       className={`font-narrow text-2xl font-bold tabular-nums ${
-                        x.t.games === 0 ? 'text-fg-3' : x.t.score <= 40 ? 'text-win' : x.t.score >= 60 ? 'text-loss' : 'text-fg'
+                        x.t.games === 0 ? 'text-fg-3' : x.t.score >= 60 ? 'text-win' : x.t.score <= 40 ? 'text-loss' : 'text-fg'
                       }`}
                     >
                       {x.t.games ? `${x.t.score}%` : '–'}
@@ -300,9 +357,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           </section>
 
           <div className="sticky top-0 z-10 -mx-3 border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
-            <DossierNav />
+            <DossierNav perspective={mode} />
           </div>
-          <DossierLegend minGames={dossier.minGames} />
+          <DossierLegend minGames={dossier.minGames} whose={mode === 'self' ? 'your' : 'their'} />
 
           {scanError && <p className="text-xs text-loss">{scanError}</p>}
 
@@ -314,6 +371,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             onAddLine={onAddLine}
             onEngineScan={runEngineScan}
             scanProgress={scanProgress}
+            perspective={mode}
           />
         </>
       )}
