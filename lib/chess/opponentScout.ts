@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/i18n';
 import { Chess } from 'chess.js';
 import { fetchChessComGames, fetchChessComProfile } from '@/lib/api/chesscom';
 import { fetchLichessGames, fetchLichessUser } from '@/lib/api/lichess';
@@ -465,7 +466,7 @@ export async function fetchAndIndexOpponent(
 ): Promise<IndexedOpponentSample> {
   const clean = username.trim();
   if (!clean) {
-    throw new Error('Please enter an opponent username.');
+    throw new LocalizedError('Please enter an opponent username.');
   }
 
   let games: ImportedGame[] = [];
@@ -502,7 +503,7 @@ export async function fetchAndIndexOpponent(
     ]);
     games = rawGames;
     if (!profile && rawGames.length === 0) {
-      throw new Error(`Player "${clean}" not found on Chess.com.`);
+      throw new LocalizedError('Player "{name}" not found on Chess.com.', { name: clean });
     }
   } else {
     const [rawGames, user] = await Promise.all([

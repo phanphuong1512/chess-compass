@@ -1,4 +1,4 @@
-import { tk } from '@/lib/i18n';
+import { englishT, plural, tk, type Translator } from '@/lib/i18n';
 import type { ImportedGame } from '@/types/chess';
 import type { LichessGamesOptions, LichessSpeed } from '@/lib/api/lichess';
 
@@ -179,31 +179,53 @@ export function applyFilters(games: ImportedGame[], f: ScoutFilters, now: number
   return games.filter((g) => gameMatchesFilters(g, f, now));
 }
 
-const dayFmt = (iso: string) => {
-  const t = Date.parse(`${iso}T12:00:00Z`);
-  return Number.isNaN(t)
+const dayFmt = (iso: string, tag: string) => {
+  const ms = Date.parse(`${iso}T12:00:00Z`);
+  return Number.isNaN(ms)
     ? iso
-    : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(t);
+    : new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(ms);
 };
 
-/** One-line summary, e.g. "Blitz, Rapid · Rated · Last 6 months". */
-export function describeFilters(f: ScoutFilters): string {
-  const all = TIME_CLASSES.every((t) => f.timeClasses.includes(t.id));
-  const tc = all
-    ? 'All time controls'
-    : TIME_CLASSES.filter((t) => f.timeClasses.includes(t.id))
-        .map((t) => t.label)
-        .join(', ') || 'No time control';
-  const type = f.gameType === 'all' ? 'Rated and casual' : f.gameType === 'rated' ? 'Rated' : 'Casual';
+export interface FilterParts {
+  timeControls: string;
+  gameType: string;
+  period: string;
+  /** Every time control is on. */
+  allTimeControls: boolean;
+  /** Rated and casual games both count. */
+  allGameTypes: boolean;
+}
+
+/** The three parts of a filter summary, translated. */
+export function filterParts(f: ScoutFilters, t: Translator = englishT, tag = 'en-GB'): FilterParts {
+  const allTimeControls = TIME_CLASSES.every((x) => f.timeClasses.includes(x.id));
+  const timeControls = allTimeControls
+    ? t('All time controls')
+    : TIME_CLASSES.filter((x) => f.timeClasses.includes(x.id))
+        .map((x) => t(x.label))
+        .join(', ') || t('No time control');
+  const gameType = f.gameType === 'all' ? t('Rated and casual') : f.gameType === 'rated' ? t('Rated') : t('Casual');
   let period: string;
   if (f.period === 'custom') {
     period =
-      f.from && f.to ? `${dayFmt(f.from)} to ${dayFmt(f.to)}` : f.from ? `Since ${dayFmt(f.from)}` : f.to ? `Until ${dayFmt(f.to)}` : 'Any date';
+      f.from && f.to
+        ? t('{from} to {to}', { from: dayFmt(f.from, tag), to: dayFmt(f.to, tag) })
+        : f.from
+          ? t('Since {date}', { date: dayFmt(f.from, tag) })
+          : f.to
+            ? t('Until {date}', { date: dayFmt(f.to, tag) })
+            : t('Any date');
   } else if (f.period === 'all') {
-    period = 'All time';
+    period = t('All time');
   } else {
     const m = PERIODS.find((p) => p.id === f.period)?.months ?? 6;
-    period = m % 12 === 0 ? `Last ${m / 12} year${m === 12 ? '' : 's'}` : `Last ${m} month${m === 1 ? '' : 's'}`;
+    period = m % 12 === 0 ? plural(t, m / 12, 'Last {n} year', 'Last {n} years') : plural(t, m, 'Last {n} month', 'Last {n} months');
   }
-  return `${tc} · ${type} · ${period}`;
+  return { timeControls, gameType, period, allTimeControls, allGameTypes: f.gameType === 'all' };
+}
+
+/** One-line summary, e.g. "Blitz, Rapid · Rated · Last 6 months". */
+export function describeFilters(f: ScoutFilters, t: Translator = englishT, tag = 'en-GB'): string {
+  const p = filterParts(f, t, tag);
+  return `${p.timeControls} · ${p.gameType} · ${p.period}`;
 }

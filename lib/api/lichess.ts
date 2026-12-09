@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/i18n';
 import type {
   ExplorerResult,
   ImportedGame,
@@ -11,9 +12,9 @@ const EXPLORER_BASE = 'https://explorer.lichess.ovh';
 const LICHESS_API_BASE = 'https://lichess.org/api';
 const TABLEBASE_BASE = 'https://tablebase.lichess.ovh';
 
-export class LichessAuthError extends Error {
-  constructor(message = 'Lichess requires a Personal Access Token to query the Opening Explorer.') {
-    super(message);
+export class LichessAuthError extends LocalizedError {
+  constructor() {
+    super('Lichess requires a Personal Access Token to query the Opening Explorer.');
     this.name = 'LichessAuthError';
   }
 }
@@ -100,7 +101,7 @@ export async function queryExplorer(
   }
 
   if (!directRes.ok) {
-    throw new Error(`Lichess Explorer error: HTTP ${directRes.status}`);
+    throw new LocalizedError('Lichess Explorer error: HTTP {status}', { status: directRes.status });
   }
 
   return directRes.json();
@@ -131,7 +132,7 @@ export async function queryMastersExplorer(
     throw new LichessAuthError();
   }
   if (!res.ok) {
-    throw new Error(`Masters Explorer error: HTTP ${res.status}`);
+    throw new LocalizedError('Masters Explorer error: HTTP {status}', { status: res.status });
   }
 
   return res.json();
@@ -169,7 +170,7 @@ export async function queryPlayerExplorer(
     throw new LichessAuthError();
   }
   if (!res.ok) {
-    throw new Error(`Player Explorer error: HTTP ${res.status}`);
+    throw new LocalizedError('Player Explorer error: HTTP {status}', { status: res.status });
   }
 
   return res.json();
@@ -325,15 +326,15 @@ export async function fetchLichessGames(
   );
 
   if (response.status === 404) {
-    throw new Error(`Lichess user "${username}" was not found.`);
+    throw new LocalizedError('Lichess user "{name}" was not found.', { name: username });
   }
 
   if (response.status === 429) {
-    throw new Error('Lichess rate limit exceeded. Please wait a few moments before trying again.');
+    throw new LocalizedError('Lichess rate limit exceeded. Please wait a few moments before trying again.');
   }
 
   if (!response.ok) {
-    throw new Error(`Lichess API error: HTTP ${response.status}`);
+    throw new LocalizedError('Lichess API error: HTTP {status}', { status: response.status });
   }
 
   const games: ImportedGame[] = [];

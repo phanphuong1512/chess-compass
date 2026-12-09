@@ -1,6 +1,6 @@
 'use client';
 
-import { tk } from '@/lib/i18n';
+import { errorText, tk } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
@@ -134,7 +134,7 @@ export default function MistakeReviewView() {
       setIndex(0);
       setPhase('asking');
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('Could not fetch games.'));
+      setError(errorText(err, t, 'Could not fetch games.'));
     } finally {
       setLoading(false);
     }

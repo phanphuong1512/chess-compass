@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useId, useState } from 'react';
 import { CalendarRange, Check, ChevronDown } from 'lucide-react';
 import {
@@ -23,29 +24,31 @@ interface ScoutFiltersPanelProps {
 
 /** Time controls, rated/casual and period for a Scout sample. Defaults: everything, last 6 months. */
 export default function ScoutFiltersPanel({ value, onChange, onApply, applying = false, className = '' }: ScoutFiltersPanelProps) {
+  const { t } = useI18n();
   const id = useId();
   const [customOpen, setCustomOpen] = useState(value.period === 'custom');
-  const problem = filtersProblem(value);
+  const problemKey = filtersProblem(value);
+  const problem = problemKey ? t(problemKey) : null;
 
-  const toggleClass = (t: TimeClass) => {
-    const has = value.timeClasses.includes(t);
-    const next = has ? value.timeClasses.filter((x) => x !== t) : TIME_CLASSES.map((x) => x.id).filter((x) => x === t || value.timeClasses.includes(x));
+  const toggleClass = (tc: TimeClass) => {
+    const has = value.timeClasses.includes(tc);
+    const next = has ? value.timeClasses.filter((x) => x !== tc) : TIME_CLASSES.map((x) => x.id).filter((x) => x === tc || value.timeClasses.includes(x));
     onChange({ ...value, timeClasses: next });
   };
 
   const label = 'mb-2 block text-2xs font-semibold uppercase tracking-wide text-fg-3';
 
   return (
-    <div className={`rounded-xl border border-line bg-surface p-4 ${className}`} role="group" aria-label="Filters">
+    <div className={`rounded-xl border border-line bg-surface p-4 ${className}`} role="group" aria-label={t('Filters')}>
       <div className="grid gap-5 sm:grid-cols-3">
         <fieldset>
-          <legend className={label}>Time control</legend>
+          <legend className={label}>{t('Time control')}</legend>
           <div className="space-y-1.5">
-            {TIME_CLASSES.map((t) => {
-              const on = value.timeClasses.includes(t.id);
+            {TIME_CLASSES.map((tc) => {
+              const on = value.timeClasses.includes(tc.id);
               return (
-                <label key={t.id} className="flex cursor-pointer items-center gap-2 text-sm text-fg">
-                  <input type="checkbox" checked={on} onChange={() => toggleClass(t.id)} className="peer sr-only" />
+                <label key={tc.id} className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                  <input type="checkbox" checked={on} onChange={() => toggleClass(tc.id)} className="peer sr-only" />
                   <span
                     aria-hidden="true"
                     className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ink ${
@@ -54,7 +57,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
                   >
                     {on && <Check className="h-3 w-3" strokeWidth={3} />}
                   </span>
-                  {t.label}
+                  {t(tc.label)}
                 </label>
               );
             })}
@@ -62,7 +65,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
         </fieldset>
 
         <fieldset>
-          <legend className={label}>Game type</legend>
+          <legend className={label}>{t('Game type')}</legend>
           <div className="space-y-1.5">
             {GAME_TYPES.map((g) => {
               const on = value.gameType === g.id;
@@ -83,7 +86,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
                   >
                     {on && <span className="h-2 w-2 rounded-full bg-ink" />}
                   </span>
-                  {g.label}
+                  {t(g.label)}
                 </label>
               );
             })}
@@ -91,7 +94,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
         </fieldset>
 
         <fieldset>
-          <legend className={label}>Period</legend>
+          <legend className={label}>{t('Period')}</legend>
           <div className="grid grid-cols-6 rounded-lg bg-sunken p-0.5">
             {PERIODS.map((p) => {
               const on = value.period === p.id;
@@ -108,7 +111,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
                     on ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                   }`}
                 >
-                  {p.label}
+                  {t(p.label)}
                 </button>
               );
             })}
@@ -128,14 +131,14 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
           >
             <span className="inline-flex items-center gap-1.5">
               <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
-              Custom date range
+              {t('Custom date range')}
             </span>
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${customOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {customOpen && (
             <div className="mt-2 grid grid-cols-2 gap-2">
               <label className="space-y-1">
-                <span className="block text-2xs text-fg-3">From</span>
+                <span className="block text-2xs text-fg-3">{t('From')}</span>
                 <input
                   type="date"
                   value={value.from ?? ''}
@@ -145,7 +148,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
                 />
               </label>
               <label className="space-y-1">
-                <span className="block text-2xs text-fg-3">To</span>
+                <span className="block text-2xs text-fg-3">{t('To')}</span>
                 <input
                   type="date"
                   value={value.to ?? ''}
@@ -156,7 +159,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
               </label>
             </div>
           )}
-          <p className="mt-2 text-2xs text-fg-3">Every game in the period is downloaded, up to the game limit.</p>
+          <p className="mt-2 text-2xs text-fg-3">{t('Every game in the period is downloaded, up to the game limit.')}</p>
         </fieldset>
       </div>
 
@@ -169,7 +172,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
           }}
           className="text-xs font-semibold text-fg-2 underline-offset-2 hover:text-fg hover:underline"
         >
-          Reset
+          {t('Reset')}
         </button>
         {problem && <p className="flex-1 text-right text-xs text-loss">{problem}</p>}
         {onApply && (
@@ -179,7 +182,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
             disabled={!!problem || applying}
             className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {applying ? 'Applying…' : 'Apply filters'}
+            {applying ? t('Applying…') : t('Apply filters')}
           </button>
         )}
       </div>

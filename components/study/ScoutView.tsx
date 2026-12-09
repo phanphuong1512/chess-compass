@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
@@ -19,11 +20,13 @@ import {
 import {
   DEFAULT_SCOUT_FILTERS,
   describeFilters,
+  filterParts,
   filtersProblem,
   normalizeFilters,
   sameFilters,
   type ScoutFilters,
 } from '@/lib/chess/scoutFilters';
+import { errorText, type Translator } from '@/lib/i18n';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
@@ -48,14 +51,15 @@ const SAMPLE_SIZES: SampleSize[] = [100, 500, 2000, 'all'];
 const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
 
 /** "Last 6 months", plus the time controls / game type when they are not the defaults. */
-function shortFilterLabel(f: ScoutFilters): string {
-  const [tc, type, period] = describeFilters(f).split(' · ');
-  return [period, tc !== 'All time controls' ? tc : null, type !== 'Rated and casual' ? type : null].filter(Boolean).join(' · ');
+function shortFilterLabel(f: ScoutFilters, t: Translator, tag: string): string {
+  const p = filterParts(f, t, tag);
+  return [p.period, p.allTimeControls ? null : p.timeControls, p.allGameTypes ? null : p.gameType].filter(Boolean).join(' · ');
 }
 
 function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange: (p: OpponentPlatform) => void }) {
+  const { t } = useI18n();
   return (
-    <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label="Platform">
+    <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Platform')}>
       {(['chesscom', 'lichess'] as const).map((p) => (
         <button
           key={p}
@@ -75,6 +79,7 @@ function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange
 }
 
 export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLine }: ScoutViewProps) {
+  const { t, tag, num } = useI18n();
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
   const [size, setSizeState] = useState<SampleSize>('all');
   const [progress, setProgress] = useState<number | null>(null);
@@ -132,7 +137,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     if (!clean || loading) return;
     const problem = filtersProblem(f);
     if (problem) {
-      setError(problem);
+      setError(t(problem));
       setFiltersOpen(true);
       return;
     }
@@ -146,7 +151,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         onProgress: setProgress,
       });
       if (indexed.games.length === 0) {
-        setError(`No games found for ${clean} on ${platformLabel(p)} with these filters (${describeFilters(f)}).`);
+        setError(t('No games found for {name} on {site} with these filters ({filters}).', { name: clean, site: platformLabel(p), filters: describeFilters(f, t, tag) }));
         return;
       }
       setSaved(persistSavedOpponent(indexed.opponent));
@@ -154,7 +159,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       setUsername('');
       setFiltersOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not fetch games.');
+      setError(errorText(err, t, 'Could not fetch games.'));
     } finally {
       setLoading(false);
       setProgress(null);
@@ -163,36 +168,36 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
   const sizePicker = (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-fg-2">Up to</span>
-      <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label="Sample size">
+      <span className="text-xs text-fg-2">{t('Up to')}</span>
+      <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Sample size')}>
         {SAMPLE_SIZES.map((n) => (
           <button
             key={n}
             type="button"
             onClick={() => setSize(n)}
             aria-pressed={size === n}
-            title={n === 'all' ? `Every game in the period, up to ${SCOUT_MAX_GAMES.toLocaleString('en-US')}` : undefined}
+            title={n === 'all' ? t('Every game in the period, up to {n}', { n: num(SCOUT_MAX_GAMES) }) : undefined}
             className={`rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
               size === n ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
             }`}
           >
-            {n === 'all' ? 'All' : n.toLocaleString('en-US')}
+            {n === 'all' ? t('All') : num(n)}
           </button>
         ))}
       </div>
-      <span className="text-xs text-fg-2">games</span>
+      <span className="text-xs text-fg-2">{t('games')}</span>
     </div>
   );
 
   const progressLine = loading && progress !== null && (
     <p className="text-xs tabular-nums text-fg-2" aria-live="polite">
-      {progress > 0 ? `Downloaded ${progress.toLocaleString('en-US')} games…` : 'Contacting the server…'}
+      {progress > 0 ? t('Downloaded {n} games…', { n: num(progress) }) : t('Contacting the server…')}
     </p>
   );
 
   const limitNote = sample?.limitReached && (
     <p className="text-xs text-fg-2">
-      Only the newest {sample.limitReached.toLocaleString('en-US')} games of the period are included. Choose a larger limit to load more.
+      {t('Only the newest {n} games of the period are included. Choose a larger limit to load more.', { n: num(sample.limitReached) })}
     </p>
   );
 
@@ -207,7 +212,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         run(platform, username);
       }}
       className={compact ? 'flex flex-col gap-2 sm:flex-row sm:items-center' : 'space-y-3'}
-      aria-label="Scout a player"
+      aria-label={t('Scout a player')}
     >
       <div className={`flex flex-1 flex-col gap-2 sm:flex-row ${compact ? '' : ''}`}>
         <PlatformToggle value={platform} onChange={setPlatform} />
@@ -216,8 +221,8 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder={`${platformLabel(platform)} username…`}
-            aria-label="Username"
+            placeholder={t('{site} username…', { site: platformLabel(platform) })}
+            aria-label={t('Username')}
             name="opponent"
             autoComplete="off"
             spellCheck={false}
@@ -230,14 +235,14 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           type="button"
           onClick={() => setFiltersOpen((v) => !v)}
           aria-expanded={filtersOpen}
-          aria-label="Filters"
-          title={describeFilters(filters)}
+          aria-label={t('Filters')}
+          title={describeFilters(filters, t, tag)}
           className={`relative inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
             filtersOpen ? 'border-ink text-fg' : 'border-line text-fg-2 hover:text-fg'
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          {!compact && 'Filters'}
+          {!compact && t('Filters')}
           {!sameFilters(filters, DEFAULT_SCOUT_FILTERS) && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ink" aria-hidden="true" />}
         </button>
         <button
@@ -246,7 +251,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           className={`flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60 ${compact ? '' : 'flex-1'}`}
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
-          {loading ? 'Downloading games…' : 'Scout'}
+          {loading ? t('Downloading games…') : t('Scout')}
         </button>
       </div>
     </form>
@@ -273,17 +278,16 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       {!showReport && (
         <div className="mx-auto max-w-2xl space-y-5 pt-2 sm:pt-10">
           <div className="space-y-2">
-            <h1 className="font-narrow text-3xl font-bold text-fg">Scout a player</h1>
+            <h1 className="font-narrow text-3xl font-bold text-fg">{t('Scout a player')}</h1>
             <p className="max-w-xl text-sm text-fg-2">
-              Enter any Chess.com or Lichess username: an opponent to prepare for, or your own to find your leaks. You choose Hunter mode or
-              Self-analysis once the games are in.
+              {t('Enter any Chess.com or Lichess username: an opponent to prepare for, or your own to find your leaks. You choose Hunter mode or Self-analysis once the games are in.')}
             </p>
           </div>
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
             {searchForm(false)}
             {filtersOpen && filtersPanel(false)}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-fg-3">{describeFilters(filters)}</p>
+              <p className="text-xs text-fg-3">{describeFilters(filters, t, tag)}</p>
               {sizePicker}
             </div>
             {progressLine}
@@ -292,7 +296,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
           {saved.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-fg-2">Recent searches</p>
+              <p className="text-xs font-medium text-fg-2">{t('Recent searches')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {saved.map((o) => (
                   <span key={opponentKey(o)} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface py-1 pl-2.5 pr-1 text-xs">
@@ -313,7 +317,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                       type="button"
                       onClick={() => setSaved(removeSavedOpponent(o))}
                       className="rounded p-0.5 text-fg-3 hover:bg-loss/20 hover:text-loss"
-                      aria-label={`Remove ${o.username}`}
+                      aria-label={t('Remove {name}', { name: o.username })}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -336,7 +340,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              Refresh {sample.opponent.username}
+              {t('Refresh {name}', { name: sample.opponent.username })}
             </button>
           </div>
           {progressLine}
@@ -348,14 +352,14 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             dossier={dossier}
             perspective={mode}
             onPerspective={setMode}
-            periodLabel={shortFilterLabel(appliedFilters ?? DEFAULT_SCOUT_FILTERS)}
+            periodLabel={shortFilterLabel(appliedFilters ?? DEFAULT_SCOUT_FILTERS, t, tag)}
             filtersOpen={filtersOpen}
             onToggleFilters={() => setFiltersOpen((v) => !v)}
             filtersSlot={
               <div className="space-y-2">
                 {filtersPanel(true)}
                 <div className="px-1">{sizePicker}</div>
-                {filtersDirty && <p className="px-1 text-xs text-fg-3">Apply to reload {sample.opponent.username} with these filters.</p>}
+                {filtersDirty && <p className="px-1 text-xs text-fg-3">{t('Apply to reload {name} with these filters.', { name: sample.opponent.username })}</p>}
               </div>
             }
             repertoireTargets={repertoires.map((r) => ({ id: r.id, name: r.name, color: r.color }))}

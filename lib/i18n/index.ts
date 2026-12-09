@@ -60,3 +60,23 @@ export function formatNumber(locale: Locale, n: number, opts?: Intl.NumberFormat
 export function tk(key: string): string {
   return key;
 }
+
+/**
+ * An error whose message is an i18n key, thrown by `lib/` code that has no translator.
+ * `message` holds the English text; UI shows it with `errorText`.
+ */
+export class LocalizedError extends Error {
+  readonly key: string;
+  readonly params?: Params;
+  constructor(key: string, params?: Params) {
+    super(interpolate(key, params));
+    this.name = 'LocalizedError';
+    this.key = key;
+    this.params = params;
+  }
+}
+
+/** The translated message of a `LocalizedError`, or the translated `fallback` for any other error. */
+export function errorText(err: unknown, t: Translator, fallback: string): string {
+  return err instanceof LocalizedError ? t(err.key, err.params) : t(fallback);
+}

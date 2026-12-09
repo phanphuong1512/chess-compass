@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/i18n';
 import type { ImportedGame } from '@/types/chess';
 import { mapChessComGame, type ChessComGame } from './gameMapping';
 
@@ -105,9 +106,9 @@ async function fetchArchive(url: string): Promise<ChessComGame[]> {
   }
   const at = archiveMonth(url);
   const label = at ? `${at.year}-${String(at.month).padStart(2, '0')}` : url;
-  throw new Error(
-    `Chess.com did not return the games for ${label}${status ? ` (HTTP ${status})` : ''}. Try again in a minute.`
-  );
+  throw status
+    ? new LocalizedError('Chess.com did not return the games for {month} (HTTP {status}). Try again in a minute.', { month: label, status })
+    : new LocalizedError('Chess.com did not return the games for {month}. Try again in a minute.', { month: label });
 }
 
 // Fetch games from Chess.com, newest first.
@@ -124,11 +125,11 @@ export async function fetchChessComGames(
   );
 
   if (archiveRes.status === 404) {
-    throw new Error(`Chess.com player "${username}" was not found.`);
+    throw new LocalizedError('Chess.com player "{name}" was not found.', { name: username });
   }
 
   if (!archiveRes.ok) {
-    throw new Error(`Chess.com API error: HTTP ${archiveRes.status}`);
+    throw new LocalizedError('Chess.com API error: HTTP {status}', { status: archiveRes.status });
   }
 
   const archiveData: ChessComArchive = await archiveRes.json();
