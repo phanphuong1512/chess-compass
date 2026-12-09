@@ -44,11 +44,18 @@ export default async function AdminPage() {
     );
   } catch (err) {
     console.error('admin dashboard load error:', err);
+    const msg = err instanceof Error ? err.message : '';
+    const isMissingSchema =
+      msg.includes('no such table') || msg.includes('no such column');
     return (
       <AdminDashboard
         data={null}
         adminEmail={user!.email}
-        error="Could not load metrics"
+        error={
+          isMissingSchema
+            ? 'Database schema is missing migration 0001_user_ownership.sql. Run wrangler d1 migrations apply chess-compass-db --remote (or --local) to initialize users and user_id columns.'
+            : 'Could not load metrics'
+        }
       />
     );
   }
