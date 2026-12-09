@@ -55,7 +55,6 @@ import LiveEngineBar from './LiveEngineBar';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
 import MaterialDifferenceBar from './MaterialDifferenceBar';
 import { calculateMaterial } from '@/lib/chess/material';
-import { playMoveSound, playCaptureSound, playCheckSound, playErrorSound } from '@/lib/chess/audio';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { GraduationCap, ChartLineUp, Flame, Clock } from '@phosphor-icons/react';
 
@@ -541,7 +540,6 @@ export default function GameReviewModal({
           setIsPlaying(false);
           return prev;
         }
-        if (soundEnabled) playMoveSound();
         return prev + 1;
       });
     }, 1400);
@@ -697,16 +695,13 @@ export default function GameReviewModal({
 
     if (move.san === activeMistake.bestSan || playedUci === bestUci) {
       // Correct best move!
-      playCheckSound();
       setRetryStatus('solved');
       setRetryResults((prev) => ({ ...prev, [retryIndex]: true }));
     } else if (move.san === activeMistake.playedSan || playedUci === activeMistake.playedUci) {
       // Repeated original mistake
-      playErrorSound();
       setRetryStatus('played');
     } else {
       // Wrong move
-      playErrorSound();
       setRetryStatus('wrong');
       setRetryResults((prev) => ({ ...prev, [retryIndex]: false }));
     }
@@ -1113,6 +1108,7 @@ export default function GameReviewModal({
                       interactive={true}
                       onMove={handleExploreBoardMove}
                       lastMove={lastMoveHighlight}
+                      sound={soundEnabled}
                       arrows={boardArrows}
                       classificationBadge={classificationBadge}
                       pieceBadges={endOfGameBadges}
@@ -1523,6 +1519,7 @@ export default function GameReviewModal({
                   <ChessBoard
                     fen={activeMistake.fenBefore}
                     orientation={userColor}
+                    sound={soundEnabled}
                     onMove={
                       retryStatus === 'asking' || retryStatus === 'wrong' || retryStatus === 'played'
                         ? handleRetryBoardMove

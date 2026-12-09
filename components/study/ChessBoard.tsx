@@ -8,7 +8,9 @@ import type { Config } from 'chessground/config';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { playMoveSound, playCaptureSound, playCheckSound, playErrorSound } from '@/lib/chess/audio';
+import { playMoveSound, playCaptureSound, playErrorSound, soundForChange } from '@/lib/chess/audio';
+
+const NO_ARROWS: Array<{ from: string; to: string; color: string }> = [];
 
 export interface ClassificationBadge {
   square: string;
@@ -39,6 +41,8 @@ interface ChessBoardProps {
   incorrectSquares?: [string, string] | null;
   alternativeSquares?: [string, string] | null;
   dimmed?: boolean;
+  /** Wooden knock on every move, the user's and the ones the page plays. Default on. */
+  sound?: boolean;
 }
 
 export default function ChessBoard({
@@ -48,7 +52,7 @@ export default function ChessBoard({
   orientation = 'white',
   interactive = true,
   lastMove = null,
-  arrows = [],
+  arrows = NO_ARROWS,
   showCoordinates = true,
   classificationBadge = null,
   pieceBadges = null,
@@ -57,17 +61,43 @@ export default function ChessBoard({
   incorrectSquares = null,
   alternativeSquares = null,
   dimmed = false,
+  sound = true,
 }: ChessBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<Api | null>(null);
   const [promotionPending, setPromotionPending] = useState<{ from: Key; dest: Key } | null>(null);
 
+  // The position after the user's own move, kept on screen while the page leaves `fen` as it
+  // is and turns the board off (a solved puzzle). While the board stays interactive the page
+  // owns the position, so a move it did not accept snaps back, as on Lichess.
+  const [ownMove, setOwnMove] = useState<{ base: string; fen: string; from: string; to: string } | null>(null);
+  const [moveNonce, setMoveNonce] = useState(0);
+  const shownFen = !interactive && ownMove && ownMove.base === fen ? ownMove.fen : fen;
+
   const chess = useMemo(() => {
     try {
-      return new Chess(fen);
+      return new Chess(shownFen);
     } catch {
       return new Chess();
     }
+  }, [shownFen]);
+
+  // Sound for moves the page plays (opponent replies, stepping through a game). The user's own
+  // move already knocked in handleAfterMove, so its echo through `fen` stays silent.
+  const prevFenRef = useRef<string | null>(null);
+  const ownFenRef = useRef<string | null>(null);
+  const soundRef = useRef({ sound, hasLastMove: !!lastMove });
+  soundRef.current = { sound, hasLastMove: !!lastMove };
+  useEffect(() => {
+    const prev = prevFenRef.current;
+    prevFenRef.current = fen;
+    const own = ownFenRef.current;
+    ownFenRef.current = null;
+    if (prev === null || !soundRef.current.sound || !soundRef.current.hasLastMove) return;
+    if (own && own.split(' ')[0] === fen.split(' ')[0]) return;
+    const kind = soundForChange(prev, fen);
+    if (kind === 'capture') playCaptureSound();
+    else if (kind === 'move') playMoveSound();
   }, [fen]);
 
   // Compute legal destination squares for the active turn
@@ -104,6 +134,7 @@ export default function ChessBoard({
   const handleAfterMove = useCallback(
     (orig: Key, dest: Key) => {
       const piece = chess.get(orig as Square);
+      const game = new Chess(chess.fen());
       const isPromotion = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1');
 
       if (isPromotion) {
@@ -112,15 +143,19 @@ export default function ChessBoard({
       }
 
       try {
-        const move = chess.move({
+        const move = game.move({
           from: orig as Square,
           to: dest as Square,
         });
 
         if (move) {
-          if (chess.inCheck()) playCheckSound();
-          else if (move.captured) playCaptureSound();
-          else playMoveSound();
+          if (sound) {
+            if (move.captured) playCaptureSound();
+            else playMoveSound();
+          }
+          ownFenRef.current = game.fen();
+          setOwnMove({ base: fen, fen: game.fen(), from: move.from, to: move.to });
+          setMoveNonce((n) => n + 1);
 
           onMove?.({
             from: move.from,
@@ -134,23 +169,28 @@ export default function ChessBoard({
         groundRef.current?.set({ fen: chess.fen() });
       }
     },
-    [chess, onMove]
+    [chess, fen, onMove, sound]
   );
 
   const handlePromotion = useCallback(
     (piece: 'q' | 'r' | 'b' | 'n') => {
       if (!promotionPending) return;
+      const game = new Chess(chess.fen());
       try {
-        const move = chess.move({
+        const move = game.move({
           from: promotionPending.from as Square,
           to: promotionPending.dest as Square,
           promotion: piece,
         });
 
         if (move) {
-          if (chess.inCheck()) playCheckSound();
-          else if (move.captured) playCaptureSound();
-          else playMoveSound();
+          if (sound) {
+            if (move.captured) playCaptureSound();
+            else playMoveSound();
+          }
+          ownFenRef.current = game.fen();
+          setOwnMove({ base: fen, fen: game.fen(), from: move.from, to: move.to });
+          setMoveNonce((n) => n + 1);
 
           onMove?.({
             from: move.from,
@@ -165,7 +205,7 @@ export default function ChessBoard({
       }
       setPromotionPending(null);
     },
-    [promotionPending, chess, onMove]
+    [promotionPending, chess, fen, onMove, sound]
   );
 
   // Initialize and update Chessground instance
@@ -174,7 +214,8 @@ export default function ChessBoard({
 
     const turnColor = chess.turn() === 'w' ? 'white' : 'black';
     const check = chess.inCheck() ? turnColor : false;
-    const lastMoveArray = lastMove ? ([lastMove.from as Key, lastMove.to as Key] as [Key, Key]) : undefined;
+    const shownLast = shownFen !== fen && ownMove ? ownMove : lastMove;
+    const lastMoveArray = shownLast ? ([shownLast.from as Key, shownLast.to as Key] as [Key, Key]) : undefined;
 
     const config: Config = {
       fen: chess.fen(),
@@ -187,6 +228,9 @@ export default function ChessBoard({
         enabled: true,
         duration: 200,
       },
+      selectable: { enabled: true },
+      draggable: { enabled: true, showGhost: true },
+      highlight: { lastMove: true, check: true },
       movable: {
         free: false,
         color: interactive ? turnColor : undefined,
@@ -213,7 +257,7 @@ export default function ChessBoard({
     } else {
       groundRef.current.set(config);
     }
-  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, autoShapes, handleAfterMove, onSelectSquare]);
+  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, autoShapes, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
 
   // Helper to convert algebraic square ("e4") to percentage CSS coordinates
   const getSquareStyle = useCallback(

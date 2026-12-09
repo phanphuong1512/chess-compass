@@ -20,7 +20,6 @@ import LiveEngineBar from '@/components/study/LiveEngineBar';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { loadMyName } from '@/components/study/useOpponentDossier';
 import { analyzeMoveHeuristics } from '@/lib/chess/chessflareHeuristics';
-import { playCheckSound, playErrorSound, playMoveSound } from '@/lib/chess/audio';
 import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
 import { collectMistakes, hasEvals, type PlayerMistake } from '@/lib/chess/mistakes';
 import {
@@ -233,18 +232,15 @@ export default function MistakeReviewView() {
     if (!active || !bestUci || phase === 'solved' || phase === 'solution') return;
     const uci = `${move.from}${move.to}${move.promotion || ''}`;
     if (move.san === bestSan || uci.slice(0, 4) === bestUci.slice(0, 4)) {
-      playCheckSound();
       setPhase('solved');
       markSolved(active.id);
     } else {
-      playErrorSound();
       setPhase('wrong');
     }
   };
 
   const next = () => {
     if (visible.length === 0) return;
-    playMoveSound();
     setIndex((i) => (i + 1) % visible.length);
     setPhase('asking');
   };

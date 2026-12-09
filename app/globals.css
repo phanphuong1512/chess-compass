@@ -233,17 +233,102 @@ select {
   background-position: 0 0;
 }
 
-.cg-wrap coords {
-  font-family: var(--font-sans);
+/* Square states, as on Lichess: dots for legal moves, a ring on capturable pieces, a tint for
+   the selected piece and the last move, a red glow under a king in check. chessground keeps
+   these in its theme files, which this app does not import, so they live here. */
+cg-board square.move-dest {
+  background: radial-gradient(rgba(20, 85, 30, 0.5) 19%, rgba(0, 0, 0, 0) 20%);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 85, 0, 0.3) 80%);
+}
+cg-board square.premove-dest {
+  background: radial-gradient(rgba(20, 30, 85, 0.5) 19%, rgba(0, 0, 0, 0) 20%);
+}
+cg-board square.oc.premove-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 30, 85, 0.2) 80%);
+}
+cg-board square.move-dest:hover {
+  background: rgba(20, 85, 30, 0.3);
+}
+cg-board square.last-move {
+  background-color: rgba(155, 199, 0, 0.41);
+}
+cg-board square.selected {
+  background-color: rgba(20, 85, 30, 0.5);
+}
+cg-board square.check {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 0, 0, 1) 0%,
+    rgba(231, 0, 0, 1) 25%,
+    rgba(169, 0, 0, 0) 89%,
+    rgba(158, 0, 0, 0) 100%
+  );
+}
+cg-board square.current-premove {
+  background-color: rgba(20, 30, 85, 0.5);
 }
 
-.cg-wrap coords.ranks coord:nth-child(odd),
-.cg-wrap coords.files coord:nth-child(even) {
+/* Coordinates drawn inside the board the way Lichess does: rank digits in the top-right
+   corner of the right-hand file, file letters in the bottom-left corner of the bottom rank.
+   Sizes are relative to the board so small and large boards both line up. */
+.cg-wrap {
+  container-type: inline-size;
+}
+
+.cg-wrap coords {
+  font-family: var(--font-sans);
+  font-size: clamp(8px, 2.6cqi, 15px);
+  font-weight: 600;
+  line-height: 1;
+  opacity: 1;
+  text-transform: none;
+}
+
+.cg-wrap coords.ranks,
+.cg-wrap coords.ranks.left {
+  left: auto;
+  right: 0;
+  top: 0;
+  width: 12.5%;
+  height: 100%;
+  align-items: flex-end;
+}
+
+.cg-wrap coords.ranks coord {
+  transform: none;
+  padding: 0.25em 0.3em 0 0;
+  text-align: right;
+}
+
+.cg-wrap coords.files {
+  text-transform: none;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 12.5%;
+  align-items: flex-end;
+}
+
+.cg-wrap coords.files coord {
+  padding: 0 0 0.25em 0.3em;
+  text-align: left;
+}
+
+/* Each label takes the colour of the opposite square so it reads on both shades.
+   Children are always 1..8 and a..h; the board side decides which square they sit on. */
+.cg-wrap coords.ranks:not(.black) coord:nth-child(even),
+.cg-wrap coords.ranks.black coord:nth-child(odd),
+.cg-wrap coords.files:not(.black) coord:nth-child(odd),
+.cg-wrap coords.files.black coord:nth-child(even) {
   color: var(--board-light);
 }
 
-.cg-wrap coords.ranks coord:nth-child(even),
-.cg-wrap coords.files coord:nth-child(odd) {
+.cg-wrap coords.ranks:not(.black) coord:nth-child(odd),
+.cg-wrap coords.ranks.black coord:nth-child(even),
+.cg-wrap coords.files:not(.black) coord:nth-child(even),
+.cg-wrap coords.files.black coord:nth-child(odd) {
   color: var(--board-dark);
 }
 
