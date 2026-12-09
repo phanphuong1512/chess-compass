@@ -69,7 +69,7 @@ export default function StudySidebar({
       ],
     },
     {
-      label: tk('Review'),
+      label: tk('Analysis'),
       items: [
         { id: 'games', label: tk('Games'), Icon: Sword },
         { id: 'statistics', label: tk('Statistics'), Icon: ChartBar },

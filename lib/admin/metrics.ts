@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 export const WEEK_MS = 7 * DAY_MS;
@@ -103,6 +104,7 @@ export interface AdminDashboardData {
   generatedAt: number;
   tzOffsetMinutes: number;
   headline: string;
+  headlineParams: Record<string, string | number>;
   kpis: {
     totalUsers: number;
     newUsers7d: number;
@@ -342,11 +344,11 @@ export function buildAdminDashboard(
   const pctOfUsers = (count: number) => (totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0);
 
   const funnel: FunnelStep[] = [
-    { label: 'Signed up', count: totalUsers, pct: pctOfUsers(totalUsers) },
-    { label: 'Created a repertoire', count: activatedUsers, pct: pctOfUsers(activatedUsers) },
-    { label: 'Built 10+ moves', count: moves10Users, pct: pctOfUsers(moves10Users) },
-    { label: 'Reviewed a card', count: reviewedUsers, pct: pctOfUsers(reviewedUsers) },
-    { label: 'Came back on 2+ days', count: returnedUsers, pct: pctOfUsers(returnedUsers) },
+    { label: tk('Signed up'), count: totalUsers, pct: pctOfUsers(totalUsers) },
+    { label: tk('Created a repertoire'), count: activatedUsers, pct: pctOfUsers(activatedUsers) },
+    { label: tk('Built 10+ moves'), count: moves10Users, pct: pctOfUsers(moves10Users) },
+    { label: tk('Reviewed a card'), count: reviewedUsers, pct: pctOfUsers(reviewedUsers) },
+    { label: tk('Came back on 2+ days'), count: returnedUsers, pct: pctOfUsers(returnedUsers) },
   ];
 
   const thisWeekStart = startOfLocalWeek(now, tzOffsetMinutes);
@@ -456,15 +458,18 @@ export function buildAdminDashboard(
     }));
 
   const delta = newUsers7d - newUsersPrev7d;
+  // A translation key and its values; the dashboard shows it with t(headline, headlineParams).
   const headline =
     totalUsers === 0
-      ? 'No users have signed up yet.'
-      : `${totalUsers} users, ${newUsers7d} new in the last 7 days (${delta >= 0 ? '+' : ''}${delta} vs the week before), ${wau} active this week.`;
+      ? tk('No users have signed up yet.')
+      : tk('{total} users, {fresh} new in the last 7 days ({delta} vs the week before), {wau} active this week.');
+  const headlineParams = { total: totalUsers, fresh: newUsers7d, delta: `${delta >= 0 ? '+' : ''}${delta}`, wau };
 
   return {
     generatedAt: now,
     tzOffsetMinutes,
     headline,
+    headlineParams,
     kpis: {
       totalUsers,
       newUsers7d,

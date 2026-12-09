@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { LOCALE_COOKIE, LOCALE_TAGS, parseLocale, tk, translator } from '@/lib/i18n';
 import { notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdminUser } from '@/lib/auth/admin';
@@ -21,6 +23,8 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const user = await getCurrentUser();
   if (!isAdminUser(user)) notFound();
+  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const lang = { t: translator(locale), tag: LOCALE_TAGS[locale] };
 
   const db = await getD1Database();
   if (!db) {
@@ -28,7 +32,8 @@ export default async function AdminPage() {
       <AdminDashboard
         data={null}
         adminEmail={user!.email}
-        error="Database unavailable"
+        error={tk('Database unavailable')}
+        {...lang}
       />
     );
   }
@@ -40,6 +45,7 @@ export default async function AdminPage() {
       <AdminDashboard
         data={buildAdminDashboard(raw, { now })}
         adminEmail={user!.email}
+        {...lang}
       />
     );
   } catch (err) {
@@ -53,9 +59,10 @@ export default async function AdminPage() {
         adminEmail={user!.email}
         error={
           isMissingSchema
-            ? 'Database schema is missing migration 0001_user_ownership.sql. Run wrangler d1 migrations apply chess-compass-db --remote (or --local) to initialize users and user_id columns.'
-            : 'Could not load metrics'
+            ? tk('Database schema is missing migration 0001_user_ownership.sql. Run wrangler d1 migrations apply chess-compass-db --remote (or --local) to initialize users and user_id columns.')
+            : tk('Could not load metrics')
         }
+        {...lang}
       />
     );
   }
