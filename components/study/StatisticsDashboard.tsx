@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { walkGameInRepertoires } from '@/lib/chess/repertoireWalk';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -165,30 +166,19 @@ export default function StatisticsDashboard({
   const bookWalks = useMemo(() => {
     const dag = new RepertoireDAG(allNodes, allEdges);
     return games.map(({ game, color, score }) => {
-      const rep = repertoires.find((r) => r.color === color);
-      let inBookPlies = 0;
-      let whoLeft: 'end' | 'opp' | 'you' = 'end';
-      if (rep) {
-        try {
-          const c = new Chess();
-          c.loadPgn(game.pgn);
-          const hist = c.history({ verbose: true });
-          const walk = new Chess();
-          for (let ply = 0; ply < Math.min(hist.length, 60); ply++) {
-            const edges = dag.getEdgesFrom(fenToNodeId(walk.fen()), rep.id);
-            // No prepared move here: the repertoire simply ends, nobody left it.
-            if (edges.length === 0) break;
-            const mv = hist[ply];
-            if (!edges.some((e) => e.san === mv.san)) {
-              whoLeft = (walk.turn() === 'w' ? 'white' : 'black') === color ? 'you' : 'opp';
-              break;
-            }
-            inBookPlies++;
-            walk.move(mv);
-          }
-        } catch {}
-      }
-      return { game, color, score, hasRep: Boolean(rep), inBookPlies, whoLeft, opening: openingNameOf(game) };
+      // Every repertoire of the game's colour is tried; the game belongs to the one it follows longest.
+      const repIds = repertoires.filter((r) => r.color === color).map((r) => r.id);
+      let sans: string[] = [];
+      try {
+        const c = new Chess();
+        c.loadPgn(game.pgn);
+        sans = c.history();
+      } catch {}
+      const walk = walkGameInRepertoires(sans, color, dag, repIds);
+      const rep = repertoires.find((r) => r.id === walk.repertoireId);
+      const inBookPlies = walk.inBookPlies;
+      const whoLeft: 'end' | 'opp' | 'you' = walk.left;
+      return { game, color, score, hasRep: repIds.length > 0, repName: rep?.name, inBookPlies, whoLeft, opening: openingNameOf(game) };
     });
   }, [games, repertoires, allNodes, allEdges]);
 
@@ -219,7 +209,7 @@ export default function StatisticsDashboard({
       // Covered when the game followed the repertoire for at least one move of each side.
       if (w.inBookPlies >= 2) {
         cur.matched++;
-        cur.rep = repertoires.find((r) => r.color === w.color)?.name;
+        cur.rep = w.repName;
       }
       map.set(w.opening.name, cur);
     }

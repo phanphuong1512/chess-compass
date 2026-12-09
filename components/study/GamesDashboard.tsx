@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { walkGameInRepertoires } from '@/lib/chess/repertoireWalk';
+import { userColorOf } from '@/lib/chess/personalStats';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   RefreshCw,
@@ -56,7 +58,8 @@ interface GamesDashboardProps {
 }
 
 interface AnalyzedGame extends ImportedGame {
-  userColor: 'white' | 'black';
+  /** Null when none of the connected accounts played the game. */
+  userColor: 'white' | 'black' | null;
   repertoireMatch?: {
     repertoireName: string;
     status: 'in-book' | 'off-book' | 'opp-off-book' | 'mistake' | 'deviated';
@@ -205,112 +208,37 @@ export default function GamesDashboard({
 
   // Analyze games against active repertoires
   const analyzedGames: AnalyzedGame[] = useMemo(() => {
+    const dag = new RepertoireDAG(allNodes, allEdges);
     return games.map((game) => {
-      // Find matching user account dynamically
-      const matchedAcc = accounts.find(
-        (a) =>
-          game.white.toLowerCase() === a.username.toLowerCase() ||
-          game.black.toLowerCase() === a.username.toLowerCase() ||
-          game.white.toLowerCase().includes(a.username.toLowerCase()) ||
-          game.black.toLowerCase().includes(a.username.toLowerCase())
-      );
-      const username = matchedAcc?.username.toLowerCase() || '';
-      const isUserWhite = username ? game.white.toLowerCase().includes(username) : true;
-      const userColor: 'white' | 'black' = isUserWhite ? 'white' : 'black';
-
-      // Find best matching repertoire for this user color
-      const matchingReps = repertoires.filter((r) => r.color === userColor);
-      let repMatch: AnalyzedGame['repertoireMatch'] = {
-        repertoireName: userColor === 'white' ? 'My White openings' : 'My Black openings',
-        status: 'off-book',
-      };
-
-      if (matchingReps.length > 0) {
-        // Walk game moves against DAG
+      // Exact username match only; a game none of the accounts played has no user side.
+      const userColor = userColorOf(game, accounts);
+      let repMatch: AnalyzedGame['repertoireMatch'] = { repertoireName: '', status: 'off-book' };
+      if (userColor) {
+        const repIds = repertoires.filter((r) => r.color === userColor).map((r) => r.id);
+        let sans: string[] = [];
         try {
           const c = new Chess();
           c.loadPgn(game.pgn);
-          const history = c.history({ verbose: true });
-
-          const walk = new Chess();
-          let inBookPlies = 0;
-          let activeRep = matchingReps[0];
-
-          for (let ply = 0; ply < Math.min(history.length, 20); ply++) {
-            const mv = history[ply];
-            const fen = walk.fen();
-            const nodeId = fenToNodeId(fen);
-
-            const repEdges = allEdges.filter((e) => e.fromNodeId === nodeId);
-            const isUserTurn = (userColor === 'white' && walk.turn() === 'w') || (userColor === 'black' && walk.turn() === 'b');
-
-            if (repEdges.length === 0) {
-              if (inBookPlies >= 4) {
-                if (isUserTurn) {
-                  repMatch = {
-                    repertoireName: activeRep.name,
-                    status: 'deviated',
-                    deviationPly: ply + 1,
-                    playedMove: mv.san,
-                  };
-                } else {
-                  repMatch = {
-                    repertoireName: activeRep.name,
-                    status: 'opp-off-book',
-                    deviationPly: ply + 1,
-                    playedMove: mv.san,
-                  };
-                }
-              }
-              break;
-            }
-
-            const matchingEdge = repEdges.find((e) => e.san === mv.san);
-            if (matchingEdge) {
-              inBookPlies++;
-              const matchedRep = repertoires.find((r) => r.id === matchingEdge.repertoireId);
-              if (matchedRep) activeRep = matchedRep;
-              walk.move(mv.san);
-            } else {
-              if (isUserTurn) {
-                repMatch = {
-                  repertoireName: activeRep.name,
-                  status: 'mistake',
-                  deviationPly: ply + 1,
-                  playedMove: mv.san,
-                  preparedMove: repEdges[0]?.san,
-                  isTrained: false,
-                };
-              } else {
-                repMatch = {
-                  repertoireName: activeRep.name,
-                  status: 'opp-off-book',
-                  deviationPly: ply + 1,
-                  playedMove: mv.san,
-                };
-              }
-              break;
-            }
-          }
-
-          if (inBookPlies >= 6 && repMatch.status === 'off-book') {
-            repMatch = {
-              repertoireName: activeRep.name,
-              status: 'in-book',
-            };
-          }
+          sans = c.history();
         } catch {
-          // fallback
+          sans = [];
+        }
+        const walk = walkGameInRepertoires(sans, userColor, dag, repIds);
+        const name = repertoires.find((r) => r.id === walk.repertoireId)?.name ?? '';
+        if (walk.repertoireId) {
+          if (walk.left === 'you') {
+            repMatch = { repertoireName: name, status: 'mistake', deviationPly: walk.ply + 1, playedMove: walk.playedSan, preparedMove: walk.preparedSan, isTrained: false };
+          } else if (walk.left === 'opp') {
+            repMatch = { repertoireName: name, status: 'opp-off-book', deviationPly: walk.ply + 1, playedMove: walk.playedSan };
+          } else {
+            // The game followed the repertoire until it ran out of prepared moves.
+            repMatch = { repertoireName: name, status: 'in-book' };
+          }
         }
       }
-
-      return {
-        ...game,
-        userColor,
-        repertoireMatch: repMatch,
-      };
+      return { ...game, userColor, repertoireMatch: repMatch };
     });
-  }, [games, accounts, repertoires, allEdges]);
+  }, [games, accounts, repertoires, allEdges, allNodes]);
 
   // Filtered games list
   const filteredGames = useMemo(() => {
@@ -319,8 +247,8 @@ export default function GamesDashboard({
 
     return analyzedGames.filter((g) => {
       if (selectedAcc) {
-        const u = selectedAcc.username.toLowerCase();
-        if (!g.white.toLowerCase().includes(u) && !g.black.toLowerCase().includes(u)) {
+        const u = selectedAcc.username.trim().toLowerCase();
+        if (g.white.trim().toLowerCase() !== u && g.black.trim().toLowerCase() !== u) {
           return false;
         }
       }
@@ -1034,7 +962,7 @@ export default function GamesDashboard({
         {activePreviewGame && (
           <GameReviewModal
             game={activePreviewGame}
-            userColor={activePreviewGame.userColor}
+            userColor={activePreviewGame.userColor ?? undefined}
             dag={dag}
             activeRepertoire={
               repertoires.find(

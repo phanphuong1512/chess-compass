@@ -6,7 +6,10 @@
 - [x] 1.4 Statistics W/D/L win share and carry/drag scale; time estimate removed
 - [x] 1.5 Auto-fill only with real games; honest label
 - [x] 1.6 Commit the saved Masters book
+- [x] 1.8 Games and Statistics walk all repertoires of the game's colour with an exact account match; a game is "deviated" only when the user left prepared moves
+- [x] 1.9 Remove the unused DeviationDashboard (hardcoded test accounts, saved other players' deviations)
 - [x] 1.7 Tests; `npm run check`; checked in the browser
 
 ## Notes
 - 2026-12-09 claude: done; next: archive with remove-fabricated-data; open: none
+- 2026-12-09 claude: added 1.8 (repertoireWalk) and 1.9 after the full re-audit; next: archive; open: none

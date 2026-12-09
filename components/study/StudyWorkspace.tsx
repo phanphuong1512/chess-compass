@@ -65,7 +65,6 @@ import MoveList from '@/components/study/MoveList';
 import RepertoireTree from '@/components/study/RepertoireTree';
 import RepertoireLinesList from '@/components/study/RepertoireLinesList';
 import ExplorerPanel from '@/components/study/ExplorerPanel';
-import DeviationDashboard from '@/components/study/DeviationDashboard';
 import RepertoireGraph from '@/components/study/RepertoireGraph';
 import RepertoireDashboard from '@/components/study/RepertoireDashboard';
 import RepertoireDetail from '@/components/study/RepertoireDetail';
