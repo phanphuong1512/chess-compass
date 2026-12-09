@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 import type { ImportedGame } from '@/types/chess';
 import type { LichessGamesOptions, LichessSpeed } from '@/lib/api/lichess';
 
@@ -17,26 +18,26 @@ export interface ScoutFilters {
 }
 
 export const TIME_CLASSES: Array<{ id: TimeClass; label: string }> = [
-  { id: 'bullet', label: 'Bullet' },
-  { id: 'blitz', label: 'Blitz' },
-  { id: 'rapid', label: 'Rapid' },
-  { id: 'classical', label: 'Classical' },
-  { id: 'daily', label: 'Daily' },
+  { id: 'bullet', label: tk('Bullet') },
+  { id: 'blitz', label: tk('Blitz') },
+  { id: 'rapid', label: tk('Rapid') },
+  { id: 'classical', label: tk('Classical') },
+  { id: 'daily', label: tk('Daily') },
 ];
 
 export const GAME_TYPES: Array<{ id: GameTypeFilter; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'rated', label: 'Rated' },
-  { id: 'casual', label: 'Casual' },
+  { id: 'all', label: tk('All') },
+  { id: 'rated', label: tk('Rated') },
+  { id: 'casual', label: tk('Casual') },
 ];
 
 export const PERIODS: Array<{ id: Exclude<PeriodFilter, 'custom'>; label: string; months: number | null }> = [
-  { id: '1m', label: '1mo', months: 1 },
-  { id: '3m', label: '3mo', months: 3 },
-  { id: '6m', label: '6mo', months: 6 },
-  { id: '1y', label: '1yr', months: 12 },
-  { id: '2y', label: '2yr', months: 24 },
-  { id: 'all', label: 'All', months: null },
+  { id: '1m', label: tk('1mo'), months: 1 },
+  { id: '3m', label: tk('3mo'), months: 3 },
+  { id: '6m', label: tk('6mo'), months: 6 },
+  { id: '1y', label: tk('1yr'), months: 12 },
+  { id: '2y', label: tk('2yr'), months: 24 },
+  { id: 'all', label: tk('All'), months: null },
 ];
 
 /** Every time control, rated and casual, the last six months. */
@@ -71,10 +72,10 @@ export function normalizeFilters(input: unknown): ScoutFilters {
 
 /** A reason the filters cannot be applied, or null when they can. */
 export function filtersProblem(f: ScoutFilters): string | null {
-  if (f.timeClasses.length === 0) return 'Pick at least one time control.';
+  if (f.timeClasses.length === 0) return tk('Pick at least one time control.');
   if (f.period === 'custom') {
-    if (!f.from && !f.to) return 'Pick a start or end date.';
-    if (f.from && f.to && f.from > f.to) return 'The start date is after the end date.';
+    if (!f.from && !f.to) return tk('Pick a start or end date.');
+    if (f.from && f.to && f.from > f.to) return tk('The start date is after the end date.');
   }
   return null;
 }

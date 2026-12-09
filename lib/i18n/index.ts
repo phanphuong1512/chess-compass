@@ -57,6 +57,6 @@ export function formatNumber(locale: Locale, n: number, opts?: Intl.NumberFormat
 }
 
 /** Marks a static string as an i18n key (for the coverage test); returns it unchanged. Translate with `t()` where it is shown. */
-export function tk<T extends string>(key: T): T {
+export function tk(key: string): string {
   return key;
 }

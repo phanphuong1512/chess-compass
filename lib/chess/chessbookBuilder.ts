@@ -1,3 +1,4 @@
+import { englishT, tk, type Translator } from '@/lib/i18n';
 import { Chess } from 'chess.js';
 import type { ChessColor, ExplorerResult, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from './dag';
@@ -13,10 +14,10 @@ export interface ChessbookDepthPreset {
 }
 
 export const CHESSBOOK_DEPTH_PRESETS: ChessbookDepthPreset[] = [
-  { id: 'starter', label: '1 in 20 games', sublabel: 'Essential basics', targetGames: 20, threshold: 1 / 20 },
-  { id: 'club', label: '1 in 50 games', sublabel: 'Club standard', targetGames: 50, threshold: 1 / 50 },
-  { id: 'tournament', label: '1 in 100 games', sublabel: 'Tournament ready', targetGames: 100, threshold: 1 / 100 },
-  { id: 'master', label: '1 in 200 games', sublabel: 'Deep mastery', targetGames: 200, threshold: 1 / 200 },
+  { id: 'starter', label: tk('1 in 20 games'), sublabel: tk('Essential basics'), targetGames: 20, threshold: 1 / 20 },
+  { id: 'club', label: tk('1 in 50 games'), sublabel: tk('Club standard'), targetGames: 50, threshold: 1 / 50 },
+  { id: 'tournament', label: tk('1 in 100 games'), sublabel: tk('Tournament ready'), targetGames: 100, threshold: 1 / 100 },
+  { id: 'master', label: tk('1 in 200 games'), sublabel: tk('Deep mastery'), targetGames: 200, threshold: 1 / 200 },
 ];
 
 export interface RatingBracketOption {
@@ -540,14 +541,15 @@ export function rankPositionMoves(
  */
 export function generateMiddlegamePlans(
   fen: string,
-  repertoireColor: ChessColor
+  repertoireColor: ChessColor,
+  t: Translator = englishT
 ): string[] {
   const plans: string[] = [];
   let chess: Chess;
   try {
     chess = new Chess(fen);
   } catch {
-    return ['Develop pieces toward the center and castle to bring the king to safety.'];
+    return [t('Develop pieces toward the center and castle to bring the king to safety.')];
   }
 
   const board = chess.board();
@@ -614,11 +616,15 @@ export function generateMiddlegamePlans(
 
   if (fullyOpenFiles.length > 0) {
     plans.push(
-      `Contest the open ${fullyOpenFiles.map((f) => `${fileNames[f]}-file`).join(' and ')} with heavy pieces (rooks/queen) for active counterplay.`
+      t('Contest the open {files} with heavy pieces (rooks/queen) for active counterplay.', {
+        files: fullyOpenFiles.map((f) => t('{file}-file', { file: fileNames[f] })).join(t(' and ')),
+      })
     );
   } else if (semiOpenForMe.length > 0) {
     plans.push(
-      `Target the semi-open ${semiOpenForMe.map((f) => `${fileNames[f]}-file`).join(', ')} with rooks and prepare a minority or central break.`
+      t('Target the semi-open {files} with rooks and prepare a minority or central break.', {
+        files: semiOpenForMe.map((f) => t('{file}-file', { file: fileNames[f] })).join(', '),
+      })
     );
   }
 
@@ -629,26 +635,26 @@ export function generateMiddlegamePlans(
   if (opName.includes('sicilian')) {
     plans.push(
       repertoireColor === 'black'
-        ? 'Look for queenside expansion (...a6/...b5) and the thematic ...d5 central counter-strike when safe.'
-        : 'Control the weak d5-outpost with knights/bishops and generate kingside attacking chances with f3/f4 or g4.'
+        ? t('Look for queenside expansion (...a6/...b5) and the thematic ...d5 central counter-strike when safe.')
+        : t('Control the weak d5-outpost with knights/bishops and generate kingside attacking chances with f3/f4 or g4.')
     );
   } else if (opName.includes('caro-kann') || opName.includes('french')) {
     plans.push(
       repertoireColor === 'black'
-        ? 'Challenge the White center at the base of the pawn chain with ...c5 and undermine d4 with ...Nc6/...Qb6.'
-        : 'Keep a space bind in the center, guard d4 solidly, and play for a kingside clamp (f4-f5 or h4-h5).'
+        ? t('Challenge the White center at the base of the pawn chain with ...c5 and undermine d4 with ...Nc6/...Qb6.')
+        : t('Keep a space bind in the center, guard d4 solidly, and play for a kingside clamp (f4-f5 or h4-h5).')
     );
   } else if (opName.includes('catalan') || opName.includes('gambit') || opName.includes('slav')) {
     plans.push(
       repertoireColor === 'white'
-        ? 'Press along the long light-squared diagonal (g2-a8) and look for e4 central expansion once pieces are coordinated.'
-        : 'Neutralize White’s queenside pressure with ...c5 or ...dxc4 followed by active piece development toward e5.'
+        ? t('Press along the long light-squared diagonal (g2-a8) and look for e4 central expansion once pieces are coordinated.')
+        : t('Neutralize White’s queenside pressure with ...c5 or ...dxc4 followed by active piece development toward e5.')
     );
   } else if (opName.includes("king's indian") || opName.includes('grünfeld')) {
     plans.push(
       repertoireColor === 'black'
-        ? 'Time the central ...e5 or ...c5 break carefully and mobilize kingside pieces with ...f5 if the center locks.'
-        : 'Claim queenside space (c4-c5, b4) and penetrate on the c-file before Black’s kingside storm gains tempo.'
+        ? t('Time the central ...e5 or ...c5 break carefully and mobilize kingside pieces with ...f5 if the center locks.')
+        : t('Claim queenside space (c4-c5, b4) and penetrate on the c-file before Black’s kingside storm gains tempo.')
     );
   } else if (hasFianchettoB) {
     plans.push('Use your queenside fianchetto bishop to target central dark squares (e5/d4) and support queenside breaks.');
@@ -769,16 +775,22 @@ export function formatCoverage(report: Pick<RepertoireCoverageReport, 'coverageP
 }
 
 /** " (measured on 72% of games)" when part of the games had no data, else "". */
-export function coverageScope(report: Pick<RepertoireCoverageReport, 'coveragePercent' | 'measuredPercent'>): string {
+export function coverageScope(
+  report: Pick<RepertoireCoverageReport, 'coveragePercent' | 'measuredPercent'>,
+  t: Translator = englishT
+): string {
   return report.coveragePercent !== null && report.measuredPercent < 100
-    ? ` (measured on ${report.measuredPercent}% of games)`
+    ? t(' (measured on {pct}% of games)', { pct: report.measuredPercent })
     : '';
 }
 
 /** Tooltip explaining what the coverage number is based on. */
-export function coverageTitle(report: Pick<RepertoireCoverageReport, 'coveragePercent' | 'measuredPercent'>): string {
-  if (report.coveragePercent === null) return 'No game data for these positions, so coverage cannot be measured.';
+export function coverageTitle(
+  report: Pick<RepertoireCoverageReport, 'coveragePercent' | 'measuredPercent'>,
+  t: Translator = englishT
+): string {
+  if (report.coveragePercent === null) return t('No game data for these positions, so coverage cannot be measured.');
   return report.measuredPercent < 100
-    ? `Measured on the ${report.measuredPercent}% of games that have opening data; the rest is unknown.`
-    : 'Share of games, by real move frequencies, that your repertoire answers.';
+    ? t('Measured on the {pct}% of games that have opening data; the rest is unknown.', { pct: report.measuredPercent })
+    : t('Share of games, by real move frequencies, that your repertoire answers.');
 }

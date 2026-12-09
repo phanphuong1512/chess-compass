@@ -1,3 +1,4 @@
+import { englishT, tk, type Translator } from '@/lib/i18n';
 import { Chess } from 'chess.js';
 
 /**
@@ -102,7 +103,74 @@ export function checkPuzzleMove(puzzle: Puzzle, fenBefore: string, at: number, u
 }
 
 /** "mateIn2" -> "Mate in 2", "advancedPawn" -> "Advanced pawn". */
-export function themeLabel(theme: string): string {
+/** English names of Lichess puzzle themes (i18n keys). */
+const THEME_LABELS: Record<string, string> = {
+  advancedPawn: tk('Advanced pawn'),
+  advantage: tk('Advantage'),
+  anastasiaMate: tk('Anastasia’s mate'),
+  arabianMate: tk('Arabian mate'),
+  attackingF2F7: tk('Attacking f2 or f7'),
+  attraction: tk('Attraction'),
+  backRankMate: tk('Back rank mate'),
+  bishopEndgame: tk('Bishop endgame'),
+  bodenMate: tk('Boden’s mate'),
+  capturingDefender: tk('Capture the defender'),
+  castling: tk('Castling'),
+  clearance: tk('Clearance'),
+  crushing: tk('Crushing'),
+  defensiveMove: tk('Defensive move'),
+  deflection: tk('Deflection'),
+  discoveredAttack: tk('Discovered attack'),
+  doubleBishopMate: tk('Double bishop mate'),
+  doubleCheck: tk('Double check'),
+  dovetailMate: tk('Dovetail mate'),
+  enPassant: tk('En passant'),
+  endgame: tk('Endgame'),
+  equality: tk('Equality'),
+  exposedKing: tk('Exposed king'),
+  fork: tk('Fork'),
+  hangingPiece: tk('Hanging piece'),
+  hookMate: tk('Hook mate'),
+  interference: tk('Interference'),
+  intermezzo: tk('Intermezzo'),
+  kingsideAttack: tk('Kingside attack'),
+  knightEndgame: tk('Knight endgame'),
+  long: tk('Long puzzle'),
+  master: tk('Master games'),
+  masterVsMaster: tk('Master vs master games'),
+  mate: tk('Checkmate'),
+  mateIn1: tk('Mate in 1'),
+  mateIn2: tk('Mate in 2'),
+  mateIn3: tk('Mate in 3'),
+  mateIn4: tk('Mate in 4'),
+  mateIn5: tk('Mate in 5 or more'),
+  middlegame: tk('Middlegame'),
+  oneMove: tk('One-move puzzle'),
+  opening: tk('Opening'),
+  pawnEndgame: tk('Pawn endgame'),
+  pin: tk('Pin'),
+  promotion: tk('Promotion'),
+  queenEndgame: tk('Queen endgame'),
+  queenRookEndgame: tk('Queen and rook endgame'),
+  queensideAttack: tk('Queenside attack'),
+  quietMove: tk('Quiet move'),
+  rookEndgame: tk('Rook endgame'),
+  sacrifice: tk('Sacrifice'),
+  short: tk('Short puzzle'),
+  skewer: tk('Skewer'),
+  smotheredMate: tk('Smothered mate'),
+  superGM: tk('Super GM games'),
+  trappedPiece: tk('Trapped piece'),
+  underPromotion: tk('Underpromotion'),
+  veryLong: tk('Very long puzzle'),
+  xRayAttack: tk('X-ray attack'),
+  zugzwang: tk('Zugzwang'),
+};
+
+/** Readable theme name, translated when a translator is given. */
+export function themeLabel(theme: string, t: Translator = englishT): string {
+  const known = THEME_LABELS[theme];
+  if (known) return t(known);
   const spaced = theme.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/_/g, ' ').toLowerCase();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }

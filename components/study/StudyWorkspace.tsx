@@ -1469,7 +1469,7 @@ export default function StudyWorkspace() {
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-fg hover:bg-fg/5 transition-colors"
-              aria-label="Open navigation"
+              aria-label={t('Open navigation')}
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -1480,10 +1480,10 @@ export default function StudyWorkspace() {
                 type="button"
                 onClick={() => setScreenMode('dashboard')}
                 className="flex shrink-0 items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer group"
-                title="Back to My Repertoire"
+                title={t('Back to My Repertoire')}
               >
                 <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                <span>Back</span>
+                <span>{t('Back')}</span>
               </button>
             ) : null}
 
@@ -1492,10 +1492,10 @@ export default function StudyWorkspace() {
             {studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 truncate text-sm font-bold text-fg sm:max-w-md">
-                  {activeRepertoire?.name || 'Repertoire'}
+                  {activeRepertoire?.name || t('Repertoire')}
                 </span>
                 <span className="shrink-0 rounded-full bg-fg/10 px-2 text-2xs font-bold text-fg">
-                  {activeRepertoire?.color === 'white' ? 'White' : 'Black'}
+                  {activeRepertoire?.color === 'white' ? t('White') : t('Black')}
                 </span>
               </div>
             ) : (
@@ -1515,7 +1515,7 @@ export default function StudyWorkspace() {
                 onClick={() => setIsTraining(false)}
                 className="flex items-center gap-1.5 rounded-lg bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg hover:text-fg transition-colors"
               >
-                <span>Exit Training</span>
+                <span>{t('Exit Training')}</span>
               </button>
             ) : studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex items-center gap-2">
@@ -1529,10 +1529,10 @@ export default function StudyWorkspace() {
                         ? 'bg-ink text-on-ink font-bold'
                         : 'text-fg-2 hover:text-fg'
                     }`}
-                    title="Interactive Board & Moves"
+                    title={t('Interactive Board & Moves')}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Board</span>
+                    <span className="hidden sm:inline">{t('Board')}</span>
                   </button>
                   <button
                     type="button"
@@ -1542,10 +1542,10 @@ export default function StudyWorkspace() {
                         ? 'bg-ink text-on-ink font-bold'
                         : 'text-fg-2 hover:text-fg'
                     }`}
-                    title="Interactive Diagram Graph View"
+                    title={t('Interactive Diagram Graph View')}
                   >
                     <GitBranch className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Graph</span>
+                    <span className="hidden sm:inline">{t('Graph')}</span>
                   </button>
                   <button
                     type="button"
@@ -1555,10 +1555,10 @@ export default function StudyWorkspace() {
                         ? 'bg-ink text-on-ink font-bold'
                         : 'text-fg-2 hover:text-fg'
                     }`}
-                    title="Chapters Overview"
+                    title={t('Chapters Overview')}
                   >
                     <List className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Overview</span>
+                    <span className="hidden sm:inline">{t('Overview')}</span>
                   </button>
                 </div>
 
@@ -1575,10 +1575,10 @@ export default function StudyWorkspace() {
                         })
                       }
                       className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-ink hover:bg-fg/10 transition-colors cursor-pointer"
-                      title="Import & merge PGN or Lichess Study"
+                      title={t('Import & merge PGN or Lichess Study')}
                     >
                       <Upload className="h-3.5 w-3.5 text-ink" />
-                      <span>Import</span>
+                      <span>{t('Import')}</span>
                     </button>
                     <button
                       type="button"
@@ -1590,10 +1590,10 @@ export default function StudyWorkspace() {
                         })
                       }
                       className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-win hover:bg-fg/10 transition-colors cursor-pointer"
-                      title="Export repertoire to PGN (Chessbook trim/full)"
+                      title={t('Export repertoire to PGN (Chessbook trim/full)')}
                     >
                       <Download className="h-3.5 w-3.5 text-win" />
-                      <span>Export</span>
+                      <span>{t('Export')}</span>
                     </button>
                   </div>
                 )}
@@ -1603,10 +1603,10 @@ export default function StudyWorkspace() {
                   type="button"
                   onClick={() => setShowSrsSettingsModal(true)}
                   className="hidden sm:flex items-center gap-1.5 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                  title="Configure SRS Intervals (1, 3, 7, 14, 30 days)"
+                  title={t('Configure SRS Intervals (1, 3, 7, 14, 30 days)')}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 text-ink" />
-                  <span>SRS</span>
+                  <span>{t('SRS')}</span>
                 </button>
 
                 {/* Chapters Toggle Button when collapsed or on compact screens */}
@@ -1619,10 +1619,10 @@ export default function StudyWorkspace() {
                         ? 'bg-ink/15 border-ink/30 text-ink'
                         : 'bg-fg/5 border-fg/10 text-fg hover:text-fg'
                     }`}
-                    title="Toggle Chapters sidebar"
+                    title={t('Toggle Chapters sidebar')}
                   >
                     <PanelLeftOpen className="h-3.5 w-3.5" />
-                    <span>Chapters</span>
+                    <span>{t('Chapters')}</span>
                   </button>
                 )}
 
@@ -1631,7 +1631,7 @@ export default function StudyWorkspace() {
                   type="button"
                   onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-fg/5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
-                  title="Flip board (F)"
+                  title={t('Flip board (F)')}
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
@@ -1643,7 +1643,7 @@ export default function StudyWorkspace() {
                   onClick={() => setShowBuildFromGamesModal(true)}
                   className="hidden sm:flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken transition-colors"
                 >
-                  <span>Build from games</span>
+                  <span>{t('Build from games')}</span>
                 </button>
                 <button
                   type="button"
@@ -1651,7 +1651,7 @@ export default function StudyWorkspace() {
                   className="flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink hover:bg-ink-strong transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>New repertoire</span>
+                  <span>{t('New repertoire')}</span>
                 </button>
               </div>
             ) : null}
@@ -1764,26 +1764,26 @@ export default function StudyWorkspace() {
                             })()}
                             label={(() => {
                               try {
-                                return new Chess(currentFen).turn() === 'w' ? 'White to move' : 'Black to move';
+                                return new Chess(currentFen).turn() === 'w' ? t('White to move') : t('Black to move');
                               } catch {
-                                return 'White to move';
+                                return t('White to move');
                               }
                             })()}
                           />
                           <span className="text-2xs font-bold text-fg-2 capitalize truncate">
-                            {activeRepertoire.color} Study
+                            {activeRepertoire.color === 'white' ? t('White repertoire') : t('Black repertoire')}
                           </span>
                         </div>
                         {effectiveEngineScore && (
                           <div className="flex items-center gap-1.5 rounded-md bg-fg/5 border border-fg/10 px-2 py-0.5 text-xs font-mono font-bold text-fg shrink-0">
-                            <span>Eval:</span>
+                            <span>{t('Eval:')}</span>
                             <span className={effectiveEngineScore.value >= 0 ? 'text-win' : 'text-loss'}>
                               {effectiveEngineScore.type === 'mate'
                                 ? `${effectiveEngineScore.value > 0 ? '+' : '-'}M${Math.abs(effectiveEngineScore.value)}`
                                 : `${effectiveEngineScore.value >= 0 ? '+' : ''}${(effectiveEngineScore.value / 100).toFixed(2)}`}
                             </span>
                             {(liveEngineActive && liveEngine.settings.enabled ? liveEngine.isAnalyzing : isEvaluatingFen) ? (
-                              <span className="h-1.5 w-1.5 rounded-full bg-ink animate-pulse" title="Evaluating with Stockfish 19 NNUE..." />
+                              <span className="h-1.5 w-1.5 rounded-full bg-ink animate-pulse" title={t('Evaluating with Stockfish 19 NNUE...')} />
                             ) : effectiveEngineEval?.depth ? (
                               <span className="text-2xs text-fg-3">d{effectiveEngineEval.depth}</span>
                             ) : null}
@@ -1804,17 +1804,17 @@ export default function StudyWorkspace() {
                             </span>
                           ) : (
                             <span className="text-2xs font-medium text-fg-2 truncate">
-                              Starting Position · Play or import moves
+                              {t('Starting Position · Play or import moves')}
                             </span>
                           )}
                         </div>
                         {liveOpening?.inBook || fenToNodeId(currentFen) === fenToNodeId(STARTING_FEN) ? (
                           <span className="shrink-0 rounded bg-win/15 border border-win/30 px-1.5 py-0.5 text-2xs font-mono font-bold text-win">
-                            BOOK
+                            {t('BOOK')}
                           </span>
                         ) : (
                           <span className="shrink-0 rounded bg-fg/5 border border-fg/10 px-1.5 py-0.5 text-2xs font-mono font-semibold text-fg-2">
-                            Out of book
+                            {t('Out of book')}
                           </span>
                         )}
                       </div>
@@ -1851,8 +1851,8 @@ export default function StudyWorkspace() {
                             }`}
                             title={
                               heatmapEnabled
-                                ? 'Disable On-Board Eval Heatmap'
-                                : 'Enable On-Board Eval Heatmap (ChessFlare)'
+                                ? t('Hide the evaluation heatmap')
+                                : t('Show the evaluation heatmap on the board')
                             }
                           >
                             <FlameIcon className="h-4 w-4" />
@@ -1861,7 +1861,7 @@ export default function StudyWorkspace() {
                             type="button"
                             onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
                             className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
-                            title="Flip Board (F)"
+                            title={t('Flip Board (F)')}
                           >
                             <RotateCcw className="h-4 w-4" />
                           </button>
@@ -1869,7 +1869,7 @@ export default function StudyWorkspace() {
                             type="button"
                             onClick={() => setSideTab('builder')}
                             className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-ink hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
-                            title="Open Builder Lookup"
+                            title={t('Open Builder Lookup')}
                           >
                             <SearchIcon className="h-4 w-4" />
                           </button>
@@ -1883,7 +1883,7 @@ export default function StudyWorkspace() {
                             type="button"
                             onClick={navigateFirst}
                             className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title="First Move (Home)"
+                            title={t('First Move (Home)')}
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
@@ -1891,7 +1891,7 @@ export default function StudyWorkspace() {
                             type="button"
                             onClick={navigatePrev}
                             className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title="Previous Move (Left)"
+                            title={t('Previous Move (Left)')}
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
@@ -1899,7 +1899,7 @@ export default function StudyWorkspace() {
                             type="button"
                             onClick={navigateNext}
                             className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title="Next Move (Right)"
+                            title={t('Next Move (Right)')}
                           >
                             <ChevronRight className="h-4 w-4" />
                           </button>
@@ -1907,7 +1907,7 @@ export default function StudyWorkspace() {
                             type="button"
                             onClick={navigateLast}
                             className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title="Last Move (End)"
+                            title={t('Last Move (End)')}
                           >
                             <ChevronRight className="h-4 w-4" />
                           </button>
@@ -1919,10 +1919,10 @@ export default function StudyWorkspace() {
                               type="button"
                               onClick={() => handleDeleteMove(moveHistory[currentMoveIndex])}
                               className="flex items-center gap-1 rounded-lg bg-loss/15 border border-loss/30 px-2.5 py-1 text-xs font-bold text-loss hover:bg-loss/25 transition-colors cursor-pointer"
-                              title={`Delete ${moveHistory[currentMoveIndex].san} and its branch`}
+                              title={t('Delete {move} and its branch', { move: moveHistory[currentMoveIndex].san })}
                             >
                               <Trash2 className="h-3 w-3" />
-                              <span>Delete {moveHistory[currentMoveIndex].san}</span>
+                              <span>{t('Delete {move}', { move: moveHistory[currentMoveIndex].san })}</span>
                             </button>
                           )}
 
@@ -1934,10 +1934,10 @@ export default function StudyWorkspace() {
                               setCurrentMoveIndex(-1);
                             }}
                             className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1 text-xs text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title="Reset Board"
+                            title={t('Reset Board')}
                           >
                             <RotateCcw className="h-3 w-3" />
-                            <span>Reset</span>
+                            <span>{t('Reset')}</span>
                           </button>
 
                           <button
@@ -1949,7 +1949,7 @@ export default function StudyWorkspace() {
                             className="flex items-center gap-1.5 rounded-lg bg-win hover:bg-win px-3 py-1 text-xs font-extrabold text-on-ink transition cursor-pointer lg:hidden"
                           >
                             <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
-                            <span>Learn Study</span>
+                            <span>{t('Learn Study')}</span>
                           </button>
                         </div>
                       </div>

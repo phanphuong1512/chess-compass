@@ -1,5 +1,7 @@
 'use client';
 
+import type { Translator } from '@/lib/i18n';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
 import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
@@ -35,6 +37,7 @@ export default function RepertoireDashboard({
   onStartReview,
   onDrillMistakes,
 }: RepertoireDashboardProps) {
+  const { t, tp, tag } = useI18n();
   const [showGettingStarted, setShowGettingStarted] = useState(true);
 
   // Group repertoires by White and Black
@@ -116,13 +119,13 @@ export default function RepertoireDashboard({
   const forecast = useMemo(() => dueForecast(cards), [cards]);
   const lastReview = useMemo(() => lastReviewedAt(cards), [cards]);
   const learnedTotal = useMemo(() => cards.filter((c) => c.reps > 0).length, [cards]);
-  const dayFmt = useMemo(() => new Intl.DateTimeFormat(undefined, { weekday: 'short' }), []);
+  const dayFmt = useMemo(() => new Intl.DateTimeFormat(tag, { weekday: 'short' }), [tag]);
   const nextDue = forecast.slice(1).find((d) => d.count > 0);
 
   const steps = [
-    { done: repertoires.length > 0, label: 'Create or import a repertoire', action: onOpenCreateModal },
-    { done: learnedTotal > 0, label: 'Learn your first lines', action: () => topDueRepertoire && onSelectRepertoire(topDueRepertoire.id) },
-    { done: cards.some((c) => c.reps > 1), label: 'Come back for a first review', action: () => onStartReview?.(topDueRepertoire?.id) },
+    { done: repertoires.length > 0, label: t('Create or import a repertoire'), action: onOpenCreateModal },
+    { done: learnedTotal > 0, label: t('Learn your first lines'), action: () => topDueRepertoire && onSelectRepertoire(topDueRepertoire.id) },
+    { done: cards.some((c) => c.reps > 1), label: t('Come back for a first review'), action: () => onStartReview?.(topDueRepertoire?.id) },
   ];
   const stepsDone = steps.filter((x) => x.done).length;
 
@@ -150,12 +153,12 @@ export default function RepertoireDashboard({
               </button>
             </h3>
             <p className="mt-0.5 text-xs text-fg-3 tabular-nums">
-              {stats.chaptersCount} {stats.chaptersCount === 1 ? 'chapter' : 'chapters'}, {stats.totalLines} positions
+              {tp(stats.chaptersCount, '{n} chapter', '{n} chapters')}, {tp(stats.totalLines, '{n} position', '{n} positions')}
             </p>
           </div>
           {stats.dueCount > 0 && (
             <span className="shrink-0 rounded-md bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
-              {stats.dueCount} due
+              {t('{n} due', { n: stats.dueCount })}
             </span>
           )}
         </div>
@@ -164,18 +167,18 @@ export default function RepertoireDashboard({
           <StackedBar
             height={6}
             segments={[
-              { value: mix.solid, className: 'bg-win', label: 'Solid' },
-              { value: mix.due, className: 'bg-ink', label: 'Due' },
-              { value: mix.learning, className: 'bg-warn', label: 'Learning' },
+              { value: mix.solid, className: 'bg-win', label: t('Solid') },
+              { value: mix.due, className: 'bg-ink', label: t('Due') },
+              { value: mix.learning, className: 'bg-warn', label: t('Learning') },
               // Unstudied positions take their share of the bar, so 6 of 72 fills 6/72 of it.
-              { value: mix.unseen, className: 'bg-transparent', label: 'Not studied' },
+              { value: mix.unseen, className: 'bg-transparent', label: t('Not studied') },
             ]}
-            label={`${rep.name}: ${mix.solid} solid, ${mix.due} due, ${mix.learning} learning, ${mix.unseen} not studied`}
+            label={t('{name}: {solid} solid, {due} due, {learning} learning, {unseen} not studied', { name: rep.name, solid: mix.solid, due: mix.due, learning: mix.learning, unseen: mix.unseen })}
           />
           <div className="mt-2 flex items-center justify-between text-xs">
             <span className="text-fg-2 tabular-nums">
-              <span className="font-semibold text-fg">{stats.learnedCount}</span> of {stats.totalLines} learned
-              {stats.mistakesCount > 0 && <span className="text-loss">, {stats.mistakesCount} missed</span>}
+              {t('{learned} of {total} learned', { learned: stats.learnedCount, total: stats.totalLines })}
+              {stats.mistakesCount > 0 && <span className="text-loss">{t(', {n} missed', { n: stats.mistakesCount })}</span>}
             </span>
             {onOpenPgnModal && (
               <span className="relative z-10 flex items-center gap-0.5">
@@ -183,8 +186,8 @@ export default function RepertoireDashboard({
                   type="button"
                   onClick={() => onOpenPgnModal(rep.id, 'import')}
                   className="rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
-                  aria-label={`Import PGN into ${rep.name}`}
-                  title="Import PGN"
+                  aria-label={t('Import PGN into {name}', { name: rep.name })}
+                  title={t('Import PGN')}
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -192,8 +195,8 @@ export default function RepertoireDashboard({
                   type="button"
                   onClick={() => onOpenPgnModal(rep.id, 'export')}
                   className="rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
-                  aria-label={`Export ${rep.name} as PGN`}
-                  title="Export PGN"
+                  aria-label={t('Export {name} as PGN', { name: rep.name })}
+                  title={t('Export PGN')}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -222,7 +225,7 @@ export default function RepertoireDashboard({
           onClick={onOpenCreateModal}
           className="w-full rounded-xl border border-dashed border-line-strong p-5 text-left text-sm text-fg-2 transition-colors hover:border-ink hover:text-fg"
         >
-          No {title.toLowerCase()} repertoire yet. <span className="font-semibold text-ink">Create one</span>
+          {color === 'white' ? t('No White repertoire yet.') : t('No Black repertoire yet.')} <span className="font-semibold text-ink">{t('Create one')}</span>
         </button>
       )}
     </section>
@@ -235,18 +238,20 @@ export default function RepertoireDashboard({
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h2 id="due-heading" className="text-sm font-medium text-fg-2">
-                Due for review
+                {t('Due for review')}
               </h2>
               <p className="mt-1 font-narrow text-5xl font-bold leading-none text-fg tabular-nums">{totalDueCount}</p>
               <p className="mt-2 text-xs text-fg-2">
                 {totalDueCount > 0
-                  ? `Mostly ${topDueRepertoire?.name ?? 'your repertoire'}`
+                  ? topDueRepertoire
+                    ? t('Mostly {name}', { name: topDueRepertoire.name })
+                    : t('Across your repertoire')
                   : nextDue
-                  ? `Nothing due now. Next reviews ${dayFmt.format(nextDue.day)}.`
-                  : 'Nothing scheduled. Learn new lines to fill the queue.'}
+                  ? t('Nothing due now. Next reviews {day}.', { day: dayFmt.format(nextDue.day) })
+                  : t('Nothing scheduled. Learn new lines to fill the queue.')}
               </p>
               {lastReview && (
-                <p className="mt-1 text-xs text-fg-3">Last review {relativeDay(lastReview)}</p>
+                <p className="mt-1 text-xs text-fg-3">{t('Last review {when}', { when: relativeDay(lastReview, t) })}</p>
               )}
               <div className="mt-5 flex flex-wrap gap-2">
                 <button
@@ -256,7 +261,7 @@ export default function RepertoireDashboard({
                   className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:bg-fg/10 disabled:text-fg-3"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  Start review
+                  {t('Start review')}
                 </button>
                 {totalDueCount === 0 && topDueRepertoire && (
                   <button
@@ -264,20 +269,20 @@ export default function RepertoireDashboard({
                     onClick={() => onSelectRepertoire(topDueRepertoire.id)}
                     className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-sunken"
                   >
-                    Learn new lines
+                    {t('Learn new lines')}
                   </button>
                 )}
               </div>
             </div>
             <div className="w-full sm:max-w-[300px]">
-              <p className="mb-2 text-xs text-fg-3">Next 7 days</p>
+              <p className="mb-2 text-xs text-fg-3">{t('Next 7 days')}</p>
               <ColumnChart
-                label="Reviews due over the next 7 days"
+                label={t('Reviews due over the next 7 days')}
                 height={104}
-                emptyText="No reviews scheduled this week"
+                emptyText={t('No reviews scheduled this week')}
                 data={forecast.map((d, i) => ({
                   key: String(d.day),
-                  label: i === 0 ? 'Today' : dayFmt.format(d.day),
+                  label: i === 0 ? t('Today') : dayFmt.format(d.day),
                   value: d.count,
                   highlight: i === 0,
                 }))}
@@ -289,7 +294,7 @@ export default function RepertoireDashboard({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <section aria-labelledby="mistakes-heading" className="rounded-xl border border-line bg-surface p-5">
             <h2 id="mistakes-heading" className="text-sm font-medium text-fg-2">
-              Missed moves to drill
+              {t('Missed moves to drill')}
             </h2>
             <div className="mt-1 flex items-end justify-between gap-3">
               <p className="font-narrow text-4xl font-bold leading-none text-fg tabular-nums">{totalMistakesCount}</p>
@@ -300,15 +305,15 @@ export default function RepertoireDashboard({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:text-fg-3"
               >
                 <Target className="h-3.5 w-3.5" aria-hidden="true" />
-                Drill them
+                {t('Drill them')}
               </button>
             </div>
-            <p className="mt-2 text-xs text-fg-3">Positions you got wrong at least once.</p>
+            <p className="mt-2 text-xs text-fg-3">{t('Positions you got wrong at least once.')}</p>
           </section>
 
           <section aria-labelledby="coverage-heading" className="rounded-xl border border-line bg-surface p-5">
             <h2 id="coverage-heading" className="text-sm font-medium text-fg-2">
-              Repertoire learned
+              {t('Repertoire learned')}
             </h2>
             {(() => {
               const all = cardMix(cards, repertoires.reduce((s, r) => s + getRepTelemetry(r).totalLines, 0));
@@ -322,17 +327,17 @@ export default function RepertoireDashboard({
                   <StackedBar
                     className="mt-3"
                     segments={[
-                      { value: all.solid, className: 'bg-win', label: 'Solid' },
-                      { value: all.due, className: 'bg-ink', label: 'Due' },
-                      { value: all.learning, className: 'bg-warn', label: 'Learning' },
-                      { value: all.unseen, className: 'bg-transparent', label: 'Not studied' },
+                      { value: all.solid, className: 'bg-win', label: t('Solid') },
+                      { value: all.due, className: 'bg-ink', label: t('Due') },
+                      { value: all.learning, className: 'bg-warn', label: t('Learning') },
+                      { value: all.unseen, className: 'bg-transparent', label: t('Not studied') },
                     ]}
                   />
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-                    <LegendDot className="bg-win">Solid {all.solid}</LegendDot>
-                    <LegendDot className="bg-ink">Due {all.due}</LegendDot>
-                    <LegendDot className="bg-warn">Learning {all.learning}</LegendDot>
-                    <LegendDot className="bg-fg/15">New {all.unseen}</LegendDot>
+                    <LegendDot className="bg-win">{t('Solid')} {all.solid}</LegendDot>
+                    <LegendDot className="bg-ink">{t('Due')} {all.due}</LegendDot>
+                    <LegendDot className="bg-warn">{t('Learning')} {all.learning}</LegendDot>
+                    <LegendDot className="bg-fg/15">{t('New')} {all.unseen}</LegendDot>
                   </div>
                 </>
               );
@@ -347,12 +352,12 @@ export default function RepertoireDashboard({
             type="button"
             onClick={() => setShowGettingStarted(false)}
             className="absolute right-3 top-3 rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
-            aria-label="Dismiss getting started"
+            aria-label={t('Dismiss getting started')}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
           <h2 id="start-heading" className="text-sm font-semibold text-fg">
-            Getting started <span className="ml-1 font-normal text-fg-3 tabular-nums">{stepsDone} of {steps.length} done</span>
+            {t('Getting started')} <span className="ml-1 font-normal text-fg-3 tabular-nums">{t('{done} of {total} done', { done: stepsDone, total: steps.length })}</span>
           </h2>
           <ol className="mt-3 grid gap-2 sm:grid-cols-3">
             {steps.map((step, i) => (
@@ -381,11 +386,11 @@ export default function RepertoireDashboard({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h2 className="font-narrow text-xl font-bold text-fg">Your repertoires</h2>
+            <h2 className="font-narrow text-xl font-bold text-fg">{t('Your repertoires')}</h2>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
-              <LegendDot className="bg-win">Solid</LegendDot>
-              <LegendDot className="bg-ink">Due</LegendDot>
-              <LegendDot className="bg-warn">Learning</LegendDot>
+              <LegendDot className="bg-win">{t('Solid')}</LegendDot>
+              <LegendDot className="bg-ink">{t('Due')}</LegendDot>
+              <LegendDot className="bg-warn">{t('Learning')}</LegendDot>
             </div>
           </div>
           <div className="flex gap-2 sm:hidden">
@@ -396,7 +401,7 @@ export default function RepertoireDashboard({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Build from games
+                {t('Build from games')}
               </button>
             )}
           </div>
@@ -405,10 +410,10 @@ export default function RepertoireDashboard({
           <section className="rounded-2xl border border-dashed border-line-strong bg-surface p-6 sm:p-8 text-center space-y-4">
             <div className="mx-auto max-w-md space-y-1.5">
               <h3 className="font-narrow text-xl font-bold text-fg">
-                Your repertoire library is empty
+                {t('Your repertoire library is empty')}
               </h3>
               <p className="text-sm text-fg-2 leading-relaxed">
-                Add a curated opening course from the Library, build one directly from your Lichess or Chess.com games, or import your own PGN.
+                {t('Add a curated opening course from the Library, build one directly from your Lichess or Chess.com games, or import your own PGN.')}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -419,7 +424,7 @@ export default function RepertoireDashboard({
                   className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong cursor-pointer"
                 >
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Browse Library</span>
+                  <span>{t('Browse Library')}</span>
                 </button>
               )}
               {onOpenBuildFromGames && (
@@ -429,7 +434,7 @@ export default function RepertoireDashboard({
                   className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-canvas px-4 py-2 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
-                  <span>Build from my games</span>
+                  <span>{t('Build from my games')}</span>
                 </button>
               )}
               <button
@@ -438,26 +443,26 @@ export default function RepertoireDashboard({
                 className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-canvas px-4 py-2 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
-                <span>Create or import PGN</span>
+                <span>{t('Create or import PGN')}</span>
               </button>
             </div>
             {onOpenOnboarding && (
               <p className="pt-1 text-xs text-fg-3">
-                Want a quick scan of your public games first?{' '}
+                {t('Want a quick scan of your public games first?')}{' '}
                 <button
                   type="button"
                   onClick={onOpenOnboarding}
                   className="font-semibold text-ink hover:underline cursor-pointer"
                 >
-                  Get opening insights
+                  {t('Get opening insights')}
                 </button>
               </p>
             )}
           </section>
         ) : (
           <>
-            {renderGroup('White', 'white', whiteReps)}
-            {renderGroup('Black', 'black', blackReps)}
+            {renderGroup(t('White'), 'white', whiteReps)}
+            {renderGroup(t('Black'), 'black', blackReps)}
           </>
         )}
       </div>
@@ -465,9 +470,9 @@ export default function RepertoireDashboard({
   );
 }
 
-function relativeDay(ts: number): string {
+function relativeDay(ts: number, t: Translator): string {
   const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  return `${days} days ago`;
+  if (days <= 0) return t('today');
+  if (days === 1) return t('yesterday');
+  return t('{n} days ago', { n: days });
 }

@@ -1,5 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
+import type { Translator } from '@/lib/i18n';
+
 import React, { useMemo } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
@@ -37,15 +40,15 @@ interface RepertoireDetailProps {
   onOpenSettings?: () => void;
 }
 
-function formatLastReviewed(ts: number): string {
-  if (!ts || ts <= 0) return 'Not reviewed yet';
+function formatLastReviewed(ts: number, t: Translator): string {
+  if (!ts || ts <= 0) return t('Not reviewed yet');
   const mins = Math.floor((Date.now() - ts) / 60000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t('Just now');
+  if (mins < 60) return t('{n} min ago', { n: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return t('{n} h ago', { n: hrs });
   const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return t('{n} days ago', { n: days });
 }
 
 export default function RepertoireDetail({
@@ -59,6 +62,7 @@ export default function RepertoireDetail({
   onEditRepertoire,
   onOpenSettings,
 }: RepertoireDetailProps) {
+  const { t } = useI18n();
   const srsSettings = useMemo(() => loadSrsSettings(repertoire.id), [repertoire.id]);
 
   // Repertoire edges
@@ -162,22 +166,22 @@ export default function RepertoireDetail({
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-fg">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-ink" />
-                  {learnedCount}/{totalUserMoves} positions learned
+                  {t('{learned}/{total} positions learned', { learned: learnedCount, total: totalUserMoves })}
                 </span>
-                <span className="flex items-center gap-1.5 text-ink" title={coverageTitle(coverage)}>
+                <span className="flex items-center gap-1.5 text-ink" title={coverageTitle(coverage, t)}>
                   <span className="h-2 w-2 rounded-full bg-ink" />
-                  {formatCoverage(coverage)} coverage{coverageScope(coverage)}
+                  {t('{pct} coverage', { pct: formatCoverage(coverage) })}{coverageScope(coverage, t)}
                 </span>
                 <span className="flex items-center gap-1 text-ink font-semibold">
                   <Flame className="h-3.5 w-3.5" />
-                  {srsSettings.mode === 'steps' ? `SRS ${srsSettings.stepsDays.join('·')}d` : 'FSRS-6'}
+                  {srsSettings.mode === 'steps' ? t('Steps {days} days', { days: srsSettings.stepsDays.join('·') }) : 'FSRS-6'}
                 </span>
                 <span className="flex items-center gap-1 text-fg-2">
-                  <Clock className="h-3.5 w-3.5" /> {formatLastReviewed(lastReviewedTs)}
+                  <Clock className="h-3.5 w-3.5" /> {formatLastReviewed(lastReviewedTs, t)}
                 </span>
                 {accuracyPct !== null && (
                   <span className="flex items-center gap-1 text-win font-semibold">
-                    <Target className="h-3.5 w-3.5" /> {accuracyPct}% retention
+                    <Target className="h-3.5 w-3.5" /> {t('{pct}% retention', { pct: accuracyPct })}
                   </span>
                 )}
               </div>
@@ -193,7 +197,7 @@ export default function RepertoireDetail({
                 className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
               >
                 <Edit2 className="h-3.5 w-3.5" />
-                <span>Edit repertoire</span>
+                <span>{t('Edit repertoire')}</span>
               </button>
             )}
             <button
@@ -214,7 +218,7 @@ export default function RepertoireDetail({
             />
           </div>
           <span className="text-xs font-bold text-fg-2 whitespace-nowrap">
-            {progressPercent}% mastered
+            {t('{pct}% mastered', { pct: progressPercent })}
           </span>
         </div>
 
@@ -228,7 +232,7 @@ export default function RepertoireDetail({
               className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] cursor-pointer"
             >
               <GraduationCap className="h-4 w-4 stroke-[2.5]" />
-              <span>Learn</span>
+              <span>{t('Learn')}</span>
               <span className="rounded-full bg-on-ink/20 px-1.5 text-2xs font-black tabular-nums text-on-ink">
                 {newCardsCount}
               </span>
@@ -241,7 +245,7 @@ export default function RepertoireDetail({
               className="flex items-center gap-2 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-4 py-2.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5 text-ink" />
-              <span>Review</span>
+              <span>{t('Review')}</span>
               {dueCards.length > 0 && (
                 <span className="rounded-full bg-ink/20 px-1.5 text-2xs font-bold tabular-nums text-ink">
                   {dueCards.length}
@@ -256,7 +260,7 @@ export default function RepertoireDetail({
               className="flex items-center gap-2 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-4 py-2.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
             >
               <Brain className="h-3.5 w-3.5 text-ink" />
-              <span>Overstudy</span>
+              <span>{t('Overstudy')}</span>
               <span className="text-fg-2 text-xs">{totalUserMoves}</span>
             </button>
           </div>
@@ -268,7 +272,7 @@ export default function RepertoireDetail({
               className="flex items-center gap-1.5 hover:text-fg transition-colors cursor-pointer"
             >
               <Eye className="h-3.5 w-3.5" />
-              <span>View in Graph</span>
+              <span>{t('View in Graph')}</span>
             </button>
             <button
               type="button"
@@ -276,7 +280,7 @@ export default function RepertoireDetail({
               className="flex items-center gap-1.5 hover:text-fg transition-colors cursor-pointer"
             >
               <Settings className="h-3.5 w-3.5" />
-              <span>SRS Settings</span>
+              <span>{t('SRS Settings')}</span>
             </button>
           </div>
         </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { tk } from '@/lib/i18n';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
@@ -93,12 +95,12 @@ interface ChessbookBuilderPanelProps {
 }
 
 const NAG_OPTIONS: Array<{ symbol: NAGSymbol; title: string; color: string }> = [
-  { symbol: '!', title: 'Good move', color: 'text-ink border-ink/40 bg-ink/15' },
-  { symbol: '!!', title: 'Brilliant move', color: 'text-ink border-ink/40 bg-ink/15' },
-  { symbol: '!?', title: 'Interesting move', color: 'text-ink border-ink/40 bg-ink/15' },
-  { symbol: '?!', title: 'Dubious move', color: 'text-ink border-ink/40 bg-ink/15' },
-  { symbol: '?', title: 'Mistake', color: 'text-warn border-warn/40 bg-warn/15' },
-  { symbol: '??', title: 'Blunder', color: 'text-loss border-loss/40 bg-loss/15' },
+  { symbol: '!', title: tk('Good move'), color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '!!', title: tk('Brilliant move'), color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '!?', title: tk('Interesting move'), color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '?!', title: tk('Dubious move'), color: 'text-ink border-ink/40 bg-ink/15' },
+  { symbol: '?', title: tk('Mistake'), color: 'text-warn border-warn/40 bg-warn/15' },
+  { symbol: '??', title: tk('Blunder'), color: 'text-loss border-loss/40 bg-loss/15' },
 ];
 
 function formatCompactGames(n: number): string {
@@ -109,12 +111,13 @@ function formatCompactGames(n: number): string {
 }
 
 function HeuristicBadgePill({ badgeId }: { badgeId: ChessFlareBadgeId | null }) {
+  const { t } = useI18n();
   if (!badgeId) return null;
   const meta = HEURISTIC_BADGE_META[badgeId];
   if (!meta) return null;
   return (
     <span
-      title={meta.description}
+      title={t(meta.description)}
       className="inline-flex items-center gap-1 rounded-full px-1.5 py-[1px] text-2xs font-bold leading-tight shrink-0"
       style={{
         color: meta.color,
@@ -122,7 +125,7 @@ function HeuristicBadgePill({ badgeId }: { badgeId: ChessFlareBadgeId | null }) 
       }}
     >
       <ClassificationIcon classification={meta.quality} size={11} />
-      <span>{meta.label}</span>
+      <span>{t(meta.label)}</span>
     </span>
   );
 }
@@ -147,6 +150,7 @@ export default function ChessbookBuilderPanel({
   onOpenPgnModal,
   onHoverMove,
 }: ChessbookBuilderPanelProps) {
+  const { t, num } = useI18n();
   const [targetGames, setTargetGames] = useState<number>(50);
   const [userElo, setUserElo] = useState<number>(DEFAULT_USER_ELO);
   const [selectedEloBucketId, setSelectedEloBucketId] = useState<string | null>(null); // null => My Elo
@@ -307,8 +311,8 @@ export default function ChessbookBuilderPanel({
   ]);
 
   const middlegamePlans = useMemo(() => {
-    return generateMiddlegamePlans(currentFen, repertoire.color);
-  }, [currentFen, repertoire.color]);
+    return generateMiddlegamePlans(currentFen, repertoire.color, t);
+  }, [currentFen, repertoire.color, t]);
 
   // Coach Position Suggestion from user's own imported games (ChessFlare CoachPositionSuggestion)
   const personalGameNovelty = useMemo(() => {
@@ -384,10 +388,10 @@ export default function ChessbookBuilderPanel({
         18
       );
       if (moves.length === 0) {
-        setFillMessage(coverage.biggestGap ? 'No gap has game data to choose a move from.' : 'No gaps left at this target depth.');
+        setFillMessage(coverage.biggestGap ? t('No gap has game data to choose a move from.') : t('No gaps left at this target depth.'));
       } else {
         await onBatchAddMoves(moves);
-        setFillMessage(`Added ${moves.length} moves to the biggest gaps.`);
+        setFillMessage(t('Added {n} moves to the biggest gaps.', { n: moves.length }));
       }
     } finally {
       setIsFilling(false);
@@ -429,7 +433,7 @@ export default function ChessbookBuilderPanel({
     });
     const opening = lookupOpeningByFen(currentFen);
     const prefix = opening ? `[${opening.name}] ` : '';
-    setCommentDraft(`${prefix}${analysis.insightTitle}: ${analysis.coachDescription}`);
+    setCommentDraft(`${prefix}${t(analysis.insightTitle)}: ${t(analysis.coachDescription, analysis.coachParams)}`);
   };
 
   const handleCopyPgn = async () => {
@@ -471,10 +475,10 @@ export default function ChessbookBuilderPanel({
                 type="button"
                 onClick={handleGenerateCoachNote}
                 className="inline-flex items-center gap-1 rounded-lg bg-ink/15 hover:bg-ink/25 border border-ink/35 px-2 py-1 text-2xs font-bold text-ink cursor-pointer"
-                title="Generate strategic explanation for this move"
+                title={t('Generate strategic explanation for this move')}
               >
                 <Sparkles className="h-3 w-3" />
-                <span>Auto-Explain</span>
+                <span>{t('Auto-Explain')}</span>
               </button>
             </div>
 
@@ -487,7 +491,7 @@ export default function ChessbookBuilderPanel({
                     key={opt.symbol}
                     type="button"
                     onClick={() => handleToggleNag(opt.symbol)}
-                    title={opt.title}
+                    title={t(opt.title)}
                     className={`rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold transition cursor-pointer ${
                       active
                         ? opt.color
@@ -504,7 +508,7 @@ export default function ChessbookBuilderPanel({
               rows={4}
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
-              placeholder="Write ideas, key squares, tactical plans, or click Auto-Explain..."
+              placeholder={t('Write ideas, key squares, tactical plans, or click Auto-Explain...')}
               className="w-full rounded-xl border border-fg/10 bg-surface p-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70 resize-none leading-relaxed"
             />
 
@@ -514,12 +518,12 @@ export default function ChessbookBuilderPanel({
               disabled={savingComment}
               className="w-full rounded-xl bg-ink hover:bg-ink py-2 text-xs font-extrabold text-on-ink transition-colors cursor-pointer"
             >
-              {savingComment ? 'Saving comment...' : 'Save Note'}
+              {savingComment ? t('Saving comment…') : t('Save note')}
             </button>
           </div>
         ) : (
           <div className="rounded-xl border border-fg/10 bg-canvas/80 p-4 text-center text-xs text-fg-2">
-            Select or play a move on the board to add annotations and NAG symbols.
+            {t('Select or play a move on the board to add annotations and NAG symbols.')}
           </div>
         )}
 
@@ -527,7 +531,7 @@ export default function ChessbookBuilderPanel({
         <div className="rounded-xl border border-ink/20 bg-ink/[0.05] p-3.5 space-y-2">
           <div className="flex items-center gap-1.5 text-2xs font-extrabold text-ink">
             <Lightbulb className="h-3.5 w-3.5" />
-            <span>Middlegame Plans ({repertoire.color})</span>
+            <span>{repertoire.color === 'white' ? t('Middlegame plans for White') : t('Middlegame plans for Black')}</span>
           </div>
           <ul className="space-y-1.5">
             {middlegamePlans.map((plan, idx) => (
@@ -558,7 +562,7 @@ export default function ChessbookBuilderPanel({
             <div>
               <h3 className="text-sm font-extrabold text-fg">{repertoire.name}</h3>
               <p className="text-2xs text-fg-2 capitalize">
-                Playing as {repertoire.color}: {openingInfo ? `${openingInfo.eco} ${openingInfo.name}` : 'Opening Study'}
+                {repertoire.color === 'white' ? t('Playing White') : t('Playing Black')}: {openingInfo ? `${openingInfo.eco} ${openingInfo.name}` : t('Opening study')}
               </p>
             </div>
           </div>
@@ -566,7 +570,7 @@ export default function ChessbookBuilderPanel({
           <div className="grid grid-cols-3 gap-2 pt-1">
             <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
               <span className="block text-2xs text-fg-2 font-bold">
-                Moves
+                {t('Moves')}
               </span>
               <span className="text-sm font-black text-fg tabular-nums">
                 {repEdges.length}
@@ -574,15 +578,15 @@ export default function ChessbookBuilderPanel({
             </div>
             <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
               <span className="block text-2xs text-fg-2 font-bold">
-                Coverage
+                {t('Coverage')}
               </span>
-              <span className="text-sm font-black text-win tabular-nums" title={coverageTitle(coverage)}>
+              <span className="text-sm font-black text-win tabular-nums" title={coverageTitle(coverage, t)}>
                 {formatCoverage(coverage)}
               </span>
             </div>
             <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
               <span className="block text-2xs text-fg-2 font-bold">
-                Gaps Left
+                {t('Gaps Left')}
               </span>
               <span className="text-sm font-black text-ink tabular-nums">
                 {coverage.gaps.length}
@@ -605,7 +609,7 @@ export default function ChessbookBuilderPanel({
                   className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-ink/15 border border-ink/30 py-1.5 text-xs font-bold text-ink hover:bg-ink/25 cursor-pointer"
                 >
                   <Star className="h-3.5 w-3.5" />
-                  <span>Make Main Line</span>
+                  <span>{t('Make Main Line')}</span>
                 </button>
               )}
               <button
@@ -614,7 +618,7 @@ export default function ChessbookBuilderPanel({
                 className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-loss/15 border border-loss/30 py-1.5 text-xs font-bold text-loss hover:bg-loss/25 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>Delete Line</span>
+                <span>{t('Delete Line')}</span>
               </button>
             </div>
           </div>
@@ -630,7 +634,7 @@ export default function ChessbookBuilderPanel({
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-ink/30 bg-ink/10 hover:bg-ink/20 px-3 py-2 text-xs font-bold text-ink transition-colors cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" />
-                <span>Import PGN</span>
+                <span>{t('Import PGN')}</span>
               </button>
               <button
                 type="button"
@@ -638,7 +642,7 @@ export default function ChessbookBuilderPanel({
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-win/30 bg-win/10 hover:bg-win/20 px-3 py-2 text-xs font-bold text-win transition-colors cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Export Options</span>
+                <span>{t('Export Options')}</span>
               </button>
             </div>
           )}
@@ -654,7 +658,7 @@ export default function ChessbookBuilderPanel({
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-              <span>{copiedPgn ? 'Copied PGN!' : 'Copy PGN'}</span>
+              <span>{copiedPgn ? t('PGN copied!') : t('Copy PGN')}</span>
             </button>
             <button
               type="button"
@@ -662,7 +666,7 @@ export default function ChessbookBuilderPanel({
               className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-semibold text-fg transition-colors cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Export .pgn</span>
+              <span>{t('Export .pgn')}</span>
             </button>
           </div>
         </div>
@@ -673,17 +677,17 @@ export default function ChessbookBuilderPanel({
   // =========================================================================
   // MODE: BUILDER TAB (Exact ChessFlare MostPlayedPanel + BuilderSourcePicker)
   // =========================================================================
-  const myEloLabel = `My Elo (${userElo.toLocaleString()})`;
+  const myEloLabel = t('My Elo ({elo})', { elo: num(userElo) });
   const activePickerLabel = activeBucket
-    ? `${activeBucket.label} Elo`
+    ? t('{range} Elo', { range: activeBucket.label })
     : myEloLabel;
   const userEloRange = buildUserEloRange(userElo);
 
   const builderHeadline = isMyTurn
     ? moveNumber === 1 && turnColor === 'white'
-      ? 'How would you like to start the game?'
-      : 'What do you play against this move?'
-    : 'Prepare against the most likely move at your Elo';
+      ? t('How would you like to start the game?')
+      : t('What do you play against this move?')
+    : t('Prepare against the most likely move at your Elo');
 
   return (
     <div className="flex flex-col gap-3 text-fg">
@@ -707,7 +711,7 @@ export default function ChessbookBuilderPanel({
               </span>
               {scoutedOpponent && (
                 <span className="block text-2xs text-ink/90 truncate">
-                  Scout active: {scoutedOpponent.opponent.username}
+                  {t('Scouting: {name}', { name: scoutedOpponent.opponent.username })}
                 </span>
               )}
             </div>
@@ -723,7 +727,7 @@ export default function ChessbookBuilderPanel({
               {/* My Elo Card */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-2xs font-bold text-fg-2">
-                  <span>Against an Elo range</span>
+                  <span>{t('Against an Elo range')}</span>
                   <span className="text-ink font-mono">
                     {userEloRange.label}
                   </span>
@@ -757,7 +761,7 @@ export default function ChessbookBuilderPanel({
                         handleSaveUserElo(Number(eloInputDraft) || DEFAULT_USER_ELO);
                       }
                     }}
-                    aria-label="Set your Elo"
+                    aria-label={t('Set your Elo')}
                     className="w-20 shrink-0 rounded-lg border border-fg/15 bg-canvas px-2 py-1.5 text-xs font-mono text-fg text-center outline-none focus:border-ink"
                   />
                 </div>
@@ -801,8 +805,8 @@ export default function ChessbookBuilderPanel({
                     <UserSearch className="h-3.5 w-3.5 text-ink" />
                     <span>
                       {scoutedOpponent
-                        ? `Inspect ${scoutedOpponent.opponent.username}'s moves`
-                        : 'Prepare against a specific opponent'}
+                        ? t('See the moves {name} plays', { name: scoutedOpponent.opponent.username })
+                        : t('Prepare against a specific opponent')}
                     </span>
                   </span>
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -827,7 +831,7 @@ export default function ChessbookBuilderPanel({
         >
           <div className="min-w-0">
             <span className="block text-2xs font-bold text-ink">
-              Prepare for this move (from your games)
+              {t('Prepare for this move (from your games)')}
             </span>
             <div className="flex items-center gap-2 mt-0.5 text-xs">
               <span className="font-mono font-extrabold text-fg">
@@ -850,24 +854,24 @@ export default function ChessbookBuilderPanel({
         {isMyTurn ? (
           /* USER TURN: Move | Played % | Eval | Winrate */
           <div className="grid grid-cols-[minmax(0,1fr)_56px_46px_84px] gap-1 px-2.5 py-2 border-b border-fg/[0.06] text-2xs font-bold text-fg-2 bg-fg/[0.02]">
-            <span>Move</span>
-            <span className="text-center">Played %</span>
-            <span className="text-center">Eval</span>
-            <span className="text-center">Winrate</span>
+            <span>{t('Move')}</span>
+            <span className="text-center">{t('Played %')}</span>
+            <span className="text-center">{t('Eval')}</span>
+            <span className="text-center">{t('Winrate')}</span>
           </div>
         ) : (
           /* OPPONENT TURN: Move | Games | Probability | Coverage (Matches Screenshot!) */
           <div className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-fg/[0.06] text-2xs font-bold text-fg-2 bg-fg/[0.02]">
-            <span>Move</span>
-            <span className="text-left">Games</span>
-            <span className="text-left text-ink truncate" title="Share of the listed moves, by games at the selected rating">Prob.</span>
-            <span className="text-left truncate">Cov.</span>
+            <span>{t('Move')}</span>
+            <span className="text-left">{t('Games')}</span>
+            <span className="text-left text-ink truncate" title={t('Share of the listed moves, by games at the selected rating')}>{t('Prob.')}</span>
+            <span className="text-left truncate">{t('Cov.')}</span>
           </div>
         )}
 
         <div className="divide-y divide-fg/[0.05] max-h-[300px] overflow-y-auto">
           {candidateMoves.map((m) => {
-            const openingOrInsight = m.openingLabel || m.heuristic.insightTitle;
+            const openingOrInsight = m.openingLabel || t(m.heuristic.insightTitle);
             const evalText =
               m.mate !== undefined && m.mate !== null && m.mate !== 0
                 ? `${m.mate > 0 ? '+' : '-'}M${Math.abs(m.mate)}`
@@ -897,7 +901,7 @@ export default function ChessbookBuilderPanel({
                       {m.isBookMove && (
                         <span
                           className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
-                          title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : 'Named opening (ECO) move'}
+                          title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Named opening (ECO) move')}
                         >
                           BOOK
                         </span>
@@ -1012,7 +1016,7 @@ export default function ChessbookBuilderPanel({
                     {m.isBookMove && (
                       <span
                         className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
-                        title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : 'Official ECO Book Move'}
+                        title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Theory move (ECO)')}
                       >
                         BOOK
                       </span>
@@ -1027,7 +1031,7 @@ export default function ChessbookBuilderPanel({
                               onPromoteMove(m.savedEdge!);
                             }}
                             className="p-0.5 rounded hover:bg-ink/20 text-ink"
-                            title="Promote to Main Line"
+                            title={t('Promote to Main Line')}
                           >
                             <Star className="h-3 w-3" />
                           </button>
@@ -1039,7 +1043,7 @@ export default function ChessbookBuilderPanel({
                             onDeleteMove(m.savedEdge!);
                           }}
                           className="p-0.5 rounded hover:bg-loss/20 text-loss"
-                          title="Delete move"
+                          title={t('Delete move')}
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -1078,7 +1082,7 @@ export default function ChessbookBuilderPanel({
 
                 {/* Col 4: White / Draw / Black Winrate Bar */}
                 {m.totalGames === 0 ? (
-                  <div className="text-center font-mono text-2xs text-fg-3" title="No games in the database for this move">—</div>
+                  <div className="text-center font-mono text-2xs text-fg-3" title={t('No games in the database for this move')}>—</div>
                 ) : (
                 <div className="flex flex-col gap-0.5 px-0.5">
                   <div className="h-2 w-full rounded overflow-hidden flex border border-line bg-sunken">
@@ -1113,21 +1117,21 @@ export default function ChessbookBuilderPanel({
           <div className="flex items-center gap-1.5">
             <Compass className="h-3.5 w-3.5 text-ink shrink-0" />
             <span className="text-2xs font-extrabold text-fg">
-              Coverage:{' '}
-              <span className="text-win" title={coverageTitle(coverage)}>{formatCoverage(coverage)}</span>
-              <span className="font-normal text-fg-3">{coverageScope(coverage)}</span>
+              {t('Coverage:')}{' '}
+              <span className="text-win" title={coverageTitle(coverage, t)}>{formatCoverage(coverage)}</span>
+              <span className="font-normal text-fg-3">{coverageScope(coverage, t)}</span>
             </span>
           </div>
 
           <select
             value={targetGames}
             onChange={(e) => setTargetGames(Number(e.target.value))}
-            aria-label="Target gap frequency"
+            aria-label={t('Target gap frequency')}
             className="rounded-md border border-fg/10 bg-surface px-2 py-0.5 text-2xs font-semibold text-fg outline-none focus:border-ink cursor-pointer"
           >
             {CHESSBOOK_DEPTH_PRESETS.map((p) => (
               <option key={p.id} value={p.targetGames}>
-                {p.label}
+                {t(p.label)}
               </option>
             ))}
           </select>
@@ -1170,22 +1174,22 @@ export default function ChessbookBuilderPanel({
               <Wand2 className="h-3.5 w-3.5" />
               <span>
                 {isFilling
-                  ? 'Auto-filling gaps...'
-                  : 'Auto-fill top gaps with the best-scoring played moves'}
+                  ? t('Filling gaps…')
+                  : t('Fill the biggest gaps with the best-scoring moves people play')}
               </span>
             </button>
           </div>
         ) : coverage.coveragePercent === null ? (
           <p className="rounded-lg border border-fg/10 px-2.5 py-1.5 text-2xs text-fg-2">
-            No game data for these positions yet, so gaps cannot be measured.
+            {t('No game data for these positions yet, so gaps cannot be measured.')}
           </p>
         ) : (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-win/30 bg-win/10 px-2.5 py-1.5">
-            <span className="flex items-center gap-1.5 text-2xs font-bold text-win" title={coverageTitle(coverage)}>
+            <span className="flex items-center gap-1.5 text-2xs font-bold text-win" title={coverageTitle(coverage, t)}>
               <CheckCircle2 className="h-3.5 w-3.5" />
               {coverage.measuredPercent < 100
-                ? `No ${targetGames}-game gaps where game data exists`
-                : `All ${targetGames}-game gaps covered`}
+                ? t('No gaps at 1 in {n} games where game data exists', { n: targetGames })
+                : t('Every gap at 1 in {n} games is covered', { n: targetGames })}
             </span>
             <button
               type="button"

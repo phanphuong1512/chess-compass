@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
 import type { ChessColor, ExplorerResult } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId } from './dag';
@@ -113,92 +114,92 @@ export interface HeuristicBadgeMeta {
 export const HEURISTIC_BADGE_META: Record<ChessFlareBadgeId, HeuristicBadgeMeta> = {
   'main-line': {
     id: 'main-line',
-    label: 'Main line',
-    description: 'This is a fundamental move to know first in this position.',
+    label: tk('Main line'),
+    description: tk('This is a fundamental move to know first in this position.'),
     color: '#22C55E',
     quality: 'best',
   },
   'common-mistake': {
     id: 'common-mistake',
-    label: 'Common mistake',
-    description: "This is a bad move that's common at your level, so you should be prepared to punish it.",
+    label: tk('Common mistake'),
+    description: tk("This is a bad move that's common at your level, so you should be prepared to punish it."),
     color: '#F97316',
     quality: 'mistake',
   },
   'trap-alert': {
     id: 'trap-alert',
-    label: 'Trap alert',
-    description: 'This move often aims for a tactical trap. Be ready for the key refutation.',
+    label: tk('Trap alert'),
+    description: tk('This move often aims for a tactical trap. Be ready for the key refutation.'),
     color: '#EF4444',
     quality: 'blunder',
   },
   'only-move': {
     id: 'only-move',
-    label: 'Only move',
-    description: 'This is the only reliable move to keep the position under control.',
+    label: tk('Only move'),
+    description: tk('This is the only reliable move to keep the position under control.'),
     color: '#38BDF8',
     quality: 'great',
   },
   'practical-choice': {
     id: 'practical-choice',
-    label: 'Practical choice',
-    description: 'Not the most precise line, but very solid and practical in real games.',
+    label: tk('Practical choice'),
+    description: tk('Not the most precise line, but very solid and practical in real games.'),
     color: '#5C8BB4',
     quality: 'great',
   },
   transposition: {
     id: 'transposition',
-    label: 'Transposition',
-    description: 'This move often transposes to a known opening structure.',
+    label: tk('Transposition'),
+    description: tk('This move often transposes to a known opening structure.'),
     color: '#96BC4B',
     quality: 'best',
   },
   'anti-theory': {
     id: 'anti-theory',
-    label: 'Anti-theory',
-    description: 'This move quickly takes the game out of standard theory.',
+    label: tk('Anti-theory'),
+    description: tk('This move quickly takes the game out of standard theory.'),
     color: '#F43F5E',
     quality: 'inaccuracy',
   },
   'critical-test': {
     id: 'critical-test',
-    label: 'Critical test',
-    description: 'This move puts immediate pressure and asks concrete questions.',
+    label: tk('Critical test'),
+    description: tk('This move puts immediate pressure and asks concrete questions.'),
     color: '#EF4444',
     quality: 'great',
   },
   'endgame-friendly': {
     id: 'endgame-friendly',
-    label: 'Endgame-friendly',
-    description: 'This line tends to simplify toward a favorable endgame.',
+    label: tk('Endgame-friendly'),
+    description: tk('This line tends to simplify toward a favorable endgame.'),
     color: '#81B64C',
     quality: 'best',
   },
   'time-pressure-weapon': {
     id: 'time-pressure-weapon',
-    label: 'Time-pressure weapon',
-    description: 'Easy to play, but hard to refute quickly under time pressure.',
+    label: tk('Time-pressure weapon'),
+    description: tk('Easy to play, but hard to refute quickly under time pressure.'),
     color: '#A855F7',
     quality: 'great',
   },
   'model-move': {
     id: 'model-move',
-    label: 'Model move',
-    description: 'A model move to remember: principled and easy to reuse in similar positions.',
+    label: tk('Model move'),
+    description: tk('A model move to remember: principled and easy to reuse in similar positions.'),
     color: '#10B981',
     quality: 'best',
   },
   'sharpest-line': {
     id: 'sharpest-line',
-    label: 'Sharpest line',
-    description: 'This line is highly forcing and concrete. Accuracy matters immediately.',
+    label: tk('Sharpest line'),
+    description: tk('This line is highly forcing and concrete. Accuracy matters immediately.'),
     color: '#1BACA6',
     quality: 'brilliant',
   },
   'hidden-gem': {
     id: 'hidden-gem',
-    label: 'Hidden gem',
-    description: 'An uncommon move that can create practical chances if you know the idea.',
+    label: tk('Hidden gem'),
+    description: tk('An uncommon move that can create practical chances if you know the idea.'),
     color: '#2DD4BF',
     quality: 'great',
   },
@@ -210,6 +211,8 @@ export interface MoveHeuristicAnalysis {
   badge: ChessFlareBadgeId | null;
   insightTitle: string;
   coachDescription: string;
+  /** Placeholders for `coachDescription` (an i18n key). */
+  coachParams?: Record<string, string>;
   motifs: string[];
 }
 
@@ -379,8 +382,8 @@ export function analyzeMoveHeuristics(params: {
     return {
       quality,
       badge: rankIndex === 0 ? 'main-line' : null,
-      insightTitle: rankIndex === 0 ? 'Main line' : 'Playable alternative',
-      coachDescription: 'A standard continuation in this position.',
+      insightTitle: rankIndex === 0 ? tk('Main line') : tk('Playable alternative'),
+      coachDescription: tk('A standard continuation in this position.'),
       motifs,
     };
   }
@@ -462,54 +465,59 @@ export function analyzeMoveHeuristics(params: {
   }
 
   // Human-readable title & Coach note (matching ChessFlare renderCardText)
-  let insightTitle = 'Sound continuation';
-  let coachDescription = 'Maintains a balanced structure with flexible piece placement.';
+  let insightTitle = tk('Sound continuation');
+  let coachParams: Record<string, string> | undefined;
+  let coachDescription = tk('Maintains a balanced structure with flexible piece placement.');
 
   if (motifs.includes('missedMate')) {
-    insightTitle = 'Mating threat';
-    coachDescription = 'Creates direct threats against the enemy king that demand immediate defense.';
+    insightTitle = tk('Mating threat');
+    coachDescription = tk('Creates direct threats against the enemy king that demand immediate defense.');
   } else if (motifs.includes('onlyMove')) {
-    insightTitle = 'Critical only move';
-    coachDescription = 'There is a steep evaluation drop after alternatives — memorize this exact reply.';
+    insightTitle = tk('Critical only move');
+    coachDescription = tk('There is a steep evaluation drop after alternatives — memorize this exact reply.');
   } else if (motifs.includes('fork')) {
-    insightTitle = 'Fork motif';
-    coachDescription = 'Attacks multiple high-value targets simultaneously to win tempo or material.';
+    insightTitle = tk('Fork motif');
+    coachDescription = tk('Attacks multiple high-value targets simultaneously to win tempo or material.');
   } else if (motifs.includes('gambit')) {
-    insightTitle = 'Dynamic gambit';
-    coachDescription = 'Accepts a temporary pawn sacrifice for rapid piece development and open lines.';
+    insightTitle = tk('Dynamic gambit');
+    coachDescription = tk('Accepts a temporary pawn sacrifice for rapid piece development and open lines.');
   } else if (motifs.includes('f7Pressure')) {
-    insightTitle = `Pressure on ${moverColor === 'w' ? 'f7' : 'f2'}`;
-    coachDescription = 'Targets the vulnerable king pawn immediately and generates tactical ideas.';
+    insightTitle = moverColor === 'w' ? tk('Pressure on f7') : tk('Pressure on f2');
+    coachDescription = tk('Targets the vulnerable king pawn immediately and generates tactical ideas.');
   } else if (motifs.includes('tempoAttack')) {
-    insightTitle = 'Tempo gain';
-    coachDescription = 'Improves piece activity while forcing an enemy piece to retreat or defend.';
+    insightTitle = tk('Tempo gain');
+    coachDescription = tk('Improves piece activity while forcing an enemy piece to retreat or defend.');
   } else if (motifs.includes('antiPrinciple') || quality === 'mistake' || quality === 'blunder') {
-    insightTitle = 'Anti-principle / Inaccurate';
-    coachDescription = 'Neglects development or king safety; strong opponents can punish this quickly.';
+    insightTitle = tk('Anti-principle / Inaccurate');
+    coachDescription = tk('Neglects development or king safety; strong opponents can punish this quickly.');
   } else if (motifs.includes('earlyQueenMove')) {
-    insightTitle = 'Early queen sortie';
-    coachDescription = 'Brings the queen out early to press immediately, though opponents may chase it for tempo.';
+    insightTitle = tk('Early queen sortie');
+    coachDescription = tk('Brings the queen out early to press immediately, though opponents may chase it for tempo.');
   } else if (motifs.includes('castle')) {
-    insightTitle = 'King safety';
-    coachDescription = 'Tucks the king away early and connects rooks onto the central files.';
+    insightTitle = tk('King safety');
+    coachDescription = tk('Tucks the king away early and connects rooks onto the central files.');
   } else if (motifs.includes('knightCentralization')) {
-    insightTitle = 'Central knight';
-    coachDescription = `Places the knight on ${moveObj.to}, controlling vital central squares.`;
+    insightTitle = tk('Central knight');
+    coachDescription = tk('Places the knight on {square}, controlling vital central squares.');
+    coachParams = { square: moveObj.to };
   } else if (motifs.includes('bishopActivity')) {
-    insightTitle = 'Active bishop';
-    coachDescription = `Develops the bishop to an energetic diagonal at ${moveObj.to}.`;
+    insightTitle = tk('Active bishop');
+    coachDescription = tk('Develops the bishop to an energetic diagonal at {square}.');
+    coachParams = { square: moveObj.to };
   } else if (motifs.includes('openFileRook')) {
-    insightTitle = 'Open file rook';
-    coachDescription = `Activates the rook down the open ${moveObj.to[0]}-file.`;
+    insightTitle = tk('Open file rook');
+    coachDescription = tk('Activates the rook down the open {file}-file.');
+    coachParams = { file: moveObj.to[0] };
   } else if (motifs.includes('centerBreak')) {
-    insightTitle = 'Center control';
-    coachDescription = `Contests key central squares directly via ${moveObj.san}.`;
+    insightTitle = tk('Center control');
+    coachDescription = tk('Contests key central squares directly via {move}.');
+    coachParams = { move: moveObj.san };
   } else if (motifs.includes('pawnChain')) {
-    insightTitle = 'Pawn chain';
-    coachDescription = 'Reinforces connected pawns for lasting structural stability.';
+    insightTitle = tk('Pawn chain');
+    coachDescription = tk('Reinforces connected pawns for lasting structural stability.');
   } else if (rankIndex >= 1 && cpLoss <= 25) {
-    insightTitle = 'Solid secondary option';
-    coachDescription = 'Keeps evaluation nearly equal to the top engine line while sidestepping main theory.';
+    insightTitle = tk('Solid secondary option');
+    coachDescription = tk('Keeps evaluation nearly equal to the top engine line while sidestepping main theory.');
   }
 
   return {
@@ -517,6 +525,7 @@ export function analyzeMoveHeuristics(params: {
     badge,
     insightTitle,
     coachDescription,
+    coachParams,
     motifs,
   };
 }

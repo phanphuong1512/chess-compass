@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
@@ -89,6 +90,7 @@ export default function InlineStudyDock({
   onPromoteMove,
   onHoverMove,
 }: InlineStudyDockProps) {
+  const { t, tp } = useI18n();
   const [dockTab, setDockTab] = useState<'graph' | 'reading'>('graph');
   const [gapCursor, setGapCursor] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -315,7 +317,7 @@ export default function InlineStudyDock({
             }`}
           >
             <ListOrdered className="h-3.5 w-3.5" />
-            <span>Reading</span>
+            <span>{t('Reading')}</span>
           </button>
           <button
             type="button"
@@ -327,7 +329,7 @@ export default function InlineStudyDock({
             }`}
           >
             <GitBranch className="h-3.5 w-3.5 text-ink" />
-            <span>Graph</span>
+            <span>{t('Graph')}</span>
           </button>
 
           {activeEdge && (onDeleteMove || onPromoteMove) && (
@@ -340,10 +342,10 @@ export default function InlineStudyDock({
                   type="button"
                   onClick={() => onPromoteMove(activeEdge)}
                   className="flex items-center gap-1 rounded bg-ink/15 hover:bg-ink/25 border border-ink/35 px-1.5 py-0.5 text-2xs font-bold text-ink transition-colors cursor-pointer"
-                  title={`Promote ${activeEdge.san} to Main Line`}
+                  title={t('Make {move} the main line', { move: activeEdge.san })}
                 >
                   <Star className="h-3 w-3" />
-                  <span className="hidden xl:inline">Main</span>
+                  <span className="hidden xl:inline">{t('Main')}</span>
                 </button>
               )}
               {onDeleteMove && (
@@ -351,10 +353,10 @@ export default function InlineStudyDock({
                   type="button"
                   onClick={() => onDeleteMove(activeEdge)}
                   className="flex items-center gap-1 rounded bg-loss/15 hover:bg-loss/25 border border-loss/35 px-1.5 py-0.5 text-2xs font-bold text-loss transition-colors cursor-pointer"
-                  title={`Delete ${activeEdge.san} and its branch`}
+                  title={t('Delete {move} and its branch', { move: activeEdge.san })}
                 >
                   <Trash2 className="h-3 w-3" />
-                  <span className="hidden xl:inline">Delete</span>
+                  <span className="hidden xl:inline">{t('Delete')}</span>
                 </button>
               )}
             </div>
@@ -363,11 +365,11 @@ export default function InlineStudyDock({
 
         <div className="flex items-center gap-2 min-w-0">
           <span className="hidden sm:inline text-2xs font-mono text-fg-2 truncate">
-            Coverage{' '}
-            <strong className="text-win" title={coverageTitle(coverage)}>{formatCoverage(coverage)}</strong>
-            {coverageScope(coverage)}
+            {t('Coverage')}{' '}
+            <strong className="text-win" title={coverageTitle(coverage, t)}>{formatCoverage(coverage)}</strong>
+            {coverageScope(coverage, t)}
             {coverage.gaps.length > 0 && (
-              <> · {coverage.gaps.length} gaps</>
+              <> · {tp(coverage.gaps.length, '{n} gap', '{n} gaps')}</>
             )}
           </span>
 
@@ -376,10 +378,10 @@ export default function InlineStudyDock({
               type="button"
               onClick={handleNextGap}
               className="flex items-center gap-1.5 rounded-md bg-ink/15 hover:bg-ink/25 border border-ink/35 px-2.5 py-1 text-2xs font-bold text-ink transition-colors cursor-pointer shrink-0"
-              title="Jump to next unprepared gap in your repertoire"
+              title={t('Jump to next unprepared gap in your repertoire')}
             >
               <Crosshair className="h-3.5 w-3.5" />
-              <span>Next line to prepare</span>
+              <span>{t('Next line to prepare')}</span>
             </button>
           )}
 
@@ -387,7 +389,7 @@ export default function InlineStudyDock({
             type="button"
             onClick={onToggleCollapse}
             className="p-1 rounded-md text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-            title={collapsed ? 'Expand study dock' : 'Collapse study dock'}
+            title={collapsed ? t('Expand study panel') : t('Collapse study panel')}
           >
             {collapsed ? (
               <ChevronUp className="h-4 w-4" />
@@ -500,7 +502,7 @@ export default function InlineStudyDock({
                               onDeleteMove(n.edge!);
                             }}
                             className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-loss hover:bg-loss text-fg border border-loss/50 flex items-center justify-center text-2xs font-black transition-opacity cursor-pointer"
-                            title={`Delete ${prefix}${n.san} & branch`}
+                            title={t('Delete {move} and its branch', { move: `${prefix}${n.san}` })}
                           >
                             ×
                           </button>
@@ -516,7 +518,7 @@ export default function InlineStudyDock({
                 <div className="px-3 py-1.5 border-t border-fg/[0.06] bg-surface flex items-center justify-center gap-1.5 overflow-x-auto shrink-0">
                   <Sparkles className="h-3 w-3 text-ink shrink-0" />
                   <span className="text-2xs text-fg-2 font-semibold mr-1 shrink-0">
-                    Try next:
+                    {t('Try next:')}
                   </span>
                   {bottomReplyChips.map((chip) => (
                     <button
@@ -547,14 +549,14 @@ export default function InlineStudyDock({
             <div className="flex-1 overflow-y-auto bg-canvas/60">
               {readingRows.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-xs text-fg-3">
-                  Play a move on the board or pick a line to view the reading sheet.
+                  {t('Play a move on the board or pick a line to view the reading sheet.')}
                 </div>
               ) : (
                 <div className="divide-y divide-fg/[0.04] text-xs font-mono">
                   <div className="grid grid-cols-[40px_1fr_1fr] bg-fg/[0.03] px-3 py-1 text-2xs font-bold text-fg-2 sticky top-0">
                     <span>#</span>
-                    <span>White</span>
-                    <span>Black</span>
+                    <span>{t('White')}</span>
+                    <span>{t('Black')}</span>
                   </div>
                   {readingRows.map((row) => (
                     <div
@@ -585,7 +587,7 @@ export default function InlineStudyDock({
                               type="button"
                               onClick={() => onDeleteMove(row.white!.edge)}
                               className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-loss/20 text-loss transition-opacity cursor-pointer"
-                              title={`Delete ${row.white.edge.san}`}
+                              title={t('Delete {move}', { move: row.white.edge.san })}
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -618,7 +620,7 @@ export default function InlineStudyDock({
                               type="button"
                               onClick={() => onDeleteMove(row.black!.edge)}
                               className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-loss/20 text-loss transition-opacity cursor-pointer"
-                              title={`Delete ${row.black.edge.san}`}
+                              title={t('Delete {move}', { move: row.black.edge.san })}
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>

@@ -1,20 +1,22 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ArrowRight, CheckCircle2, ExternalLink, Eye, Lightbulb, Loader2, RotateCcw, XCircle } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import { checkPuzzleMove, themeLabel, type Puzzle } from '@/lib/chess/puzzles';
+import { tk } from '@/lib/i18n';
 import ChessBoard from './ChessBoard';
 
 type Status = 'solving' | 'wrong' | 'solved' | 'revealed';
 type Angle = 'mix' | 'opening' | 'middlegame' | 'endgame';
 
 const ANGLES: Array<{ id: Angle; label: string }> = [
-  { id: 'mix', label: 'Mixed' },
-  { id: 'opening', label: 'Opening' },
-  { id: 'middlegame', label: 'Middlegame' },
-  { id: 'endgame', label: 'Endgame' },
+  { id: 'mix', label: tk('Mixed') },
+  { id: 'opening', label: tk('Opening') },
+  { id: 'middlegame', label: tk('Middlegame') },
+  { id: 'endgame', label: tk('Endgame') },
 ];
 
 const STATS_KEY = 'cc_puzzle_stats';
@@ -46,6 +48,7 @@ const play = (fen: string, uci: string) => {
 
 /** Lichess puzzles, played out move by move: every solver move of the line must be found. */
 export default function PuzzlesView() {
+  const { t, num } = useI18n();
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +87,7 @@ export default function PuzzlesView() {
     try {
       const res = await fetch(url, { cache: 'no-store' });
       const body = await res.json();
-      if (!res.ok || !body.success) throw new Error(body.error || 'Could not load a puzzle.');
+      if (!res.ok || !body.success) throw new Error(t('Could not load a puzzle.'));
       const p = body.data as Puzzle;
       setPuzzle(p);
       setFen(p.fen);
@@ -95,11 +98,11 @@ export default function PuzzlesView() {
       setHint(false);
       setBusy(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load a puzzle.');
+      setError(t('Could not load a puzzle.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load('/api/puzzles/daily');
@@ -180,14 +183,14 @@ export default function PuzzlesView() {
       <div className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-narrow text-2xl font-bold text-fg">Puzzles</h1>
-            <p className="mt-1 text-xs text-fg-2">Real puzzles from the Lichess puzzle database. Find every move of the line.</p>
+            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Puzzles')}</h1>
+            <p className="mt-1 text-xs text-fg-2">{t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}</p>
           </div>
           <dl className="grid grid-cols-3 gap-4 text-right">
             {[
-              ['Solved', stats.solved],
-              ['Failed', stats.failed],
-              ['Streak', stats.streak],
+              [t('Solved'), stats.solved],
+              [t('Failed'), stats.failed],
+              [t('Streak'), stats.streak],
             ].map(([k, v]) => (
               <div key={k as string}>
                 <dt className="text-2xs text-fg-3">{k}</dt>
@@ -201,23 +204,23 @@ export default function PuzzlesView() {
           <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-sm text-loss">
             <span>{error}</span>
             <button type="button" onClick={next} className="rounded-md border border-loss/40 px-2 py-1 text-xs font-semibold">
-              Try again
+              {t('Try again')}
             </button>
           </div>
         )}
 
         {loading && !puzzle ? (
           <div className="flex justify-center p-10">
-            <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label="Loading puzzle" />
+            <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label={t('Loading puzzle')} />
           </div>
         ) : (
           puzzle && (
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
               <div className="rounded-xl border border-line bg-surface p-3 sm:p-4 lg:col-span-7">
                 <div className="mb-3 flex items-center justify-between px-1">
-                  <TurnIndicatorBadge turn={puzzle.orientation} label={puzzle.orientation === 'white' ? 'White to move' : 'Black to move'} />
+                  <TurnIndicatorBadge turn={puzzle.orientation} label={puzzle.orientation === 'white' ? t('White to move') : t('Black to move')} />
                   <span className="text-2xs tabular-nums text-fg-2">
-                    Rating {puzzle.rating} · {puzzle.plays.toLocaleString('en-US')} plays
+                    {t('Rating {rating} · {plays} plays', { rating: puzzle.rating, plays: num(puzzle.plays) })}
                   </span>
                 </div>
                 <div className="mx-auto max-w-[480px]">
@@ -235,28 +238,27 @@ export default function PuzzlesView() {
               <div className="space-y-4 lg:col-span-5">
                 <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
                   <div className="flex flex-wrap gap-1.5">
-                    {puzzle.themes.map((t) => (
-                      <span key={t} className="rounded-md bg-sunken px-2 py-0.5 text-2xs font-medium text-fg-2">
-                        {themeLabel(t)}
+                    {puzzle.themes.map((theme) => (
+                      <span key={theme} className="rounded-md bg-sunken px-2 py-0.5 text-2xs font-medium text-fg-2">
+                        {themeLabel(theme, t)}
                       </span>
                     ))}
                   </div>
 
                   <p className="text-sm text-fg-2">
-                    Move <span className="tabular-nums font-semibold text-fg">{Math.min(found + 1, solverMoves)}</span> of{' '}
-                    <span className="tabular-nums">{solverMoves}</span>
+                    {t('Move {n} of {total}', { n: Math.min(found + 1, solverMoves), total: solverMoves })}
                   </p>
 
                   {status === 'wrong' && (
                     <p className="flex items-center gap-2 text-sm font-semibold text-loss" role="status">
                       <XCircle className="h-4 w-4" aria-hidden="true" />
-                      Not the move. Try again or reveal the line.
+                      {t('Not the move. Try again or reveal the line.')}
                     </p>
                   )}
                   {status === 'solved' && (
                     <p className="flex items-center gap-2 text-sm font-semibold text-win" role="status">
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      {failedThis ? 'Line completed (counted as failed).' : 'Solved.'}
+                      {failedThis ? t('Line completed (counted as failed).') : t('Solved.')}
                     </p>
                   )}
                   {(status === 'solved' || status === 'revealed') && (
@@ -273,7 +275,7 @@ export default function PuzzlesView() {
                           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-60"
                         >
                           <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                          Hint: piece to move
+                          {t('Hint: piece to move')}
                         </button>
                         <button
                           type="button"
@@ -281,7 +283,7 @@ export default function PuzzlesView() {
                           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                         >
                           <Eye className="h-4 w-4" aria-hidden="true" />
-                          Reveal
+                          {t('Reveal')}
                         </button>
                       </>
                     )}
@@ -292,7 +294,7 @@ export default function PuzzlesView() {
                         className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                       >
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        Replay
+                        {t('Replay')}
                       </button>
                     )}
                     <button
@@ -302,14 +304,14 @@ export default function PuzzlesView() {
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-on-ink hover:bg-ink-strong disabled:opacity-60"
                     >
                       {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-                      Next puzzle
+                      {t('Next puzzle')}
                     </button>
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-line bg-surface p-4">
-                  <p className="mb-2 text-xs font-medium text-fg-2">Next puzzles</p>
-                  <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label="Puzzle theme">
+                  <p className="mb-2 text-xs font-medium text-fg-2">{t('Next puzzles')}</p>
+                  <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Puzzle theme')}>
                     {ANGLES.map((a) => (
                       <button
                         key={a.id}
@@ -320,7 +322,7 @@ export default function PuzzlesView() {
                           angle === a.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                         }`}
                       >
-                        {a.label}
+                        {t(a.label)}
                       </button>
                     ))}
                   </div>
@@ -330,7 +332,7 @@ export default function PuzzlesView() {
                     rel="noreferrer"
                     className="mt-3 inline-flex items-center gap-1 text-xs text-fg-2 hover:text-fg"
                   >
-                    Source game on Lichess
+                    {t('Source game on Lichess')}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
