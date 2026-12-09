@@ -80,7 +80,7 @@ import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import MistakeReviewView from '@/components/study/MistakeReviewView';
 
-import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
+import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
@@ -391,7 +391,7 @@ export default function StudyPage() {
       // 2. Fetch full graph (nodes, edges, FSRS cards) from Cloudflare D1
       const graph = await fetchGraphFromD1();
       setAllNodes(graph.nodes);
-      setAllEdges(graph.edges);
+      setAllEdges(dedupeEdges(graph.edges));
       setAllCards(graph.cards);
 
       // 3. Fetch real deviations from Cloudflare D1

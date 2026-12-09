@@ -54,15 +54,29 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 const SIDE_KEY = 'cc_explorer_side';
 const STATUS_DOT: Record<LineStatus, string> = { clean: 'bg-win', shaky: 'bg-warn', weak: 'bg-loss', unlearned: 'bg-line-strong' };
 const LIST_CAP = 12;
+/** Database moves shown before "Show more": enough for the usual candidates, short enough to keep the panel on screen. */
+const MOVE_CAP = 6;
 
-function Panel({ title, action, children, className = '' }: { title: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Panel({
+  title,
+  action,
+  children,
+  className = '',
+  bodyClassName = '',
+}: {
+  title: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
   return (
     <section className={`rounded-xl border border-line bg-surface ${className}`}>
-      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-        <h3 className="text-sm font-semibold text-fg">{title}</h3>
+      <header className="flex min-h-[2.75rem] items-center justify-between gap-3 border-b border-line px-3 py-1.5">
+        <h3 className="flex min-w-0 items-center gap-1 text-sm font-semibold text-fg">{title}</h3>
         {action}
       </header>
-      <div className="p-4">{children}</div>
+      <div className={`px-3 py-2 ${bodyClassName}`}>{children}</div>
     </section>
   );
 }
@@ -174,6 +188,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const [flipped, setFlipped] = useState(false);
   const [engineOn, setEngineOn] = useState(false);
   const [linesView, setLinesView] = useState<'list' | 'coverage'>('list');
+  const [linesTab, setLinesTab] = useState<'lines' | 'courses'>('lines');
   const [source, setSource] = useState<DatabaseSource>('masters');
   const [openRep, setOpenRep] = useState<string | null>(null);
   const [showAllMoves, setShowAllMoves] = useState(false);
@@ -266,7 +281,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const positionName = opening ? `${opening.eco} ${opening.name}` : cursor === 0 && rootFen === STARTING_FEN ? 'Starting position' : 'Position';
 
   const maxLines = Math.max(1, ...rows.map((r) => r.yourLines));
-  const shownRows = showAllMoves ? rows : rows.slice(0, 8);
+  const shownRows = showAllMoves ? rows : rows.slice(0, MOVE_CAP);
   const ownMoveSet = new Set(repMoves.map((m) => m.san));
 
   const arrows = useMemo(() => {
@@ -325,11 +340,11 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const navBtn = 'inline-flex h-9 w-10 items-center justify-center rounded-md text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent';
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-narrow text-2xl font-bold text-fg">Opening explorer</h2>
-          <p className="text-sm text-fg-2">Your repertoire, your review history and the database, side by side for any position.</p>
+    <div className="mx-auto w-full max-w-[1280px] px-4 py-4 sm:px-6">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <h2 className="font-narrow text-xl font-bold text-fg">Opening explorer</h2>
+          <p className="hidden truncate text-xs text-fg-3 md:block">Your repertoire, your review history and the database for any position.</p>
         </div>
         <Segmented
           label="Repertoire colour"
@@ -342,9 +357,11 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
         />
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
+      {/* The board column is sized from the viewport height, so the board, its controls
+          and the top of the data column fit on one screen without scrolling. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,min(34rem,calc(100dvh-15.5rem)))_minmax(0,1fr)]">
         {/* Board column */}
-        <div className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+        <div className="space-y-2 lg:sticky lg:top-4 lg:self-start">
           <div className="flex gap-2">
             {engineOn && (
               <div className="w-4 shrink-0">
@@ -441,6 +458,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 }}
                 spellCheck={false}
                 autoComplete="off"
+                title="Paste a FEN and press Enter to explore it. Arrow keys step through moves."
                 className="min-w-0 flex-1 truncate rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs tabular-nums text-fg"
               />
               <button
@@ -453,21 +471,24 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               </button>
             </div>
             <p className="mt-1 min-h-[1rem] text-2xs text-fg-3" aria-live="polite">
-              {fenError ? <span className="text-loss">{fenError}</span> : copied ? 'FEN copied.' : fenDraft !== null ? 'Press Enter to load this position.' : 'Paste a FEN and press Enter to explore it. Arrow keys step through moves.'}
+              {fenError ? <span className="text-loss">{fenError}</span> : copied ? 'FEN copied.' : fenDraft !== null ? 'Press Enter to load this position.' : ''}
             </p>
           </div>
         </div>
 
         {/* Data column */}
-        <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-narrow text-xl font-bold text-fg">{positionName}</p>
+        {/* On large screens the data column is one screen tall: engine and database moves keep
+            their size and the lines panel takes the rest, scrolling inside itself. */}
+        <div className="min-w-0 space-y-3 lg:flex lg:h-[calc(100dvh-8.5rem)] lg:flex-col lg:space-y-0 lg:gap-3 lg:overflow-y-auto">
+          <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
+            <p className="font-narrow text-lg font-bold text-fg">{positionName}</p>
             <p className="text-xs tabular-nums text-fg-3">
               {through.length} of your {side} lines pass here
             </p>
           </div>
 
           {engineOn && (
+            <div className="shrink-0">
             <LiveEngineBar
               engine={engine}
               fen={fen}
@@ -476,9 +497,11 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               defaultShowLines
               showToggle={false}
             />
+            </div>
           )}
 
           <Panel
+            className="shrink-0"
             title="Moves here"
             action={
               <Segmented
@@ -492,7 +515,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               />
             }
           >
-            <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-3">
+            <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-fg-3">
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-ink" /> your lines
               </span>
@@ -523,7 +546,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 <tbody className="divide-y divide-line">
                   {shownRows.map((r) => (
                     <tr key={r.san} className="group cursor-pointer hover:bg-sunken" onClick={() => play(r.san)}>
-                      <td className="w-14 py-2 pl-1 align-middle">
+                      <td className="w-14 py-1 pl-1 align-middle">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -535,8 +558,8 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                           {r.san}
                         </button>
                       </td>
-                      <td className="py-2 pr-3 align-middle">
-                        <div className="space-y-1">
+                      <td className="py-1 pr-3 align-middle">
+                        <div className="space-y-0.5">
                           <div className="h-1.5 rounded-full bg-sunken">
                             {r.yourLines > 0 && <div className="h-1.5 rounded-full bg-ink" style={{ width: `${(r.yourLines / maxLines) * 100}%` }} />}
                           </div>
@@ -551,13 +574,13 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                           )}
                         </div>
                       </td>
-                      <td className="w-24 py-2 text-right align-middle text-xs tabular-nums">
+                      <td className="w-24 py-1 text-right align-middle text-2xs leading-tight tabular-nums">
                         <span className="block text-fg">{r.yourLines ? `${r.yourLines} line${r.yourLines > 1 ? 's' : ''}` : <span className="text-fg-3">not in your lines</span>}</span>
                         <span className="block text-fg-3">
                           {r.share !== null ? `${r.share}%, ${compact.format(r.games)}` : 'no games'}
                         </span>
                       </td>
-                      <td className="hidden w-36 py-2 pl-3 align-middle sm:table-cell">
+                      <td className="hidden w-36 py-1 pl-3 align-middle sm:table-cell">
                         <WdbBar white={r.white} draws={r.draws} black={r.black} />
                       </td>
                     </tr>
@@ -565,9 +588,9 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 </tbody>
               </table>
             )}
-            {rows.length > 8 && (
-              <button type="button" onClick={() => setShowAllMoves((v) => !v)} className="mt-2 text-xs font-semibold text-ink hover:underline">
-                {showAllMoves ? 'Show fewer moves' : `Show ${rows.length - 8} more moves`}
+            {rows.length > MOVE_CAP && (
+              <button type="button" onClick={() => setShowAllMoves((v) => !v)} className="mt-1 text-xs font-semibold text-ink hover:underline">
+                {showAllMoves ? 'Show fewer moves' : `Show ${rows.length - MOVE_CAP} more moves`}
               </button>
             )}
             {(db.offline || db.needsToken) && (
@@ -589,11 +612,35 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
           <Panel
             title={
-              <>
-                Your lines <span className="font-normal tabular-nums text-fg-3">({through.length})</span>
-              </>
+              <span role="tablist" aria-label="Lines through this position" className="flex items-center gap-1">
+                {(
+                  [
+                    { id: 'lines', label: 'Your lines', count: through.length },
+                    { id: 'courses', label: 'Library courses', count: courses.length },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`explorer-tab-${t.id}`}
+                    aria-selected={linesTab === t.id}
+                    aria-controls="explorer-lines-panel"
+                    onClick={() => setLinesTab(t.id)}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm transition-colors ${
+                      linesTab === t.id ? 'bg-sunken font-semibold text-fg' : 'font-medium text-fg-3 hover:text-fg'
+                    }`}
+                  >
+                    {t.id === 'courses' && <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {t.label} <span className="font-normal tabular-nums text-fg-3">({t.count})</span>
+                  </button>
+                ))}
+              </span>
             }
+            className="lg:flex lg:min-h-[11rem] lg:flex-1 lg:flex-col"
+            bodyClassName="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
             action={
+              linesTab === 'lines' && (
               <Segmented
                 label="Lines view"
                 value={linesView}
@@ -603,9 +650,42 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                   { id: 'coverage', label: <PieChart className="h-3.5 w-3.5" aria-label="Coverage chart" />, title: 'Coverage chart' },
                 ]}
               />
+              )
             }
           >
-            {through.length === 0 ? (
+            <div id="explorer-lines-panel" role="tabpanel" aria-labelledby={`explorer-tab-${linesTab}`}>
+            {linesTab === 'courses' ? (
+              courses.length === 0 ? (
+                <p className="py-2 text-sm text-fg-3">No library course reaches this position.</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {courses.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-fg">{c.title}</p>
+                        <p className="text-xs text-fg-3">
+                          For {c.color === 'white' ? 'White' : 'Black'}, {c.lines} line{c.lines > 1 ? 's' : ''} through here
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        {c.next.slice(0, 3).map((n) => (
+                          <button
+                            key={n.san}
+                            type="button"
+                            onClick={() => play(n.san)}
+                            className="rounded-md border border-line px-2 py-1 text-xs font-semibold tabular-nums text-fg hover:border-ink hover:text-ink"
+                            aria-label={`Play ${n.san}, ${n.lines} line${n.lines > 1 ? 's' : ''} of ${c.title}`}
+                          >
+                            {n.san} <span className="font-normal text-fg-3">{n.lines}</span>
+                          </button>
+                        ))}
+                        {c.next.length === 0 && <span className="text-xs text-fg-3">ends here</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : through.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-sm text-fg-3">
                 {sideRepCount === 0
                   ? `You have no ${side} repertoire yet. Build one in My Repertoire or copy a course from the Library.`
@@ -679,7 +759,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 })}
               </ul>
             )}
-            {through.length > 0 && linesView === 'list' && (
+            {linesTab === 'lines' && through.length > 0 && linesView === 'list' && (
               <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-fg-3">
                 {(['clean', 'shaky', 'weak', 'unlearned'] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1">
@@ -690,45 +770,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 <span>Status of the branch: {STATUS_LABEL[dominantStatus(tree.status)].toLowerCase()}.</span>
               </p>
             )}
-          </Panel>
-
-          <Panel
-            title={
-              <span className="inline-flex items-center gap-1.5">
-                <BookOpen className="h-4 w-4 text-fg-3" aria-hidden="true" /> Library courses on this position
-              </span>
-            }
-          >
-            {courses.length === 0 ? (
-              <p className="text-sm text-fg-3">No library course reaches this position.</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {courses.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-fg">{c.title}</p>
-                      <p className="text-xs text-fg-3">
-                        For {c.color === 'white' ? 'White' : 'Black'}, {c.lines} line{c.lines > 1 ? 's' : ''} through here
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 gap-1">
-                      {c.next.slice(0, 3).map((n) => (
-                        <button
-                          key={n.san}
-                          type="button"
-                          onClick={() => play(n.san)}
-                          className="rounded-md border border-line px-2 py-1 text-xs font-semibold tabular-nums text-fg hover:border-ink hover:text-ink"
-                          aria-label={`Play ${n.san}, ${n.lines} line${n.lines > 1 ? 's' : ''} of ${c.title}`}
-                        >
-                          {n.san} <span className="font-normal text-fg-3">{n.lines}</span>
-                        </button>
-                      ))}
-                      {c.next.length === 0 && <span className="text-xs text-fg-3">ends here</span>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            </div>
           </Panel>
         </div>
       </div>

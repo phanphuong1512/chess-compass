@@ -9,7 +9,10 @@ context: |
   Storage changes: new Dexie version(n+1); D1 changes as a new file in migrations/ (never edit an applied one).
   All D1 study data is per user (user_id); queries live in lib/db/studyRepository.ts.
   Capability names in openspec/specs/: repertoire-dag, srs-scheduling, deviation-detection,
-  game-review, data-persistence, auth. Reuse these before creating a new capability.
+  game-review, data-persistence, auth, opening-explorer, opponent-dossier, mistake-review.
+  Reuse these before creating a new capability.
+  Recent context: the newest folders in openspec/changes/archive/ (dated) explain the latest
+  shipped work and why; read the last two or three before starting.
 
 rules:
   proposal:

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import type { ChessColor, RepertoireEdge } from '@/types/chess';
-import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
+import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { computeRepertoireCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
 import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
@@ -124,8 +124,7 @@ export default function InlineStudyDock({
   // Build compact horizontal graph from repertoire DAG
   const graphLayout = useMemo(() => {
     const rootId = fenToNodeId(STARTING_FEN);
-    const repEdges = allEdges
-      .filter((e) => e.repertoireId === repertoireId)
+    const repEdges = dedupeEdges(allEdges.filter((e) => e.repertoireId === repertoireId))
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
     const childrenByFrom = new Map<string, RepertoireEdge[]>();

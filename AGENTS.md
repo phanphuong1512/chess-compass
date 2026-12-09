@@ -75,6 +75,10 @@ Rules:
 - Never edit another person's in-progress change without saying so in it
   (add a note under `## Notes` in its `tasks.md`).
 - `openspec list` shows active changes — check it at the start of every session.
+- For recent context, read the newest dated folders in `openspec/changes/archive/` (proposal + design):
+  they say what shipped last, why, and what was left out of scope.
+- Small fixes done in an owner session still get a short change (proposal, tasks, delta spec) and are
+  archived in the same commit, so the other side sees why the behaviour changed.
 
 ## 5. Working together (two people, two agents)
 

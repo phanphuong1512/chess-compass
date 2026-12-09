@@ -15,6 +15,25 @@ export function fenToNodeId(fen: string): string {
   return normalizeFen(fen);
 }
 
+/**
+ * One move per (position, repertoire, SAN). The same move can reach the client twice
+ * (seeded twice, stored with differently normalised FENs, merged from two loads); every
+ * copy would double each line through it, so only the first copy is kept.
+ */
+export function dedupeEdges<T extends Pick<RepertoireEdge, 'fromNodeId' | 'repertoireId' | 'san'>>(
+  edges: readonly T[]
+): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const e of edges) {
+    const key = `${e.repertoireId}\u0000${e.fromNodeId}\u0000${e.san}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(e);
+  }
+  return out;
+}
+
 const NAG_TO_CODE: Record<NAGSymbol, number> = {
   '!': 1,
   '?': 2,

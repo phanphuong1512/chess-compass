@@ -25,7 +25,7 @@ import {
 import { Chess } from 'chess.js';
 import ChessBoard from './ChessBoard';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
-import { STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
+import { STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { db } from '@/lib/db';
 
 interface RepertoireGraphProps {
@@ -149,7 +149,7 @@ export default function RepertoireGraph({
 
   // Edges filtered by active repertoire
   const repEdges = useMemo(() => {
-    return allEdges.filter((e) => e.repertoireId === repertoire.id);
+    return dedupeEdges(allEdges.filter((e) => e.repertoireId === repertoire.id));
   }, [allEdges, repertoire.id]);
 
   // 1. Build hierarchical tree from repertoire edges
