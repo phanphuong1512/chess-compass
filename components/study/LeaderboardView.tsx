@@ -11,16 +11,13 @@ const weekLabel = (start: number) =>
 
 /**
  * Weekly leaderboard of real users. Everything comes from /api/leaderboard, which counts the
- * review logs stored on the server; users appear only after choosing a public name.
+ * review logs stored on the server; every signed-in user is listed under their Google name.
  */
 export default function LeaderboardView() {
   const { user, isLoading: authLoading, loginWithGoogle } = useAuth();
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nameInput, setNameInput] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,26 +38,6 @@ export default function LeaderboardView() {
     if (user) load();
   }, [user, load]);
 
-  const saveName = async (name: string | null) => {
-    setSaving(true);
-    setNameError(null);
-    try {
-      const res = await fetch('/api/leaderboard', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      });
-      const body = await res.json();
-      if (!res.ok || !body.success) {
-        setNameError(body.error || 'Could not save the name.');
-        return;
-      }
-      setNameInput('');
-      await load();
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const shell = (children: React.ReactNode) => (
     <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
@@ -104,7 +81,9 @@ export default function LeaderboardView() {
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-narrow text-2xl font-bold text-fg">Weekly leaderboard</h1>
-          <p className="mt-1 text-xs text-fg-2">{data ? `Week of ${weekLabel(data.weekStart)}` : ' '}</p>
+          <p className="mt-1 text-xs text-fg-2">
+            {data ? `Week of ${weekLabel(data.weekStart)} · you appear as ${data.me.name}` : ' '}
+          </p>
         </div>
         {me && (
           <dl className="grid grid-cols-4 gap-4 text-right">
@@ -123,60 +102,6 @@ export default function LeaderboardView() {
         )}
       </div>
 
-      {me && (
-        <div className="rounded-xl border border-line bg-surface p-4">
-          {me.name ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="text-fg-2">
-                You appear as <span className="font-semibold text-fg">{me.name}</span>.
-              </span>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => saveName(null)}
-                className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg-2 hover:text-fg disabled:opacity-60"
-              >
-                Leave the leaderboard
-              </button>
-            </div>
-          ) : (
-            <form
-              className="space-y-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                saveName(nameInput);
-              }}
-            >
-              <p className="text-sm text-fg-2">
-                You are not on the leaderboard. Choose a public name to join: other signed-in users will see that name with your weekly XP,
-                level and streak. Your Google name, email and picture are never shown.
-              </p>
-              <div className="flex gap-2">
-                <input
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Public name"
-                  aria-label="Public name"
-                  maxLength={20}
-                  className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
-                />
-                <button
-                  type="submit"
-                  disabled={saving || !nameInput.trim()}
-                  className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink hover:bg-ink-strong disabled:opacity-60"
-                >
-                  Join
-                </button>
-              </div>
-            </form>
-          )}
-          {nameError && (
-            <p role="alert" className="mt-2 text-xs text-loss">
-              {nameError}
-            </p>
-          )}
-        </div>
-      )}
 
       {error && (
         <p role="alert" className="text-sm text-loss">
@@ -190,7 +115,7 @@ export default function LeaderboardView() {
             <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label="Loading" />
           </div>
         ) : data && data.entries.length === 0 ? (
-          <p className="p-6 text-center text-sm text-fg-2">Nobody has joined the leaderboard yet.</p>
+          <p className="p-6 text-center text-sm text-fg-2">No players yet.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -204,7 +129,7 @@ export default function LeaderboardView() {
             </thead>
             <tbody className="divide-y divide-line">
               {data?.entries.map((e) => (
-                <tr key={e.name} className={e.isMe ? 'bg-ink/10' : undefined}>
+                <tr key={e.rank} className={e.isMe ? 'bg-ink/10' : undefined}>
                   <td className="px-4 py-2.5 tabular-nums text-fg-2">{e.rank}</td>
                   <td className="px-2 py-2.5 font-semibold text-fg">
                     {e.name}

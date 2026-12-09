@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { wrapNodeSqlite } from '../sqliteAdapter';
 import type { D1DatabaseLike } from '../d1';
-import { getLeaderboard, setLeaderboardName } from '../leaderboardRepository';
+import { displayName, getLeaderboard } from '../leaderboardRepository';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
 
@@ -55,46 +55,42 @@ async function seed(db: D1DatabaseLike) {
   await log('bob', 'c1', NOW - 2 * D);
   await log('bob', 'c2', NOW - 2 * D);
   await log('bob', 'c3', NOW + 3 * D);
-  // carol never joins the leaderboard
   for (let i = 0; i < 20; i++) await log('carol', `c${i}`, NOW);
 }
 
 describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavailable' }, () => {
-  test('only opted-in users are listed, XP is capped and weekly', async () => {
+  test('every signed-in user is listed under their Google name, XP capped and weekly', async () => {
     const db = freshDb();
     await seed(db);
-    await setLeaderboardName(db, 'alice', 'Alice_K');
-    await setLeaderboardName(db, 'bob', 'bobby');
 
-    const view = await getLeaderboard(db, 'carol', NOW);
+    const view = await getLeaderboard(db, 'alice', NOW);
     assert.deepEqual(
       view.entries.map((e) => [e.name, e.weeklyXp, e.streak]),
       [
-        ['Alice_K', 50, 2],
-        ['bobby', 20, 0],
+        ['CAROL', 200, 1],
+        ['ALICE', 50, 2],
+        ['BOB', 20, 0],
       ]
     );
-    // carol sees her own numbers but is not ranked
-    assert.equal(view.me.name, null);
-    assert.equal(view.me.rank, null);
-    assert.equal(view.me.weeklyXp, 200);
-    assert.equal(view.me.streak, 1);
-
-    const alice = await getLeaderboard(db, 'alice', NOW);
-    assert.equal(alice.me.rank, 1);
-    assert.equal(alice.me.totalXp, 60);
-    assert.ok(alice.entries[0].isMe);
-    assert.equal(JSON.stringify(alice).includes('example.com'), false, 'no emails leave the server');
+    assert.equal(view.me.name, 'ALICE');
+    assert.equal(view.me.rank, 2);
+    assert.equal(view.me.totalXp, 60);
+    assert.ok(view.entries[1].isMe);
+    const json = JSON.stringify(view);
+    assert.equal(json.includes('example.com'), false, 'no emails leave the server');
+    assert.equal(json.includes('"alice"'), false, 'no user ids leave the server');
   });
 
-  test('names are validated, unique regardless of case, and can be removed', async () => {
+  test('legacy rows are not players', async () => {
     const db = freshDb();
     await seed(db);
-    await setLeaderboardName(db, 'alice', 'Knight');
-    await assert.rejects(setLeaderboardName(db, 'bob', 'knight'), /taken/);
-    await assert.rejects(setLeaderboardName(db, 'bob', 'x'), /3-20/);
-    await setLeaderboardName(db, 'alice', null);
-    assert.equal((await getLeaderboard(db, 'bob', NOW)).entries.length, 0);
-    await setLeaderboardName(db, 'bob', 'knight');
+    const names = (await getLeaderboard(db, 'bob', NOW)).entries.map((e) => e.name);
+    assert.equal(names.includes('Player'), false);
   });
+});
+
+test('display name falls back to "Player"', () => {
+  assert.equal(displayName('  Phan   Phuong '), 'Phan Phuong');
+  assert.equal(displayName(null), 'Player');
+  assert.equal(displayName(''), 'Player');
 });

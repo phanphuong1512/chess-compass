@@ -58,10 +58,3 @@ export function streakFor(days: Iterable<number>, now: number): number {
   }
   return n;
 }
-
-/** Public leaderboard names: 3-20 letters, digits, '_' or '-'. */
-export function validLeaderboardName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const name = raw.trim();
-  return /^[A-Za-z0-9_-]{3,20}$/.test(name) ? name : null;
-}

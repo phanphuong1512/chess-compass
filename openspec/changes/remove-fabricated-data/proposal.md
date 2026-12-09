@@ -18,10 +18,12 @@ The app is in production, and an audit found numbers that looked like data but w
 
 ## What Changes
 
-- **Leaderboard** (D1, migration `0002_leaderboard.sql`): opt-in under a public name; weekly XP
+- **Leaderboard** (D1, migration `0002_leaderboard.sql`): every signed-in user is listed under
+  their Google display name (the owner chose this over an opt-in public name, so the
+  `leaderboard_name` column from 0002 is unused); weekly XP
   is computed on the server from `study_review_logs` (10 XP per review, at most 3 counted per card
   per UTC day, week starts Monday 00:00 UTC, future-dated logs ignored); level per 1,000 XP;
-  streak of consecutive review days. No emails or Google profile data are shown.
+  streak of consecutive review days. No emails, pictures or ids are shown.
 - **Achievements** are derived from the user's own data with the date each was earned.
 - **Puzzles** come from the Lichess puzzle API (daily and by theme); the whole solution line is
   played with the opponent's replies, any mate is accepted on a mating move, stats are local.

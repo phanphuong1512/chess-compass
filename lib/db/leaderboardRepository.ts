@@ -3,18 +3,21 @@ import {
   MAX_COUNTED_PER_CARD_DAY,
   levelFor,
   streakFor,
-  validLeaderboardName,
   weekStart,
   xpFor,
 } from '@/lib/progress/xp';
 
 /**
- * The one cross-user read outside the admin area. It returns only users who chose a public
- * leaderboard name, plus the caller's own row; nothing else about other users (no email, no
- * Google name or picture) leaves the server.
+ * The one cross-user read outside the admin area. Every signed-in user is on the leaderboard
+ * under their Google display name; nothing else about other users (no email, picture or id)
+ * leaves the server.
  */
 
-export class LeaderboardNameError extends Error {}
+/** Name shown for a user: the Google display name, or "Player" when Google gave none. */
+export function displayName(name: string | null | undefined): string {
+  const clean = (name ?? '').replace(/\s+/g, ' ').trim();
+  return clean ? clean.slice(0, 40) : 'Player';
+}
 
 export interface LeaderboardEntry {
   rank: number;
@@ -29,7 +32,7 @@ export interface LeaderboardData {
   weekStart: number;
   entries: LeaderboardEntry[];
   me: {
-    name: string | null;
+    name: string;
     weeklyXp: number;
     totalXp: number;
     level: number;
@@ -43,7 +46,7 @@ const MAX_ENTRIES = 100;
 /** Logs dated in the future (a wrong client clock) do not count. */
 const CLOCK_SLACK_MS = 5 * 60_000;
 
-const PLAYERS = `SELECT id FROM users WHERE id != '__legacy__' AND (leaderboard_name IS NOT NULL OR id = ?)`;
+const PLAYERS = `SELECT id FROM users WHERE id != '__legacy__' AND ? IS NOT NULL`;
 
 async function countedByUser(db: D1DatabaseLike, me: string, from: number, to: number): Promise<Map<string, number>> {
   const { results } = await db
@@ -65,9 +68,9 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
   const to = now + CLOCK_SLACK_MS;
 
   const { results: users } = await db
-    .prepare(`SELECT id, leaderboard_name FROM users WHERE id IN (${PLAYERS})`)
+    .prepare(`SELECT id, name FROM users WHERE id IN (${PLAYERS})`)
     .bind(userId)
-    .all<{ id: string; leaderboard_name: string | null }>();
+    .all<{ id: string; name: string | null }>();
 
   const [weekly, allTime] = await Promise.all([
     countedByUser(db, userId, start, to),
@@ -89,7 +92,7 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     const totalXp = xpFor(allTime.get(u.id) ?? 0);
     return {
       id: u.id,
-      name: u.leaderboard_name,
+      name: displayName(u.name),
       weeklyXp: xpFor(weekly.get(u.id) ?? 0),
       totalXp,
       level: levelFor(totalXp),
@@ -97,9 +100,7 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     };
   });
 
-  const ranked = rows
-    .filter((r): r is typeof r & { name: string } => r.name !== null)
-    .sort((a, b) => b.weeklyXp - a.weeklyXp || b.totalXp - a.totalXp || a.name.localeCompare(b.name));
+  const ranked = [...rows].sort((a, b) => b.weeklyXp - a.weeklyXp || b.totalXp - a.totalXp || a.name.localeCompare(b.name));
 
   const entries: LeaderboardEntry[] = ranked.slice(0, MAX_ENTRIES).map((r, i) => ({
     rank: i + 1,
@@ -116,7 +117,7 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     weekStart: start,
     entries,
     me: {
-      name: mine?.name ?? null,
+      name: mine?.name ?? 'Player',
       weeklyXp: mine?.weeklyXp ?? 0,
       totalXp: mine?.totalXp ?? 0,
       level: mine?.level ?? 1,
@@ -124,21 +125,4 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
       rank: myIndex >= 0 ? myIndex + 1 : null,
     },
   };
-}
-
-/** Joins the leaderboard under `name`, renames, or leaves it with null. */
-export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw: unknown): Promise<string | null> {
-  if (raw === null) {
-    await db.prepare('UPDATE users SET leaderboard_name = NULL WHERE id = ?').bind(userId).run();
-    return null;
-  }
-  const name = validLeaderboardName(raw);
-  if (!name) throw new LeaderboardNameError('Use 3-20 letters, digits, "_" or "-".');
-  const taken = await db
-    .prepare('SELECT id FROM users WHERE lower(leaderboard_name) = lower(?) AND id != ?')
-    .bind(name, userId)
-    .first<{ id: string }>();
-  if (taken) throw new LeaderboardNameError('That name is taken.');
-  await db.prepare('UPDATE users SET leaderboard_name = ? WHERE id = ?').bind(name, userId).run();
-  return name;
 }

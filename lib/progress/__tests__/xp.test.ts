@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countedReviews, levelFor, streakFor, utcDay, validLeaderboardName, weekStart } from '../xp';
+import { countedReviews, levelFor, streakFor, utcDay, weekStart } from '../xp';
 
 const D = 86_400_000;
 
@@ -29,12 +29,8 @@ test('streak runs back from today, or from yesterday when today has no review ye
   assert.equal(streakFor([today - 2], now), 0);
 });
 
-test('levels and public names', () => {
+test('levels', () => {
   assert.equal(levelFor(0), 1);
   assert.equal(levelFor(999), 1);
   assert.equal(levelFor(1000), 2);
-  assert.equal(validLeaderboardName(' Phuong_99 '), 'Phuong_99');
-  assert.equal(validLeaderboardName('ab'), null);
-  assert.equal(validLeaderboardName('has space'), null);
-  assert.equal(validLeaderboardName(42), null);
 });

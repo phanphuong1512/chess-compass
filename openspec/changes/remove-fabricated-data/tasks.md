@@ -3,7 +3,7 @@
 - [x] 1.1 Migration `0002_leaderboard.sql` (public name, unique index, review-log index)
 - [x] 1.2 `lib/progress/xp.ts` and `lib/db/leaderboardRepository.ts` with tests
 - [x] 1.3 `/api/leaderboard` GET/PUT through `withStudyUser`
-- [x] 1.4 LeaderboardView without fake peers; join/leave with a public name
+- [x] 1.4 LeaderboardView without fake peers; every signed-in user listed under their Google name
 - [x] 1.5 `lib/progress/achievements.ts` and AchievementsView with earned dates
 
 ## 2. Puzzles
@@ -32,3 +32,4 @@
 ## Notes
 - 2026-12-09 claude: all tasks done; public/data/opening-book.json follows in a separate commit when the build finishes (until then the offline fallback shows no data); next: owner applies migration 0002 remotely, then archive; open: none
 - 2026-12-09 claude: owner asked to apply 0002_leaderboard.sql remotely; applied and verified (column + 2 indexes, no migrations pending); next: archive; open: none
+- 2026-12-09 claude: owner asked that Google sign-in alone puts users on the leaderboard; join/leave and public names removed, Google display name shown; `users.leaderboard_name` stays unused (dropping it would need a migration); next: archive; open: none
