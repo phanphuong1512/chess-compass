@@ -88,7 +88,7 @@ Two themes share one set of semantic names. Components use only those names
 | Carbon | blue-black carbon copy, deep ink-blue rail | default |
 | Paper | cool off-white sheet, same rail tone | chosen with the toggle |
 
-Carbon (dark) is the default. The sun/moon toggle in the sidebar switches to Paper and
+Carbon (dark) is the default. The Theme control in the sidebar settings menu (gear, next to the account) switches to Paper and
 stores the choice as `cc_theme` in localStorage. A pre-paint script in `app/layout.tsx`
 sets `<html data-theme>` so there is no flash. Tailwind's `dark:` variant keys off that
 attribute.

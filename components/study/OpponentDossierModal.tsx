@@ -405,7 +405,7 @@ const SELF_NAV_LABEL: Record<string, string> = { plan: tk('Improvement plan'), l
 export function DossierNav({ className = '', perspective = 'hunter' }: { className?: string; perspective?: Perspective }) {
   const { t } = useI18n();
   return (
-    <nav className={`flex gap-0.5 overflow-x-auto overscroll-x-contain ${className}`} aria-label="Dossier sections">
+    <nav className={`flex gap-0.5 overflow-x-auto overscroll-x-contain ${className}`} aria-label={t('Dossier sections')}>
       {NAV.map((n) => (
         <a
           key={n.id}

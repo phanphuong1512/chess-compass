@@ -8,7 +8,7 @@ The interface SHALL be in Vietnamese unless the user chose English. The choice S
 - **THEN** the interface and the page title are in Vietnamese
 
 #### Scenario: Switching
-- **WHEN** the user picks English in the sidebar
+- **WHEN** the user picks English in the sidebar settings menu
 - **THEN** the interface switches to English and stays English on the next visit
 
 ### Requirement: Complete translations

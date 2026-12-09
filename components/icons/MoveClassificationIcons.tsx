@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 
 interface IconProps {
   size?: number;
@@ -15,6 +16,7 @@ interface IconProps {
 
 // 1. Brilliant (!!) — Cyan / Turquoise with double exclamation
 export function BrilliantIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -22,7 +24,7 @@ export function BrilliantIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Brilliant move"
+      role="img" aria-label={t('Brilliant move')}
     >
       <circle cx="12" cy="12" r="11" fill="#1BACA6" />
       <circle cx="12" cy="12" r="11" fill="url(#brilliant-grad)" />
@@ -45,6 +47,7 @@ export function BrilliantIcon({ size = 20, className = '' }: IconProps) {
 
 // 2. Great (!) — Deep Blue with single exclamation
 export function GreatIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -52,7 +55,7 @@ export function GreatIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Great move"
+      role="img" aria-label={t('Great move')}
     >
       <circle cx="12" cy="12" r="11" fill="#5C8BB4" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -64,6 +67,7 @@ export function GreatIcon({ size = 20, className = '' }: IconProps) {
 
 // 3. Best (★) — Engine Green with solid 5-point star
 export function BestIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -71,7 +75,7 @@ export function BestIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Best move"
+      role="img" aria-label={t('Best move')}
     >
       <circle cx="12" cy="12" r="11" fill="#81B64C" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -85,6 +89,7 @@ export function BestIcon({ size = 20, className = '' }: IconProps) {
 
 // 4. Excellent — Light Green with crisp upward chevron/arrow
 export function ExcellentIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -92,7 +97,7 @@ export function ExcellentIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Excellent move"
+      role="img" aria-label={t('Excellent move')}
     >
       <circle cx="12" cy="12" r="11" fill="#96BC4B" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -106,6 +111,7 @@ export function ExcellentIcon({ size = 20, className = '' }: IconProps) {
 
 // 5. Good — Muted Olive/Green with clean checkmark
 export function GoodIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -113,7 +119,7 @@ export function GoodIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Good move"
+      role="img" aria-label={t('Good move')}
     >
       <circle cx="12" cy="12" r="11" fill="#98BC8A" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -130,6 +136,7 @@ export function GoodIcon({ size = 20, className = '' }: IconProps) {
 
 // 6. Book — Leather Brown with open theoretical book vector
 export function BookIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -137,7 +144,7 @@ export function BookIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Book move"
+      role="img" aria-label={t('Book move')}
     >
       <circle cx="12" cy="12" r="11" fill="#A88B5E" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -156,6 +163,7 @@ export function BookIcon({ size = 20, className = '' }: IconProps) {
 
 // 7. Inaccuracy (?!) — Amber Gold with ?!
 export function InaccuracyIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -163,7 +171,7 @@ export function InaccuracyIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Inaccuracy"
+      role="img" aria-label={t('Inaccuracy')}
     >
       <circle cx="12" cy="12" r="11" fill="#E6A318" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -186,6 +194,7 @@ export function InaccuracyIcon({ size = 20, className = '' }: IconProps) {
 
 // 8. Mistake (?) — Warm Orange with single ?
 export function MistakeIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -193,7 +202,7 @@ export function MistakeIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Mistake"
+      role="img" aria-label={t('Mistake')}
     >
       <circle cx="12" cy="12" r="11" fill="#E58F2A" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -215,6 +224,7 @@ export function MistakeIcon({ size = 20, className = '' }: IconProps) {
 
 // 9. Miss — Tactical Coral/Red with crosshair target
 export function MissIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -222,7 +232,7 @@ export function MissIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Missed opportunity"
+      role="img" aria-label={t('Missed opportunity')}
     >
       <circle cx="12" cy="12" r="11" fill="#CA3431" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -239,6 +249,7 @@ export function MissIcon({ size = 20, className = '' }: IconProps) {
 
 // 10. Blunder (??) — Deep Crimson Red with double ??
 export function BlunderIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -246,7 +257,7 @@ export function BlunderIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Blunder"
+      role="img" aria-label={t('Blunder')}
     >
       <circle cx="12" cy="12" r="11" fill="#CA3431" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
@@ -269,6 +280,7 @@ export function BlunderIcon({ size = 20, className = '' }: IconProps) {
 
 // 11. Forced (→) — ChessAtlas Forced Move Green with right arrow
 export function ForcedIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
   return (
     <svg
       width={size}
@@ -276,7 +288,7 @@ export function ForcedIcon({ size = 20, className = '' }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       className={`shrink-0 drop-shadow-xs ${className}`}
-      aria-label="Forced move"
+      role="img" aria-label={t('Forced move')}
     >
       <circle cx="12" cy="12" r="11" fill="#81B64C" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />

@@ -153,7 +153,7 @@ export default function UserDirectory({
                       <span className="inline-flex items-center gap-1.5 text-fg-2">
                         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                         {t(meta.label)}
-                        {!u.activated && <span className="rounded border border-line-strong px-1 text-2xs text-fg-3">no rep</span>}
+                        {!u.activated && <span className="rounded border border-line-strong px-1 text-2xs text-fg-3">{t('No repertoire')}</span>}
                       </span>
                     </td>
                     <td className="whitespace-nowrap py-2 px-3 text-fg-2">{dateFmt.format(new Date(u.createdAt))}</td>

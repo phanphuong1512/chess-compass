@@ -20,9 +20,9 @@ import {
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
-import ThemeToggle from './ThemeToggle';
+import SettingsMenu from './SettingsMenu';
+import { usePopover } from './usePopover';
 import LeaderboardNameEditor from './LeaderboardNameEditor';
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
 
@@ -47,7 +47,7 @@ export default function StudySidebar({
 }: StudySidebarProps) {
   const { user, isLoading, loginWithGoogle, logout } = useAuth();
   const { t } = useI18n();
-  const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+  const { open: userMenuOpen, setOpen: setUserMenuOpen, rootRef: userMenuRef } = usePopover();
 
   type NavItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
   const groups: Array<{ label: string; items: NavItem[] }> = [
@@ -92,7 +92,7 @@ export default function StudySidebar({
   return (
     <aside className={`w-[232px] shrink-0 bg-rail text-rail-fg flex flex-col justify-between h-full select-none ${className}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between px-4 pt-5 pb-3">
+        <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <Link href="/repertoire" className="flex items-center gap-2.5 rounded-lg">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rail-fg text-rail">
               <Compass size={20} weight="bold" />
@@ -111,10 +111,10 @@ export default function StudySidebar({
           )}
         </div>
 
-        <nav aria-label={t('Main navigation')} className="px-3 pb-3">
+        <nav aria-label={t('Main navigation')} className="px-3 pb-2">
           {groups.map((group) => (
-            <div key={group.label} className="mt-3 first:mt-1">
-              <p className="px-3 pb-1 text-[13px] font-semibold text-rail-fg-2">{t(group.label)}</p>
+            <div key={group.label} className="mt-2.5 first:mt-0.5">
+              <p className="px-3 pb-0.5 text-xs font-semibold text-rail-fg-2">{t(group.label)}</p>
               <ul className="space-y-px">
                 {group.items.map(({ id, label, Icon }) => {
                   const isActive = activeTab === id;
@@ -128,13 +128,13 @@ export default function StudySidebar({
                           onSelectTab(id);
                           onCloseMobile?.();
                         }}
-                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors duration-150 ${
+                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
                           isActive
                             ? 'bg-rail-active text-rail-fg font-semibold'
                             : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
                         }`}
                       >
-                        <Icon size={19} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
+                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
                         <span>{t(label)}</span>
                       </Link>
                     </li>
@@ -146,10 +146,9 @@ export default function StudySidebar({
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-rail-fg/15 p-3">
-        <LanguageSwitcher />
+      <div className="space-y-2.5 border-t border-rail-fg/15 p-3">
         <div className="px-1">
-          <div className="mb-1.5 flex items-center justify-between text-xs text-rail-fg-2">
+          <div className="mb-1 flex items-center justify-between text-xs text-rail-fg-2">
             <span>{t('Positions drilled')}</span>
             <span className="tabular-nums text-rail-fg">
               {totalVariationsCap > 0 ? `${learnedVariationsCount} / ${totalVariationsCap}` : t('None yet')}
@@ -174,7 +173,7 @@ export default function StudySidebar({
           <button
             type="button"
             onClick={loginWithGoogle}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-rail-fg px-3 py-2 text-xs font-semibold text-rail transition-colors duration-150 hover:bg-rail-fg/90"
+            className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-rail-fg px-2.5 py-2 text-xs font-semibold text-rail transition-colors duration-150 hover:bg-rail-fg/90"
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -197,7 +196,7 @@ export default function StudySidebar({
             <span>{t('Sign in with Google')}</span>
           </button>
         ) : (
-          <div className="relative">
+          <div ref={userMenuRef} className="relative">
             <button
               type="button"
               aria-expanded={userMenuOpen}
@@ -250,7 +249,7 @@ export default function StudySidebar({
           </div>
         )}
           </div>
-          <ThemeToggle />
+          <SettingsMenu />
         </div>
       </div>
     </aside>

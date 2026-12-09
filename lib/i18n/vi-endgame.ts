@@ -6,7 +6,7 @@ export const viEndgame: Record<string, string> = {
     'Chiếu hết bằng Hậu, Xe, hai Xe, hai Tượng, hoặc Tượng và Mã.',
   'King and pawn endings': 'Tàn cuộc Vua và Tốt',
   'Opposition, key squares, the rule of the square and passed pawns.':
-    'Đối vương, ô then chốt, quy tắc hình vuông và tốt thông.',
+    'Đối vương, ô then chốt, quy tắc hình vuông và Tốt thông.',
   'Rook endings': 'Tàn cuộc Xe',
   'Lucena, Philidor, Vancura and cutting off the king.': 'Thế Lucena, thế Philidor, thế Vancura và cắt Vua.',
   'Queen endings': 'Tàn cuộc Hậu',
