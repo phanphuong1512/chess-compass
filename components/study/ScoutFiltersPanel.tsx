@@ -92,7 +92,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
 
         <fieldset>
           <legend className={label}>Period</legend>
-          <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5">
+          <div className="grid grid-cols-6 rounded-lg bg-sunken p-0.5">
             {PERIODS.map((p) => {
               const on = value.period === p.id;
               return (
@@ -156,7 +156,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
               </label>
             </div>
           )}
-          <p className="mt-2 text-2xs text-fg-3">Chess.com keeps up to the last 24 months.</p>
+          <p className="mt-2 text-2xs text-fg-3">Every game in the period is downloaded, up to the game limit.</p>
         </fieldset>
       </div>
 

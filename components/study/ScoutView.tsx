@@ -8,6 +8,7 @@ import type { Repertoire } from '@/types/chess';
 import {
   fetchAndIndexOpponent,
   loadSavedOpponents,
+  SCOUT_MAX_GAMES,
   opponentKey,
   persistSavedOpponent,
   removeSavedOpponent,
@@ -23,7 +24,6 @@ import {
   sameFilters,
   type ScoutFilters,
 } from '@/lib/chess/scoutFilters';
-import { DEPTHS, type SampleDepth } from '@/components/study/OpponentScoutPanel';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
@@ -39,6 +39,11 @@ interface ScoutViewProps {
 
 const MODE_KEY = 'cc_scout_mode';
 const FILTERS_KEY = 'cc_scout_filters';
+const SIZE_KEY = 'cc_scout_size';
+
+/** How many games of the period to download. 'all' is every game in the period (up to a safety cap). */
+type SampleSize = 100 | 500 | 2000 | 'all';
+const SAMPLE_SIZES: SampleSize[] = [100, 500, 2000, 'all'];
 
 const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
 
@@ -71,7 +76,8 @@ function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange
 
 export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLine }: ScoutViewProps) {
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
-  const [depth, setDepth] = useState<SampleDepth>('quick');
+  const [size, setSizeState] = useState<SampleSize>('all');
+  const [progress, setProgress] = useState<number | null>(null);
   const [username, setUsername] = useState('');
   const [saved, setSaved] = useState<SavedOpponent[]>([]);
   const [loading, setLoading] = useState(false);
@@ -84,6 +90,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
 
   useEffect(() => {
     setSaved(loadSavedOpponents());
+    const storedSize = localStorage.getItem(SIZE_KEY);
+    const parsedSize = storedSize === 'all' ? 'all' : Number(storedSize);
+    if (SAMPLE_SIZES.includes(parsedSize as SampleSize)) setSizeState(parsedSize as SampleSize);
     const stored = localStorage.getItem(MODE_KEY);
     if (stored === 'self' || stored === 'hunter') setModeState(stored);
     try {
@@ -95,6 +104,13 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     setFiltersState(f);
     try {
       localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
+    } catch {}
+  };
+
+  const setSize = (n: SampleSize) => {
+    setSizeState(n);
+    try {
+      localStorage.setItem(SIZE_KEY, String(n));
     } catch {}
   };
 
@@ -122,9 +138,13 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     }
     setLoading(true);
     setError(null);
+    setProgress(0);
     try {
-      const preset = DEPTHS.find((d) => d.id === depth) ?? DEPTHS[0];
-      const indexed = await fetchAndIndexOpponent(p, clean, 'all', { filters: f, maxGames: preset.lichess });
+      const indexed = await fetchAndIndexOpponent(p, clean, 'all', {
+        filters: f,
+        maxGames: size === 'all' ? null : size,
+        onProgress: setProgress,
+      });
       if (indexed.games.length === 0) {
         setError(`No games found for ${clean} on ${platformLabel(p)} with these filters (${describeFilters(f)}).`);
         return;
@@ -137,8 +157,44 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       setError(err instanceof Error ? err.message : 'Could not fetch games.');
     } finally {
       setLoading(false);
+      setProgress(null);
     }
   };
+
+  const sizePicker = (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-fg-2">Up to</span>
+      <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label="Sample size">
+        {SAMPLE_SIZES.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setSize(n)}
+            aria-pressed={size === n}
+            title={n === 'all' ? `Every game in the period, up to ${SCOUT_MAX_GAMES.toLocaleString('en-US')}` : undefined}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
+              size === n ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
+            }`}
+          >
+            {n === 'all' ? 'All' : n.toLocaleString('en-US')}
+          </button>
+        ))}
+      </div>
+      <span className="text-xs text-fg-2">games</span>
+    </div>
+  );
+
+  const progressLine = loading && progress !== null && (
+    <p className="text-xs tabular-nums text-fg-2" aria-live="polite">
+      {progress > 0 ? `Downloaded ${progress.toLocaleString('en-US')} games…` : 'Contacting the server…'}
+    </p>
+  );
+
+  const limitNote = sample?.limitReached && (
+    <p className="text-xs text-fg-2">
+      Only the newest {sample.limitReached.toLocaleString('en-US')} games of the period are included. Choose a larger limit to load more.
+    </p>
+  );
 
   const showReport = !!sample && !!dossier;
   const appliedFilters = sample?.filters ?? null;
@@ -228,26 +284,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             {filtersOpen && filtersPanel(false)}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-fg-3">{describeFilters(filters)}</p>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-fg-2">Up to</span>
-                <div className="grid grid-cols-3 rounded-lg bg-sunken p-0.5" role="group" aria-label="Sample size">
-                  {DEPTHS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => setDepth(d.id)}
-                      aria-pressed={depth === d.id}
-                      className={`rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
-                        depth === d.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-                      }`}
-                    >
-                      {d.lichess}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-xs text-fg-2">games</span>
-              </div>
+              {sizePicker}
             </div>
+            {progressLine}
             {errorBox}
           </div>
 
@@ -300,6 +339,8 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               Refresh {sample.opponent.username}
             </button>
           </div>
+          {progressLine}
+          {limitNote}
           {errorBox}
           <ScoutReport
             sample={sample}
@@ -311,8 +352,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             filtersOpen={filtersOpen}
             onToggleFilters={() => setFiltersOpen((v) => !v)}
             filtersSlot={
-              <div className="space-y-1">
+              <div className="space-y-2">
                 {filtersPanel(true)}
+                <div className="px-1">{sizePicker}</div>
                 {filtersDirty && <p className="px-1 text-xs text-fg-3">Apply to reload {sample.opponent.username} with these filters.</p>}
               </div>
             }

@@ -5,7 +5,7 @@ import type { LichessGamesOptions, LichessSpeed } from '@/lib/api/lichess';
 
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'classical' | 'daily';
 export type GameTypeFilter = 'all' | 'rated' | 'casual';
-export type PeriodFilter = '1m' | '3m' | '6m' | 'all' | 'custom';
+export type PeriodFilter = '1m' | '3m' | '6m' | '1y' | '2y' | 'all' | 'custom';
 
 export interface ScoutFilters {
   timeClasses: TimeClass[];
@@ -34,6 +34,8 @@ export const PERIODS: Array<{ id: Exclude<PeriodFilter, 'custom'>; label: string
   { id: '1m', label: '1mo', months: 1 },
   { id: '3m', label: '3mo', months: 3 },
   { id: '6m', label: '6mo', months: 6 },
+  { id: '1y', label: '1yr', months: 12 },
+  { id: '2y', label: '2yr', months: 24 },
   { id: 'all', label: 'All', months: null },
 ];
 
@@ -200,7 +202,7 @@ export function describeFilters(f: ScoutFilters): string {
     period = 'All time';
   } else {
     const m = PERIODS.find((p) => p.id === f.period)?.months ?? 6;
-    period = `Last ${m} month${m === 1 ? '' : 's'}`;
+    period = m % 12 === 0 ? `Last ${m / 12} year${m === 12 ? '' : 's'}` : `Last ${m} month${m === 1 ? '' : 's'}`;
   }
   return `${tc} · ${type} · ${period}`;
 }

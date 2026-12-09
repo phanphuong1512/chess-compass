@@ -281,12 +281,13 @@ export interface LichessGamesOptions {
   since?: number;
   /** Only games started at or before this time (ms since epoch). */
   until?: number;
+  /** Called with the number of games received so far while the export streams in. */
+  onProgress?: (games: number) => void;
 }
 
 /** Query string for the Lichess game export, kept pure so it can be tested. */
-export function lichessGamesQuery(max: number, options: LichessGamesOptions = {}): string {
+export function lichessGamesQuery(max: number | null, options: LichessGamesOptions = {}): string {
   const params = new URLSearchParams({
-    max: String(max),
     pgnInJson: 'true',
     opening: 'true',
     evals: 'true',
@@ -297,6 +298,8 @@ export function lichessGamesQuery(max: number, options: LichessGamesOptions = {}
   if (rated !== 'any') params.set('rated', rated === 'rated' ? 'true' : 'false');
   const perf = Array.isArray(options.perfType) ? options.perfType : options.perfType ? [options.perfType] : [];
   if (perf.length > 0) params.set('perfType', perf.join(','));
+  // No max: every game in the window.
+  if (max !== null) params.set('max', String(max));
   if (typeof options.since === 'number' && Number.isFinite(options.since)) params.set('since', String(Math.floor(options.since)));
   if (typeof options.until === 'number' && Number.isFinite(options.until)) params.set('until', String(Math.floor(options.until)));
   return params.toString();
@@ -304,7 +307,7 @@ export function lichessGamesQuery(max: number, options: LichessGamesOptions = {}
 
 export async function fetchLichessGames(
   username: string,
-  max: number = 50,
+  max: number | null = 50,
   options: LichessGamesOptions = {}
 ): Promise<ImportedGame[]> {
   const token = getSavedLichessToken();
@@ -333,18 +336,41 @@ export async function fetchLichessGames(
     throw new Error(`Lichess API error: HTTP ${response.status}`);
   }
 
-  const text = await response.text();
-  const lines = text.trim().split('\n').filter(Boolean);
   const games: ImportedGame[] = [];
-
-  for (const line of lines) {
+  let received = 0;
+  const take = (line: string) => {
+    if (!line.trim()) return;
+    received++;
     try {
       const mapped = mapLichessGame(JSON.parse(line) as Record<string, unknown>);
       if (mapped) games.push(mapped);
     } catch {
       // skip unparseable lines
     }
+  };
+
+  // The export streams about 20-30 games a second, so read it as it arrives and report progress.
+  const reader = response.body?.getReader();
+  if (!reader) {
+    for (const line of (await response.text()).split('\n')) take(line);
+    return games;
   }
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nl = buffer.indexOf('\n');
+    while (nl >= 0) {
+      take(buffer.slice(0, nl));
+      buffer = buffer.slice(nl + 1);
+      nl = buffer.indexOf('\n');
+    }
+    options.onProgress?.(received);
+  }
+  take(buffer + decoder.decode());
+  options.onProgress?.(received);
 
   return games;
 }

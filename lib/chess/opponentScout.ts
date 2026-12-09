@@ -7,7 +7,8 @@ import type { ImportedGame } from '@/types/chess';
 import { normalizeTermination, parsePgnExtras, type Termination } from '@/lib/chess/dossier/pgnExtras';
 import {
   applyFilters,
-  chessComMonthsFor,
+  filterWindow,
+  gameMatchesFilters,
   lichessOptionsFor,
   timeClassOf,
   type ScoutFilters,
@@ -89,9 +90,17 @@ export interface PlyEval {
   judgment?: 'inaccuracy' | 'mistake' | 'blunder' | null;
 }
 
+/** Safety cap for "every game in the period": enough for years of play, small enough for a browser. */
+export const SCOUT_MAX_GAMES = 5000;
+
 export interface FetchOpponentOptions {
-  /** Lichess: number of games to download. With filters: the newest N matching games are kept on both platforms. */
-  maxGames?: number;
+  /**
+   * Lichess: number of games to download. With filters: the newest N matching games are kept on
+   * both platforms; null means every game in the period, up to SCOUT_MAX_GAMES.
+   */
+  maxGames?: number | null;
+  /** Games downloaded so far, for a progress line. */
+  onProgress?: (games: number) => void;
   /** Chess.com: number of monthly archives to download (ignored when filters are given). */
   months?: number;
   /** Time controls, rated/casual and period; replaces the cadence argument when given. */
@@ -112,6 +121,8 @@ export interface IndexedOpponentSample {
   fetchedAt: number;
   /** The filters the sample was built with, when it was fetched with filters. */
   filters?: ScoutFilters;
+  /** The game limit the sample was fetched with, when it was reached: older games were left out. */
+  limitReached?: number;
 }
 
 export interface OpponentMoveStat extends OpponentIndexedMove {
@@ -464,10 +475,29 @@ export async function fetchAndIndexOpponent(
   if (filters) cadence = 'all';
 
   let lichessPerfs: Record<string, { rating?: number } | undefined> | undefined;
+  let rawCount = 0;
+  const progress = (n: number) => {
+    rawCount = n;
+    options.onProgress?.(n);
+  };
+  const limit = filters ? (options.maxGames === null || options.maxGames === undefined ? SCOUT_MAX_GAMES : options.maxGames) : null;
   if (platform === 'chesscom') {
-    const months = filters ? chessComMonthsFor(filters, now) : Math.min(24, Math.max(1, options.months ?? 3));
+    const months = Math.min(24, Math.max(1, options.months ?? 3));
+    const window = filters ? filterWindow(filters, now) : null;
     const [rawGames, profile] = await Promise.all([
-      fetchChessComGames(clean, months),
+      fetchChessComGames(
+        clean,
+        months,
+        filters && window
+          ? {
+              since: window.since,
+              until: window.until,
+              accept: (g) => gameMatchesFilters(g, filters, now),
+              max: limit ?? undefined,
+              onProgress: progress,
+            }
+          : { onProgress: progress }
+      ),
       fetchChessComProfile(clean),
     ]);
     games = rawGames;
@@ -478,8 +508,10 @@ export async function fetchAndIndexOpponent(
     const [rawGames, user] = await Promise.all([
       fetchLichessGames(
         clean,
-        Math.min(1000, Math.max(10, options.maxGames ?? 60)),
-        filters ? lichessOptionsFor(filters, now) : { perfType: cadence === 'all' ? undefined : cadence }
+        filters ? limit : Math.min(1000, Math.max(10, options.maxGames ?? 60)),
+        filters
+          ? { ...lichessOptionsFor(filters, now), onProgress: progress }
+          : { perfType: cadence === 'all' ? undefined : cadence, onProgress: progress }
       ),
       fetchLichessUser(clean),
     ]);
@@ -487,9 +519,14 @@ export async function fetchAndIndexOpponent(
     lichessPerfs = user?.perfs as Record<string, { rating?: number } | undefined> | undefined;
   }
 
+  let limitReached: number | undefined;
   if (filters) {
     games = applyFilters(games, filters, now);
-    if (options.maxGames) games = games.slice(0, options.maxGames);
+    if (limit !== null) {
+      // Lichess counts the limit before dropping unfinished and variant games, so either check shows a cut.
+      if (rawCount >= limit || games.length >= limit) limitReached = limit;
+      games = games.slice(0, limit);
+    }
   }
   const mainClass = mainTimeClass(games, clean) ?? (cadence === 'all' ? 'blitz' : cadence);
   if (platform === 'lichess') {
@@ -507,7 +544,7 @@ export async function fetchAndIndexOpponent(
     lastSyncedAt: Date.now(),
   };
 
-  if (filters) return { ...indexOpponentGames(games, savedEntry, 'all'), filters };
+  if (filters) return { ...indexOpponentGames(games, savedEntry, 'all'), filters, limitReached };
   return indexOpponentGames(games, savedEntry, cadence);
 }
 
