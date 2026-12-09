@@ -29,3 +29,4 @@
 - [x] 5.1 Delta specs for opponent-dossier, mistake-review and personal-statistics; `npm run check`
 
 ## Notes
+- 2026-12-09 claude: all tasks done (import filter, Lichess model, rankings, Statistics page); next: review, merge, archive; open: GamesDashboard still has its own time-class matching (not audited)
