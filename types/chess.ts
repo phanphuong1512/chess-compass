@@ -217,6 +217,8 @@ export interface ImportedGame {
   result: string;
   timeControl?: string;
   date: string;
+  /** Whether the game was rated; undefined when the source did not say. */
+  rated?: boolean;
   opening?: string;
   url?: string;
   accuracies?: { white: number; black: number };

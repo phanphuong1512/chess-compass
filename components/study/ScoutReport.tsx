@@ -1,0 +1,838 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { Brain, ChevronDown, ChevronRight, Crosshair, Search, Shield, Stethoscope, Swords, Timer } from 'lucide-react';
+import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
+import { readDossier, wordsFor, type Perspective } from '@/lib/chess/dossier/insights';
+import {
+  ago,
+  factsFor,
+  familyTable,
+  movesFrom,
+  nemesisAndPrey,
+  playerCard,
+  rivalTable,
+  type FamilyRow,
+  type FormMark,
+  type RivalRow,
+} from '@/lib/chess/dossier/report';
+import { normalizeFen4, type IndexedOpponentSample, type OpponentGameSummary } from '@/lib/chess/opponentScout';
+import { Empty, ScoreText, scoreTone, type RepertoireTarget } from '@/components/study/OpponentDossierModal';
+import {
+  EndgamesPanel,
+  GambitsPanels,
+  MistakesPanel,
+  Panel,
+  PsychologyPanel,
+  RecentPanel,
+  RepertoirePanel,
+  SegToggle,
+  TimePanel,
+  WdlBar,
+} from '@/components/study/ScoutReportSections';
+
+type Side = 'w' | 'b';
+type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
+
+const START4 = normalizeFen4('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+
+export interface ScoutReportProps {
+  sample: IndexedOpponentSample;
+  games: OpponentGameSummary[];
+  dossier: OpponentDossier;
+  perspective: Perspective;
+  onPerspective: (p: Perspective) => void;
+  /** e.g. "Last 6 months"; the card's filter button shows it. */
+  periodLabel: string;
+  filtersOpen: boolean;
+  onToggleFilters: () => void;
+  filtersSlot?: React.ReactNode;
+  repertoireTargets: RepertoireTarget[];
+  userName: string;
+  onUserNameChange: (name: string) => void;
+  onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
+  onEngineScan: () => Promise<void>;
+  scanProgress: { done: number; total: number } | null;
+  scanError: string | null;
+}
+
+const NAV = [
+  { id: 'mode', label: 'Openings' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'rivals', label: 'Rivals' },
+  { id: 'psychology', label: 'Psychology' },
+  { id: 'time', label: 'Time' },
+  { id: 'mistakes', label: 'Mistakes' },
+  { id: 'gambits', label: 'Gambits' },
+  { id: 'endgames', label: 'Endgames' },
+  { id: 'repertoire', label: 'Repertoire' },
+];
+
+const DIM_ICON = { atk: Swords, def: Shield, time: Timer, mind: Brain } as const;
+
+function dimTone(v: number | null): string {
+  if (v === null) return 'text-fg-3';
+  if (v >= 70) return 'text-win';
+  if (v < 45) return 'text-loss';
+  return 'text-fg';
+}
+
+/** W·D·L record as "794W · 57D · 718L". */
+function Record({ t, label }: { t: Tally; label: string }) {
+  return (
+    <div>
+      <p className="font-narrow text-lg font-bold tabular-nums text-fg">
+        {t.wins}W · {t.draws}D · {t.losses}L
+      </p>
+      <p className="text-xs text-fg-3">{label}</p>
+    </div>
+  );
+}
+
+// ── Header: player card + predictability ───────────────────────────────────
+
+function PlayerCardPanel({
+  sample,
+  games,
+  d,
+  perspective,
+  periodLabel,
+  filtersOpen,
+  onToggleFilters,
+}: {
+  sample: IndexedOpponentSample;
+  games: OpponentGameSummary[];
+  d: OpponentDossier;
+  perspective: Perspective;
+  periodLabel: string;
+  filtersOpen: boolean;
+  onToggleFilters: () => void;
+}) {
+  const card = useMemo(() => playerCard(games, d), [games, d]);
+  const best = card.ratings.reduce<number | null>((m, r) => (r.rating !== null && (m === null || r.rating > m) ? r.rating : m), null);
+  return (
+    <section aria-label="Player" className="p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate font-narrow text-3xl font-bold text-fg" translate="no">
+            {d.username}
+          </h1>
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={onToggleFilters}
+            className="mt-0.5 inline-flex items-center gap-1 rounded text-xs tabular-nums text-fg-2 hover:text-fg"
+          >
+            {sample.opponent.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} · {periodLabel} · {d.overall.games} games
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div className="pr-2">
+          <p className={`font-narrow text-6xl font-bold leading-none tabular-nums ${dimTone(card.overall)}`}>{card.overall ?? '–'}</p>
+          <p className="mt-1 text-xs font-semibold text-fg-2">Overall</p>
+        </div>
+        <ul className="grid flex-1 grid-cols-4 gap-2">
+          {card.dims.map((dim) => {
+            const Icon = DIM_ICON[dim.id];
+            return (
+              <li key={dim.id} className="text-center" title={dim.basis}>
+                <Icon className="mx-auto h-4 w-4 text-fg-3" aria-hidden="true" />
+                <p className={`mt-1 font-narrow text-2xl font-bold leading-none tabular-nums ${dimTone(dim.value)}`}>{dim.value ?? '–'}</p>
+                <p className="mt-1 text-2xs font-semibold tracking-wide text-fg-3">{dim.label}</p>
+                <p className="sr-only">{dim.basis}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="mt-4">
+        <p className="text-sm text-fg-2">
+          Archetype <span className="ml-1 font-semibold text-fg">{card.archetype.name}</span>
+        </p>
+        <p className="mt-0.5 text-sm text-fg-2">{perspective === 'self' ? card.archetype.self : card.archetype.hunter}</p>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
+        {card.ratings.map((r) => (
+          <div key={r.cls}>
+            <p className={`font-narrow text-lg font-bold tabular-nums ${r.rating !== null && r.rating === best ? 'text-win' : 'text-fg'}`}>{r.rating ?? '–'}</p>
+            <p className="text-xs text-fg-3">
+              {r.label} <span className="tabular-nums">({r.games})</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-x-6">
+        <Record t={card.last10} label="Last 10 games" />
+        <Record t={card.record} label="In this sample" />
+      </div>
+    </section>
+  );
+}
+
+function PredictabilityPanel({ d, w }: { d: OpponentDossier; w: ReturnType<typeof wordsFor> }) {
+  const score = d.predictability.score;
+  const level = score === null ? null : score >= 65 ? 'High' : score >= 40 ? 'Medium' : 'Low';
+  return (
+    <section aria-labelledby="scout-predict-h" className="p-4 sm:p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="scout-predict-h" className="font-narrow text-xl font-bold text-fg">
+          Predictability
+        </h2>
+        {level && <span className="text-xs font-semibold text-fg-2">{level}</span>}
+      </div>
+      <p className="mt-1 text-sm text-fg-2">
+        How exploitable {w.sub} are, from four signals across {d.overall.games} games. A low score means a hard target.
+      </p>
+      <p className="mt-3 font-narrow text-5xl font-bold tabular-nums text-fg">
+        {score ?? '–'}
+        <span className="text-lg font-semibold text-fg-3">/100</span>
+      </p>
+      <div className="relative mt-3" role="meter" aria-label="Predictability" aria-valuenow={score ?? 0} aria-valuemin={0} aria-valuemax={100}>
+        <div className="flex h-3 items-end justify-between" aria-hidden="true">
+          {Array.from({ length: 51 }, (_, i) => (
+            <span
+              key={i}
+              className={`w-px ${i % 25 === 0 ? 'h-3' : 'h-2'} ${score !== null && i * 2 <= score ? 'bg-warn' : 'bg-line-strong'}`}
+            />
+          ))}
+        </div>
+        {score !== null && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-2.5 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-fg"
+            style={{ left: `${score}%` }}
+          />
+        )}
+        <div className="mt-1 flex justify-between text-2xs tabular-nums text-fg-3" aria-hidden="true">
+          <span>0</span>
+          <span>50</span>
+          <span>100</span>
+        </div>
+      </div>
+      <dl className="mt-3">
+        {d.predictability.signals.map((s) => (
+          <div key={s.id} className="flex items-baseline gap-2 py-1.5 text-sm">
+            <dt className="shrink-0 text-fg">{s.label}</dt>
+            <span aria-hidden="true" className="mb-1 flex-1 border-b border-dotted border-line-strong" />
+            <dd className="shrink-0 font-semibold tabular-nums text-fg">{s.value ?? '–'}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+// ── Mode rail ───────────────────────────────────────────────────────────────
+
+const MODES: Array<{ id: Perspective; label: string; Icon: typeof Crosshair }> = [
+  { id: 'hunter', label: 'Hunter mode', Icon: Crosshair },
+  { id: 'self', label: 'Self-analysis', Icon: Stethoscope },
+];
+
+function ModeRail({ value, onChange }: { value: Perspective; onChange: (p: Perspective) => void }) {
+  return (
+    <div role="tablist" aria-orientation="vertical" aria-label="Scout mode" className="sticky top-16 flex flex-col gap-1.5">
+      {MODES.map((m) => {
+        const on = value === m.id;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(m.id)}
+            className={`flex w-9 flex-col items-center gap-2 rounded-l-lg border border-r-0 py-3 transition-colors ${
+              on ? 'border-line bg-surface text-fg' : 'border-transparent bg-sunken text-fg-3 hover:text-fg'
+            }`}
+          >
+            <m.Icon className={`h-3.5 w-3.5 ${on ? 'text-ink' : ''}`} aria-hidden="true" />
+            <span className="whitespace-nowrap text-xs font-semibold [writing-mode:vertical-rl] rotate-180">{m.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Mode section: leaks, strengths, families ───────────────────────────────
+
+function lineText(sans: string[]): string {
+  return sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}.${s}` : s)).join(' ');
+}
+
+function OpeningCallRow({ row, tone }: { row: FamilyRow; tone: 'leak' | 'strength' }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-2.5">
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-fg">{row.name}</p>
+        {row.line.length > 0 && <p className="truncate text-sm tabular-nums text-fg-2">{lineText(row.line)}</p>}
+        <p className="text-2xs tabular-nums text-fg-3">
+          {row.eco ? `${row.eco} · ` : ''}
+          {row.games} games · {ago(row.last)} ago
+        </p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className={`font-semibold tabular-nums ${tone === 'leak' ? 'text-loss' : 'text-win'}`}>{row.score}%</p>
+        <p className="text-2xs tabular-nums text-fg-3">
+          {row.delta > 0 ? '+' : row.delta < 0 ? '−' : '±'}
+          {Math.abs(row.delta)} vs avg
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTally: Tally; minGames: number }) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [shown, setShown] = useState(12);
+  const allOpen = rows.length > 0 && rows.every((r) => open.has(r.name));
+  const toggle = (name: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  if (rows.length === 0) return <Empty>No games with this colour.</Empty>;
+  return (
+    <div>
+      <div className="mb-2 flex items-end justify-between gap-2">
+        <h3 className="text-base font-bold text-fg">
+          By family{' '}
+          <span className="text-xs font-normal tabular-nums text-fg-3">
+            {sideTally.games} games · scores {sideTally.score}%
+          </span>
+        </h3>
+        <button
+          type="button"
+          onClick={() => setOpen(allOpen ? new Set() : new Set(rows.map((r) => r.name)))}
+          className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken"
+        >
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead>
+            <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
+              <th className="py-1.5 font-semibold">Line</th>
+              <th className="py-1.5 font-semibold">ECO</th>
+              <th className="py-1.5 text-right font-semibold">Games</th>
+              <th className="py-1.5 pl-3 font-semibold">Last</th>
+              <th className="w-[32%] py-1.5 pl-2 font-semibold">W · D · L</th>
+              <th className="py-1.5 text-right font-semibold">Score</th>
+              <th className="py-1.5 text-right font-semibold">vs {sideTally.score}%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, shown).map((r) => {
+              const isOpen = open.has(r.name);
+              const thin = r.games < minGames;
+              return (
+                <React.Fragment key={r.name}>
+                  <tr className="border-b border-line">
+                    <td className="py-2 pr-2">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => toggle(r.name)}
+                        className="flex items-center gap-1 text-left font-semibold text-fg hover:text-ink"
+                      >
+                        <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+                        {r.name}
+                      </button>
+                    </td>
+                    <td className="py-2 pr-2 text-xs tabular-nums text-fg-3">{r.eco ?? '–'}</td>
+                    <td className="py-2 text-right tabular-nums text-fg">{r.games}</td>
+                    <td className="py-2 pl-3 text-xs tabular-nums text-ink">{ago(r.last)}</td>
+                    <td className="py-2 pl-2">
+                      <WdlBar t={r} height={18} className={thin ? 'opacity-50' : ''} />
+                    </td>
+                    <td className="py-2 text-right">
+                      <ScoreText score={r.score} />
+                    </td>
+                    <td className={`py-2 text-right text-xs font-semibold tabular-nums ${thin ? 'text-fg-3' : r.delta >= 5 ? 'text-win' : r.delta <= -5 ? 'text-loss' : 'text-fg-2'}`}>
+                      {r.delta > 0 ? '+' : r.delta < 0 ? '−' : '±'}
+                      {Math.abs(r.delta)}
+                    </td>
+                  </tr>
+                  {isOpen &&
+                    r.variations.map((v) => (
+                      <tr key={v.name} className="border-b border-line bg-sunken/50 text-xs">
+                        <td className="py-1.5 pl-6 pr-2 text-fg-2">{v.name.split(':').slice(1).join(':').trim() || v.name}</td>
+                        <td className="py-1.5 pr-2 tabular-nums text-fg-3">{v.eco ?? '–'}</td>
+                        <td className="py-1.5 text-right tabular-nums text-fg-2">{v.games}</td>
+                        <td className="py-1.5 pl-3 tabular-nums text-fg-3">{ago(v.last)}</td>
+                        <td className="py-1.5 pl-2">
+                          <WdlBar t={v} height={12} />
+                        </td>
+                        <td className="py-1.5 text-right">
+                          <ScoreText score={v.score} />
+                        </td>
+                        <td />
+                      </tr>
+                    ))}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > shown && (
+        <button type="button" onClick={() => setShown(rows.length)} className="mt-2 text-xs font-semibold text-ink hover:underline">
+          Show all {rows.length} families
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ModeSection({
+  d,
+  perspective,
+  headline,
+  families,
+}: {
+  d: OpponentDossier;
+  perspective: Perspective;
+  headline: string;
+  families: Record<Side, FamilyRow[]>;
+}) {
+  const self = perspective === 'self';
+  const [side, setSide] = useState<Side>(d.sides.w.games >= d.sides.b.games ? 'w' : 'b');
+  const rows = families[side];
+  const eligible = rows.filter((r) => r.games >= d.minGames);
+  const leaks = eligible.filter((r) => r.delta <= -8).sort((a, b) => a.delta - b.delta).slice(0, 3);
+  const strengths = eligible.filter((r) => r.delta >= 8).sort((a, b) => b.delta - a.delta).slice(0, 3);
+  const colour = side === 'w' ? 'White' : 'Black';
+  return (
+    <Panel
+      id="mode"
+      title={self ? 'Self-analysis' : 'Hunter mode'}
+      hint={self ? 'Your openings, your leaks' : 'Their openings, where to aim'}
+      action={
+        <SegToggle
+          value={side}
+          options={[
+            { id: 'w', label: self ? 'You play White' : 'They play White' },
+            { id: 'b', label: self ? 'You play Black' : 'They play Black' },
+          ]}
+          onChange={setSide}
+          label="Colour"
+        />
+      }
+    >
+      <p className="-mt-1 mb-4 text-sm text-fg">{headline}</p>
+      <div className="grid gap-6 border-b border-line pb-5 lg:grid-cols-2">
+        <div>
+          <h3 className="text-base font-bold text-fg">
+            {self ? 'Your ELO leaks' : 'Their weak openings'}{' '}
+            <span className="text-xs font-normal text-fg-3">{self ? `your openings as ${colour}` : `their openings as ${colour}`}</span>
+          </h3>
+          {leaks.length === 0 ? (
+            <p className="mt-3 text-sm text-fg-2">No major leaks.</p>
+          ) : (
+            <ul className="divide-y divide-line">{leaks.map((r) => <OpeningCallRow key={r.name} row={r} tone="leak" />)}</ul>
+          )}
+        </div>
+        <div>
+          <h3 className="text-base font-bold text-fg">
+            {self ? 'Your strengths' : 'Their best ground'}{' '}
+            <span className="text-xs font-normal text-fg-3">{self ? `your best ${colour} openings` : `steer away from these as ${colour === 'White' ? 'Black' : 'White'}`}</span>
+          </h3>
+          {strengths.length === 0 ? (
+            <p className="mt-3 text-sm text-fg-2">Nothing stands out.</p>
+          ) : (
+            <ul className="divide-y divide-line">{strengths.map((r) => <OpeningCallRow key={r.name} row={r} tone="strength" />)}</ul>
+          )}
+        </div>
+      </div>
+      <div className="mt-5">
+        <FamilyTable rows={rows} sideTally={d.sides[side]} minGames={d.minGames} />
+      </div>
+    </Panel>
+  );
+}
+
+// ── Plan ────────────────────────────────────────────────────────────────────
+
+function PlanPanel({ items, self }: { items: ReturnType<typeof readDossier>['plan']; self: boolean }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, 6);
+  return (
+    <Panel id="plan" title={self ? 'Improvement plan' : 'How to beat them'}>
+      {items.length === 0 ? (
+        <Empty>{self ? 'No clear leak in this sample. Load more games or run the engine scan.' : 'Not enough games for confident advice yet.'}</Empty>
+      ) : (
+        <>
+          <ul className="grid gap-x-8 border-t border-line lg:grid-cols-2">
+            {shown.map((p) => (
+              <li key={p.id} className="flex flex-col gap-0.5 border-b border-line py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" title={p.detail}>
+                <span className="min-w-0 text-sm font-semibold text-fg">{p.title}</span>
+                <span className="text-xs tabular-nums text-fg-2 sm:max-w-[45%] sm:shrink-0 sm:text-right">{p.evidence}</span>
+              </li>
+            ))}
+          </ul>
+          {items.length > 6 && (
+            <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 text-xs font-semibold text-ink hover:underline">
+              {all ? 'Show fewer' : `Show all ${items.length}`}
+            </button>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+// ── Rivals ──────────────────────────────────────────────────────────────────
+
+function Form({ marks, max = 5 }: { marks: FormMark[]; max?: number }) {
+  const list = marks.slice(0, max);
+  const pts = list.reduce((s, m) => s + (m === '1' ? 1 : m === '½' ? 0.5 : 0), 0);
+  return (
+    <p className="flex items-baseline gap-2 font-narrow text-lg font-bold tabular-nums" aria-label={`Form, newest first: ${list.join(' ')}`}>
+      {list.map((m, i) => (
+        <span key={i} className={m === '1' ? 'text-win' : m === '0' ? 'text-loss' : 'text-fg-2'} style={{ opacity: 1 - i * 0.12 }}>
+          {m}
+        </span>
+      ))}
+      <span className="ml-1 text-fg">
+        {String(pts).replace('.5', '½')}/{list.length}
+      </span>
+    </p>
+  );
+}
+
+function Matchup({ name, rating, row }: { name: string; rating: number | null; row: RivalRow }) {
+  const mine = row.wins + row.draws / 2;
+  const theirs = row.losses + row.draws / 2;
+  const fmt = (n: number) => String(n).replace('.5', '½');
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <div className="min-w-0 text-right">
+        <p className="truncate text-sm font-semibold text-fg" translate="no">{name}</p>
+        {rating && <p className="text-2xs tabular-nums text-fg-3">{rating}</p>}
+      </div>
+      <p className="font-narrow text-4xl font-bold tabular-nums">
+        <span className={mine > theirs ? 'text-win' : 'text-fg'}>{fmt(mine)}</span>
+        <span className="mx-2 text-sm font-semibold text-fg-3">vs</span>
+        <span className={theirs > mine ? 'text-loss' : 'text-fg'}>{fmt(theirs)}</span>
+      </p>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-fg" translate="no">{row.name}</p>
+        {row.rating && <p className="text-2xs tabular-nums text-fg-3">{row.rating}</p>}
+      </div>
+    </div>
+  );
+}
+
+function RivalCard({ kind, row, d }: { kind: 'nemesis' | 'prey'; row: RivalRow | null; d: OpponentDossier }) {
+  return (
+    <div className="min-w-0 p-4 sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h3 className={`text-base font-bold ${kind === 'nemesis' ? 'text-loss' : 'text-win'}`}>{kind === 'nemesis' ? 'Nemesis' : 'Favourite prey'}</h3>
+        {row && (
+          <span className="text-xs tabular-nums text-fg-3">
+            {row.games} games{row.mostly ? ` · mostly ${row.mostly}` : ''}
+          </span>
+        )}
+      </div>
+      {!row ? (
+        <p className="text-sm text-fg-3">{kind === 'nemesis' ? 'Nobody has a winning record (3+ games).' : 'Nobody is beaten consistently (3+ games).'}</p>
+      ) : (
+        <>
+          <Matchup name={d.username} rating={row.ownRating} row={row} />
+          <p className="mt-3 text-xs text-fg-3">Form · newest first</p>
+          <Form marks={row.form} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function RivalDetail({ row, d, games }: { row: RivalRow; d: OpponentDossier; games: OpponentGameSummary[] }) {
+  const ids = useMemo(() => new Set(row.gameIds), [row.gameIds]);
+  const subset = useMemo(() => games.filter((g) => ids.has(g.id)), [games, ids]);
+  const [side, setSide] = useState<Side>(row.bySide.w.games >= row.bySide.b.games ? 'w' : 'b');
+  const first = useMemo(() => movesFrom(subset, side, START4), [subset, side]);
+  const sideT = row.bySide[side];
+  const pct = (n: number) => (sideT.games ? Math.round((n / sideT.games) * 100) : 0);
+  return (
+    <div className="space-y-4 bg-sunken/40 px-3 py-4 sm:px-5">
+      <Matchup name={d.username} rating={row.ownRating} row={row} />
+      <p className="text-center text-xs tabular-nums text-fg-3">
+        {row.games} games{row.mostly ? ` · mostly ${row.mostly}` : ''}
+      </p>
+      <WdlBar t={row} height={8} />
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <p className="text-xs text-fg-3">Win rate</p>
+          <p className={`font-semibold tabular-nums ${scoreTone(row.games ? (row.wins / row.games) * 100 : null)}`}>{row.games ? Math.round((row.wins / row.games) * 100) : 0}%</p>
+        </div>
+        <div>
+          <p className="text-xs text-fg-3">Streak</p>
+          <p className={`font-semibold ${row.streak?.result === 'win' ? 'text-win' : row.streak?.result === 'loss' ? 'text-loss' : 'text-fg'}`}>
+            {row.streak ? `${row.streak.count} ${row.streak.result === 'draw' ? 'draw' : row.streak.result}${row.streak.count > 1 ? (row.streak.result === 'loss' ? 'es' : 's') : ''}` : '–'}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-fg-3">Avg moves</p>
+          <p className="font-semibold tabular-nums text-fg">{row.avgMoves ?? '–'}</p>
+        </div>
+      </div>
+      <div>
+        <p className="text-xs text-fg-3">Form</p>
+        <Form marks={row.form} />
+      </div>
+      <div>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs tabular-nums text-fg-2">
+            <b className="text-fg">{sideT.games}</b> games as {side === 'w' ? 'White' : 'Black'}: wins <b className="text-fg">{pct(sideT.wins)}%</b>, draws <b className="text-fg">{pct(sideT.draws)}%</b>, losses{' '}
+            <b className="text-fg">{pct(sideT.losses)}%</b>
+          </p>
+          <SegToggle value={side} options={[{ id: 'w', label: 'White' }, { id: 'b', label: 'Black' }]} onChange={setSide} label="Colour" />
+        </div>
+        {first.moves.length === 0 ? (
+          <p className="text-xs text-fg-3">No games with this colour.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-2xs font-semibold text-fg-3">
+                <th className="py-1 font-semibold">Move</th>
+                <th className="py-1 text-right font-semibold">Gms</th>
+                <th className="w-[55%] py-1 pl-3 font-semibold">W · D · L</th>
+                <th className="py-1 text-right font-semibold">Perf</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {first.moves.map((m) => (
+                <tr key={m.san}>
+                  <td className="py-1 font-semibold text-fg">1. {m.san}</td>
+                  <td className="py-1 text-right tabular-nums text-fg-2">{m.games}</td>
+                  <td className="py-1 pl-3">
+                    <WdlBar t={m} height={16} />
+                  </td>
+                  <td className="py-1 text-right">
+                    <ScoreText score={m.score} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function HeadToHeadPanel({
+  rows,
+  d,
+  games,
+  self,
+  userName,
+  onUserNameChange,
+}: {
+  rows: RivalRow[];
+  d: OpponentDossier;
+  games: OpponentGameSummary[];
+  self: boolean;
+  userName: string;
+  onUserNameChange: (v: string) => void;
+}) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState(10);
+  const haveNumber = rows.filter((r) => r.score < 50).length;
+  const me = userName.trim().toLowerCase();
+  const filtered = rows.filter((r) => !q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()) || (r.opening ?? '').toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <Panel
+      id="h2h"
+      title="Head to head"
+      hint={
+        <span className="tabular-nums">
+          <b className="text-fg">{rows.length}</b> rivals met twice or more, <b className="text-fg">{haveNumber}</b> have {self ? 'your' : 'their'} number
+        </span>
+      }
+      action={
+        <label className="relative">
+          <span className="sr-only">Search rival or opening</span>
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search rival or opening…"
+            className="w-56 rounded-lg border border-line-strong bg-surface py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus:border-ink"
+          />
+        </label>
+      }
+    >
+      {!self && (
+        <label className="mb-3 flex flex-col gap-1.5 text-xs text-fg-2 sm:flex-row sm:items-center">
+          <span className="shrink-0">Your {d.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} username</span>
+          <input
+            value={userName}
+            onChange={(e) => onUserNameChange(e.target.value)}
+            placeholder="To find your own games against them…"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink sm:max-w-[260px]"
+          />
+          {d.rivals.headToHead && (
+            <span className="tabular-nums text-fg-3">
+              {d.rivals.headToHead.games === 0 ? 'No games against you in this sample.' : `${d.rivals.headToHead.games} games against you, they score ${d.rivals.headToHead.score}%.`}
+            </span>
+          )}
+        </label>
+      )}
+      {rows.length === 0 ? (
+        <Empty>No opponent was met twice in this sample.</Empty>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
+                <th className="w-8 py-1.5 font-semibold">#</th>
+                <th className="py-1.5 font-semibold">Rival</th>
+                <th className="py-1.5 text-right font-semibold">Games</th>
+                <th className="py-1.5 pl-3 font-semibold">Main opening</th>
+                <th className="w-[28%] py-1.5 pl-2 font-semibold">W · D · L</th>
+                <th className="py-1.5 text-right font-semibold">Score</th>
+                <th className="w-6" />
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.slice(0, shown).map((r, i) => {
+                const isOpen = open === r.name;
+                const isMe = me && r.name.toLowerCase() === me;
+                return (
+                  <React.Fragment key={r.name}>
+                    <tr className={`cursor-pointer border-b border-line hover:bg-sunken ${isMe ? 'bg-ink/8' : ''}`} onClick={() => setOpen(isOpen ? null : r.name)}>
+                      <td className="py-2 text-xs tabular-nums text-fg-3">{i + 1}</td>
+                      <td className="py-2 pr-2">
+                        <button type="button" aria-expanded={isOpen} className="text-left font-semibold text-fg hover:text-ink" translate="no">
+                          {r.name}
+                          {r.rating ? <span className="ml-1 font-normal tabular-nums text-fg-3">{r.rating}</span> : null}
+                          {isMe && <span className="ml-1.5 rounded bg-ink/15 px-1 text-2xs font-semibold text-ink">you</span>}
+                        </button>
+                      </td>
+                      <td className="py-2 text-right tabular-nums text-fg">{r.games}</td>
+                      <td className="max-w-[180px] truncate py-2 pl-3 text-xs text-fg-2">{r.opening ?? '–'}</td>
+                      <td className="py-2 pl-2">
+                        <WdlBar t={r} height={18} />
+                      </td>
+                      <td className="py-2 text-right">
+                        <ScoreText score={r.score} />
+                      </td>
+                      <td className="py-2 text-right">
+                        <ChevronRight className={`ml-auto h-3.5 w-3.5 text-fg-3 transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="border-b border-line">
+                        <td colSpan={7} className="p-0">
+                          <RivalDetail row={r} d={d} games={games} />
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {filtered.length > shown && (
+        <button type="button" onClick={() => setShown(filtered.length)} className="mt-2 text-xs font-semibold text-ink hover:underline">
+          Show all {filtered.length} rivals
+        </button>
+      )}
+    </Panel>
+  );
+}
+
+// ── Page ────────────────────────────────────────────────────────────────────
+
+export default function ScoutReport(props: ScoutReportProps) {
+  const { sample, games, dossier: d, perspective, onPerspective } = props;
+  const self = perspective === 'self';
+  const w = wordsFor(perspective);
+  const reading = useMemo(() => readDossier(d, perspective), [d, perspective]);
+  const facts = useMemo(() => factsFor(games), [games]);
+  const families = useMemo(() => ({ w: familyTable(facts, 'w'), b: familyTable(facts, 'b') }), [facts]);
+  const rivals = useMemo(() => rivalTable(facts), [facts]);
+  const { nemesis, prey } = useMemo(() => nemesisAndPrey(rivals), [rivals]);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-2 lg:divide-x lg:divide-line">
+        <PlayerCardPanel
+          sample={sample}
+          games={games}
+          d={d}
+          perspective={perspective}
+          periodLabel={props.periodLabel}
+          filtersOpen={props.filtersOpen}
+          onToggleFilters={props.onToggleFilters}
+        />
+        <div className="border-t border-line lg:border-t-0">
+          <PredictabilityPanel d={d} w={w} />
+        </div>
+      </div>
+
+      {props.filtersOpen && props.filtersSlot}
+
+      <nav aria-label="Report sections" className="sticky top-0 z-10 -mx-3 flex gap-0.5 overflow-x-auto overscroll-x-contain border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
+        {NAV.map((n) => (
+          <a key={n.id} href={`#scout-${n.id}`} className="shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg">
+            {n.label}
+          </a>
+        ))}
+      </nav>
+
+      <div className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start">
+        <ModeRail value={perspective} onChange={onPerspective} />
+        <div className="min-w-0 divide-y divide-line overflow-hidden rounded-xl rounded-tl-none border border-line bg-surface">
+          <ModeSection d={d} perspective={perspective} headline={reading.headline} families={families} />
+          <PlanPanel items={reading.plan} self={self} />
+          <section id="scout-rivals" aria-labelledby="scout-rivals-h" className="scroll-mt-24">
+            <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+              <h2 id="scout-rivals-h" className="font-narrow text-xl font-bold text-fg">
+                Frequent rivals <span className="ml-1 text-xs font-normal text-fg-3">{self ? 'your nemesis, and your prey' : 'their nemesis, and their prey'}</span>
+              </h2>
+            </div>
+            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <RivalCard kind="nemesis" row={nemesis} d={d} />
+              <RivalCard kind="prey" row={prey} d={d} />
+            </div>
+          </section>
+          <HeadToHeadPanel rows={rivals} d={d} games={games} self={self} userName={props.userName} onUserNameChange={props.onUserNameChange} />
+          <div className="grid divide-y divide-line lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
+            <PsychologyPanel d={d} reading={reading} w={w} />
+            <RecentPanel games={games} />
+          </div>
+          <TimePanel facts={facts} w={w} />
+          <MistakesPanel d={d} reading={reading} w={w} onEngineScan={props.onEngineScan} scanProgress={props.scanProgress} />
+          {props.scanError && <p className="px-5 py-2 text-xs text-loss">{props.scanError}</p>}
+          <GambitsPanels facts={facts} w={w} />
+          <EndgamesPanel facts={facts} d={d} w={w} minGames={d.minGames} />
+          <RepertoirePanel
+            games={games}
+            d={d}
+            reading={reading}
+            w={w}
+            perspective={perspective}
+            repertoireTargets={props.repertoireTargets}
+            onAddLine={props.onAddLine}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

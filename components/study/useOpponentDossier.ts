@@ -14,7 +14,7 @@ const SCAN_GAMES = 10;
 const SCAN_PLIES = 50;
 const MY_NAMES_KEY = 'cc_dossier_my_names_v1';
 
-function loadMyName(platform: OpponentPlatform): string {
+export function loadMyName(platform: OpponentPlatform): string {
   if (typeof window === 'undefined') return '';
   try {
     const saved = JSON.parse(localStorage.getItem(MY_NAMES_KEY) || '{}') as Record<string, unknown>;
@@ -41,6 +41,8 @@ function saveMyName(platform: OpponentPlatform, name: string) {
 
 export interface OpponentDossierState {
   dossier: OpponentDossier | null;
+  /** The sample's games with any engine-scan evaluations merged in. */
+  games: OpponentGameSummary[];
   myName: string;
   setMyName: (name: string) => void;
   runEngineScan: () => Promise<void>;
@@ -110,5 +112,5 @@ export function useOpponentDossier(sample: IndexedOpponentSample | null): Oppone
     }
   };
 
-  return { dossier, myName, setMyName, runEngineScan, scanProgress, scanError };
+  return { dossier, games, myName, setMyName, runEngineScan, scanProgress, scanError };
 }

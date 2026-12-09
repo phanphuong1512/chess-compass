@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Crosshair, Loader2, RefreshCw, Search, Stethoscope, X } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Perspective } from '@/lib/chess/dossier/insights';
 import type { Repertoire } from '@/types/chess';
 import {
@@ -10,14 +10,21 @@ import {
   opponentKey,
   persistSavedOpponent,
   removeSavedOpponent,
-  type FetchOpponentOptions,
   type IndexedOpponentSample,
-  type OpponentCadence,
   type OpponentPlatform,
   type SavedOpponent,
 } from '@/lib/chess/opponentScout';
+import {
+  DEFAULT_SCOUT_FILTERS,
+  describeFilters,
+  filtersProblem,
+  normalizeFilters,
+  sameFilters,
+  type ScoutFilters,
+} from '@/lib/chess/scoutFilters';
 import { DEPTHS, type SampleDepth } from '@/components/study/OpponentScoutPanel';
-import { DossierBody, DossierLegend, DossierNav, ResultBar, TallyText } from '@/components/study/OpponentDossierModal';
+import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
+import ScoutReport from '@/components/study/ScoutReport';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
 
 type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
@@ -29,80 +36,71 @@ interface ScoutViewProps {
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
 }
 
-const CADENCES: Array<{ id: OpponentCadence; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'bullet', label: 'Bullet' },
-  { id: 'blitz', label: 'Blitz' },
-  { id: 'rapid', label: 'Rapid' },
-  { id: 'classical', label: 'Classical' },
-];
-
-const MODES: Array<{ id: Perspective; label: string; hint: string }> = [
-  { id: 'hunter', label: 'Hunter mode', hint: 'Prepare for an opponent' },
-  { id: 'self', label: 'Self-analysis', hint: 'Find your own leaks' },
-];
-
 const MODE_KEY = 'cc_scout_mode';
+const FILTERS_KEY = 'cc_scout_filters';
 
-/** Segmented switch between the two readings of the same dossier. */
-function ModeSwitch({ mode, onChange, className = '' }: { mode: Perspective; onChange: (m: Perspective) => void; className?: string }) {
+const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
+
+/** "Last 6 months", plus the time controls / game type when they are not the defaults. */
+function shortFilterLabel(f: ScoutFilters): string {
+  const [tc, type, period] = describeFilters(f).split(' · ');
+  return [period, tc !== 'All time controls' ? tc : null, type !== 'Rated and casual' ? type : null].filter(Boolean).join(' · ');
+}
+
+function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange: (p: OpponentPlatform) => void }) {
   return (
-    <div className={`grid grid-cols-2 rounded-lg bg-sunken p-0.5 ${className}`} role="group" aria-label="Scout mode">
-      {MODES.map((m) => {
-        const Icon = m.id === 'hunter' ? Crosshair : Stethoscope;
-        const on = mode === m.id;
-        return (
-          <button
-            key={m.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(m.id)}
-            className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-left transition-colors ${
-              on ? 'bg-raised text-fg ring-1 ring-ink/60' : 'text-fg-2 hover:text-fg'
-            }`}
-          >
-            <Icon className={`h-4 w-4 shrink-0 ${on ? 'text-ink' : ''}`} aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">{m.label}</span>
-              <span className="block truncate text-2xs text-fg-3">{m.hint}</span>
-            </span>
-          </button>
-        );
-      })}
+    <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label="Platform">
+      {(['chesscom', 'lichess'] as const).map((p) => (
+        <button
+          key={p}
+          type="button"
+          onClick={() => onChange(p)}
+          aria-pressed={value === p}
+          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            value === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
+          }`}
+        >
+          {platformLabel(p)}
+        </button>
+      ))}
     </div>
   );
 }
 
-const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
-
-const dateFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-function fmtDate(iso: string): string {
-  const t = Date.parse(iso);
-  return Number.isNaN(t) ? iso : dateFmt.format(t);
-}
-
 export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLine }: ScoutViewProps) {
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
-  const [cadence, setCadence] = useState<OpponentCadence>('blitz');
   const [depth, setDepth] = useState<SampleDepth>('quick');
   const [username, setUsername] = useState('');
   const [saved, setSaved] = useState<SavedOpponent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searching, setSearching] = useState(!sample);
   const [mode, setModeState] = useState<Perspective>('hunter');
+  const [filters, setFiltersState] = useState<ScoutFilters>(DEFAULT_SCOUT_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const { dossier, myName, setMyName, runEngineScan, scanProgress, scanError } = useOpponentDossier(sample);
+  const { dossier, games, myName, setMyName, runEngineScan, scanProgress, scanError } = useOpponentDossier(sample);
 
   useEffect(() => {
     setSaved(loadSavedOpponents());
     const stored = localStorage.getItem(MODE_KEY);
     if (stored === 'self' || stored === 'hunter') setModeState(stored);
+    try {
+      setFiltersState(normalizeFilters(JSON.parse(localStorage.getItem(FILTERS_KEY) || 'null')));
+    } catch {}
   }, []);
+
+  const setFilters = (f: ScoutFilters) => {
+    setFiltersState(f);
+    try {
+      localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
+    } catch {}
+  };
 
   const setMode = (m: Perspective) => {
     setModeState(m);
     localStorage.setItem(MODE_KEY, m);
+    // Self-analysis of a sample means the scouted account is yours.
+    if (m === 'self' && sample && !myName.trim()) setMyName(sample.opponent.username);
   };
 
   // Scouting your own account means self-analysis.
@@ -111,23 +109,28 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     if (scoutedName && myName && scoutedName.toLowerCase() === myName.trim().toLowerCase()) setModeState('self');
   }, [scoutedName, myName]);
 
-  const run = async (p: OpponentPlatform, name: string, c: OpponentCadence) => {
+  const run = async (p: OpponentPlatform, name: string, f: ScoutFilters = filters) => {
     const clean = name.trim();
     if (!clean || loading) return;
+    const problem = filtersProblem(f);
+    if (problem) {
+      setError(problem);
+      setFiltersOpen(true);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const preset = DEPTHS.find((d) => d.id === depth) ?? DEPTHS[0];
-      const options: FetchOpponentOptions = p === 'lichess' ? { maxGames: preset.lichess } : { months: preset.chesscom };
-      const indexed = await fetchAndIndexOpponent(p, clean, c, options);
+      const indexed = await fetchAndIndexOpponent(p, clean, 'all', { filters: f, maxGames: preset.lichess });
       if (indexed.games.length === 0) {
-        setError(`No ${c === 'all' ? '' : `${c} `}games found for ${clean} on ${platformLabel(p)}.`);
+        setError(`No games found for ${clean} on ${platformLabel(p)} with these filters (${describeFilters(f)}).`);
         return;
       }
       setSaved(persistSavedOpponent(indexed.opponent));
-      if (mode === 'self' && !myName.trim()) setMyName(clean);
       onSampleLoaded(indexed);
-      setSearching(false);
+      setUsername('');
+      setFiltersOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not fetch games.');
     } finally {
@@ -135,79 +138,96 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     }
   };
 
-  const showSearch = searching || !sample || !dossier;
+  const showReport = !!sample && !!dossier;
+  const appliedFilters = sample?.filters ?? null;
+  const filtersDirty = !!appliedFilters && !sameFilters(appliedFilters, filters);
+
+  const searchForm = (compact: boolean) => (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(platform, username);
+      }}
+      className={compact ? 'flex flex-col gap-2 sm:flex-row sm:items-center' : 'space-y-3'}
+      aria-label="Scout a player"
+    >
+      <div className={`flex flex-1 flex-col gap-2 sm:flex-row ${compact ? '' : ''}`}>
+        <PlatformToggle value={platform} onChange={setPlatform} />
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder={`${platformLabel(platform)} username…`}
+            aria-label="Username"
+            name="opponent"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
+          />
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-expanded={filtersOpen}
+          aria-label="Filters"
+          title={describeFilters(filters)}
+          className={`relative inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+            filtersOpen ? 'border-ink text-fg' : 'border-line text-fg-2 hover:text-fg'
+          }`}
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          {!compact && 'Filters'}
+          {!sameFilters(filters, DEFAULT_SCOUT_FILTERS) && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ink" aria-hidden="true" />}
+        </button>
+        <button
+          type="submit"
+          disabled={loading || !username.trim()}
+          className={`flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60 ${compact ? '' : 'flex-1'}`}
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
+          {loading ? 'Downloading games…' : 'Scout'}
+        </button>
+      </div>
+    </form>
+  );
+
+  const errorBox = error && (
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-xs text-loss">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{error}</span>
+    </div>
+  );
+
+  const filtersPanel = (withApply: boolean) => (
+    <ScoutFiltersPanel
+      value={filters}
+      onChange={setFilters}
+      onApply={withApply && sample ? () => run(sample.opponent.platform, sample.opponent.username, filters) : undefined}
+      applying={loading}
+    />
+  );
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
-      {showSearch && (
+      {!showReport && (
         <div className="mx-auto max-w-2xl space-y-5 pt-2 sm:pt-10">
           <div className="space-y-2">
-            <h1 className="font-narrow text-3xl font-bold text-fg">
-              {mode === 'self' ? 'Find where you lose points' : 'Know your opponent before the game'}
-            </h1>
+            <h1 className="font-narrow text-3xl font-bold text-fg">Scout a player</h1>
             <p className="max-w-xl text-sm text-fg-2">
-              {mode === 'self'
-                ? 'Enter your own username. You get your weakest openings, the mistakes you repeat, how you handle the clock and losses, and a ranked improvement plan.'
-                : 'Enter their username. You get the openings they lose with, the structures they misplay, how they handle the clock, and a ranked game plan.'}
+              Enter any Chess.com or Lichess username: an opponent to prepare for, or your own to find your leaks. You choose Hunter mode or
+              Self-analysis once the games are in.
             </p>
           </div>
-          <ModeSwitch mode={mode} onChange={setMode} />
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(platform, username, cadence);
-            }}
-            className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
-          >
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label="Platform">
-                {(['chesscom', 'lichess'] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPlatform(p)}
-                    aria-pressed={platform === p}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      platform === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-                    }`}
-                  >
-                    {platformLabel(p)}
-                  </button>
-                ))}
-              </div>
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder={`${platformLabel(platform)} username…`}
-                  aria-label={mode === 'self' ? 'Your username' : 'Opponent username'}
-                  name="opponent"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-2 sm:grid-cols-2">
-              <label className="space-y-1">
-                <span className="block text-xs font-medium text-fg-2">Time control</span>
-                <select
-                  value={cadence}
-                  onChange={(e) => setCadence(e.target.value as OpponentCadence)}
-                  className="w-full rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-sm text-fg focus:border-ink"
-                >
-                  {CADENCES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="space-y-1">
-                <span className="block text-xs font-medium text-fg-2">Sample size</span>
+          <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
+            {searchForm(false)}
+            {filtersOpen && filtersPanel(false)}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-fg-3">{describeFilters(filters)}</p>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-fg-2">Up to</span>
                 <div className="grid grid-cols-3 rounded-lg bg-sunken p-0.5" role="group" aria-label="Sample size">
                   {DEPTHS.map((d) => (
                     <button
@@ -215,44 +235,19 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                       type="button"
                       onClick={() => setDepth(d.id)}
                       aria-pressed={depth === d.id}
-                      className={`rounded-md py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
                         depth === d.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                       }`}
                     >
-                      {d.label.split(' ')[0]} <span className="font-normal text-fg-3">{platform === 'lichess' ? `${d.lichess} games` : `${d.chesscom} mo`}</span>
+                      {d.lichess}
                     </button>
                   ))}
                 </div>
+                <span className="text-xs text-fg-2">games</span>
               </div>
             </div>
-
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={loading || !username.trim()}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
-                {loading ? 'Downloading and analysing games…' : mode === 'self' ? 'Analyse my games' : 'Scout opponent'}
-              </button>
-              {sample && dossier && (
-                <button
-                  type="button"
-                  onClick={() => setSearching(false)}
-                  className="rounded-lg border border-line px-3 text-xs font-semibold text-fg hover:bg-sunken"
-                >
-                  Back to {sample.opponent.username}
-                </button>
-              )}
-            </div>
-
-            {error && (
-              <div role="alert" className="flex items-start gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-xs text-loss">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-          </form>
+            {errorBox}
+          </div>
 
           {saved.length > 0 && (
             <div className="space-y-1.5">
@@ -265,16 +260,12 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                       disabled={loading}
                       onClick={() => {
                         setPlatform(o.platform);
-                        setUsername(o.username);
-                        setCadence(o.cadence);
-                        run(o.platform, o.username, o.cadence);
+                        run(o.platform, o.username);
                       }}
                       className="font-semibold text-fg hover:text-ink"
                     >
                       {o.username}
-                      <span className="ml-1.5 font-normal text-fg-3">
-                        {platformLabel(o.platform)}, {o.cadence}
-                      </span>
+                      <span className="ml-1.5 font-normal text-fg-3">{platformLabel(o.platform)}</span>
                     </button>
                     <button
                       type="button"
@@ -292,86 +283,43 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         </div>
       )}
 
-      {!showSearch && sample && dossier && (
+      {showReport && sample && dossier && (
         <>
-          <section aria-label="Player summary" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-xs text-fg-3">
-                  {platformLabel(sample.opponent.platform)}
-                  {dossier.latestRating ? <span className="tabular-nums">, rated {dossier.latestRating}</span> : null}
-                </p>
-                <h1 className="truncate font-narrow text-3xl font-bold text-fg" translate="no">
-                  {dossier.username}
-                </h1>
-                <p className="mt-0.5 text-xs tabular-nums text-fg-3">
-                  {dossier.overall.games} {sample.cadence === 'all' ? '' : `${sample.cadence} `}games
-                  {dossier.dateRange ? `, ${fmtDate(dossier.dateRange.from)} to ${fmtDate(dossier.dateRange.to)}` : ''}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => run(sample.opponent.platform, sample.opponent.username, sample.cadence)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  {loading ? 'Refreshing…' : 'Refresh'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearching(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
-                >
-                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  Scout someone else
-                </button>
-              </div>
-            </div>
-            <ModeSwitch mode={mode} onChange={setMode} className="mt-4 sm:max-w-md" />
-            <div className="mt-5 grid gap-5 sm:grid-cols-3">
-              {[
-                { label: 'Overall', t: dossier.overall },
-                { label: 'With White', t: dossier.sides.w },
-                { label: 'With Black', t: dossier.sides.b },
-              ].map((x) => (
-                <div key={x.label}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <span className="text-sm text-fg-2">{x.label}</span>
-                    <span
-                      className={`font-narrow text-2xl font-bold tabular-nums ${
-                        x.t.games === 0 ? 'text-fg-3' : x.t.score >= 60 ? 'text-win' : x.t.score <= 40 ? 'text-loss' : 'text-fg'
-                      }`}
-                    >
-                      {x.t.games ? `${x.t.score}%` : '–'}
-                    </span>
-                  </div>
-                  <ResultBar t={x.t} height={10} />
-                  <div className="mt-1">
-                    <TallyText t={x.t} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <div className="sticky top-0 z-10 -mx-3 border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
-            <DossierNav perspective={mode} />
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-2.5 lg:flex-row lg:items-center">
+            <div className="min-w-0 flex-1">{searchForm(true)}</div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => run(sample.opponent.platform, sample.opponent.username, appliedFilters ?? filters)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Refresh {sample.opponent.username}
+            </button>
           </div>
-          <DossierLegend minGames={dossier.minGames} whose={mode === 'self' ? 'your' : 'their'} />
-
-          {scanError && <p className="text-xs text-loss">{scanError}</p>}
-
-          <DossierBody
+          {errorBox}
+          <ScoutReport
+            sample={sample}
+            games={games}
             dossier={dossier}
+            perspective={mode}
+            onPerspective={setMode}
+            periodLabel={shortFilterLabel(appliedFilters ?? DEFAULT_SCOUT_FILTERS)}
+            filtersOpen={filtersOpen}
+            onToggleFilters={() => setFiltersOpen((v) => !v)}
+            filtersSlot={
+              <div className="space-y-1">
+                {filtersPanel(true)}
+                {filtersDirty && <p className="px-1 text-xs text-fg-3">Apply to reload {sample.opponent.username} with these filters.</p>}
+              </div>
+            }
             repertoireTargets={repertoires.map((r) => ({ id: r.id, name: r.name, color: r.color }))}
             userName={myName}
             onUserNameChange={setMyName}
             onAddLine={onAddLine}
             onEngineScan={runEngineScan}
             scanProgress={scanProgress}
-            perspective={mode}
+            scanError={scanError}
           />
         </>
       )}

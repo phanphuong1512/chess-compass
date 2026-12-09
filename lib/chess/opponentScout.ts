@@ -5,6 +5,13 @@ import { STARTING_FEN } from '@/lib/chess/dag';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
 import type { ImportedGame } from '@/types/chess';
 import { normalizeTermination, parsePgnExtras, type Termination } from '@/lib/chess/dossier/pgnExtras';
+import {
+  applyFilters,
+  chessComMonthsFor,
+  lichessOptionsFor,
+  timeClassOf,
+  type ScoutFilters,
+} from '@/lib/chess/scoutFilters';
 
 export type OpponentPlatform = 'chesscom' | 'lichess';
 export type OpponentCadence = 'all' | 'bullet' | 'blitz' | 'rapid' | 'classical';
@@ -71,13 +78,19 @@ export interface OpponentGameSummary {
 export interface PlyEval {
   cp: number | null;
   mate: number | null;
+  /** Best move (UCI) instead of this ply's move, when the source supplies one. */
+  best?: string | null;
 }
 
 export interface FetchOpponentOptions {
-  /** Lichess: number of games to download. */
+  /** Lichess: number of games to download. With filters: the newest N matching games are kept on both platforms. */
   maxGames?: number;
-  /** Chess.com: number of monthly archives to download. */
+  /** Chess.com: number of monthly archives to download (ignored when filters are given). */
   months?: number;
+  /** Time controls, rated/casual and period; replaces the cadence argument when given. */
+  filters?: ScoutFilters;
+  /** Clock for the period filter; defaults to Date.now(). */
+  now?: number;
 }
 
 export interface IndexedOpponentSample {
@@ -90,6 +103,8 @@ export interface IndexedOpponentSample {
     b: Map<string, Map<string, OpponentIndexedMove>>;
   };
   fetchedAt: number;
+  /** The filters the sample was built with, when it was fetched with filters. */
+  filters?: ScoutFilters;
 }
 
 export interface OpponentMoveStat extends OpponentIndexedMove {
@@ -160,21 +175,8 @@ export function removeSavedOpponent(entry: Pick<SavedOpponent, 'platform' | 'use
 }
 
 function classifyChessComTimeControl(tc: string): OpponentCadence {
-  const normalized = (tc || '').trim().toLowerCase();
-  if (normalized === 'bullet' || normalized === 'blitz' || normalized === 'rapid' || normalized === 'classical') {
-    return normalized;
-  }
-  if (normalized.includes('/')) return 'classical';
-  const baseStr = normalized.split('+')[0];
-  const baseSec = Number(baseStr);
-  if (!Number.isFinite(baseSec) || baseSec <= 0) return 'blitz';
-  const incStr = normalized.split('+')[1] || '0';
-  const incSec = Number(incStr) || 0;
-  const totalEst = baseSec + 40 * incSec;
-  if (totalEst < 180) return 'bullet';
-  if (totalEst < 600) return 'blitz';
-  if (totalEst < 1800) return 'rapid';
-  return 'classical';
+  const t = timeClassOf(tc);
+  return t === 'daily' ? 'classical' : t;
 }
 
 function extractGameUrlFromPgn(pgn: string): string | null {
@@ -244,7 +246,8 @@ function indexSingleImportedGame(
           if (!a) return null;
           const cp = typeof a.eval === 'number' ? a.eval : null;
           const mate = typeof a.mate === 'number' ? a.mate : null;
-          return cp === null && mate === null ? null : { cp, mate };
+          if (cp === null && mate === null) return null;
+          return typeof a.best === 'string' && a.best ? { cp, mate, best: a.best } : { cp, mate };
         })
       : null;
   const otherRatingRaw = side === 'w' ? raw.blackRating : raw.whiteRating;
@@ -383,10 +386,14 @@ export async function fetchAndIndexOpponent(
 
   let games: ImportedGame[] = [];
   let latestRating: number | null = null;
+  const filters = options.filters;
+  const now = options.now ?? Date.now();
+  if (filters) cadence = 'all';
 
   if (platform === 'chesscom') {
+    const months = filters ? chessComMonthsFor(filters, now) : Math.min(24, Math.max(1, options.months ?? 3));
     const [rawGames, profile] = await Promise.all([
-      fetchChessComGames(clean, Math.min(24, Math.max(1, options.months ?? 3))),
+      fetchChessComGames(clean, months),
       fetchChessComProfile(clean),
     ]);
     games = rawGames;
@@ -405,13 +412,16 @@ export async function fetchAndIndexOpponent(
     }
   } else {
     const [rawGames, user] = await Promise.all([
-      fetchLichessGames(clean, Math.min(1000, Math.max(10, options.maxGames ?? 60)), {
-        perfType: cadence === 'all' ? undefined : cadence,
-      }),
+      fetchLichessGames(
+        clean,
+        Math.min(1000, Math.max(10, options.maxGames ?? 60)),
+        filters ? lichessOptionsFor(filters, now) : { perfType: cadence === 'all' ? undefined : cadence }
+      ),
       fetchLichessUser(clean),
     ]);
     games = rawGames;
-    const perfKey = cadence === 'all' ? 'blitz' : cadence;
+    const firstClass = filters?.timeClasses.find((t) => t !== 'daily');
+    const perfKey = cadence === 'all' ? firstClass ?? 'blitz' : cadence;
     const perfsMap = user?.perfs as Record<string, { rating?: number } | undefined> | undefined;
     const perfRating = perfsMap?.[perfKey]?.rating;
     if (typeof perfRating === 'number' && perfRating > 0) {
@@ -427,6 +437,11 @@ export async function fetchAndIndexOpponent(
     lastSyncedAt: Date.now(),
   };
 
+  if (filters) {
+    games = applyFilters(games, filters, now);
+    if (options.maxGames) games = games.slice(0, options.maxGames);
+    return { ...indexOpponentGames(games, savedEntry, 'all'), filters };
+  }
   return indexOpponentGames(games, savedEntry, cadence);
 }
 

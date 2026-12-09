@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Mistake review reviews one chosen account
+The system SHALL offer a "Mistake review" screen where the user picks a platform and enters a username, SHALL download that account's games for the chosen period, and SHALL show nothing to drill until an account is loaded. No position SHALL come from built-in sample data.
+
+#### Scenario: No account entered
+- **WHEN** the user opens Mistake review without loading an account
+- **THEN** the screen asks for the account and shows no positions
+
+#### Scenario: Account remembered
+- **WHEN** the user loads an account and later returns to Mistake review
+- **THEN** the platform and username are filled in with that account
+
+### Requirement: Only the account's own moves are drilled
+The system SHALL drill only moves played by the loaded account, judged by the loss of winning chances (mistake at 15 points or more, blunder at 30 or more), and SHALL never drill a move played by its opponents.
+
+#### Scenario: Opponent blunders
+- **WHEN** the opponent of the loaded account blunders in a game
+- **THEN** that move does not appear in the drill
+
+#### Scenario: Board side
+- **WHEN** a drill position is shown
+- **THEN** the board is oriented for the loaded account's colour in that game and it is that colour to move
+
+### Requirement: Evaluations and best moves
+The system SHALL use the platform's evaluations when a game has them, SHALL offer an engine pass for games without evaluations, and SHALL find the best move for the shown position with the engine when the source does not give one.
+
+#### Scenario: Unanalysed games
+- **WHEN** some loaded games have no evaluations
+- **THEN** the screen says how many and offers to analyse the next ten with the engine
+
+#### Scenario: Solution
+- **WHEN** the user asks for the solution
+- **THEN** the best move is shown on the board with a short explanation

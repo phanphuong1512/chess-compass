@@ -120,6 +120,7 @@ export async function fetchChessComGames(
           blackRating: game.black.rating,
           result,
           timeControl: game.time_control,
+          rated: typeof game.rated === 'boolean' ? game.rated : undefined,
           date: new Date(game.end_time * 1000).toISOString().split('T')[0],
           accuracies: game.accuracies,
           termination:

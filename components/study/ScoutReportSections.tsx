@@ -1,0 +1,1101 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { Chess } from 'chess.js';
+import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ExternalLink, Loader2, Plus, CheckCircle2, RotateCcw, Zap } from 'lucide-react';
+import ChessBoard from '@/components/study/ChessBoard';
+import { ColumnChart, Meter, StackedBar } from '@/components/study/charts';
+import {
+  CompareRows,
+  Empty,
+  Figure,
+  MoveSheet,
+  ScoreColumns,
+  ScoreText,
+  SubHead,
+  Takeaways,
+  TerminationBar,
+  fmtPct,
+  scoreTone,
+  sideName,
+  type RepertoireTarget,
+} from '@/components/study/OpponentDossierModal';
+import type { OpponentDossier, Tally, TargetLine } from '@/lib/chess/dossier';
+import type { DossierReading, Perspective } from '@/lib/chess/dossier/insights';
+import {
+  ago,
+  endgameTable,
+  gambitsAndTraps,
+  movesFrom,
+  newestFirst,
+  psychologyRadar,
+  timeControlLabel,
+  timeReport,
+  type GambitRow,
+  type PsychDim,
+} from '@/lib/chess/dossier/report';
+import type { GameFacts } from '@/lib/chess/dossier/facts';
+import { normalizeFen4, type OpponentGameSummary } from '@/lib/chess/opponentScout';
+import { timeClassOf, TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
+
+type Side = 'w' | 'b';
+type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
+type Words = { sub: string; Sub: string; pos: string; Pos: string; obj: string };
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+// ── Building blocks ─────────────────────────────────────────────────────────
+
+/** A report panel: title row with optional hint and action, body below. Flat, hairline divided. */
+export function Panel({
+  id,
+  title,
+  hint,
+  action,
+  children,
+  className = '',
+}: {
+  id: string;
+  title: React.ReactNode;
+  hint?: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section id={`scout-${id}`} aria-labelledby={`scout-${id}-h`} className={`scroll-mt-24 p-4 sm:p-5 ${className}`}>
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id={`scout-${id}-h`} className="font-narrow text-xl font-bold text-fg">
+            {title}
+          </h2>
+          {hint && <p className="mt-0.5 text-xs text-fg-3">{hint}</p>}
+        </div>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** Wins · draws · losses as one bar with the percentages written in the wide segments. */
+export function WdlBar({ t, height = 20, className = '' }: { t: Tally; height?: number; className?: string }) {
+  if (t.games === 0) return <div className={`rounded bg-sunken ${className}`} style={{ height }} />;
+  const seg = [
+    { n: t.wins, cls: 'bg-win text-on-ink', label: 'won' },
+    { n: t.draws, cls: 'bg-draw', label: 'drawn' },
+    { n: t.losses, cls: 'bg-loss text-on-ink', label: 'lost' },
+  ].filter((s) => s.n > 0);
+  return (
+    <div
+      role="img"
+      aria-label={`${t.games} games: ${t.wins} won, ${t.draws} drawn, ${t.losses} lost`}
+      className={`flex w-full gap-px overflow-hidden rounded ${className}`}
+      style={{ height }}
+    >
+      {seg.map((s) => {
+        const pct = Math.round((s.n / t.games) * 100);
+        return (
+          <div
+            key={s.label}
+            title={`${pct}% ${s.label}`}
+            className={`flex min-w-[3px] items-center justify-center text-2xs font-semibold tabular-nums ${s.cls}`}
+            style={{ width: `${(s.n / t.games) * 100}%` }}
+          >
+            {pct >= 18 && s.label !== 'drawn' && height >= 16 ? `${pct}%` : ''}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SegToggle<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: Array<{ id: T; label: React.ReactNode }>;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            value === o.id ? 'bg-raised text-fg ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Disclosure({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-sunken"
+    >
+      {children}
+      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+const resultMark = (g: OpponentGameSummary) => {
+  const whiteWon = (g.result === 'win' && g.side === 'w') || (g.result === 'loss' && g.side === 'b');
+  return g.result === 'draw' ? '½–½' : whiteWon ? '1–0' : '0–1';
+};
+
+const TONE_TEXT = { good: 'text-win', neutral: 'text-fg-2', bad: 'text-loss' } as const;
+
+// ── Psychology + recent ─────────────────────────────────────────────────────
+
+function Radar({ dims }: { dims: PsychDim[] }) {
+  const size = 240;
+  const c = size / 2;
+  const r = 78;
+  const pt = (i: number, v: number) => {
+    const a = (Math.PI * 2 * i) / dims.length - Math.PI / 2;
+    return [c + Math.cos(a) * r * (v / 100), c + Math.sin(a) * r * (v / 100)] as const;
+  };
+  const poly = dims.map((d, i) => pt(i, d.resilience ?? 0).join(',')).join(' ');
+  return (
+    <figure className="mx-auto w-full max-w-[300px]">
+      <svg viewBox={`-44 -4 ${size + 88} ${size + 8}`} className="w-full" role="img" aria-label={dims.map((d) => `${d.label} ${d.resilience ?? 'unknown'}`).join(', ')}>
+        {[25, 50, 75, 100].map((ring) => (
+          <polygon
+            key={ring}
+            points={dims.map((_, i) => pt(i, ring).join(',')).join(' ')}
+            className="fill-none stroke-line"
+            strokeWidth={ring === 100 ? 1 : 0.75}
+            strokeDasharray={ring === 100 ? undefined : '2 3'}
+          />
+        ))}
+        {dims.map((_, i) => {
+          const [x, y] = pt(i, 100);
+          return <line key={i} x1={c} y1={c} x2={x} y2={y} className="stroke-line" strokeWidth={0.75} strokeDasharray="2 3" />;
+        })}
+        <polygon points={poly} className="fill-win/15 stroke-win" strokeWidth={2} strokeLinejoin="round" />
+        {dims.map((d, i) => {
+          const [x, y] = pt(i, d.resilience ?? 0);
+          return <circle key={d.id} cx={x} cy={y} r={3.2} className={d.resilience === null ? 'fill-fg-3' : 'fill-win'} />;
+        })}
+        {dims.map((d, i) => {
+          const [x, y] = pt(i, 124);
+          return (
+            <text key={d.id} x={x} y={y + 4} textAnchor={Math.abs(x - c) < 4 ? 'middle' : x > c ? 'start' : 'end'} className="fill-fg text-[10.5px] font-semibold">
+              {d.label}
+            </text>
+          );
+        })}
+      </svg>
+      <figcaption className="text-center text-2xs text-fg-3">Resilience, 0–100 per dimension</figcaption>
+    </figure>
+  );
+}
+
+export function PsychologyPanel({ d, reading, w }: { d: OpponentDossier; reading: DossierReading; w: Words }) {
+  const dims = useMemo(() => psychologyRadar(d), [d]);
+  const [open, setOpen] = useState(false);
+  const p = d.psychology;
+  return (
+    <Panel id="psychology" title="Psychology" hint="How results hold up after losses, over long sessions and against the clock.">
+      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <Radar dims={dims} />
+        <dl className="divide-y divide-line">
+          {dims.map((x) => (
+            <div key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-3 py-2">
+              <dt className="text-sm font-semibold text-fg">{x.label}</dt>
+              <dd className="text-right font-semibold tabular-nums text-fg">{x.value}</dd>
+              <dd className={`text-right text-xs ${TONE_TEXT[x.tone]}`}>{x.verdict}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="mt-3">
+        <Disclosure open={open} onToggle={() => setOpen((v) => !v)}>
+          {open ? 'Hide breakdown' : 'Show breakdown'}
+        </Disclosure>
+      </div>
+      {open && (
+        <div className="mt-4 space-y-6 border-t border-line pt-4">
+          <Takeaways items={reading.sections.psychology} />
+          <div className="grid gap-6 md:grid-cols-3">
+            <div>
+              <SubHead>By game length</SubHead>
+              <ScoreColumns list={p.byLength} minGames={d.minGames} label="Score by game length" />
+            </div>
+            <div>
+              <SubHead>By rating gap</SubHead>
+              <ScoreColumns list={p.byRatingGap} minGames={d.minGames} label="Score by rating gap" />
+            </div>
+            <div>
+              <SubHead>By time of day</SubHead>
+              <ScoreColumns list={p.byTimeOfDay} minGames={d.minGames} label="Score by time of day" />
+            </div>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <SubHead>Momentum</SubHead>
+              <CompareRows
+                rows={[
+                  { label: 'Next game after a loss', t: p.tilt.postLoss },
+                  { label: 'Next game after a win', t: p.tilt.postWin },
+                  { label: 'Games 1–3 of a session', t: p.session.early },
+                  { label: 'Game 4+ of a session', t: p.session.late },
+                ]}
+              />
+            </div>
+            <div className="space-y-4">
+              <TerminationBar title={`How ${w.pos} losses end`} map={p.terminations.losses} />
+              <TerminationBar title={`How ${w.pos} wins end`} map={p.terminations.wins} />
+            </div>
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
+  const sorted = useMemo(() => newestFirst(games), [games]);
+  const [shown, setShown] = useState(5);
+  return (
+    <Panel
+      id="recent"
+      title={
+        <>
+          Recent <span className="ml-1 text-xs font-normal tabular-nums text-fg-3">{games.length} games</span>
+        </>
+      }
+      action={
+        <button
+          type="button"
+          onClick={() => setShown((n) => (n >= sorted.length ? 5 : n === 5 ? 25 : sorted.length))}
+          className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken"
+        >
+          {shown >= sorted.length ? 'Show fewer' : shown === 5 ? 'All games' : `Show all ${sorted.length}`}
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      }
+    >
+      <ul className="divide-y divide-line">
+        {sorted.slice(0, shown).map((g) => (
+          <li key={g.id} className="grid grid-cols-[4px_minmax(0,1fr)_auto] items-center gap-3 py-2">
+            <span
+              aria-label={g.side === 'w' ? 'Played White' : 'Played Black'}
+              className={`h-8 w-1 rounded-sm border border-line-strong ${g.side === 'w' ? 'bg-side-w' : 'bg-side-b'}`}
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-fg" translate="no">
+                {g.otherPlayer} {g.otherRating ? <span className="font-normal tabular-nums text-fg-3">({g.otherRating})</span> : null}
+              </p>
+              <p className="truncate text-xs text-fg-3">{g.opening ?? 'Unknown opening'}</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs tabular-nums">
+              <span className="hidden text-fg-3 sm:inline">{timeControlLabel(g).replace(/^\w+ /, '')}</span>
+              <span className={`w-9 text-right font-semibold ${g.result === 'win' ? 'text-win' : g.result === 'loss' ? 'text-loss' : 'text-fg-2'}`}>
+                {resultMark(g)}
+              </span>
+              {g.url ? (
+                <a href={g.url} target="_blank" rel="noreferrer" className="rounded p-1 text-fg-3 hover:bg-sunken hover:text-fg" aria-label={`Open game against ${g.otherPlayer}`}>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="w-[22px]" />
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+// ── Time management ─────────────────────────────────────────────────────────
+
+export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
+  const classes = useMemo(() => {
+    const counts = new Map<TimeClass, number>();
+    for (const f of facts) if (f.clock) counts.set(timeClassOf(f.game.timeControl), (counts.get(timeClassOf(f.game.timeControl)) ?? 0) + 1);
+    return TIME_CLASSES.filter((t) => (counts.get(t.id) ?? 0) >= 5 && t.id !== 'daily');
+  }, [facts]);
+  const [cls, setCls] = useState<TimeClass | null>(null);
+  const active = cls && classes.some((c) => c.id === cls) ? cls : classes[0]?.id ?? null;
+  const subset = useMemo(() => (active ? facts.filter((f) => timeClassOf(f.game.timeControl) === active) : facts), [facts, active]);
+  const r = useMemo(() => timeReport(subset), [subset]);
+  const [open, setOpen] = useState(false);
+  const [bookSide, setBookSide] = useState<Side>('w');
+  const clsLabel = TIME_CLASSES.find((t) => t.id === active)?.label.toLowerCase() ?? '';
+
+  const bookList = r.bookExit[bookSide];
+  const quickest = bookList.length ? bookList.reduce((a, b) => (b.exitMove > a.exitMove ? b : a)) : null;
+  const shallow = bookList.length ? bookList.reduce((a, b) => (b.exitMove < a.exitMove ? b : a)) : null;
+
+  return (
+    <Panel
+      id="time"
+      title="Time management"
+      hint={`${r.games} ${clsLabel} games · clock data in ${r.clockCoverage}%`}
+      action={
+        classes.length > 1 ? (
+          <SegToggle value={active ?? classes[0].id} options={classes.map((c) => ({ id: c.id, label: c.label }))} onChange={setCls} label="Time control" />
+        ) : undefined
+      }
+    >
+      {r.clockCoverage === 0 ? (
+        <Empty>No clock data in these games.</Empty>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+            <Figure label="leaves book (avg)" value={r.bookExitMoves === null ? '–' : <>{r.bookExitMoves} <span className="text-sm font-normal text-fg-2">moves</span></>} />
+            <Figure label="games under 0:30" value={fmtPct(r.under30)} tone={(r.under30 ?? 0) >= 20 ? 'text-loss' : undefined} />
+            <Figure
+              label="error rate in time trouble"
+              value={r.troubleErrorFactor === null ? '–' : `×${r.troubleErrorFactor}`}
+              tone={(r.troubleErrorFactor ?? 0) >= 1.5 ? 'text-loss' : undefined}
+              sub={r.troubleErrorFactor === null ? 'needs evaluations' : undefined}
+            />
+            <Figure label="instant moves out of book" value={fmtPct(r.fastMoves)} />
+          </div>
+          <div className="mt-4 flex justify-end">
+            <Disclosure open={open} onToggle={() => setOpen((v) => !v)}>
+              {open ? 'Hide breakdown' : 'Show breakdown'}
+            </Disclosure>
+          </div>
+          {open && (
+            <div className="mt-4 grid gap-6 border-t border-line pt-4 lg:grid-cols-2">
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <SubHead>Book exit by opening</SubHead>
+                  <SegToggle value={bookSide} options={[{ id: 'w', label: 'as White' }, { id: 'b', label: 'as Black' }]} onChange={setBookSide} label="Colour" />
+                </div>
+                {bookList.length === 0 ? (
+                  <Empty>No opening played twice as {sideName(bookSide)}.</Empty>
+                ) : (
+                  <ul className="max-h-56 divide-y divide-line overflow-y-auto pr-1">
+                    {bookList.map((o) => (
+                      <li key={o.name} className="flex items-baseline justify-between gap-3 py-1.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-fg">{o.name}</p>
+                          <p className="text-2xs tabular-nums text-fg-3">
+                            {o.eco ? `${o.eco} · ` : ''}
+                            {o.games} games
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-semibold tabular-nums text-fg">move {o.exitMove}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {quickest && shallow && quickest !== shallow && (
+                  <p className="mt-2 text-xs text-fg-2">
+                    In the {quickest.name} the book runs until move {quickest.exitMove}. In the {shallow.name} {w.sub} are on {w.pos} own from move {shallow.exitMove}, the least prepared ground.
+                  </p>
+                )}
+              </div>
+              <div className="space-y-6">
+                <div>
+                  <SubHead>Clock by phase</SubHead>
+                  {r.phaseShare ? (
+                    <>
+                      <StackedBar
+                        height={10}
+                        segments={[
+                          { value: r.phaseShare.opening, className: 'bg-ink/35', label: 'Opening' },
+                          { value: r.phaseShare.middlegame, className: 'bg-win', label: 'Middlegame' },
+                          { value: r.phaseShare.endgame, className: 'bg-fg-3', label: 'Endgame' },
+                        ]}
+                      />
+                      <div className="mt-1.5 grid grid-cols-3 text-xs tabular-nums">
+                        <span><b className="text-fg">{r.phaseShare.opening}%</b> <span className="text-fg-3">opening</span></span>
+                        <span className="text-center"><b className="text-fg">{r.phaseShare.middlegame}%</b> <span className="text-fg-3">middlegame</span></span>
+                        <span className="text-right"><b className="text-fg">{r.phaseShare.endgame}%</b> <span className="text-fg-3">endgame</span></span>
+                      </div>
+                      <p className="mt-2 text-xs text-fg-2">
+                        {r.phaseShare.middlegame}% of the clock goes in the middlegame
+                        {r.endgameClock !== null ? `, and ${w.sub} reach the endgame with about ${r.endgameClock}s left` : ''}.
+                      </p>
+                    </>
+                  ) : (
+                    <Empty>No clock data.</Empty>
+                  )}
+                </div>
+                <div>
+                  <SubHead>Under pressure</SubHead>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Figure label="games under 0:30" value={fmtPct(r.under30)} tone={(r.under30 ?? 0) >= 20 ? 'text-loss' : undefined} />
+                    <Figure label="avg entry into trouble" value={r.avgTroubleMove === null ? '–' : `move ${r.avgTroubleMove}`} />
+                    <Figure label="errors per 100 moves with time" value={r.calmErrorRate === null ? '–' : r.calmErrorRate} />
+                    <Figure label="errors per 100 moves in trouble" value={r.troubleErrorRate === null ? '–' : r.troubleErrorRate} tone={(r.troubleErrorFactor ?? 0) >= 1.5 ? 'text-loss' : undefined} />
+                  </div>
+                  <p className="mt-2 text-xs tabular-nums text-fg-2">
+                    Loses on time <b className="text-fg">{r.flagLosses}</b> · Wins on time <b className="text-fg">{r.flagWins}</b>
+                  </p>
+                  {r.troubleErrorFactor !== null && (
+                    <p className="mt-1 text-xs text-fg-2">
+                      {r.troubleErrorFactor >= 1.5
+                        ? `The clock breaks ${w.obj}: errors come ${r.troubleErrorFactor}× as often in time trouble.`
+                        : `${w.Sub} handle pressure well: the error rate barely changes in time trouble (×${r.troubleErrorFactor}).`}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <SubHead>Impulsiveness</SubHead>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Figure label="moves under 2s (out of book)" value={fmtPct(r.fastMoves)} />
+                    <Figure label="of serious errors were instant" value={fmtPct(r.fastErrorShare)} tone={(r.fastErrorShare ?? 0) >= 40 ? 'text-loss' : undefined} />
+                  </div>
+                  {r.fastMoves !== null && r.fastErrorShare !== null && (
+                    <p className="mt-2 text-xs text-fg-2">
+                      {r.fastMoves}% of out-of-book moves come in under 2 seconds, and they account for {r.fastErrorShare}% of the serious errors.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+// ── Mistakes (engine) ───────────────────────────────────────────────────────
+
+export function MistakesPanel({
+  d,
+  reading,
+  w,
+  onEngineScan,
+  scanProgress,
+}: {
+  d: OpponentDossier;
+  reading: DossierReading;
+  w: Words;
+  onEngineScan: () => void;
+  scanProgress: { done: number; total: number } | null;
+}) {
+  const m = d.mistakes;
+  return (
+    <Panel
+      id="mistakes"
+      title="Mistakes"
+      hint="Mistake = loses 15% win chance, blunder = 30%. Only the scouted player's moves."
+      action={
+        d.gamesWithoutEvals > 0 ? (
+          <button
+            type="button"
+            onClick={onEngineScan}
+            disabled={scanProgress !== null}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-70"
+          >
+            {scanProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Zap className="h-3.5 w-3.5" aria-hidden="true" />}
+            {scanProgress ? <span className="tabular-nums">Scanning {scanProgress.done}/{scanProgress.total}</span> : 'Engine scan'}
+          </button>
+        ) : undefined
+      }
+    >
+      <Takeaways items={reading.sections.mistakes.filter((i) => i.id !== 'no-evals')} />
+      {d.gamesWithoutEvals > 0 && (
+        <p className="mb-3 text-xs text-fg-3">
+          {d.gamesWithoutEvals} games have no evaluation. The scan checks the 10 most recent with cloud eval, then local Stockfish.
+        </p>
+      )}
+      {!m ? (
+        <Empty>No evaluations yet. Run the engine scan to fill this in.</Empty>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-5">
+            <div className="grid grid-cols-3 gap-4">
+              <Figure label="games analysed" value={m.games} />
+              <Figure label="avg accuracy" value={m.avgAccuracy === null ? '–' : `${m.avgAccuracy}%`} />
+              <Figure label="first mistake (median)" value={m.firstMistakeMove === null ? '–' : `mv ${Math.round(m.firstMistakeMove)}`} />
+            </div>
+            <ColumnChart
+              label="Errors per 10 moves by phase"
+              height={110}
+              formatValue={(v) => v.toFixed(1)}
+              data={(['opening', 'middlegame', 'endgame'] as const).map((ph) => ({
+                key: ph,
+                label: `${ph[0].toUpperCase()}${ph.slice(1)}`,
+                value: m.perPhase[ph].per10 ?? 0,
+                highlight: ph === m.weakestPhase,
+              }))}
+            />
+          </div>
+          <div className="space-y-4">
+            <div>
+              <SubHead>How often {w.sub} err, by position</SubHead>
+              <ul className="space-y-2">
+                {[
+                  { label: 'When winning', v: m.clutch.winning },
+                  { label: 'When level', v: m.clutch.level },
+                  { label: 'When losing', v: m.clutch.losing },
+                ].map((row) => (
+                  <li key={row.label} className="grid grid-cols-[7rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-xs">
+                    <span className="text-fg-2">{row.label}</span>
+                    <Meter value={row.v ?? 0} label={`${row.label}: ${fmtPct(row.v)}`} className="bg-ink" />
+                    <span className="text-right tabular-nums text-fg">{fmtPct(row.v)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {m.worstMoves.length > 0 && (
+              <div>
+                <SubHead>Biggest blunders</SubHead>
+                <ul className="divide-y divide-line">
+                  {m.worstMoves.slice(0, 5).map((x) => (
+                    <li key={`${x.gameId}-${x.moveNumber}-${x.san}`} className="flex items-center justify-between gap-3 py-1.5 text-sm tabular-nums">
+                      <span className="text-fg">
+                        <span className="text-fg-3">Move {x.moveNumber}</span> <span className="mark-move font-semibold">{x.san}</span>
+                      </span>
+                      <span className="flex items-center gap-3">
+                        <span className="text-loss">−{x.loss}%</span>
+                        {x.url && (
+                          <a href={x.url} target="_blank" rel="noreferrer" className="rounded p-1 text-fg-3 hover:text-fg" aria-label={`Open game, move ${x.moveNumber}`}>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+// ── Gambits & traps ─────────────────────────────────────────────────────────
+
+function GambitTable({ rows, empty }: { rows: GambitRow[]; empty: string }) {
+  if (rows.length === 0) {
+    return <p className="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-fg-3">{empty}</p>;
+  }
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
+          <th className="py-1.5 font-semibold">Gambit / trap</th>
+          <th className="py-1.5 text-right font-semibold">Times</th>
+          <th className="w-[45%] py-1.5 pl-3 text-center font-semibold">W · D · L after</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line">
+        {rows.map((r) => (
+          <tr key={`${r.kind}-${r.name}`}>
+            <td className="py-2 pr-2">
+              <p className="font-semibold text-fg">{r.name}</p>
+              <p className="text-2xs text-fg-3">
+                {r.kind} · as {sideName(r.side)} · {ago(r.last)} ago
+              </p>
+            </td>
+            <td className="py-2 text-right font-semibold tabular-nums text-fg">{r.games}×</td>
+            <td className="py-2 pl-3">
+              <WdlBar t={r} height={18} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function GambitsPanels({ facts, w }: { facts: GameFacts[]; w: Words }) {
+  const { theirs, faced } = useMemo(() => gambitsAndTraps(facts), [facts]);
+  return (
+    <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+      <Panel id="gambits" title={`${w.Pos} gambits & traps`}>
+        <GambitTable rows={theirs} empty={`No gambit or known trap played by ${w.obj} in this sample.`} />
+      </Panel>
+      <Panel id="gambits-faced" title={`Gambits & traps ${w.sub} face`}>
+        <GambitTable rows={faced} empty="No gambits or traps faced." />
+      </Panel>
+    </div>
+  );
+}
+
+// ── Endgames ────────────────────────────────────────────────────────────────
+
+const GLYPH_W: Record<string, string> = { q: '♕', r: '♖', b: '♗', n: '♘' };
+const GLYPH_B: Record<string, string> = { q: '♛', r: '♜', b: '♝', n: '♞' };
+
+function Pieces({ mine, theirs, side }: { mine: string; theirs: string; side: Side }) {
+  const a = side === 'w' ? GLYPH_W : GLYPH_B;
+  const b = side === 'w' ? GLYPH_B : GLYPH_W;
+  const str = (x: string, g: Record<string, string>) => (x ? [...x].map((c) => g[c]).join('') : side === 'w' ? '♙' : '♟');
+  return (
+    <span className="whitespace-nowrap text-base leading-none text-fg" aria-hidden="true">
+      {str(mine, a)}
+      <span className="mx-1 text-xs text-fg-3">·</span>
+      {str(theirs, b)}
+    </span>
+  );
+}
+
+export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d: OpponentDossier; w: Words; minGames: number }) {
+  const { rows, reached, total } = useMemo(() => endgameTable(facts), [facts]);
+  const [all, setAll] = useState(false);
+  const eligible = rows.filter((r) => r.games >= minGames);
+  const strongest = eligible.length ? eligible.reduce((a, b) => (b.score > a.score ? b : a)) : null;
+  const weakest = eligible.length ? eligible.reduce((a, b) => (b.score < a.score ? b : a)) : null;
+  const side: Side = d.sides.w.games >= d.sides.b.games ? 'w' : 'b';
+  const shown = all ? rows : rows.slice(0, 6);
+  return (
+    <Panel id="endgames" title="Endgames" hint={`All ${w.pos} endgames: where ${w.sub} hold and where ${w.sub} crack.`}>
+      <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+        <Figure
+          label="Strongest"
+          value={strongest ? `${strongest.score}%` : '–'}
+          tone={strongest ? scoreTone(strongest.score) : undefined}
+          sub={strongest ? strongest.label : `Needs ${minGames}+ games per type`}
+        />
+        <Figure
+          label="Weakest"
+          value={weakest && weakest !== strongest ? `${weakest.score}%` : '–'}
+          tone={weakest && weakest !== strongest ? scoreTone(weakest.score) : undefined}
+          sub={weakest && weakest !== strongest ? weakest.label : undefined}
+        />
+        <Figure label="Reaches endgame" value={total ? `${Math.round((reached / total) * 1000) / 10}%` : '–'} sub={`${reached} / ${total}`} />
+        <Figure
+          label="Score a pawn up / level / down"
+          value={
+            <span className="text-base">
+              <ScoreText score={d.endgames.up.games ? d.endgames.up.score : null} /> / <ScoreText score={d.endgames.equal.games ? d.endgames.equal.score : null} /> /{' '}
+              <ScoreText score={d.endgames.down.games ? d.endgames.down.score : null} />
+            </span>
+          }
+        />
+      </div>
+      {rows.length === 0 ? (
+        <div className="mt-4">
+          <Empty>No game in this sample reached an endgame.</Empty>
+        </div>
+      ) : (
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
+                <th className="hidden py-1.5 font-semibold sm:table-cell">Pieces</th>
+                <th className="py-1.5 font-semibold">Type</th>
+                <th className="w-[34%] py-1.5 font-semibold">Result split</th>
+                <th className="py-1.5 text-right font-semibold">Score</th>
+                <th className="py-1.5 pl-3 text-right font-semibold">Games</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {shown.map((r) => (
+                <tr key={r.key} className={r.games < minGames ? 'text-fg-2' : ''}>
+                  <td className="hidden py-2 pr-3 sm:table-cell">
+                    <Pieces mine={r.mine} theirs={r.theirs} side={side} />
+                  </td>
+                  <td className="py-2 pr-3 font-semibold text-fg">{r.label}</td>
+                  <td className="py-2 pr-3">
+                    <WdlBar t={r} height={18} className={r.games < minGames ? 'opacity-50' : ''} />
+                  </td>
+                  <td className="py-2 text-right">
+                    <ScoreText score={r.score} />
+                  </td>
+                  <td className="py-2 pl-3 text-right tabular-nums text-fg-3">{r.games}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length > 6 && (
+            <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-xs font-semibold text-ink hover:underline">
+              {all ? 'Show fewer' : `Show all ${rows.length} endgame types`}
+            </button>
+          )}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+// ── Repertoire ──────────────────────────────────────────────────────────────
+
+type RepTab = 'openings' | 'structures' | 'lines' | 'errors';
+
+export function RepertoirePanel({
+  games,
+  d,
+  reading,
+  w,
+  perspective,
+  repertoireTargets,
+  onAddLine,
+}: {
+  games: OpponentGameSummary[];
+  d: OpponentDossier;
+  reading: DossierReading;
+  w: Words;
+  perspective: Perspective;
+  repertoireTargets: RepertoireTarget[];
+  onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
+}) {
+  const self = perspective === 'self';
+  const [tab, setTab] = useState<RepTab>('openings');
+  const [side, setSide] = useState<Side>(d.sides.w.games >= d.sides.b.games ? 'w' : 'b');
+  const [path, setPath] = useState<string[]>([]);
+  const [cursor, setCursor] = useState(0);
+
+  const positions = useMemo(() => {
+    const c = new Chess();
+    const out = [{ fen: c.fen(), from: '', to: '' }];
+    for (const san of path) {
+      try {
+        const m = c.move(san);
+        out.push({ fen: c.fen(), from: m.from, to: m.to });
+      } catch {
+        break;
+      }
+    }
+    return out;
+  }, [path]);
+  const at = positions[Math.min(cursor, positions.length - 1)];
+  const fen = at?.fen ?? START_FEN;
+  const { total, moves } = useMemo(() => movesFrom(games, side, normalizeFen4(fen)), [games, side, fen]);
+
+  const play = (san: string) => {
+    const next = [...path.slice(0, cursor), san];
+    setPath(next);
+    setCursor(next.length);
+  };
+  const switchSide = (s: Side) => {
+    setSide(s);
+    setPath([]);
+    setCursor(0);
+  };
+
+  const arrows = moves.slice(0, 3).map((m, i) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: i === 0 ? 'blue' : 'paleGrey' }));
+  const navBtn = 'rounded-md p-2 text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-35';
+
+  const tabs: Array<{ id: RepTab; label: string }> = [
+    { id: 'openings', label: 'Openings' },
+    { id: 'structures', label: 'Structures' },
+    { id: 'lines', label: self ? 'Replies that hurt' : 'Prep lines' },
+    { id: 'errors', label: 'Opening errors' },
+  ];
+
+  return (
+    <Panel
+      id="repertoire"
+      title={
+        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          Repertoire
+          <span className="flex flex-wrap items-baseline gap-x-1 text-sm font-normal" role="tablist" aria-label="Repertoire views">
+            {tabs.map((t, i) => (
+              <React.Fragment key={t.id}>
+                {i > 0 && <span className="text-fg-3" aria-hidden="true">·</span>}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`rounded px-1 font-semibold transition-colors ${tab === t.id ? 'text-fg underline decoration-ink decoration-2 underline-offset-4' : 'text-fg-2 hover:text-fg'}`}
+                >
+                  {t.label}
+                </button>
+              </React.Fragment>
+            ))}
+          </span>
+        </span>
+      }
+      action={
+        tab === 'openings' ? (
+          <SegToggle
+            value={side}
+            options={[
+              { id: 'w', label: self ? 'You play White' : 'They play White' },
+              { id: 'b', label: self ? 'You play Black' : 'They play Black' },
+            ]}
+            onChange={switchSide}
+            label="Colour"
+          />
+        ) : undefined
+      }
+    >
+      {tab === 'openings' && (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+          <div>
+            <div className="aspect-square overflow-hidden rounded-lg">
+              <ChessBoard
+                fen={fen}
+                orientation={side === 'w' ? 'white' : 'black'}
+                lastMove={at && at.from ? { from: at.from, to: at.to } : null}
+                arrows={arrows}
+                onMove={(m) => play(m.san)}
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between">
+              <div className="flex items-center rounded-lg border border-line bg-surface p-0.5">
+                <button type="button" className={navBtn} onClick={() => setCursor(0)} disabled={cursor === 0} aria-label="Start position">
+                  <ChevronFirst className="h-4 w-4" />
+                </button>
+                <button type="button" className={navBtn} onClick={() => setCursor((c) => Math.max(0, c - 1))} disabled={cursor === 0} aria-label="Previous move">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button type="button" className={navBtn} onClick={() => setCursor((c) => Math.min(path.length, c + 1))} disabled={cursor >= path.length} aria-label="Next move">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button type="button" className={navBtn} onClick={() => setCursor(path.length)} disabled={cursor >= path.length} aria-label="Last move">
+                  <ChevronLast className="h-4 w-4" />
+                </button>
+              </div>
+              <button type="button" className={`${navBtn} inline-flex items-center gap-1 text-xs font-semibold`} onClick={() => switchSide(side)} disabled={path.length === 0}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset
+              </button>
+            </div>
+            {path.length > 0 && <MoveSheet sans={path.slice(0, cursor)} className="mt-2" />}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-fg">
+              Explore the repertoire <span className="font-normal text-fg-3">every move played, ranked by frequency</span>
+            </p>
+            <p className="mt-2 border-y border-line py-2 text-xs tabular-nums text-fg-2">
+              {total.games === 0 ? (
+                'No game reached this position.'
+              ) : (
+                <>
+                  <b className="text-fg">{total.games}</b> games in this line: wins <b className="text-fg">{Math.round((total.wins / total.games) * 100)}%</b>, draws{' '}
+                  <b className="text-fg">{Math.round((total.draws / total.games) * 100)}%</b>, losses <b className="text-fg">{Math.round((total.losses / total.games) * 100)}%</b>
+                </>
+              )}
+            </p>
+            {moves.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] text-sm">
+                  <thead>
+                    <tr className="text-left text-2xs font-semibold text-fg-3">
+                      <th className="py-2 font-semibold">Move</th>
+                      <th className="py-2 text-right font-semibold">Games</th>
+                      <th className="py-2 text-right font-semibold">Last played</th>
+                      <th className="w-[40%] py-2 pl-3 font-semibold">Wins · draws · losses</th>
+                      <th className="py-2 text-right font-semibold">Performance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {moves.map((m) => {
+                      const ply = cursor;
+                      const label = `${Math.floor(ply / 2) + 1}${ply % 2 === 0 ? '.' : '…'} ${m.san}`;
+                      return (
+                        <tr key={m.san} className="cursor-pointer hover:bg-sunken" onClick={() => play(m.san)}>
+                          <td className="py-1.5">
+                            <button type="button" className="font-semibold text-fg hover:text-ink" onClick={() => play(m.san)}>
+                              {label}
+                            </button>
+                          </td>
+                          <td className="py-1.5 text-right tabular-nums text-fg-2">{m.games}</td>
+                          <td className="py-1.5 text-right tabular-nums text-fg-3">{ago(m.last)}</td>
+                          <td className="py-1.5 pl-3">
+                            <WdlBar t={m} height={18} />
+                          </td>
+                          <td className="py-1.5 text-right">
+                            <ScoreText score={m.score} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'structures' && (
+        <div>
+          <Takeaways items={reading.sections.structures} />
+          <p className="mb-3 text-xs text-fg-3">
+            Identified in {d.structures.classified} of {d.overall.games} games. “With” means {w.sub} own the structure.
+          </p>
+          {d.structures.list.length === 0 ? (
+            <Empty>No recognisable structure yet.</Empty>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
+                  <th className="py-1.5 font-semibold">Structure</th>
+                  <th className="py-1.5 text-right font-semibold">Games</th>
+                  <th className="w-[40%] py-1.5 pl-3 font-semibold">W · D · L</th>
+                  <th className="py-1.5 text-right font-semibold">Score</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {d.structures.list.slice(0, 10).map((st) => (
+                  <tr key={`${st.id}-${st.role}`} className="align-top">
+                    <td className="py-2 pr-2">
+                      <p className="font-semibold text-fg">
+                        {st.name}
+                        {st.role !== 'neutral' && <span className="ml-1.5 text-xs font-normal text-fg-3">{st.role}</span>}
+                      </p>
+                      {st.plan && <p className="text-xs text-fg-2">Plan: {st.plan}</p>}
+                    </td>
+                    <td className="py-2 text-right tabular-nums text-fg-2">{st.games}</td>
+                    <td className="py-2 pl-3">
+                      <WdlBar t={st} height={18} className={st.lowSample ? 'opacity-50' : ''} />
+                    </td>
+                    <td className="py-2 text-right">
+                      <ScoreText score={st.score} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {tab === 'lines' && <PrepLines d={d} w={w} self={self} repertoireTargets={repertoireTargets} onAddLine={onAddLine} />}
+
+      {tab === 'errors' && (
+        <div>
+          <Takeaways items={reading.sections.errors} />
+          {d.openingErrors.length === 0 ? (
+            <Empty>No repeated opening error found{d.mistakes ? '' : '. Without engine evaluations only results are used'}.</Empty>
+          ) : (
+            <ul className="divide-y divide-line">
+              {d.openingErrors.map((e) => {
+                const start = Math.max(0, e.line.length - 6);
+                return (
+                  <li key={`${e.side}-${e.line.join(' ')}-${e.san}`} className="py-2.5 first:pt-0 last:pb-0">
+                    <MoveSheet sans={[...e.line.slice(start), e.san]} startPly={start} markPly={e.line.length} />
+                    <p className="mt-1 text-xs tabular-nums text-fg-3">
+                      As {sideName(e.side)}, {e.count} of {e.reached} times.{' '}
+                      {e.kind === 'eval' ? `Loses ${e.avgLoss}% win chance on average.` : <>{w.Sub} scored <ScoreText score={e.score} /> afterwards.</>}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function PrepLines({
+  d,
+  w,
+  self,
+  repertoireTargets,
+  onAddLine,
+}: {
+  d: OpponentDossier;
+  w: Words;
+  self: boolean;
+  repertoireTargets: RepertoireTarget[];
+  onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
+}) {
+  const [adding, setAdding] = useState<string | null>(null);
+  const [target, setTarget] = useState<Record<string, string>>({});
+  const [added, setAdded] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const lines: TargetLine[] = [...d.targetLines.w, ...d.targetLines.b];
+
+  const add = async (line: TargetLine, key: string, repertoireId: string) => {
+    setAdding(key);
+    setError(null);
+    try {
+      await onAddLine(line.moves, repertoireId);
+      setAdded((prev) => ({ ...prev, [key]: repertoireTargets.find((r) => r.id === repertoireId)?.name ?? 'repertoire' }));
+    } catch {
+      setError('Could not add the line. Try again.');
+    } finally {
+      setAdding(null);
+    }
+  };
+
+  if (lines.length === 0) return <Empty>Not enough repeated games to suggest a line.</Empty>;
+  return (
+    <>
+      <p className="mb-3 text-xs text-fg-3">
+        {w.Pos} most frequent moves, then the reply that scored best against {w.obj} (highlighted).
+      </p>
+      <ul className="divide-y divide-line">
+        {lines.map((line, idx) => {
+          const key = `${line.opponentSide}-${idx}`;
+          const yourSide: Side = line.opponentSide === 'w' ? 'b' : 'w';
+          const targets = repertoireTargets.filter((r) => (r.color === 'black' ? 'b' : 'w') === yourSide);
+          const targetId = target[key] ?? targets[0]?.id ?? '';
+          const canAdd = targets.length > 0 && targetId !== '';
+          return (
+            <li key={key} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs text-fg-3">
+                  <span className="font-semibold text-fg-2">{self ? `Opponent has ${sideName(yourSide)}` : `You have ${sideName(yourSide)}`}</span>
+                  <span>{line.note}</span>
+                  {line.score !== null && (
+                    <span className="tabular-nums">
+                      Full line: {line.games} games, {w.pos} score <ScoreText score={line.score} />
+                    </span>
+                  )}
+                </p>
+                <MoveSheet sans={line.moves.map((x) => x.san)} markPly={line.moves.length - 1} />
+              </div>
+              {!self && (
+                <div className="flex shrink-0 items-center gap-2">
+                  {targets.length > 1 && (
+                    <select
+                      value={targetId}
+                      onChange={(e) => setTarget((prev) => ({ ...prev, [key]: e.target.value }))}
+                      aria-label="Repertoire to add to"
+                      className="max-w-[180px] rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-fg"
+                    >
+                      {targets.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canAdd || adding !== null || !!added[key]}
+                    onClick={() => add(line, key, targetId)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {adding === key ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : added[key] ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-win" aria-hidden="true" />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {added[key] ? `Added to ${added[key]}` : !canAdd ? `No ${sideName(yourSide)} repertoire` : targets.length === 1 ? `Add to ${targets[0].name}` : 'Add to repertoire'}
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-loss">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+export { resultMark };

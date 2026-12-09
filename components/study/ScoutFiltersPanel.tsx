@@ -1,0 +1,188 @@
+'use client';
+
+import React, { useId, useState } from 'react';
+import { CalendarRange, Check, ChevronDown } from 'lucide-react';
+import {
+  DEFAULT_SCOUT_FILTERS,
+  GAME_TYPES,
+  PERIODS,
+  TIME_CLASSES,
+  filtersProblem,
+  type ScoutFilters,
+  type TimeClass,
+} from '@/lib/chess/scoutFilters';
+
+interface ScoutFiltersPanelProps {
+  value: ScoutFilters;
+  onChange: (next: ScoutFilters) => void;
+  /** Shown as the primary button when given; the search form applies filters on submit instead. */
+  onApply?: () => void;
+  applying?: boolean;
+  className?: string;
+}
+
+/** Time controls, rated/casual and period for a Scout sample. Defaults: everything, last 6 months. */
+export default function ScoutFiltersPanel({ value, onChange, onApply, applying = false, className = '' }: ScoutFiltersPanelProps) {
+  const id = useId();
+  const [customOpen, setCustomOpen] = useState(value.period === 'custom');
+  const problem = filtersProblem(value);
+
+  const toggleClass = (t: TimeClass) => {
+    const has = value.timeClasses.includes(t);
+    const next = has ? value.timeClasses.filter((x) => x !== t) : TIME_CLASSES.map((x) => x.id).filter((x) => x === t || value.timeClasses.includes(x));
+    onChange({ ...value, timeClasses: next });
+  };
+
+  const label = 'mb-2 block text-2xs font-semibold uppercase tracking-wide text-fg-3';
+
+  return (
+    <div className={`rounded-xl border border-line bg-surface p-4 ${className}`} role="group" aria-label="Filters">
+      <div className="grid gap-5 sm:grid-cols-3">
+        <fieldset>
+          <legend className={label}>Time control</legend>
+          <div className="space-y-1.5">
+            {TIME_CLASSES.map((t) => {
+              const on = value.timeClasses.includes(t.id);
+              return (
+                <label key={t.id} className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                  <input type="checkbox" checked={on} onChange={() => toggleClass(t.id)} className="peer sr-only" />
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ink ${
+                      on ? 'border-ink bg-ink text-on-ink' : 'border-line-strong bg-surface'
+                    }`}
+                  >
+                    {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </span>
+                  {t.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className={label}>Game type</legend>
+          <div className="space-y-1.5">
+            {GAME_TYPES.map((g) => {
+              const on = value.gameType === g.id;
+              return (
+                <label key={g.id} className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                  <input
+                    type="radio"
+                    name={`${id}-type`}
+                    checked={on}
+                    onChange={() => onChange({ ...value, gameType: g.id })}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-4 w-4 items-center justify-center rounded-full border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ink ${
+                      on ? 'border-ink' : 'border-line-strong'
+                    }`}
+                  >
+                    {on && <span className="h-2 w-2 rounded-full bg-ink" />}
+                  </span>
+                  {g.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className={label}>Period</legend>
+          <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5">
+            {PERIODS.map((p) => {
+              const on = value.period === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    onChange({ ...value, period: p.id });
+                    setCustomOpen(false);
+                  }}
+                  className={`rounded-md py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                    on ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            aria-expanded={customOpen}
+            onClick={() => {
+              const open = !customOpen;
+              setCustomOpen(open);
+              if (open) onChange({ ...value, period: 'custom' });
+              else if (value.period === 'custom') onChange({ ...value, period: DEFAULT_SCOUT_FILTERS.period });
+            }}
+            className={`mt-2 flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              value.period === 'custom' ? 'border-ink text-fg' : 'border-line text-fg-2 hover:text-fg'
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+              Custom date range
+            </span>
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${customOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {customOpen && (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <label className="space-y-1">
+                <span className="block text-2xs text-fg-3">From</span>
+                <input
+                  type="date"
+                  value={value.from ?? ''}
+                  max={value.to ?? undefined}
+                  onChange={(e) => onChange({ ...value, period: 'custom', from: e.target.value || null })}
+                  className="w-full rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs text-fg focus:border-ink"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-2xs text-fg-3">To</span>
+                <input
+                  type="date"
+                  value={value.to ?? ''}
+                  min={value.from ?? undefined}
+                  onChange={(e) => onChange({ ...value, period: 'custom', to: e.target.value || null })}
+                  className="w-full rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs text-fg focus:border-ink"
+                />
+              </label>
+            </div>
+          )}
+          <p className="mt-2 text-2xs text-fg-3">Chess.com keeps up to the last 24 months.</p>
+        </fieldset>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+        <button
+          type="button"
+          onClick={() => {
+            onChange({ ...DEFAULT_SCOUT_FILTERS });
+            setCustomOpen(false);
+          }}
+          className="text-xs font-semibold text-fg-2 underline-offset-2 hover:text-fg hover:underline"
+        >
+          Reset
+        </button>
+        {problem && <p className="flex-1 text-right text-xs text-loss">{problem}</p>}
+        {onApply && (
+          <button
+            type="button"
+            onClick={onApply}
+            disabled={!!problem || applying}
+            className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {applying ? 'Applying…' : 'Apply filters'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

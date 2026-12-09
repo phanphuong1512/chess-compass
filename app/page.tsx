@@ -78,7 +78,7 @@ import LiveEngineBar from '@/components/study/LiveEngineBar';
 import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
 import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
-import BlunderReviewView from '@/components/study/BlunderReviewView';
+import MistakeReviewView from '@/components/study/MistakeReviewView';
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
@@ -1341,7 +1341,7 @@ export default function StudyPage() {
                     : studyNavTab === 'scout'
                     ? 'Scout'
                     : studyNavTab === 'blunder-review'
-                    ? 'Blunder Review'
+                    ? 'Mistake review'
                     : studyNavTab === 'statistics'
                     ? 'Statistics'
                     : studyNavTab === 'explorer'
@@ -1965,7 +1965,7 @@ export default function StudyPage() {
               onAddLine={(moves, repertoireId) => handleBatchAddMoves(moves, repertoireId)}
             />
           ) : studyNavTab === 'blunder-review' ? (
-            <BlunderReviewView />
+            <MistakeReviewView />
           ) : studyNavTab === 'statistics' ? (
             <StatisticsDashboard
               repertoires={repertoires}

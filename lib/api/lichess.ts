@@ -274,9 +274,36 @@ export async function fetchLichessUser(username: string): Promise<LichessUser | 
 }
 
 // Fetch recent games from Lichess (Real NDJSON stream)
+export type LichessSpeed = 'ultraBullet' | 'bullet' | 'blitz' | 'rapid' | 'classical' | 'correspondence';
+
 export interface LichessGamesOptions {
-  /** Lichess speed filter, e.g. 'blitz'. Omit for every speed. */
-  perfType?: 'bullet' | 'blitz' | 'rapid' | 'classical' | 'correspondence';
+  /** Lichess speed filter, e.g. 'blitz', or several speeds. Omit for every speed. */
+  perfType?: LichessSpeed | LichessSpeed[];
+  /** 'rated' (default) keeps only rated games, 'casual' only casual ones, 'any' both. */
+  rated?: 'rated' | 'casual' | 'any';
+  /** Only games started at or after this time (ms since epoch). */
+  since?: number;
+  /** Only games started at or before this time (ms since epoch). */
+  until?: number;
+}
+
+/** Query string for the Lichess game export, kept pure so it can be tested. */
+export function lichessGamesQuery(max: number, options: LichessGamesOptions = {}): string {
+  const params = new URLSearchParams({
+    max: String(max),
+    pgnInJson: 'true',
+    opening: 'true',
+    evals: 'true',
+    accuracy: 'true',
+    clocks: 'true',
+  });
+  const rated = options.rated ?? 'rated';
+  if (rated !== 'any') params.set('rated', rated === 'rated' ? 'true' : 'false');
+  const perf = Array.isArray(options.perfType) ? options.perfType : options.perfType ? [options.perfType] : [];
+  if (perf.length > 0) params.set('perfType', perf.join(','));
+  if (typeof options.since === 'number' && Number.isFinite(options.since)) params.set('since', String(Math.floor(options.since)));
+  if (typeof options.until === 'number' && Number.isFinite(options.until)) params.set('until', String(Math.floor(options.until)));
+  return params.toString();
 }
 
 export async function fetchLichessGames(
@@ -294,9 +321,7 @@ export async function fetchLichessGames(
   }
 
   const response = await fetch(
-    `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?max=${max}&pgnInJson=true&opening=true&rated=true&evals=true&accuracy=true&clocks=true${
-      options.perfType ? `&perfType=${options.perfType}` : ''
-    }`,
+    `${LICHESS_API_BASE}/games/user/${encodeURIComponent(username.trim())}?${lichessGamesQuery(max, options)}`,
     { headers }
   );
 
@@ -346,6 +371,7 @@ export async function fetchLichessGames(
         blackRating: Number(blackPlayer?.rating ?? 0),
         result: raw.winner === 'white' ? '1-0' : raw.winner === 'black' ? '0-1' : '1/2-1/2',
         timeControl: String(raw.speed ?? ''),
+        rated: typeof raw.rated === 'boolean' ? raw.rated : undefined,
         date: new Date(Number(raw.createdAt ?? Date.now())).toISOString().split('T')[0],
         opening: opening?.name,
         accuracies: whiteAcc && blackAcc ? { white: whiteAcc, black: blackAcc } : undefined,

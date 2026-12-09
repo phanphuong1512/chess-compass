@@ -66,7 +66,7 @@ export default function StudySidebar({
     {
       label: 'Train',
       items: [
-        { id: 'blunder-review', label: 'Blunder Review', Icon: Fire },
+        { id: 'blunder-review', label: 'Mistake review', Icon: Fire },
         { id: 'puzzles', label: 'Puzzles', Icon: PuzzlePiece },
       ],
     },

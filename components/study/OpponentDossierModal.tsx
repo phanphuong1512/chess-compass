@@ -41,10 +41,10 @@ interface Props extends DossierBodyProps {
   onClose: () => void;
 }
 
-const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
+export const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
 
 /** Scores are the scouted player's: green where it goes well for them, red where it goes badly. */
-function scoreTone(score: number | null | undefined): string {
+export function scoreTone(score: number | null | undefined): string {
   if (score === null || score === undefined) return 'text-fg-2';
   if (score >= 60) return 'text-win';
   if (score <= 40) return 'text-loss';
@@ -81,7 +81,7 @@ export function TallyText({ t }: { t: Tally }) {
   );
 }
 
-function ScoreText({ score, className = '' }: { score: number | null | undefined; className?: string }) {
+export function ScoreText({ score, className = '' }: { score: number | null | undefined; className?: string }) {
   return (
     <span className={`font-semibold tabular-nums ${scoreTone(score)} ${className}`}>
       {score === null || score === undefined ? '–' : `${score}%`}
@@ -89,7 +89,7 @@ function ScoreText({ score, className = '' }: { score: number | null | undefined
   );
 }
 
-function Section({
+export function Section({
   id,
   title,
   hint,
@@ -124,16 +124,16 @@ function Section({
   );
 }
 
-function SubHead({ children }: { children: React.ReactNode }) {
+export function SubHead({ children }: { children: React.ReactNode }) {
   return <h3 className="mb-2 text-sm font-semibold text-fg-2">{children}</h3>;
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
+export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">{children}</p>;
 }
 
 /** A labelled figure: number large, label small underneath. */
-function Figure({ label, value, tone, sub }: { label: string; value: React.ReactNode; tone?: string; sub?: React.ReactNode }) {
+export function Figure({ label, value, tone, sub }: { label: string; value: React.ReactNode; tone?: string; sub?: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <div className={`font-narrow text-2xl font-bold leading-tight tabular-nums ${tone ?? 'text-fg'}`}>{value}</div>
@@ -147,7 +147,7 @@ function Figure({ label, value, tone, sub }: { label: string; value: React.React
  * Frequency × result row: the track length is how often they play it,
  * the colours inside are how it went for them.
  */
-function FreqRow({
+export function FreqRow({
   label,
   sub,
   t,
@@ -227,7 +227,7 @@ export function MoveSheet({
 }
 
 /** Score per bucket as columns: height is the score, green high, red low. */
-function ScoreColumns({ list, minGames, label }: { list: BucketStat[]; minGames: number; label: string }) {
+export function ScoreColumns({ list, minGames, label }: { list: BucketStat[]; minGames: number; label: string }) {
   const shown = list.filter((b) => b.games > 0);
   if (shown.length === 0) return <Empty>No data.</Empty>;
   return (
@@ -263,7 +263,7 @@ function ScoreColumns({ list, minGames, label }: { list: BucketStat[]; minGames:
   );
 }
 
-const fmtPct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${v}%`);
+export const fmtPct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${v}%`);
 
 const TONE_STYLE: Record<PlanItem['tone'], { label: string; dot: string; text: string }> = {
   exploit: { label: 'Exploit', dot: 'bg-ink', text: 'text-ink' },
@@ -314,7 +314,7 @@ const NAV: Array<{ id: string; label: string }> = [
   { id: 'rivals', label: 'Rivals' },
 ];
 
-const TERMINATION_LABEL: Record<string, string> = {
+export const TERMINATION_LABEL: Record<string, string> = {
   checkmate: 'Checkmate',
   resign: 'Resigned',
   timeout: 'On time',
@@ -338,7 +338,7 @@ const TERMINATION_FILL: Record<string, string> = {
   stalemate: 'bg-fg-2',
 };
 
-function TerminationBar({ title, map }: { title: string; map: Partial<Record<string, number>> }) {
+export function TerminationBar({ title, map }: { title: string; map: Partial<Record<string, number>> }) {
   const rows = Object.entries(map)
     .filter(([, n]) => (n ?? 0) > 0)
     .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)) as Array<[string, number]>;
@@ -370,7 +370,7 @@ function TerminationBar({ title, map }: { title: string; map: Partial<Record<str
   );
 }
 
-function CompareRows({ rows }: { rows: Array<{ label: string; t: Tally }> }) {
+export function CompareRows({ rows }: { rows: Array<{ label: string; t: Tally }> }) {
   return (
     <ul className="space-y-2.5">
       {rows.map((r) => (
@@ -449,7 +449,7 @@ export function ProfileStrip({ profile, perspective }: { profile: ProfileDimensi
 const INSIGHT_MARK: Record<Insight['tone'], string> = { good: 'bg-win', bad: 'bg-loss', neutral: 'bg-fg-3' };
 
 /** The conclusions for one section, set above its charts. */
-function Takeaways({ items }: { items: Insight[] }) {
+export function Takeaways({ items }: { items: Insight[] }) {
   if (items.length === 0) return null;
   return (
     <div className="mb-4 rounded-lg bg-sunken px-3 py-2.5">
