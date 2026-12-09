@@ -6,6 +6,7 @@ import { Chess } from 'chess.js';
 import { Plus, Check, Search } from 'lucide-react';
 import MiniBoard from './MiniBoard';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
+import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
 
 
 interface LibraryViewProps {
@@ -27,7 +28,7 @@ function diagram(course: LibraryCourse): { fen: string; lastMove?: [string, stri
 }
 
 export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProps) {
-  const { t, tp, num } = useI18n();
+  const { t, tp, num, locale } = useI18n();
   const COLOR_LABEL = { all: t('All'), white: t('White'), black: t('Black') } as const;
   const [searchTerm, setSearchTerm] = useState('');
   const [filterColor, setFilterColor] = useState<'all' | 'white' | 'black'>('all');
@@ -40,6 +41,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
   const filteredCourses = MASTER_COURSES.filter((c) => {
     const matchesSearch =
       c.title.toLowerCase().includes(q) ||
+      courseText(c, locale).description.toLowerCase().includes(q) ||
       c.moves.toLowerCase().includes(q) ||
       c.chapters.some((ch) => ch.name.toLowerCase().includes(q));
     const matchesColor = filterColor === 'all' || c.color === filterColor;
@@ -51,7 +53,8 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
     setError(null);
     try {
       const pgn = await loadCoursePgn(course.id);
-      await onAddCourseToRepertoire({ ...course, pgn });
+      // The copy is the user's own repertoire, so its notes are written in the language in use.
+      await onAddCourseToRepertoire({ ...course, ...courseText(course, locale), pgn: localizeCoursePgn(pgn, locale) });
       setAddedIds((prev) => new Set(prev).add(course.id));
     } catch {
       setError(t('Could not add {name}. Check your connection and try again.', { name: course.title }));
@@ -116,6 +119,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
             const isAdded = addedIds.has(course.id);
             const isCloning = cloningId === course.id;
             const { fen, lastMove } = diagram(course);
+            const text = courseText(course, locale);
             const stats = [
               { label: t('Lines'), value: num(course.lines) },
               { label: t('Moves to learn'), value: num(course.positions) },
@@ -151,7 +155,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                   ))}
                 </dl>
 
-                <p className="mt-3 text-xs leading-relaxed text-fg-2">{course.description}</p>
+                <p className="mt-3 text-xs leading-relaxed text-fg-2">{text.description}</p>
 
                 <div className="mt-3 flex-1">
                   <p className="text-2xs font-semibold uppercase tracking-wide text-fg-3">
@@ -182,7 +186,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                   )}
                   <details className="mt-2 text-xs">
                     <summary className="cursor-pointer text-ink hover:text-ink-strong">{t('What this repertoire aims for')}</summary>
-                    <p className="mt-1 leading-relaxed text-fg-2">{course.summary}</p>
+                    <p className="mt-1 leading-relaxed text-fg-2">{text.summary}</p>
                   </details>
                 </div>
 
