@@ -1,6 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo } from 'react';
+import { errorText, tk } from '@/lib/i18n';
 import { Chess } from 'chess.js';
 import {
   UserSearch,
@@ -62,17 +64,17 @@ interface OpponentScoutPanelProps {
 export type SampleDepth = 'quick' | 'deep' | 'max';
 
 export const DEPTHS: Array<{ id: SampleDepth; label: string; lichess: number; chesscom: number }> = [
-  { id: 'quick', label: 'Quick', lichess: 100, chesscom: 3 },
-  { id: 'deep', label: 'Deep', lichess: 300, chesscom: 6 },
-  { id: 'max', label: 'Max', lichess: 1000, chesscom: 12 },
+  { id: 'quick', label: tk('Quick'), lichess: 100, chesscom: 3 },
+  { id: 'deep', label: tk('Deep'), lichess: 300, chesscom: 6 },
+  { id: 'max', label: tk('Max'), lichess: 1000, chesscom: 12 },
 ];
 
 const CADENCES: Array<{ id: OpponentCadence; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'bullet', label: 'Bullet' },
-  { id: 'blitz', label: 'Blitz' },
-  { id: 'rapid', label: 'Rapid' },
-  { id: 'classical', label: 'Classical' },
+  { id: 'all', label: tk('All') },
+  { id: 'bullet', label: tk('Bullet') },
+  { id: 'blitz', label: tk('Blitz') },
+  { id: 'rapid', label: tk('Rapid') },
+  { id: 'classical', label: tk('Classical') },
 ];
 
 export default function OpponentScoutPanel({
@@ -86,6 +88,7 @@ export default function OpponentScoutPanel({
   onBatchAddMoves,
   onHoverMove,
 }: OpponentScoutPanelProps) {
+  const { t, tp } = useI18n();
   const [savedOpponents, setSavedOpponents] = useState<SavedOpponent[]>([]);
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
   const [cadence, setCadence] = useState<OpponentCadence>('blitz');
@@ -138,7 +141,7 @@ export default function OpponentScoutPanel({
       setShowSearchForm(false);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Could not fetch opponent games.'
+        errorText(err, t, 'Could not fetch opponent games.')
       );
     } finally {
       setLoading(false);
@@ -203,7 +206,7 @@ export default function OpponentScoutPanel({
   ) => {
     if (moves.length === 0) return;
     await onBatchAddMoves(moves);
-    setAddedFeedback(`Added ${moves.length} moves (${label}) to repertoire`);
+    setAddedFeedback(tp(moves.length, 'Added {n} move ({label}) to the repertoire', 'Added {n} moves ({label}) to the repertoire', { label }));
     setTimeout(() => setAddedFeedback(null), 3000);
   };
 
@@ -227,11 +230,8 @@ export default function OpponentScoutPanel({
               )}
             </div>
             <p className="text-2xs text-fg-2 mt-0.5">
-              {sample.games.length} games · {sample.cadence} · Scouting{' '}
-              <strong className="text-fg">
-                {opponentSide === 'w' ? 'White' : 'Black'}
-              </strong>{' '}
-              moves
+              {tp(sample.games.length, '{n} game', '{n} games')} · {t(CADENCES.find((c) => c.id === sample.cadence)?.label ?? sample.cadence)} ·{' '}
+              {opponentSide === 'w' ? t('scouting White moves') : t('scouting Black moves')}
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -246,7 +246,7 @@ export default function OpponentScoutPanel({
               }
               disabled={loading}
               className="p-1.5 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg hover:text-fg transition-colors cursor-pointer"
-              title="Refresh games"
+              title={t('Refresh games')}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -255,7 +255,7 @@ export default function OpponentScoutPanel({
               onClick={() => setShowSearchForm(true)}
               className="rounded-lg bg-fg/5 hover:bg-fg/10 border border-fg/10 px-2 py-1 text-2xs font-semibold text-fg cursor-pointer"
             >
-              Change
+              {t('Change')}
             </button>
           </div>
         </div>
@@ -265,7 +265,7 @@ export default function OpponentScoutPanel({
       {savedOpponents.length > 0 && showSearchForm && (
         <div className="space-y-1.5">
           <p className="text-2xs font-bold text-fg-2 px-0.5">
-            Recent Opponents
+            {t('Recent Opponents')}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {savedOpponents.map((item) => (
@@ -290,7 +290,7 @@ export default function OpponentScoutPanel({
                   type="button"
                   onClick={() => handleRemoveSaved(item)}
                   className="p-0.5 rounded hover:bg-loss/20 text-fg-3 hover:text-loss cursor-pointer"
-                  aria-label="Remove saved opponent"
+                  aria-label={t('Remove saved opponent')}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -310,7 +310,7 @@ export default function OpponentScoutPanel({
             <div className="flex items-center gap-2">
               <UserSearch className="h-4 w-4 text-ink shrink-0" />
               <span className="text-xs font-extrabold text-ink">
-                Prepare Against Opponent
+                {t('Prepare Against Opponent')}
               </span>
             </div>
             {sample && (
@@ -319,7 +319,7 @@ export default function OpponentScoutPanel({
                 onClick={() => setShowSearchForm(false)}
                 className="text-2xs text-fg-2 hover:text-fg cursor-pointer"
               >
-                Cancel
+                {t('Cancel')}
               </button>
             )}
           </div>
@@ -328,7 +328,7 @@ export default function OpponentScoutPanel({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-2xs font-bold text-fg-2 mb-1">
-                Platform
+                {t('Platform')}
               </label>
               <div className="grid grid-cols-2 rounded-lg bg-surface border border-fg/10 p-0.5">
                 {(['chesscom', 'lichess'] as OpponentPlatform[]).map((p) => (
@@ -351,7 +351,7 @@ export default function OpponentScoutPanel({
 
             <div>
               <label className="block text-2xs font-bold text-fg-2 mb-1">
-                Time Control
+                {t('Time Control')}
               </label>
               <select
                 value={cadence}
@@ -360,7 +360,7 @@ export default function OpponentScoutPanel({
               >
                 {CADENCES.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.label}
+                    {t(c.label)}
                   </option>
                 ))}
               </select>
@@ -370,7 +370,7 @@ export default function OpponentScoutPanel({
           {/* Sample size */}
           <div>
             <label className="block text-2xs font-bold text-fg-2 mb-1">
-              Sample size
+              {t('Sample size')}
             </label>
             <div className="grid grid-cols-3 rounded-lg bg-surface border border-fg/10 p-0.5">
               {DEPTHS.map((d) => (
@@ -381,9 +381,9 @@ export default function OpponentScoutPanel({
                   className={`rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer tabular-nums ${
                     depth === d.id ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
                   }`}
-                  title={platform === 'lichess' ? `${d.lichess} games` : `${d.chesscom} months of games`}
+                  title={platform === 'lichess' ? t('{n} games', { n: d.lichess }) : t('{n} months of games', { n: d.chesscom })}
                 >
-                  {d.label} · {platform === 'lichess' ? `${d.lichess}` : `${d.chesscom}mo`}
+                  {t(d.label)} · {platform === 'lichess' ? `${d.lichess}` : t('{n}mo', { n: d.chesscom })}
                 </button>
               ))}
             </div>
@@ -398,8 +398,8 @@ export default function OpponentScoutPanel({
               onChange={(e) => setUsername(e.target.value)}
               placeholder={
                 platform === 'chesscom'
-                  ? 'Chess.com username (e.g. Hikaru)'
-                  : 'Lichess username (e.g. DrNykterstein)'
+                  ? t('Chess.com username (e.g. Hikaru)')
+                  : t('Lichess username (e.g. DrNykterstein)')
               }
               className="w-full rounded-lg border border-fg/10 bg-surface pl-8 pr-3 py-2 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink"
             />
@@ -408,8 +408,8 @@ export default function OpponentScoutPanel({
           {/* Side Selector */}
           <div className="grid grid-cols-2 gap-2">
             {[
-              { side: 'w' as const, label: 'I play White', color: 'white' as const },
-              { side: 'b' as const, label: 'I play Black', color: 'black' as const },
+              { side: 'w' as const, label: t('I play White'), color: 'white' as const },
+              { side: 'b' as const, label: t('I play Black'), color: 'black' as const },
             ].map((opt) => (
               <button
                 key={opt.side}
@@ -438,7 +438,7 @@ export default function OpponentScoutPanel({
               ) : (
                 <Search className="h-3.5 w-3.5" />
               )}
-              <span>{loading ? 'Indexing games...' : 'Scout Opponent'}</span>
+              <span>{loading ? t('Indexing games…') : t('Scout opponent')}</span>
             </button>
 
             <button
@@ -446,9 +446,9 @@ export default function OpponentScoutPanel({
               disabled={loading}
               onClick={() => handlePresetTry('chesscom', 'Hikaru', 'blitz')}
               className="rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-2.5 py-2 text-2xs font-semibold text-fg hover:text-fg transition-colors cursor-pointer whitespace-nowrap"
-              title="Quick demo with Hikaru's Chess.com blitz games"
+              title={t("Quick demo with Hikaru's Chess.com blitz games")}
             >
-              Try Hikaru
+              {t('Try Hikaru')}
             </button>
           </div>
 
@@ -473,10 +473,10 @@ export default function OpponentScoutPanel({
         <>
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-fg/10 bg-canvas p-1">
             {[
-              { id: 'dossier' as const, label: 'Dossier', icon: Crosshair },
-              { id: 'moves' as const, label: 'Moves', icon: ListChecks },
-              { id: 'profile' as const, label: 'Profile', icon: BarChart2 },
-              { id: 'games' as const, label: `Games`, icon: History },
+              { id: 'dossier' as const, label: t('Dossier'), icon: Crosshair },
+              { id: 'moves' as const, label: t('Moves'), icon: ListChecks },
+              { id: 'profile' as const, label: t('Profile'), icon: BarChart2 },
+              { id: 'games' as const, label: t('Games'), icon: History },
             ].map((t) => {
               const Icon = t.icon;
               const active = subTab === t.id;
@@ -502,15 +502,15 @@ export default function OpponentScoutPanel({
           {subTab === 'dossier' && (
             <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3 space-y-3">
               {!dossier ? (
-                <p className="text-xs text-fg-2">No games to analyse.</p>
+                <p className="text-xs text-fg-2">{t('No games to analyse.')}</p>
               ) : (
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-xs font-bold text-fg">How to beat {dossier.username}</p>
+                      <p className="text-xs font-bold text-fg">{t('How to beat {name}', { name: dossier.username })}</p>
                       <p className="font-mono text-2xs tabular-nums text-fg-3">
-                        {dossier.overall.games} games, scoring {dossier.overall.score}%
-                        {dossier.predictability.score !== null ? `, predictability ${dossier.predictability.score}` : ''}
+                        {tp(dossier.overall.games, '{n} game, scoring {score}%', '{n} games, scoring {score}%', { score: dossier.overall.score })}
+                        {dossier.predictability.score !== null ? `, ${t('predictability {n}', { n: dossier.predictability.score })}` : ''}
                       </p>
                     </div>
                     <button
@@ -519,15 +519,15 @@ export default function OpponentScoutPanel({
                       className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-ink px-2.5 py-1.5 text-2xs font-bold text-on-ink hover:bg-ink cursor-pointer"
                     >
                       <Maximize2 className="h-3 w-3" />
-                      Full dossier
+                      {t('Full dossier')}
                     </button>
                   </div>
                   {dossier.plan.length === 0 ? (
-                    <p className="text-xs text-fg-3">Not enough games for confident advice. Try a bigger sample.</p>
+                    <p className="text-xs text-fg-3">{t('Not enough games for confident advice. Try a bigger sample.')}</p>
                   ) : (
                     <PlanList items={dossier.plan.slice(0, 5)} />
                   )}
-                  {scanError && <p className="text-2xs text-loss">{scanError}</p>}
+                  {scanError && <p className="text-2xs text-loss">{t(scanError)}</p>}
                 </>
               )}
             </div>
@@ -539,27 +539,27 @@ export default function OpponentScoutPanel({
               {!isOpponentTurnNow ? (
                 <div className="p-4 text-center space-y-1">
                   <p className="text-xs font-semibold text-fg">
-                    It is currently your turn ({userSide === 'w' ? 'White' : 'Black'}).
+                    {userSide === 'w' ? t('It is your turn (White).') : t('It is your turn (Black).')}
                   </p>
                   <p className="text-2xs text-fg-3">
-                    Play a move or switch side to see {sample.opponent.username}&apos;s responses here.
+                    {t('Play a move or switch side to see the replies of {name} here.', { name: sample.opponent.username })}
                   </p>
                 </div>
               ) : movesAtPosition.length === 0 ? (
                 <div className="p-4 text-center space-y-1">
                   <p className="text-xs font-semibold text-fg">
-                    No games found for {sample.opponent.username} in this position.
+                    {t('No games of {name} reach this position.', { name: sample.opponent.username })}
                   </p>
                   <p className="text-2xs text-fg-3">
-                    Try stepping back or checking the Profile tab for their main openings.
+                    {t('Try stepping back or checking the Profile tab for their main openings.')}
                   </p>
                 </div>
               ) : (
                 <div className="divide-y divide-fg/[0.06]">
                   <div className="grid grid-cols-12 gap-1 px-3 py-1.5 text-2xs font-bold text-fg-2 bg-fg/[0.02]">
-                    <div className="col-span-4">Move</div>
-                    <div className="col-span-3 text-right">Played</div>
-                    <div className="col-span-5 text-right">Score / Prep</div>
+                    <div className="col-span-4">{t('Move')}</div>
+                    <div className="col-span-3 text-right">{t('Played')}</div>
+                    <div className="col-span-5 text-right">{t('Score / Prep')}</div>
                   </div>
                   {movesAtPosition.map((m) => {
                     const edgeInRep = dag
@@ -586,11 +586,11 @@ export default function OpponentScoutPanel({
                           </span>
                           {hasReply ? (
                             <span className="rounded bg-win/20 border border-win/30 px-1 py-0.2 text-2xs font-bold text-win">
-                              Ready
+                              {t('Ready')}
                             </span>
                           ) : (
                             <span className="rounded bg-ink/15 border border-ink/30 px-1 py-0.2 text-2xs font-bold text-ink">
-                              Gap
+                              {t('Gap')}
                             </span>
                           )}
                         </div>
@@ -628,7 +628,7 @@ export default function OpponentScoutPanel({
                             }}
                             className="text-2xs font-semibold text-ink hover:underline cursor-pointer"
                           >
-                            Games
+                            {t('Games')}
                           </button>
                         </div>
                       </div>
@@ -646,7 +646,7 @@ export default function OpponentScoutPanel({
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-xl border border-fg/10 bg-canvas/80 p-2.5 text-center">
                   <span className="block text-2xs font-bold text-fg-2">
-                    Wins
+                    {t('Wins')}
                   </span>
                   <span className="text-base font-black text-win tabular-nums">
                     {profileSummary.results.win}
@@ -654,7 +654,7 @@ export default function OpponentScoutPanel({
                 </div>
                 <div className="rounded-xl border border-fg/10 bg-canvas/80 p-2.5 text-center">
                   <span className="block text-2xs font-bold text-fg-2">
-                    Draws
+                    {t('Draws')}
                   </span>
                   <span className="text-base font-black text-fg tabular-nums">
                     {profileSummary.results.draw}
@@ -662,7 +662,7 @@ export default function OpponentScoutPanel({
                 </div>
                 <div className="rounded-xl border border-fg/10 bg-canvas/80 p-2.5 text-center">
                   <span className="block text-2xs font-bold text-fg-2">
-                    Losses
+                    {t('Losses')}
                   </span>
                   <span className="text-base font-black text-loss tabular-nums">
                     {profileSummary.results.loss}
@@ -673,10 +673,10 @@ export default function OpponentScoutPanel({
               {/* Top Openings List */}
               <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3 space-y-2">
                 <p className="text-2xs font-bold text-fg-2">
-                  Most Played Openings ({opponentSide === 'w' ? 'White' : 'Black'})
+                  {opponentSide === 'w' ? t('Most played openings (White)') : t('Most played openings (Black)')}
                 </p>
                 {profileSummary.openings.length === 0 ? (
-                  <p className="text-xs text-fg-3">No opening data recorded.</p>
+                  <p className="text-xs text-fg-3">{t('No opening data recorded.')}</p>
                 ) : (
                   <div className="space-y-1.5">
                     {profileSummary.openings.map((op) => (
@@ -690,11 +690,11 @@ export default function OpponentScoutPanel({
                         className="w-full flex items-center justify-between gap-2 rounded-lg bg-fg/[0.03] hover:bg-fg/[0.08] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
                       >
                         <span className="text-xs font-semibold text-fg truncate">
-                          {op.name}
+                          {op.name === 'Other Opening' ? t(op.name) : op.name}
                         </span>
                         <span className="text-2xs font-mono text-fg-2 shrink-0">
-                          {op.count}g ·{' '}
-                          <span className="text-ink">{op.winRate}% W</span>
+                          {tp(op.count, '{n} game', '{n} games')} ·{' '}
+                          <span className="text-ink">{t('{n}% wins', { n: op.winRate })}</span>
                         </span>
                       </button>
                     ))}
@@ -710,8 +710,8 @@ export default function OpponentScoutPanel({
               {gameFilter && (
                 <div className="flex items-center justify-between rounded-lg border border-ink/30 bg-ink/10 px-2.5 py-1.5 text-xs">
                   <span className="text-ink font-semibold truncate">
-                    Filtered:{' '}
-                    {gameFilter.kind === 'move' ? gameFilter.san : gameFilter.name}
+                    {t('Filtered:')}{' '}
+                    {gameFilter.kind === 'move' ? gameFilter.san : gameFilter.name === 'Other Opening' ? t(gameFilter.name) : gameFilter.name}
                   </span>
                   <button
                     type="button"
@@ -726,7 +726,7 @@ export default function OpponentScoutPanel({
               <div className="rounded-xl border border-fg/10 bg-canvas/80 divide-y divide-fg/[0.06] max-h-[340px] overflow-y-auto">
                 {filteredGames.length === 0 ? (
                   <p className="p-4 text-xs text-fg-3 text-center">
-                    No matching games for this side/filter.
+                    {t('No matching games for this side/filter.')}
                   </p>
                 ) : (
                   filteredGames.slice(0, 25).map((g) => {
@@ -757,10 +757,10 @@ export default function OpponentScoutPanel({
                                   : 'bg-fg-3/20 text-fg'
                               }`}
                             >
-                              {g.result === 'win' ? 'W' : g.result === 'loss' ? 'L' : 'D'}
+                              {g.result === 'win' ? t('W') : g.result === 'loss' ? t('L') : t('D')}
                             </span>
                             <span className="font-bold text-fg truncate">
-                              vs {g.otherPlayer}
+                              {t('vs {name}', { name: g.otherPlayer })}
                             </span>
                             {g.rating && (
                               <span className="text-2xs font-mono text-fg-3">
@@ -779,17 +779,17 @@ export default function OpponentScoutPanel({
                             <button
                               type="button"
                               onClick={() =>
-                                handleAddContinuation(importMoves, `vs ${g.otherPlayer}`)
+                                handleAddContinuation(importMoves, t('vs {name}', { name: g.otherPlayer }))
                               }
                               className="inline-flex items-center gap-1 rounded-lg bg-ink/15 hover:bg-ink/25 border border-ink/30 px-2 py-1 text-2xs font-bold text-ink cursor-pointer"
                               title={
                                 contFromHere.length > 0
-                                  ? 'Add opponent continuation from current board position'
-                                  : 'Add game opening moves to repertoire'
+                                  ? t('Add the opponent’s continuation from the current position')
+                                  : t('Add the game’s opening moves to the repertoire')
                               }
                             >
                               <GitBranch className="h-3 w-3" />
-                              <span>+ Line</span>
+                              <span>{t('+ Line')}</span>
                             </button>
                           )}
                           {g.url && (
@@ -798,7 +798,7 @@ export default function OpponentScoutPanel({
                               target="_blank"
                               rel="noreferrer"
                               className="p-1 rounded hover:bg-fg/10 text-fg-2 hover:text-fg"
-                              title="Open original game"
+                              title={t('Open original game')}
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>

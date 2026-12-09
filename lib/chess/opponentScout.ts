@@ -1,4 +1,4 @@
-import { LocalizedError } from '@/lib/i18n';
+import { LocalizedError, tk } from '@/lib/i18n';
 import { Chess } from 'chess.js';
 import { fetchChessComGames, fetchChessComProfile } from '@/lib/api/chesscom';
 import { fetchLichessGames, fetchLichessUser } from '@/lib/api/lichess';
@@ -623,7 +623,7 @@ export function summarizeOpponentProfile(
     total++;
     results[g.result]++;
 
-    const opName = g.opening || 'Other Opening';
+    const opName = g.opening || tk('Other Opening');
     const cur = openingMap.get(opName) ?? { count: 0, wins: 0 };
     cur.count++;
     if (g.result === 'win') cur.wins++;
