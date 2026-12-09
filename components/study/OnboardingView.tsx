@@ -291,7 +291,7 @@ export default function OnboardingView({
                 <div className="space-y-3.5">
                   <label className="block space-y-1.5">
                     <span className="text-xs font-medium text-fg-2">Lichess username</span>
-                    <div className="flex items-center gap-3 rounded-lg border border-line bg-sunken px-3.5 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
+                    <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
                       <span className="flex items-center pr-2.5 border-r border-line text-fg">
                         <LichessLogoIcon size={19} />
                       </span>
@@ -312,7 +312,7 @@ export default function OnboardingView({
 
                   <label className="block space-y-1.5">
                     <span className="text-xs font-medium text-fg-2">Chess.com username</span>
-                    <div className="flex items-center gap-3 rounded-lg border border-line bg-sunken px-3.5 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
+                    <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
                       <span className="flex items-center pr-2.5 border-r border-line">
                         <ChessComLogoIcon size={19} />
                       </span>
@@ -357,7 +357,7 @@ export default function OnboardingView({
                 <button
                   type="submit"
                   disabled={!hasInput || isAnalyzing}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink px-5 py-3 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-sunken disabled:text-fg-3 cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-sunken disabled:text-fg-3 cursor-pointer"
                 >
                   {isAnalyzing ? (
                     <>
