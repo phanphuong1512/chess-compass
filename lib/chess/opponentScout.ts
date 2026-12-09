@@ -11,6 +11,7 @@ import {
   lichessOptionsFor,
   timeClassOf,
   type ScoutFilters,
+  type TimeClass,
 } from '@/lib/chess/scoutFilters';
 
 export type OpponentPlatform = 'chesscom' | 'lichess';
@@ -55,6 +56,10 @@ export interface OpponentGameSummary {
   side: 'w' | 'b';
   result: 'win' | 'draw' | 'loss';
   rating: number | null;
+  /** Rating after the game, when the PGN states the change (Lichess). */
+  ratingAfter?: number | null;
+  /** Whether the game was rated; null when unknown. */
+  rated?: boolean | null;
   otherPlayer: string;
   playedAt: string;
   timeControl: string;
@@ -80,6 +85,8 @@ export interface PlyEval {
   mate: number | null;
   /** Best move (UCI) instead of this ply's move, when the source supplies one. */
   best?: string | null;
+  /** The platform's own judgement of this ply's move (Lichess analysis), when given. */
+  judgment?: 'inaccuracy' | 'mistake' | 'blunder' | null;
 }
 
 export interface FetchOpponentOptions {
@@ -184,6 +191,20 @@ function extractGameUrlFromPgn(pgn: string): string | null {
   return match ? match[1] : null;
 }
 
+/** Plies searched for the deepest opening name when the platform gives none. */
+const OPENING_NAME_PLIES = 30;
+
+/** "https://www.chess.com/openings/Sicilian-Defense-Najdorf-Variation-6.Be3" → "Sicilian Defense Najdorf Variation". */
+export function openingFromEcoUrl(url: string): string | null {
+  const slug = url.split('/openings/')[1];
+  if (!slug) return null;
+  const words = decodeURIComponent(slug)
+    .split('-')
+    .filter((w) => w && !/^\d/.test(w) && !/^\.{3}/.test(w));
+  const name = words.join(' ').trim();
+  return name || null;
+}
+
 function indexSingleImportedGame(
   raw: ImportedGame,
   opponentLower: string
@@ -195,6 +216,8 @@ function indexSingleImportedGame(
   if (!isWhite && !isBlack) return null;
 
   const side: 'w' | 'b' = isWhite ? 'w' : 'b';
+  // An unfinished or unknown result ('*') is not a loss: such games are left out.
+  if (raw.result !== '1-0' && raw.result !== '0-1' && raw.result !== '1/2-1/2') return null;
   const result: 'win' | 'draw' | 'loss' =
     raw.result === '1/2-1/2'
       ? 'draw'
@@ -213,7 +236,9 @@ function indexSingleImportedGame(
   if (history.length === 0) return null;
 
   const steps: OpponentMoveStep[] = [];
+  // The platform's name when it gives one (Lichess); otherwise the deepest named position in the first 30 plies.
   let detectedOpening: string | null = raw.opening || null;
+  let deepestOpening: string | null = null;
 
   for (const mv of history) {
     const uci = `${mv.from}${mv.to}${mv.promotion || ''}`;
@@ -225,11 +250,12 @@ function indexSingleImportedGame(
       san: mv.san,
       uci,
     });
-    if (!detectedOpening) {
+    if (!detectedOpening && steps.length <= OPENING_NAME_PLIES) {
       const hit = lookupOpeningByFen(mv.after);
-      if (hit) detectedOpening = hit.name;
+      if (hit) deepestOpening = hit.name;
     }
   }
+  if (!detectedOpening) detectedOpening = deepestOpening;
 
   const headers = chess.getHeaders();
   const extras = parsePgnExtras(raw.pgn, steps.length);
@@ -247,7 +273,11 @@ function indexSingleImportedGame(
           const cp = typeof a.eval === 'number' ? a.eval : null;
           const mate = typeof a.mate === 'number' ? a.mate : null;
           if (cp === null && mate === null) return null;
-          return typeof a.best === 'string' && a.best ? { cp, mate, best: a.best } : { cp, mate };
+          const out: PlyEval = { cp, mate };
+          if (typeof a.best === 'string' && a.best) out.best = a.best;
+          const j = a.judgment?.name?.toLowerCase();
+          out.judgment = j === 'inaccuracy' || j === 'mistake' || j === 'blunder' ? j : null;
+          return out;
         })
       : null;
   const otherRatingRaw = side === 'w' ? raw.blackRating : raw.whiteRating;
@@ -255,8 +285,13 @@ function indexSingleImportedGame(
   if (!detectedOpening && headers.Opening) {
     detectedOpening = headers.Opening;
   }
+  if (!detectedOpening && headers.ECOUrl) {
+    detectedOpening = openingFromEcoUrl(headers.ECOUrl);
+  }
 
   const rating = side === 'w' ? raw.whiteRating : raw.blackRating;
+  const diffHeader = side === 'w' ? headers.WhiteRatingDiff : headers.BlackRatingDiff;
+  const ratingDiff = diffHeader !== undefined && /^[+-]?\d+$/.test(diffHeader.trim()) ? Number(diffHeader) : null;
   const otherPlayer = side === 'w' ? raw.black : raw.white;
   const platform: OpponentPlatform = raw.platform === 'lichess' ? 'lichess' : 'chesscom';
   const url =
@@ -269,6 +304,8 @@ function indexSingleImportedGame(
     side,
     result,
     rating: typeof rating === 'number' && rating > 0 ? rating : null,
+    ratingAfter: typeof rating === 'number' && rating > 0 && ratingDiff !== null ? rating + ratingDiff : null,
+    rated: typeof raw.rated === 'boolean' ? raw.rated : null,
     otherPlayer,
     playedAt: raw.date,
     timeControl: raw.timeControl ?? '',
@@ -370,6 +407,42 @@ export function indexOpponentGames(
   };
 }
 
+const playsIn = (g: ImportedGame, lower: string) =>
+  g.white.trim().toLowerCase() === lower || g.black.trim().toLowerCase() === lower;
+
+/** The time class the player has the most games in, or null without games. */
+export function mainTimeClass(games: ImportedGame[], username: string): TimeClass | null {
+  const lower = username.trim().toLowerCase();
+  const counts = new Map<TimeClass, number>();
+  for (const g of games) {
+    if (!playsIn(g, lower)) continue;
+    const c = timeClassOf(g.timeControl);
+    counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  let best: TimeClass | null = null;
+  for (const [c, n] of counts) if (best === null || n > (counts.get(best) ?? 0)) best = c;
+  return best;
+}
+
+/**
+ * The player's most recent rating in one time class (any class when omitted), from the newest rated game,
+ * else the newest game. `games` may be in any order.
+ */
+export function latestRatingOf(games: ImportedGame[], username: string, timeClass?: TimeClass): number | null {
+  const lower = username.trim().toLowerCase();
+  const mine = games
+    .filter((g) => playsIn(g, lower) && (!timeClass || timeClassOf(g.timeControl) === timeClass))
+    .map((g) => {
+      const white = g.white.trim().toLowerCase() === lower;
+      const r = white ? g.whiteRating : g.blackRating;
+      return { g, rating: typeof r === 'number' && r > 0 ? r : null };
+    })
+    .filter((x) => x.rating !== null)
+    .sort((a, b) => (b.g.date < a.g.date ? -1 : b.g.date > a.g.date ? 1 : 0));
+  const pick = mine.find((x) => x.g.rated !== false) ?? mine[0];
+  return pick ? pick.rating : null;
+}
+
 /**
  * Fetches live games + profile for a Chess.com or Lichess opponent and indexes every position.
  */
@@ -390,6 +463,7 @@ export async function fetchAndIndexOpponent(
   const now = options.now ?? Date.now();
   if (filters) cadence = 'all';
 
+  let lichessPerfs: Record<string, { rating?: number } | undefined> | undefined;
   if (platform === 'chesscom') {
     const months = filters ? chessComMonthsFor(filters, now) : Math.min(24, Math.max(1, options.months ?? 3));
     const [rawGames, profile] = await Promise.all([
@@ -397,16 +471,6 @@ export async function fetchAndIndexOpponent(
       fetchChessComProfile(clean),
     ]);
     games = rawGames;
-    const sampleRating = rawGames.find(
-      (g) => g.white.toLowerCase() === clean.toLowerCase() || g.black.toLowerCase() === clean.toLowerCase()
-    );
-    if (sampleRating) {
-      const rVal =
-        sampleRating.white.toLowerCase() === clean.toLowerCase()
-          ? sampleRating.whiteRating
-          : sampleRating.blackRating;
-      latestRating = typeof rVal === 'number' && rVal > 0 ? rVal : null;
-    }
     if (!profile && rawGames.length === 0) {
       throw new Error(`Player "${clean}" not found on Chess.com.`);
     }
@@ -420,13 +484,19 @@ export async function fetchAndIndexOpponent(
       fetchLichessUser(clean),
     ]);
     games = rawGames;
-    const firstClass = filters?.timeClasses.find((t) => t !== 'daily');
-    const perfKey = cadence === 'all' ? firstClass ?? 'blitz' : cadence;
-    const perfsMap = user?.perfs as Record<string, { rating?: number } | undefined> | undefined;
-    const perfRating = perfsMap?.[perfKey]?.rating;
-    if (typeof perfRating === 'number' && perfRating > 0) {
-      latestRating = perfRating;
-    }
+    lichessPerfs = user?.perfs as Record<string, { rating?: number } | undefined> | undefined;
+  }
+
+  if (filters) {
+    games = applyFilters(games, filters, now);
+    if (options.maxGames) games = games.slice(0, options.maxGames);
+  }
+  const mainClass = mainTimeClass(games, clean) ?? (cadence === 'all' ? 'blitz' : cadence);
+  if (platform === 'lichess') {
+    const perfRating = lichessPerfs?.[mainClass === 'daily' ? 'correspondence' : mainClass]?.rating;
+    latestRating = typeof perfRating === 'number' && perfRating > 0 ? perfRating : latestRatingOf(games, clean, mainClass);
+  } else {
+    latestRating = latestRatingOf(games, clean, mainClass);
   }
 
   const savedEntry: SavedOpponent = {
@@ -437,11 +507,7 @@ export async function fetchAndIndexOpponent(
     lastSyncedAt: Date.now(),
   };
 
-  if (filters) {
-    games = applyFilters(games, filters, now);
-    if (options.maxGames) games = games.slice(0, options.maxGames);
-    return { ...indexOpponentGames(games, savedEntry, 'all'), filters };
-  }
+  if (filters) return { ...indexOpponentGames(games, savedEntry, 'all'), filters };
   return indexOpponentGames(games, savedEntry, cadence);
 }
 

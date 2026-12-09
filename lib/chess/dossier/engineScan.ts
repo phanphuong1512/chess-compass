@@ -28,6 +28,8 @@ export function evalsFromPositions(
     if (i >= maxPly) return null;
     const hit = lookup(step.afterFen);
     if (!hit) return null;
+    // A mate in 0 is a finished game: the side to move is mated, which the sign of the score tells.
+    if (hit.mate === 0) return { cp: null, mate: hit.scoreCp >= 0 ? 1 : -1 };
     return { cp: hit.mate ? null : hit.scoreCp, mate: hit.mate ?? null };
   });
 }

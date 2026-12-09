@@ -1,8 +1,9 @@
 import type { OpponentGameSummary } from '@/lib/chess/opponentScout';
 import { timeClassOf, TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { buildGameFacts, type GameFacts, type Phase } from './facts';
-import { tally, type OpponentDossier, type Tally } from './index';
+import { isAnonymous, tally, type OpponentDossier, type Tally } from './index';
 import { matchTrap } from './traps';
+import { phaseOfPly } from '@/lib/chess/lichessModel';
 
 /**
  * Figures for the Scout report page that the dossier does not already hold.
@@ -116,7 +117,9 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   }
   const ratings = TIME_CLASSES.filter((t) => byClass.has(t.id)).map((t) => {
     const list = byClass.get(t.id)!;
-    return { cls: t.id, label: t.label, rating: list.find((g) => g.rating)?.rating ?? null, games: list.length };
+    // Newest rated game first (casual games keep an older rating on some platforms), after-game rating when known.
+    const pick = list.find((g) => g.rating && g.rated !== false) ?? list.find((g) => g.rating);
+    return { cls: t.id, label: t.label, rating: pick ? pick.ratingAfter ?? pick.rating : null, games: list.length };
   });
   const mainClass = ratings.slice().sort((a, b) => b.games - a.games)[0]?.cls ?? null;
 
@@ -301,7 +304,7 @@ export function rivalTable(facts: GameFacts[], minGames = 2): RivalRow[] {
   const groups = new Map<string, GameFacts[]>();
   for (const f of facts) {
     const key = f.game.otherPlayer.trim().toLowerCase();
-    if (!key) continue;
+    if (isAnonymous(key)) continue;
     groups.set(key, [...(groups.get(key) ?? []), f]);
   }
   return [...groups.values()]
@@ -420,11 +423,12 @@ export function endgameTable(facts: GameFacts[]): { rows: EndgameRow[]; reached:
   const groups = new Map<string, { label: string; sigs: Map<string, number>; list: GameFacts[] }>();
   let reached = 0;
   for (const f of facts) {
-    if (f.endgameStartPly === null || f.endgameStartPly >= f.plies - 1) continue;
+    if (f.endgameStartPly === null || f.endgameStartPly < 1 || f.endgameStartPly >= f.plies) continue;
     reached++;
     // Read the material once the exchanges settle: the first ply after the start not followed by a capture.
-    let k = f.endgameStartPly;
-    const limit = Math.min(f.plies - 1, f.endgameStartPly + 6);
+    // `endgameStartPly` is the first ply played in the endgame, so the endgame board is after the ply before it.
+    let k = f.endgameStartPly - 1;
+    const limit = Math.min(f.plies - 1, k + 6);
     while (k < limit && f.game.moves[k + 1]?.san.includes('x')) k++;
     const fen = f.game.moves[k].afterFen;
     const board = fen.split(' ')[0] ?? '';
@@ -543,8 +547,12 @@ export interface TimeReport {
 }
 
 function phaseOf(f: GameFacts, ply: number): Phase {
-  if (f.endgameStartPly !== null && ply > f.endgameStartPly) return 'endgame';
-  return ply < 24 ? 'opening' : 'middlegame';
+  return phaseOfPly(f.division, ply);
+}
+
+/** Leaving book after `bookDepth` plies means the first move out of book is move floor(depth / 2) + 1. */
+export function bookExitMove(bookDepth: number): number {
+  return Math.floor(bookDepth / 2) + 1;
 }
 
 export function timeReport(facts: GameFacts[]): TimeReport {
@@ -566,13 +574,16 @@ export function timeReport(facts: GameFacts[]): TimeReport {
     const c = f.clock!;
     const errorsAt = new Map((f.evals?.errors ?? []).filter((e) => e.severity !== 'inaccuracy').map((e) => [e.ply, e]));
     let prev = c.initial;
+    let own = 0;
     let dipped = false;
     let endgameSeen = false;
     for (let i = 0; i < f.plies; i++) {
       const mover: Side = i % 2 === 0 ? 'w' : 'b';
       if (mover !== f.side) continue;
       const left = clocks[i];
-      const spent = Math.max(0, prev + c.increment - left);
+      own++;
+      // The clock does not run on a player's first move (same rule as the game facts).
+      const spent = own === 1 ? 0 : Math.max(0, prev + c.increment - left);
       prev = left;
       spentTotals[phaseOf(f, i)] += spent;
       if (left < 30) dipped = true;
@@ -618,7 +629,7 @@ export function timeReport(facts: GameFacts[]): TimeReport {
         name,
         eco: ecoRange(l.map((f) => f.eco)),
         games: l.length,
-        exitMove: Math.round(((mean(l.map((f) => f.bookDepth)) ?? 0) / 2 + 1) * 10) / 10,
+        exitMove: Math.round((mean(l.map((f) => bookExitMove(f.bookDepth))) ?? 0) * 10) / 10,
       }))
       .sort((a, b) => b.games - a.games);
   }
@@ -628,7 +639,7 @@ export function timeReport(facts: GameFacts[]): TimeReport {
   return {
     games: facts.length,
     clockCoverage: facts.length ? round((withClock.length / facts.length) * 100) : 0,
-    bookExitMoves: facts.length ? Math.round(((mean(facts.map((f) => f.bookDepth)) ?? 0) / 2) * 10) / 10 : null,
+    bookExitMoves: facts.length ? Math.round((mean(facts.map((f) => bookExitMove(f.bookDepth))) ?? 0) * 10) / 10 : null,
     under30: withClock.length ? round((under30 / withClock.length) * 100) : null,
     troubleErrorRate: troubleRate === null ? null : Math.round(troubleRate * 1000) / 10,
     calmErrorRate: calmRate === null ? null : Math.round(calmRate * 1000) / 10,

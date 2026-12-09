@@ -2,14 +2,26 @@ import type { OpponentGameSummary, PlyEval } from '@/lib/chess/opponentScout';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
 import { classifyGameStructure, type StructureHit } from './pawnStructure';
 import type { Termination } from './pgnExtras';
+import {
+  INITIAL_CP,
+  cpOf,
+  divideGame,
+  gameAccuracy,
+  judgeMove,
+  phaseOfPly,
+  whiteWinPercentOf,
+  type Division,
+  type GamePhase,
+  type Judgement,
+  type WhiteEval,
+} from '@/lib/chess/lichessModel';
 
-export type Phase = 'opening' | 'middlegame' | 'endgame';
-export type Severity = 'inaccuracy' | 'mistake' | 'blunder';
+export type Phase = GamePhase;
+export type Severity = Judgement;
 export type EndgameType = 'pawn' | 'rook' | 'minor' | 'rook-minor' | 'queen' | 'queen-other';
 
+/** Plies counted as "the opening" for repeated-opening-move statistics (repertoire depth, not the game phase). */
 export const OPENING_PLIES = 24;
-/** Combined non-pawn material (N/B 3, R 5, Q 9) of both sides at or below which the game is an endgame. */
-export const ENDGAME_MATERIAL = 26;
 
 export interface MoveError {
   ply: number;
@@ -65,8 +77,13 @@ export interface GameFacts {
   eco: string | null;
   structure: StructureHit;
   structureRole: 'with' | 'against' | 'neutral';
+  /** Game phases on the Lichess model; the move at ply i is in the phase of the position before it. */
+  division: Division;
+  /** First ply of the endgame (Lichess divider), or null. */
   endgameStartPly: number | null;
   endgame: { type: EndgameType; balance: number } | null;
+  /** Accuracy of the scouted player: the platform's, else computed from evaluations with the Lichess formula. */
+  accuracy: number | null;
   clock: ClockFacts | null;
   evals: EvalFacts | null;
   /** Number of plies still inside the ECO book. */
@@ -115,18 +132,66 @@ export function classifyEndgame(fen: string): EndgameType {
   return 'minor';
 }
 
-/** Lichess win-probability model; returns White's chance in percent. */
+/** Lichess win-probability model; returns White's chance in percent (a mate counts as ±1000 cp). */
 export function whiteWinPercent(e: PlyEval): number {
-  if (e.mate !== null && e.mate !== undefined) return e.mate > 0 ? 100 : e.mate < 0 ? 0 : 50;
-  const cp = Math.max(-1000, Math.min(1000, e.cp ?? 0));
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+  return whiteWinPercentOf(e);
 }
 
+/** Severity from a drop in win percentage, on the Lichess scale: 5 / 10 / 15 points. */
 export function severityOf(loss: number): Severity | null {
-  if (loss >= 30) return 'blunder';
-  if (loss >= 15) return 'mistake';
-  if (loss >= 10) return 'inaccuracy';
+  if (loss >= 15) return 'blunder';
+  if (loss >= 10) return 'mistake';
+  if (loss >= 5) return 'inaccuracy';
   return null;
+}
+
+/** The evaluation before the first move when the source has none (Lichess uses +0.15). */
+export const START_EVAL: PlyEval = { cp: INITIAL_CP, mate: null };
+
+/**
+ * Judgement of the move at `ply`: the platform's own (Lichess analysis) when given,
+ * else Lichess's rules on the evaluations around the move. A move the engine names as best is never an error.
+ */
+/**
+ * Evaluation after ply `ply`. A mate in 0 means the side to move is mated, so after a move by White
+ * (even ply) it is White's win; it is returned as a mate in 1 for the winner so its sign is unambiguous.
+ */
+export function evalAfter(evals: Array<PlyEval | null>, ply: number): PlyEval | null {
+  const e = evals[ply] ?? null;
+  if (!e || e.mate !== 0) return e;
+  return { ...e, cp: null, mate: ply % 2 === 0 ? 1 : -1 };
+}
+
+export function judgePly(
+  evals: Array<PlyEval | null>,
+  ply: number,
+  mover: 'w' | 'b',
+  playedUci?: string
+): { severity: Severity | null; before: PlyEval; after: PlyEval } | null {
+  const after = evalAfter(evals, ply);
+  const before: PlyEval | null = ply === 0 ? START_EVAL : evalAfter(evals, ply - 1);
+  if (!before || !after) return null;
+  // `null` means the platform analysed the move and found no error.
+  if (after.judgment !== undefined) return { severity: after.judgment, before, after };
+  if (playedUci && typeof after.best === 'string' && after.best === playedUci) return { severity: null, before, after };
+  return { severity: judgeMove(before as WhiteEval, after as WhiteEval, mover), before, after };
+}
+
+/** Board before each ply plus the final board (length plies + 1). */
+export function boardsOf(game: OpponentGameSummary): string[] {
+  if (game.moves.length === 0) return [];
+  return [game.moves[0].beforeFen, ...game.moves.map((m) => m.afterFen)];
+}
+
+/** Lichess-formula accuracy of `side` from per-ply evaluations; null when under 80 % of its moves are evaluated. */
+export function accuracyFromEvals(evals: Array<PlyEval | null>, plies: number, side: 'w' | 'b'): number | null {
+  const cps: Array<number | null> = [INITIAL_CP, ...Array.from({ length: plies }, (_, i) => cpOf(evalAfter(evals, i)))];
+  const own = Array.from({ length: plies }, (_, i) => i).filter((i) => (side === 'w' ? i % 2 === 0 : i % 2 === 1));
+  if (own.length === 0) return null;
+  const known = own.filter((i) => cps[i] !== null && cps[i + 1] !== null).length;
+  if (known / own.length < 0.8) return null;
+  const acc = gameAccuracy(cps)[side];
+  return acc === null ? null : Math.round(acc * 10) / 10;
 }
 
 function openingFamily(name: string): string {
@@ -157,21 +222,14 @@ export function buildGameFacts(game: OpponentGameSummary): GameFacts {
     leftBookBy = mover === side ? 'scouted' : 'other';
   }
 
-  // Phases.
-  let endgameStartPly: number | null = null;
-  for (let i = 0; i < plies; i++) {
-    const m = readMaterial(game.moves[i].afterFen);
-    if (m.nonPawn.w + m.nonPawn.b <= ENDGAME_MATERIAL) {
-      endgameStartPly = i;
-      break;
-    }
-  }
-  const phaseOf = (ply: number): Phase =>
-    endgameStartPly !== null && ply > endgameStartPly ? 'endgame' : ply < OPENING_PLIES ? 'opening' : 'middlegame';
+  // Phases (Lichess divider). The endgame starts at the board `division.end`, i.e. before that ply.
+  const division = divideGame(boardsOf(game));
+  const endgameStartPly = division.end !== null && division.end < plies ? division.end : null;
+  const phaseOf = (ply: number): Phase => phaseOfPly(division, ply);
 
   let endgame: GameFacts['endgame'] = null;
-  if (endgameStartPly !== null && endgameStartPly < plies - 1) {
-    const fen = game.moves[endgameStartPly].afterFen;
+  if (endgameStartPly !== null && endgameStartPly > 0) {
+    const fen = game.moves[endgameStartPly].beforeFen;
     const m = readMaterial(fen);
     const other = side === 'w' ? 'b' : 'w';
     endgame = { type: classifyEndgame(fen), balance: m.total[side] - m.total[other] };
@@ -189,7 +247,10 @@ export function buildGameFacts(game: OpponentGameSummary): GameFacts {
     const initial = game.clockInitial;
     const increment = game.clockIncrement ?? 0;
     const threshold = Math.max(5, initial * 0.1);
+    // Neither platform runs the clock on a player's first move, so the first own move costs nothing and its
+    // clock reading (which may or may not include an increment) becomes the baseline.
     let prev = initial;
+    let firstClock = initial;
     let own = 0;
     let timeTroublePly: number | null = null;
     let openingTimeShare: number | null = null;
@@ -203,14 +264,17 @@ export function buildGameFacts(game: OpponentGameSummary): GameFacts {
       if (!ownPly(i)) continue;
       const left = game.clocks[i];
       own++;
-      const spent = Math.max(0, prev + (own > 1 ? increment : 0) - left);
+      if (own === 1) firstClock = left;
+      const spent = own === 1 ? 0 : Math.max(0, prev + increment - left);
       prev = left;
       finalClock = left;
       const ph = phaseOf(i);
-      sums[ph].s += spent;
-      sums[ph].n++;
+      if (own > 1) {
+        sums[ph].s += spent;
+        sums[ph].n++;
+      }
       if (timeTroublePly === null && left < threshold) timeTroublePly = i;
-      if (own === 10) openingTimeShare = Math.max(0, Math.min(1, (initial + 9 * increment - left) / initial));
+      if (own === 10) openingTimeShare = Math.max(0, Math.min(1, (firstClock + 9 * increment - left) / initial));
     }
     const avg = (p: Phase) => (sums[p].n > 0 ? sums[p].s / sums[p].n : null);
     clock = {
@@ -238,7 +302,7 @@ export function buildGameFacts(game: OpponentGameSummary): GameFacts {
     let minWin = 101;
     let finalWin: number | null = null;
     for (let i = 0; i < plies; i++) {
-      const after = list[i] ?? null;
+      const after = evalAfter(list, i);
       if (after) {
         const w = toMine(after);
         maxWin = Math.max(maxWin, w);
@@ -246,16 +310,16 @@ export function buildGameFacts(game: OpponentGameSummary): GameFacts {
         finalWin = w;
       }
       if (!ownPly(i)) continue;
-      const before: PlyEval | null = i === 0 ? { cp: 20, mate: null } : list[i - 1] ?? null;
-      if (!before || !after) continue;
-      const winBefore = toMine(before);
-      const loss = Math.max(0, winBefore - toMine(after));
+      const judged = judgePly(list, i, side, game.moves[i].uci);
+      if (!judged) continue;
+      const winBefore = toMine(judged.before);
+      const loss = Math.max(0, winBefore - toMine(judged.after));
       const ph = phaseOf(i);
       const state: keyof typeof movesByState = winBefore >= 70 ? 'winning' : winBefore <= 30 ? 'losing' : 'level';
       movesEvaluated++;
       movesByPhase[ph]++;
       movesByState[state]++;
-      const sev = severityOf(loss);
+      const sev = judged.severity;
       if (sev) {
         if (sev !== 'inaccuracy') errorsByState[state]++;
         errors.push({
@@ -297,8 +361,15 @@ export function buildGameFacts(game: OpponentGameSummary): GameFacts {
     eco,
     structure,
     structureRole,
+    division,
     endgameStartPly,
     endgame,
+    accuracy:
+      typeof game.accuracy === 'number'
+        ? game.accuracy
+        : list && list.some((e) => e !== null)
+          ? accuracyFromEvals(list, plies, side)
+          : null,
     clock,
     evals,
     bookDepth,

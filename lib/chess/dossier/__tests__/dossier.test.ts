@@ -135,7 +135,8 @@ test('termination codes from both platforms are normalised', () => {
 
 test('win probability and endgame classification', () => {
   assert.equal(Math.round(whiteWinPercent({ cp: 0, mate: null })), 50);
-  assert.equal(whiteWinPercent({ cp: null, mate: -3 }), 0);
+  // A mate counts as -1000 cp, as on Lichess.
+  assert.equal(Math.round(whiteWinPercent({ cp: null, mate: -3 }) * 10) / 10, 2.5);
   assert.equal(classifyEndgame('4k3/5ppp/8/8/8/8/5PPP/3RK3 w - - 0 1'), 'rook');
   assert.equal(classifyEndgame('4k3/5ppp/8/8/8/8/5PPP/4K3 w - - 0 1'), 'pawn');
   assert.equal(classifyEndgame('4k3/2n2ppp/8/8/8/8/5PPP/3RK3 w - - 0 1'), 'rook-minor');
@@ -265,4 +266,45 @@ test('engine scan plans positions and maps them back to plies', () => {
   assert.equal(evals.length, 6);
   assert.deepEqual(evals[1], { cp: 10, mate: null });
   assert.equal(evals[5], null);
+});
+
+// ── accuracy model ──
+
+test('the first own move costs no clock time and later moves add the increment back', () => {
+  // Black, 3+2: first move reads 180 (no time spent), then 2 s per move with +2 back → clock stays at 180.
+  const sans = ITALIAN.slice(0, 20);
+  const clocks = sans.map(() => 180);
+  const g = makeGame({ id: 'inc', sans, side: 'b', result: 'draw', clocks, clockInitial: 180 });
+  g.clockIncrement = 2;
+  const facts = buildGameFacts(g);
+  assert.equal(facts.clock!.avgMoveSeconds.opening, 2);
+  // 10 own moves: 9 × 2 s spent after the free first move = 18 s of 180 s.
+  assert.equal(Math.round(facts.clock!.openingTimeShare! * 100), 10);
+});
+
+test('accuracy comes from evaluations with the Lichess formula when the platform gives none', () => {
+  const sans = ITALIAN.slice(0, 20);
+  const evals: PlyEval[] = sans.map(() => ({ cp: 20, mate: null }));
+  const facts = buildGameFacts(makeGame({ id: 'acc', sans, side: 'w', result: 'draw', evals }));
+  assert.equal(facts.accuracy, 100);
+  const g = makeGame({ id: 'acc2', sans, side: 'w', result: 'draw', evals });
+  g.accuracy = 87.5;
+  assert.equal(buildGameFacts(g).accuracy, 87.5, 'platform accuracy wins');
+  assert.equal(buildGameFacts(makeGame({ id: 'acc3', sans, side: 'w', result: 'draw' })).accuracy, null);
+});
+
+test('the platform judgement is used as given, including "no error"', () => {
+  const sans = ['e4', 'e5', 'Nf3', 'f6'];
+  const evals: PlyEval[] = [
+    { cp: 20, mate: null },
+    { cp: 25, mate: null },
+    { cp: 20, mate: null },
+    // A drop Lichess would call a mistake, but this source analysed the move and found nothing.
+    { cp: 250, mate: null, judgment: null },
+  ];
+  assert.equal(buildGameFacts(makeGame({ id: 'j1', sans, side: 'b', result: 'loss', evals })).evals!.errors.length, 0);
+  evals[3] = { cp: 250, mate: null, judgment: 'blunder' };
+  assert.equal(buildGameFacts(makeGame({ id: 'j2', sans, side: 'b', result: 'loss', evals })).evals!.errors[0].severity, 'blunder');
+  evals[3] = { cp: 180, mate: null };
+  assert.equal(buildGameFacts(makeGame({ id: 'j3', sans, side: 'b', result: 'loss', evals })).evals!.errors[0].severity, 'mistake');
 });

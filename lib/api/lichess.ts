@@ -5,6 +5,7 @@ import type {
   LichessTablebase,
   LichessUser,
 } from '@/types/chess';
+import { mapLichessGame } from './gameMapping';
 
 const EXPLORER_BASE = 'https://explorer.lichess.ovh';
 const LICHESS_API_BASE = 'https://lichess.org/api';
@@ -343,41 +344,8 @@ export async function fetchLichessGames(
 
   for (const line of lines) {
     try {
-      const raw = JSON.parse(line) as Record<string, unknown>;
-      const players = raw.players as Record<string, Record<string, unknown>> | undefined;
-      const whitePlayer = players?.white;
-      const blackPlayer = players?.black;
-      const opening = raw.opening as Record<string, string> | undefined;
-
-      const whiteName = String((whitePlayer?.user as Record<string, unknown>)?.name ?? 'Anonymous');
-      const blackName = String((blackPlayer?.user as Record<string, unknown>)?.name ?? 'Anonymous');
-
-      const whiteAnalysis = whitePlayer?.analysis as Record<string, number> | undefined;
-      const blackAnalysis = blackPlayer?.analysis as Record<string, number> | undefined;
-
-      // Only read Lichess official accuracy if explicitly returned by Lichess server (never synthesize from ACPL)
-      const whiteAcc =
-        typeof whiteAnalysis?.accuracy === 'number' ? whiteAnalysis.accuracy : undefined;
-      const blackAcc =
-        typeof blackAnalysis?.accuracy === 'number' ? blackAnalysis.accuracy : undefined;
-
-      games.push({
-        id: String(raw.id ?? ''),
-        platform: 'lichess',
-        pgn: String(raw.pgn ?? ''),
-        white: whiteName,
-        black: blackName,
-        whiteRating: Number(whitePlayer?.rating ?? 0),
-        blackRating: Number(blackPlayer?.rating ?? 0),
-        result: raw.winner === 'white' ? '1-0' : raw.winner === 'black' ? '0-1' : '1/2-1/2',
-        timeControl: String(raw.speed ?? ''),
-        rated: typeof raw.rated === 'boolean' ? raw.rated : undefined,
-        date: new Date(Number(raw.createdAt ?? Date.now())).toISOString().split('T')[0],
-        opening: opening?.name,
-        accuracies: whiteAcc && blackAcc ? { white: whiteAcc, black: blackAcc } : undefined,
-        termination: typeof raw.status === 'string' ? raw.status : undefined,
-        rawAnalysis: Array.isArray(raw.analysis) ? (raw.analysis as any[]) : undefined,
-      });
+      const mapped = mapLichessGame(JSON.parse(line) as Record<string, unknown>);
+      if (mapped) games.push(mapped);
     } catch {
       // skip unparseable lines
     }

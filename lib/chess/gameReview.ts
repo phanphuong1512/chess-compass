@@ -3,6 +3,7 @@ import type { Repertoire, ImportedGame } from '@/types/chess';
 import { db } from '@/lib/db';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
 import { lookupOpeningByFen } from './openings';
+import { divideGame } from './lichessModel';
 import {
   evaluateFenWithStockfish,
   evaluateBatchWithStockfish,
@@ -519,48 +520,19 @@ export function estimatePerformanceRating(accuracy: number, playerRating?: numbe
 }
 
 /**
- * Counts non-pawn, non-king pieces on the board ($n in useEngineEnabled-CClyn6Sc.js)
- */
-function countMajorMinorPieces(fen: string): { total: number; backRankMin: number } {
-  const boardPart = (fen.split(' ')[0] ?? '');
-  const ranks = boardPart.split('/');
-  let total = 0;
-  for (const ch of boardPart) {
-    if ('nbrqNBRQ'.includes(ch)) total++;
-  }
-  const countRankPieces = (rankStr: string) => {
-    let c = 0;
-    for (const ch of rankStr) {
-      if (/[a-zA-Z]/.test(ch)) c++;
-    }
-    return c;
-  };
-  const rank8Count = ranks[0] ? countRankPieces(ranks[0]) : 8;
-  const rank1Count = ranks[7] ? countRankPieces(ranks[7]) : 8;
-  return { total, backRankMin: Math.min(rank8Count, rank1Count) };
-}
-
-/**
- * Detects Opening, Middlegame, and Endgame start plies (zt in useEngineEnabled-CClyn6Sc.js)
+ * Opening / middlegame / endgame boundaries on the Lichess divider. `positions[0]` is the start and
+ * `positions[i]` the board after ply i. The returned values are 1-based plies: the move with 0-based
+ * ply p belongs to a phase when p + 1 >= its start, i.e. the move is played from a board of that phase.
  */
 export function detectGamePhases(positions: string[]): {
   middlegameStartPly: number | null;
   endgameStartPly: number | null;
 } {
-  let middlegameStartPly: number | null = null;
-  let endgameStartPly: number | null = null;
-
-  for (let ply = 1; ply < positions.length; ply++) {
-    const { total, backRankMin } = countMajorMinorPieces(positions[ply]);
-    if (middlegameStartPly === null && (total <= 10 || backRankMin < 4)) {
-      middlegameStartPly = ply;
-    }
-    if (middlegameStartPly !== null && endgameStartPly === null && total <= 6) {
-      endgameStartPly = ply;
-      break;
-    }
-  }
-  return { middlegameStartPly, endgameStartPly };
+  const { middle, end } = divideGame(positions);
+  return {
+    middlegameStartPly: middle === null ? null : middle + 1,
+    endgameStartPly: end === null ? null : end + 1,
+  };
 }
 
 /**

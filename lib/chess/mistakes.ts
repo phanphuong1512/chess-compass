@@ -1,5 +1,6 @@
 import type { OpponentGameSummary, OpponentPlatform, PlyEval } from '@/lib/chess/opponentScout';
-import { OPENING_PLIES, ENDGAME_MATERIAL, readMaterial, severityOf, whiteWinPercent, type Phase, type Severity } from '@/lib/chess/dossier/facts';
+import { boardsOf, judgePly, whiteWinPercent, type Phase, type Severity } from '@/lib/chess/dossier/facts';
+import { divideGame, phaseOfPly } from '@/lib/chess/lichessModel';
 import { timeClassOf, type TimeClass } from '@/lib/chess/scoutFilters';
 
 /**
@@ -43,34 +44,28 @@ export interface FindMistakesOptions {
   evals?: Array<PlyEval | null> | null;
 }
 
-function phaseAt(ply: number, fen: string): Phase {
-  const m = readMaterial(fen);
-  if (m.nonPawn.w + m.nonPawn.b <= ENDGAME_MATERIAL) return 'endgame';
-  return ply < OPENING_PLIES ? 'opening' : 'middlegame';
-}
-
 /** The account's own mistakes in one game. Moves by the other player are never returned. */
 export function findPlayerMistakes(game: OpponentGameSummary, options: FindMistakesOptions = {}): PlayerMistake[] {
   const evals = options.evals ?? game.evals ?? null;
   if (!evals || evals.length === 0) return [];
   const min = SEVERITY_RANK[options.minSeverity ?? 'mistake'];
   const mine = (e: PlyEval) => (game.side === 'w' ? whiteWinPercent(e) : 100 - whiteWinPercent(e));
+  const division = divideGame(boardsOf(game));
+  const phaseAt = (ply: number): Phase => phaseOfPly(division, ply);
   const out: PlayerMistake[] = [];
 
   for (let i = 0; i < game.moves.length; i++) {
     const step = game.moves[i];
     const mover = step.beforeFen.split(' ')[1] === 'b' ? 'b' : 'w';
     if (mover !== game.side) continue;
-    const after = evals[i] ?? null;
-    const before: PlyEval | null = i === 0 ? { cp: 20, mate: null } : evals[i - 1] ?? null;
-    if (!before || !after) continue;
+    const judged = judgePly(evals, i, game.side, step.uci);
+    if (!judged) continue;
+    const { before, after, severity } = judged;
     const winBefore = mine(before);
     const winAfter = mine(after);
     const loss = Math.max(0, winBefore - winAfter);
-    const severity = severityOf(loss);
     if (!severity || SEVERITY_RANK[severity] < min) continue;
     const best = typeof after.best === 'string' && after.best ? after.best : null;
-    if (best && best === step.uci) continue;
     out.push({
       id: `${game.platform}:${game.id}:${i}`,
       gameId: game.id,
@@ -84,7 +79,7 @@ export function findPlayerMistakes(game: OpponentGameSummary, options: FindMista
       result: game.result,
       ply: i,
       moveNumber: Math.floor(i / 2) + 1,
-      phase: phaseAt(i, step.beforeFen),
+      phase: phaseAt(i),
       fenBefore: step.beforeFen,
       playedSan: step.san,
       playedUci: step.uci,

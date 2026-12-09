@@ -214,6 +214,15 @@ export function tally(facts: GameFacts[]): Tally {
   return { games, wins, draws, losses, score: games ? Math.round(((wins + draws / 2) / games) * 1000) / 10 : 0 };
 }
 
+/**
+ * Score (0–100) pulled toward `prior` by `k` imaginary games, so that 2 games at 0 % do not outrank
+ * 12 games at 20 %. Used only to order lists; the raw score is what is shown.
+ */
+export function shrunkScore(t: Pick<Tally, 'games' | 'wins' | 'draws'>, prior: number, k = 4): number {
+  const points = t.wins + t.draws / 2;
+  return ((points + (k * prior) / 100) / (t.games + k)) * 100;
+}
+
 function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   const map = new Map<string, T[]>();
   for (const it of items) {
@@ -268,13 +277,15 @@ function openingSection(facts: GameFacts[], minGames: number): OpponentDossier['
   const avoid: Record<Side, OpeningStat[]> = { w: [], b: [] };
   for (const side of ['w', 'b'] as const) {
     const eligible = all[side].filter((o) => o.games >= minGames);
+    const prior = tally(facts.filter((f) => f.side === side)).score;
+    const sh = (o: OpeningStat) => shrunkScore(o, prior);
     exploit[side] = eligible
       .filter((o) => o.score < 50)
-      .sort((a, b) => a.score - b.score || b.games - a.games)
+      .sort((a, b) => sh(a) - sh(b) || b.games - a.games)
       .slice(0, 5);
     avoid[side] = eligible
       .filter((o) => o.score >= 55)
-      .sort((a, b) => b.score - a.score || b.games - a.games)
+      .sort((a, b) => sh(b) - sh(a) || b.games - a.games)
       .slice(0, 5);
   }
 
@@ -393,10 +404,12 @@ function structureSection(facts: GameFacts[], minGames: number): OpponentDossier
   });
   list.sort((a, b) => b.games - a.games);
   const eligible = list.filter((s) => s.games >= minGames);
+  const prior = tally(facts).score;
+  const sh = (x: StructureStat) => shrunkScore(x, prior);
   return {
     list,
-    weakest: eligible.filter((s) => s.score <= 45).sort((a, b) => a.score - b.score).slice(0, 4),
-    strongest: eligible.filter((s) => s.score >= 60).sort((a, b) => b.score - a.score).slice(0, 4),
+    weakest: eligible.filter((s) => s.score <= 45).sort((a, b) => sh(a) - sh(b)).slice(0, 4),
+    strongest: eligible.filter((s) => s.score >= 60).sort((a, b) => sh(b) - sh(a)).slice(0, 4),
     classified: classified.length,
   };
 }
@@ -406,8 +419,12 @@ function structureSection(facts: GameFacts[], minGames: number): OpponentDossier
 const TWO_HOURS = 2 * 3600 * 1000;
 const SESSION_GAP = 45 * 60 * 1000;
 
+/** Exact start time of a game (from the PGN or the platform), or null when only the date is known. */
+const exactStart = (f: GameFacts): number | null => (typeof f.game.startedAt === 'number' ? f.game.startedAt : null);
+
 function psychologySection(facts: GameFacts[]): PsychologyStats {
-  const sorted = [...facts].sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
+  // Chronological order; games known only by date go by that date, and never count as "right after" another.
+  const sorted = [...facts].sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0) || (exactStart(a) ?? 0) - (exactStart(b) ?? 0));
   const wins = facts.filter((f) => f.score === 1);
   const losses = facts.filter((f) => f.score === 0);
   const draws = facts.filter((f) => f.score === 0.5);
@@ -434,7 +451,9 @@ function psychologySection(facts: GameFacts[]): PsychologyStats {
     maxLossStreak = Math.max(maxLossStreak, curL);
     maxWinStreak = Math.max(maxWinStreak, curW);
     const prev = sorted[i - 1];
-    const gap = prev && prev.startedAt !== null && f.startedAt !== null ? f.startedAt - prev.startedAt : null;
+    const a = prev ? exactStart(prev) : null;
+    const b = exactStart(f);
+    const gap = a !== null && b !== null ? b - a : null;
     if (prev && gap !== null && gap <= TWO_HOURS) {
       if (prev.score === 0) postLoss.push(f);
       if (prev.score === 1) postWin.push(f);
@@ -467,8 +486,8 @@ function psychologySection(facts: GameFacts[]): PsychologyStats {
     bucket('Vs similar', rated.filter((f) => Math.abs(gap(f)) < 100)),
     bucket('Vs 100+ lower', rated.filter((f) => gap(f) <= -100)),
   ];
-  const timed = facts.filter((f) => f.startedAt !== null && f.game.startedAt);
-  const hour = (f: GameFacts) => new Date(f.startedAt!).getHours();
+  const timed = facts.filter((f) => exactStart(f) !== null);
+  const hour = (f: GameFacts) => new Date(exactStart(f)!).getHours();
   const byTimeOfDay = [
     bucket('Night (0-6h)', timed.filter((f) => hour(f) < 6)),
     bucket('Morning (6-12h)', timed.filter((f) => hour(f) >= 6 && hour(f) < 12)),
@@ -535,7 +554,8 @@ function timeSection(facts: GameFacts[]): TimeStats | null {
 
 function mistakeSection(facts: GameFacts[]): MistakeStats | null {
   const withEvals = facts.filter((f) => f.evals);
-  const accuracies = facts.map((f) => f.game.accuracy).filter((a): a is number => typeof a === 'number');
+  // Platform accuracy where given, else the Lichess formula on the evaluations.
+  const accuracies = facts.map((f) => f.accuracy).filter((a): a is number => typeof a === 'number');
   if (withEvals.length === 0) {
     if (accuracies.length === 0) return null;
   }
@@ -661,15 +681,23 @@ function trapSection(facts: GameFacts[]): TrapStats {
 
 // ── Rivals ───────────────────────────────────────────────────────────────────
 
+/** Unregistered Lichess players all share one name; they are not one rival. */
+export const isAnonymous = (name: string) => {
+  const n = name.trim().toLowerCase();
+  return n === '' || n === 'anonymous' || n === '?';
+};
+
 function rivalSection(facts: GameFacts[], userName?: string): RivalStats {
-  const groups = [...groupBy(facts, (f) => f.game.otherPlayer.trim().toLowerCase())]
+  const named = facts.filter((f) => !isAnonymous(f.game.otherPlayer));
+  const groups = [...groupBy(named, (f) => f.game.otherPlayer.trim().toLowerCase())]
     .filter(([, l]) => l.length >= 3)
     .map(([, l]) => ({ name: l[0].game.otherPlayer, ...tally(l) }));
   const me = userName?.trim().toLowerCase();
-  const h2hList = me ? facts.filter((f) => f.game.otherPlayer.trim().toLowerCase() === me) : [];
+  const h2hList = me ? named.filter((f) => f.game.otherPlayer.trim().toLowerCase() === me) : [];
+  const sh = (g: Tally) => shrunkScore(g, 50);
   return {
-    nemesis: groups.filter((g) => g.score < 50).sort((a, b) => a.score - b.score || b.games - a.games).slice(0, 5),
-    prey: groups.filter((g) => g.score > 50).sort((a, b) => b.score - a.score || b.games - a.games).slice(0, 5),
+    nemesis: groups.filter((g) => g.score < 50).sort((a, b) => sh(a) - sh(b) || b.games - a.games).slice(0, 5),
+    prey: groups.filter((g) => g.score > 50).sort((a, b) => sh(b) - sh(a) || b.games - a.games).slice(0, 5),
     headToHead: me
       ? {
           ...tally(h2hList),
@@ -755,6 +783,7 @@ function targetLineSection(facts: GameFacts[], minGames: number): Record<Side, T
   for (const side of ['w', 'b'] as const) {
     const games = facts.filter((f) => f.side === side);
     if (games.length < minGames) continue;
+    const prior = tally(games).score;
 
     const movesAt = (pool: GameFacts[], ply: number): TreeMove[] => {
       const map = new Map<string, TreeMove>();
@@ -785,7 +814,7 @@ function targetLineSection(facts: GameFacts[], minGames: number): Record<Side, T
           const candidates = options
             .filter((o) => o.games.length >= Math.max(2, Math.min(minGames, 3)))
             .filter((o) => !(firstChoice === null && excludeFirstOwnChoice === o.san))
-            .sort((a, b) => tally(a.games).score - tally(b.games).score || b.games.length - a.games.length);
+            .sort((a, b) => shrunkScore(tally(a.games), prior) - shrunkScore(tally(b.games), prior) || b.games.length - a.games.length);
           pick = candidates[0];
           if (!pick) break;
           if (firstChoice === null) firstChoice = pick.san;

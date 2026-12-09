@@ -73,7 +73,7 @@ test('games without evaluations yield nothing until an engine pass supplies them
 });
 
 test('inaccuracies are left out unless asked for', () => {
-  const evals: Array<PlyEval | null> = [{ cp: 30, mate: null }, { cp: 185, mate: null }];
+  const evals: Array<PlyEval | null> = [{ cp: 30, mate: null }, { cp: 120, mate: null }];
   const g = gameFrom(['e4', 'f6'], 'b', evals);
   assert.equal(findPlayerMistakes(g).length, 0);
   assert.equal(findPlayerMistakes(g, { minSeverity: 'inaccuracy' })[0]?.severity, 'inaccuracy');

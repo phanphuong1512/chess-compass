@@ -1,32 +1,11 @@
 import type { ImportedGame } from '@/types/chess';
+import { mapChessComGame, type ChessComGame } from './gameMapping';
 
 const CHESSCOM_API_BASE = 'https://api.chess.com/pub/player';
 const USER_AGENT = 'ChessCompass/1.0 (chess-compass; contact@chesscompass.app)';
 
 interface ChessComArchive {
   archives: string[];
-}
-
-interface ChessComGame {
-  url: string;
-  pgn: string;
-  time_control: string;
-  end_time: number;
-  rated: boolean;
-  accuracies?: {
-    white: number;
-    black: number;
-  };
-  white: {
-    username: string;
-    rating: number;
-    result: string;
-  };
-  black: {
-    username: string;
-    rating: number;
-    result: string;
-  };
 }
 
 interface ChessComGamesResponse {
@@ -103,29 +82,8 @@ export async function fetchChessComGames(
       if (!gamesData.games) continue;
 
       for (const game of gamesData.games) {
-        const result =
-          game.white.result === 'win'
-            ? '1-0'
-            : game.black.result === 'win'
-              ? '0-1'
-              : '1/2-1/2';
-
-        allGames.push({
-          id: game.url.split('/').pop() ?? String(game.end_time),
-          platform: 'chesscom',
-          pgn: game.pgn ?? '',
-          white: game.white.username,
-          black: game.black.username,
-          whiteRating: game.white.rating,
-          blackRating: game.black.rating,
-          result,
-          timeControl: game.time_control,
-          rated: typeof game.rated === 'boolean' ? game.rated : undefined,
-          date: new Date(game.end_time * 1000).toISOString().split('T')[0],
-          accuracies: game.accuracies,
-          termination:
-            game.white.result === 'win' ? game.black.result : game.black.result === 'win' ? game.white.result : game.white.result,
-        });
+        const mapped = mapChessComGame(game);
+        if (mapped) allGames.push(mapped);
       }
     } catch {
       // skip failed archives
