@@ -40,6 +40,9 @@ import type { PositionEngineEval } from '@/lib/chess/stockfish';
 import {
   CHESSBOOK_DEPTH_PRESETS,
   computeRepertoireCoverage,
+  coverageScope,
+  coverageTitle,
+  formatCoverage,
   rankPositionMoves,
   generateMiddlegamePlans,
   computeAutoFillMoves,
@@ -381,10 +384,10 @@ export default function ChessbookBuilderPanel({
         18
       );
       if (moves.length === 0) {
-        setFillMessage('No missing book gaps left at this target depth!');
+        setFillMessage(coverage.biggestGap ? 'No gap has game data to choose a move from.' : 'No gaps left at this target depth.');
       } else {
         await onBatchAddMoves(moves);
-        setFillMessage(`Added ${moves.length} moves to plug top repertoire gaps!`);
+        setFillMessage(`Added ${moves.length} moves to the biggest gaps.`);
       }
     } finally {
       setIsFilling(false);
@@ -573,8 +576,8 @@ export default function ChessbookBuilderPanel({
               <span className="block text-2xs text-fg-2 font-bold">
                 Coverage
               </span>
-              <span className="text-sm font-black text-win tabular-nums">
-                {coverage.coveragePercent}%
+              <span className="text-sm font-black text-win tabular-nums" title={coverageTitle(coverage)}>
+                {formatCoverage(coverage)}
               </span>
             </div>
             <div className="rounded-lg bg-fg/[0.04] p-2 text-center">
@@ -1111,7 +1114,8 @@ export default function ChessbookBuilderPanel({
             <Compass className="h-3.5 w-3.5 text-ink shrink-0" />
             <span className="text-2xs font-extrabold text-fg">
               Coverage:{' '}
-              <span className="text-win">{coverage.coveragePercent}%</span>
+              <span className="text-win" title={coverageTitle(coverage)}>{formatCoverage(coverage)}</span>
+              <span className="font-normal text-fg-3">{coverageScope(coverage)}</span>
             </span>
           </div>
 
@@ -1131,8 +1135,8 @@ export default function ChessbookBuilderPanel({
 
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10">
           <div
-            className="h-full rounded-full transition duration-500"
-            style={{ width: `${Math.max(4, coverage.coveragePercent)}%` }}
+            className="h-full rounded-full bg-win transition duration-500"
+            style={{ width: `${coverage.coveragePercent ?? 0}%` }}
           />
         </div>
 
@@ -1167,15 +1171,21 @@ export default function ChessbookBuilderPanel({
               <span>
                 {isFilling
                   ? 'Auto-filling gaps...'
-                  : 'Auto-fill top gaps with Book & SF 19'}
+                  : 'Auto-fill top gaps with the best-scoring played moves'}
               </span>
             </button>
           </div>
+        ) : coverage.coveragePercent === null ? (
+          <p className="rounded-lg border border-fg/10 px-2.5 py-1.5 text-2xs text-fg-2">
+            No game data for these positions yet, so gaps cannot be measured.
+          </p>
         ) : (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-win/30 bg-win/10 px-2.5 py-1.5">
-            <span className="flex items-center gap-1.5 text-2xs font-bold text-win">
+            <span className="flex items-center gap-1.5 text-2xs font-bold text-win" title={coverageTitle(coverage)}>
               <CheckCircle2 className="h-3.5 w-3.5" />
-              All {targetGames}-game gaps covered!
+              {coverage.measuredPercent < 100
+                ? `No ${targetGames}-game gaps where game data exists`
+                : `All ${targetGames}-game gaps covered`}
             </span>
             <button
               type="button"

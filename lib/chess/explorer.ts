@@ -33,12 +33,20 @@ export const WEAK_PASS_RATE = 0.6;
  * Unlearned until every card has been reviewed; then clean (never missed), shaky
  * (missed, but passed 60%+ of reviews) or weak (passed under 60%).
  */
-export function reviewLine(line: RepertoireLine, cardsByNode: Map<string, FSRSCard>): LineReview {
+export function reviewLine(
+  line: RepertoireLine,
+  cardsByNode: Map<string, FSRSCard>,
+  /** The repertoire side: only its own moves are drilled, so only their cards count. */
+  side?: 'white' | 'black'
+): LineReview {
   let cards = 0;
   let learned = 0;
   let reps = 0;
   let lapses = 0;
-  for (const id of line.nodeIds) {
+  const ids = side
+    ? line.moves.filter((m) => m.isWhite === (side === 'white')).map((m) => fenToNodeId(m.toFen))
+    : line.nodeIds;
+  for (const id of ids) {
     const c = cardsByNode.get(id);
     if (!c) continue;
     cards++;
@@ -156,7 +164,9 @@ export function buildLineTree(
   fen: string,
   review: (l: RepLine) => LineReview,
   cardsByNode: Map<string, FSRSCard> = new Map(),
-  maxDepth = 8
+  maxDepth = 8,
+  /** The repertoire side: only its own positions are counted as cards to learn. */
+  side?: 'white' | 'black'
 ): LineTreeNode {
   const id = fenToNodeId(fen);
   const blank = (path: string[], san: string): LineTreeNode => ({
@@ -184,7 +194,10 @@ export function buildLineTree(
     const start = moveIndexFrom(l.line, id);
     if (start < 0) continue;
     const r = review(l);
-    const ids = l.line.moves.slice(start).map((m) => fenToNodeId(m.toFen));
+    const ids = l.line.moves
+      .slice(start)
+      .filter((m) => !side || m.isWhite === (side === 'white'))
+      .map((m) => fenToNodeId(m.toFen));
     add(root, r, ids);
     let node = root;
     for (const m of l.line.moves.slice(start, start + maxDepth)) {

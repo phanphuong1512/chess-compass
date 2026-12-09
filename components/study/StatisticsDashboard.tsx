@@ -309,8 +309,10 @@ export default function StatisticsDashboard({
     const youLeftFirstCount = judged.filter((w) => w.whoLeft === 'you').length;
     const totalJudged = Math.max(1, judged.length);
 
+    let gapsMeasured = false;
     const allRepGaps = repertoires.flatMap((rep) => {
       const report = computeRepertoireCoverage(dag, rep.id, rep.color, 50);
+      if (report.coveragePercent !== null) gapsMeasured = true;
       return report.gaps.slice(0, 4).map((gap) => ({
         ...gap,
         repertoireId: rep.id,
@@ -345,6 +347,7 @@ export default function StatisticsDashboard({
       youLeftFirstPct: Math.round((youLeftFirstCount / totalJudged) * 100),
       holdPcts,
       topGaps: allRepGaps.slice(0, 6),
+      gapsMeasured,
     };
   }, [bookWalks, repertoires, allNodes, allEdges, bookVersion]);
 
@@ -356,6 +359,8 @@ export default function StatisticsDashboard({
   // Positives & Negatives for "What carries your score, and what drags it"
   const carriers = tableOpenings.filter((o) => o.games >= 3 && o.vsAvg > 0).sort((a, b) => b.vsAvg - a.vsAvg);
   const draggers = tableOpenings.filter((o) => o.games >= 3 && o.vsAvg < 0).sort((a, b) => a.vsAvg - b.vsAvg);
+  // Bars are drawn relative to the largest difference shown, so the longest bar is that opening.
+  const maxVsAvg = Math.max(0.1, ...carriers.map((o) => o.vsAvg), ...draggers.map((o) => -o.vsAvg));
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 text-fg sm:px-6">
@@ -792,9 +797,15 @@ export default function StatisticsDashboard({
           </div>
         </div>
 
-        {prepAnalytics.topGaps.length === 0 ? (
+        {prepAnalytics.topGaps.length === 0 && !prepAnalytics.gapsMeasured ? (
+          <div className="rounded-xl border border-fg/10 p-5 text-center text-xs text-fg-2">
+            {repertoires.length === 0
+              ? 'No repertoire yet.'
+              : 'No game data for your repertoire positions yet, so gaps cannot be measured.'}
+          </div>
+        ) : prepAnalytics.topGaps.length === 0 ? (
           <div className="rounded-xl border border-win/25 bg-win/[0.06] p-5 text-center text-xs text-win font-semibold">
-            No gaps: every line you face at least once in 50 games is covered.
+            No gaps found where game data exists: every such line you face at least once in 50 games is covered.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -887,7 +898,7 @@ export default function StatisticsDashboard({
                   {/* W / D / L bar */}
                   <td className="py-3 px-3 min-w-[100px]">
                     <div className="h-1.5 w-24 overflow-hidden rounded-full flex bg-fg/5">
-                      <div className="bg-win" style={{ width: `${op.score}%` }} />
+                      <div className="bg-win" style={{ width: `${(op.wins / op.games) * 100}%` }} />
                       <div className="bg-draw" style={{ width: `${(op.draws / op.games) * 100}%` }} />
                       <div className="bg-loss" style={{ width: `${(op.losses / op.games) * 100}%` }} />
                     </div>
@@ -1053,7 +1064,7 @@ export default function StatisticsDashboard({
                     {item.games}
                   </div>
                   <div className="flex-1 flex items-center">
-                    <div className="h-2 rounded-full bg-win" style={{ width: `${Math.min(100, item.vsAvg * 3.2)}%` }} />
+                    <div className="h-2 rounded-full bg-win" style={{ width: `${(item.vsAvg / maxVsAvg) * 100}%` }} />
                     <span className="ml-2 font-mono text-2xs font-bold text-win">
                       +{item.vsAvg}
                     </span>
@@ -1076,7 +1087,7 @@ export default function StatisticsDashboard({
                     <span className="mr-2 font-mono text-2xs font-bold text-loss">
                       {item.vsAvg}
                     </span>
-                    <div className="h-2 rounded-full bg-loss" style={{ width: `${Math.min(100, Math.abs(item.vsAvg) * 3.2)}%` }} />
+                    <div className="h-2 rounded-full bg-loss" style={{ width: `${(Math.abs(item.vsAvg) / maxVsAvg) * 100}%` }} />
                   </div>
                 </div>
               ))}

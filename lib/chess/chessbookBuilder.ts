@@ -53,7 +53,13 @@ export interface RepertoireGap {
 }
 
 export interface RepertoireCoverageReport {
-  coveragePercent: number;
+  /**
+   * Share (0..100) of the games, weighted by real move frequencies, in which the repertoire has
+   * an answer down to the target depth. Null when no game data was available to measure it.
+   */
+  coveragePercent: number | null;
+  /** Share (0..100) of the walked games whose opponent moves had game data. */
+  measuredPercent: number;
   gaps: RepertoireGap[];
   biggestGap: RepertoireGap | null;
   coveredPositionsCount: number;
@@ -115,17 +121,28 @@ export function computeRepertoireCoverage(
 
   let coveredMass = 0;
   let uncoveredMass = 0;
+  // Opponent positions without game data: frequencies unknown, so neither covered nor uncovered.
+  let unmeasuredMass = 0;
   let coveredPositionsCount = 0;
   let totalTargetPositions = 0;
 
   const MAX_PLY = 20;
 
+  // countMass=false walks a sideline only to find its gaps: the user plays their main move, so a
+  // sideline's positions are not added to the share of games (no invented split between moves).
   const walk = (
     fen: string,
     incidence: number,
     path: GapPathStep[],
-    visitedNodePath: Set<string>
+    visitedNodePath: Set<string>,
+    countMass = true
   ) => {
+    const add = (kind: 'covered' | 'uncovered' | 'unmeasured', mass: number) => {
+      if (!countMass) return;
+      if (kind === 'covered') coveredMass += mass;
+      else if (kind === 'uncovered') uncoveredMass += mass;
+      else unmeasuredMass += mass;
+    };
     const nodeId = fenToNodeId(fen);
     const existingInc = nodeIncidenceMap.get(nodeId) ?? 0;
     if (incidence > existingInc) {
@@ -133,7 +150,7 @@ export function computeRepertoireCoverage(
     }
 
     if (path.length >= MAX_PLY) {
-      coveredMass += incidence;
+      add('covered', incidence); // deeper than the report looks
       return;
     }
 
@@ -144,7 +161,7 @@ export function computeRepertoireCoverage(
       return;
     }
     if (chess.isGameOver()) {
-      coveredMass += incidence;
+      add('covered', incidence); // nothing left to prepare
       return;
     }
 
@@ -152,11 +169,11 @@ export function computeRepertoireCoverage(
     const repEdges = dag.getEdgesFrom(nodeId, repertoireId);
 
     if (sideToMove === repertoireColor) {
-      totalTargetPositions++;
+      if (countMass) totalTargetPositions++;
       if (repEdges.length === 0) {
         if (incidence >= threshold && !gapSeenNodeIds.has(nodeId)) {
           gapSeenNodeIds.add(nodeId);
-          uncoveredMass += incidence;
+          add('uncovered', incidence);
           const opening = lookupOpeningByFen(fen);
           gaps.push({
             nodeId,
@@ -170,12 +187,12 @@ export function computeRepertoireCoverage(
           });
         } else {
           // Rarer than the target depth: outside what this report measures.
-          coveredMass += incidence;
+          add('covered', incidence);
         }
         return;
       }
 
-      coveredPositionsCount++;
+      if (countMass) coveredPositionsCount++;
       // Propagate incidence down prepared user moves (primary gets full weight, alternates capped so mass stays normalized)
       const primary = repEdges[0];
       try {
@@ -191,13 +208,15 @@ export function computeRepertoireCoverage(
               nextFen,
               incidence,
               [...path, { fromFen: fen, toFen: nextFen, san: res.san, uci: primary.uci }],
-              nextVisited
+              nextVisited,
+              countMass
             );
           }
         }
       } catch {}
 
-      // Also traverse secondary saved sidelines (at scaled weight so coverage tracks their sub-gaps without distorting root mass)
+      // Sidelines: walked for their gaps (as often as you would meet them if you played them),
+      // without adding to the share of games.
       for (let i = 1; i < repEdges.length; i++) {
         const alt = repEdges[i];
         try {
@@ -211,9 +230,10 @@ export function computeRepertoireCoverage(
               nextVisited.add(nextId);
               walk(
                 nextFen,
-                incidence * 0.35,
+                incidence,
                 [...path, { fromFen: fen, toFen: nextFen, san: res.san, uci: alt.uci }],
-                nextVisited
+                nextVisited,
+                false
               );
             }
           }
@@ -251,8 +271,8 @@ export function computeRepertoireCoverage(
     // frequency, so they are not given an invented share of the games.
 
     if (branchMap.size === 0) {
-      // No book statistics beyond this depth -> consider branch covered
-      coveredMass += incidence;
+      // No game data for this position: how often each reply comes is unknown.
+      add('unmeasured', incidence);
       return;
     }
 
@@ -262,8 +282,8 @@ export function computeRepertoireCoverage(
       accountedProb += branch.prob;
 
       if (childInc < threshold && !repEdges.some((e) => e.san === branch.san)) {
-        // Below target incidence threshold => covered enough for this target depth
-        coveredMass += childInc;
+        // Rarer than the target depth: outside what this report measures.
+        add('covered', childInc);
         continue;
       }
 
@@ -280,7 +300,8 @@ export function computeRepertoireCoverage(
               nextFen,
               childInc,
               [...path, { fromFen: fen, toFen: nextFen, san: res.san, uci: branch.uci }],
-              nextVisited
+              nextVisited,
+              countMass
             );
           }
         }
@@ -288,7 +309,8 @@ export function computeRepertoireCoverage(
     }
 
     if (accountedProb < 1) {
-      coveredMass += incidence * (1 - accountedProb);
+      // Replies played in under 0.2% of games: below any target depth this report offers.
+      add('covered', incidence * (1 - accountedProb));
     }
   };
 
@@ -297,19 +319,15 @@ export function computeRepertoireCoverage(
 
   gaps.sort((a, b) => b.incidence - a.incidence);
 
-  const totalMass = coveredMass + uncoveredMass;
-  let coveragePercent =
-    totalMass > 0 ? Math.round((coveredMass / totalMass) * 100) : 0;
-
-  // If user has zero moves at root gap, ensure coverage starts at 0% rather than rounding from tiny tail mass
-  if (gaps.length > 0 && gaps[0].incidence >= 0.99) {
-    coveragePercent = 0;
-  } else {
-    coveragePercent = Math.min(100, Math.max(0, coveragePercent));
-  }
+  const measuredMass = coveredMass + uncoveredMass;
+  const coveragePercent =
+    measuredMass > 0 ? Math.min(100, Math.max(0, Math.round((coveredMass / measuredMass) * 100))) : null;
+  const allMass = measuredMass + unmeasuredMass;
+  const measuredPercent = allMass > 0 ? Math.round((measuredMass / allMass) * 100) : 0;
 
   return {
     coveragePercent,
+    measuredPercent,
     gaps,
     biggestGap: gaps[0] ?? null,
     coveredPositionsCount,
@@ -716,7 +734,8 @@ export function computeAutoFillMoves(
       ratingBracket,
       null
     );
-    const bestCandidate = ranked[0];
+    // Only moves with real games behind them; without data nothing is guessed.
+    const bestCandidate = ranked.find((c) => c.totalGames > 0);
     if (!bestCandidate) break;
 
     const beforeCount = movesToAdd.length;
@@ -742,4 +761,24 @@ export function computeAutoFillMoves(
   }
 
   return movesToAdd;
+}
+
+/** "62%" or "—" when there was no game data; for every place that shows coverage. */
+export function formatCoverage(report: Pick<RepertoireCoverageReport, 'coveragePercent'>): string {
+  return report.coveragePercent === null ? '—' : `${report.coveragePercent}%`;
+}
+
+/** " (measured on 72% of games)" when part of the games had no data, else "". */
+export function coverageScope(report: Pick<RepertoireCoverageReport, 'coveragePercent' | 'measuredPercent'>): string {
+  return report.coveragePercent !== null && report.measuredPercent < 100
+    ? ` (measured on ${report.measuredPercent}% of games)`
+    : '';
+}
+
+/** Tooltip explaining what the coverage number is based on. */
+export function coverageTitle(report: Pick<RepertoireCoverageReport, 'coveragePercent' | 'measuredPercent'>): string {
+  if (report.coveragePercent === null) return 'No game data for these positions, so coverage cannot be measured.';
+  return report.measuredPercent < 100
+    ? `Measured on the ${report.measuredPercent}% of games that have opening data; the rest is unknown.`
+    : 'Share of games, by real move frequencies, that your repertoire answers.';
 }

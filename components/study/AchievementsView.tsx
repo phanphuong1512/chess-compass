@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { CheckCircle2, Lock } from 'lucide-react';
 import { db } from '@/lib/db';
 import { computeAchievements } from '@/lib/progress/achievements';
+import { drillCards, drillTargets } from '@/lib/fsrs/dashboard';
 
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -14,8 +15,10 @@ export default function AchievementsView() {
   const cards = useLiveQuery(() => db.cards.toArray()) ?? [];
   const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray()) ?? [];
   const deviations = useLiveQuery(() => db.deviations.toArray()) ?? [];
-  const edgeCount = useLiveQuery(() => db.edges.count()) ?? 0;
+  const edges = useLiveQuery(() => db.edges.toArray()) ?? [];
   const gameCount = useLiveQuery(() => db.games.count()) ?? 0;
+
+  const drilled = useMemo(() => drillCards(cards, drillTargets(repertoires, edges)), [cards, repertoires, edges]);
 
   const achievements = useMemo(
     () =>
@@ -23,12 +26,13 @@ export default function AchievementsView() {
         repertoireCreatedAt: repertoires.map((r) => r.createdAt).filter((t) => Number.isFinite(t)),
         reviewedAt: reviewLogs.map((l) => l.reviewedAt).filter((t) => Number.isFinite(t)),
         deviationCreatedAt: deviations.map((d) => d.createdAt).filter((t) => Number.isFinite(t)),
-        cards: cards.length,
-        cardStability: cards.map((c) => c.stability),
-        repertoireMoves: edgeCount,
+        // Only positions the user is drilled on (their own moves) count as drill positions.
+        cards: drilled.length,
+        cardStability: drilled.map((c) => c.stability),
+        repertoireMoves: edges.length,
         games: gameCount,
       }),
-    [repertoires, reviewLogs, deviations, cards, edgeCount, gameCount]
+    [repertoires, reviewLogs, deviations, drilled, edges.length, gameCount]
   );
 
   const unlocked = achievements.filter((a) => a.unlocked).length;

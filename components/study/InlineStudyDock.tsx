@@ -15,7 +15,7 @@ import {
 import { Chess } from 'chess.js';
 import type { ChessColor, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
-import { computeRepertoireCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
+import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
 import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
 import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
@@ -364,7 +364,8 @@ export default function InlineStudyDock({
         <div className="flex items-center gap-2 min-w-0">
           <span className="hidden sm:inline text-2xs font-mono text-fg-2 truncate">
             Coverage{' '}
-            <strong className="text-win">{coverage.coveragePercent}%</strong>
+            <strong className="text-win" title={coverageTitle(coverage)}>{formatCoverage(coverage)}</strong>
+            {coverageScope(coverage)}
             {coverage.gaps.length > 0 && (
               <> · {coverage.gaps.length} gaps</>
             )}

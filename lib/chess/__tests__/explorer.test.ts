@@ -95,6 +95,9 @@ test('line review: unlearned, clean, shaky and weak', () => {
   assert.equal(reviewLine(vienna.line, map([card(ids[0], 3, 0), card(ids[2], 2, 0)])).status, 'clean');
   assert.equal(reviewLine(vienna.line, map([card(ids[0], 5, 1), card(ids[2], 5, 0)])).status, 'shaky');
   assert.equal(reviewLine(vienna.line, map([card(ids[0], 2, 2), card(ids[2], 2, 1)])).status, 'weak');
+  // Opponent moves get cards too but are never drilled: they must not keep a line "unlearned".
+  assert.equal(reviewLine(vienna.line, map([card(ids[0], 3, 0), card(ids[1], 0, 0), card(ids[2], 2, 0)]), 'white').status, 'clean');
+  assert.equal(reviewLine(vienna.line, map([card(ids[0], 3, 0), card(ids[1], 0, 0), card(ids[2], 2, 0)])).status, 'unlearned');
   assert.equal(dominantStatus({ unlearned: 3, clean: 1, shaky: 0, weak: 1 }), 'weak');
 });
 

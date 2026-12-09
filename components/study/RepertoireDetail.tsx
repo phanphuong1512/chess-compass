@@ -23,7 +23,7 @@ import { extractRepertoireLines } from '@/lib/chess/repertoireTree';
 import { buildChapterTree } from '@/lib/chess/chapterTree';
 import ChapterBrowser from './ChapterBrowser';
 import { isCardDueForReview, loadSrsSettings } from '@/lib/fsrs/scheduler';
-import { computeRepertoireCoverage } from '@/lib/chess/chessbookBuilder';
+import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage } from '@/lib/chess/chessbookBuilder';
 
 interface RepertoireDetailProps {
   repertoire: Repertoire;
@@ -76,7 +76,8 @@ export default function RepertoireDetail({
         set.add(e.toNodeId);
       }
     }
-    return set.size > 0 ? set : new Set(repEdges.map((e) => e.toNodeId));
+    // Only your own moves are drilled; opponent moves are never counted as positions to learn.
+    return set;
   }, [repEdges, repertoire.color]);
 
   // Associated FSRS cards scoped strictly to this repertoire's user positions
@@ -163,9 +164,9 @@ export default function RepertoireDetail({
                   <span className="h-2 w-2 rounded-full bg-ink" />
                   {learnedCount}/{totalUserMoves} positions learned
                 </span>
-                <span className="flex items-center gap-1.5 text-ink">
+                <span className="flex items-center gap-1.5 text-ink" title={coverageTitle(coverage)}>
                   <span className="h-2 w-2 rounded-full bg-ink" />
-                  {coverage.coveragePercent}% Chessbook coverage
+                  {formatCoverage(coverage)} coverage{coverageScope(coverage)}
                 </span>
                 <span className="flex items-center gap-1 text-ink font-semibold">
                   <Flame className="h-3.5 w-3.5" />

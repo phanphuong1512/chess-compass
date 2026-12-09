@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
-import { cardMix, dueForecast, lastReviewedAt } from '@/lib/fsrs/dashboard';
+import { cardMix, drillCards, drillTargets, dueForecast, lastReviewedAt } from '@/lib/fsrs/dashboard';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
 import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 
@@ -41,11 +41,15 @@ export default function RepertoireDashboard({
   const whiteReps = useMemo(() => repertoires.filter((r) => r.color === 'white'), [repertoires]);
   const blackReps = useMemo(() => repertoires.filter((r) => r.color === 'black'), [repertoires]);
 
+  // Only positions the user is drilled on count: cards also exist for opponent moves.
+  const targets = useMemo(() => drillTargets(repertoires, allEdges), [repertoires, allEdges]);
+  const cards = useMemo(() => drillCards(allCards, targets), [allCards, targets]);
+
   // Telemetry computation using real due cards & lapses
   const { totalDueCount, totalMistakesCount, topDueRepertoire } = useMemo(() => {
     const now = Date.now();
-    const due = allCards.filter((c) => isCardDueForReview(c, now));
-    const mistakes = allCards.filter((c) => c.lapses > 0);
+    const due = cards.filter((c) => isCardDueForReview(c, now));
+    const mistakes = cards.filter((c) => c.lapses > 0);
 
     // Find repertoire with the most due cards
     const repDueMap = new Map<string, number>();
@@ -73,21 +77,14 @@ export default function RepertoireDashboard({
       totalMistakesCount: mistakes.length,
       topDueRepertoire: topRep || repertoires[0] || null,
     };
-  }, [allCards, allEdges, repertoires]);
+  }, [cards, allEdges, repertoires]);
 
   // Compute telemetry and stats for an individual repertoire (scoped strictly to user's own color moves)
   const getRepTelemetry = (rep: Repertoire) => {
     const repEdges = allEdges.filter((e) => e.repertoireId === rep.id);
-    const colorChar = rep.color === 'white' ? 'w' : 'b';
-    const userMoveTargetIds = new Set(
-      repEdges
-        .filter((e) => e.fromNodeId.split(' ')[1] === colorChar)
-        .map((e) => e.toNodeId)
-    );
-    const effectiveTargetIds =
-      userMoveTargetIds.size > 0 ? userMoveTargetIds : new Set(repEdges.map((e) => e.toNodeId));
+    const effectiveTargetIds = targets.get(rep.id) ?? new Set<string>();
 
-    const repCards = allCards.filter(
+    const repCards = cards.filter(
       (c) =>
         effectiveTargetIds.has(c.nodeId) &&
         (!c.repertoireId || c.repertoireId === rep.id)
@@ -116,16 +113,16 @@ export default function RepertoireDashboard({
     };
   };
 
-  const forecast = useMemo(() => dueForecast(allCards), [allCards]);
-  const lastReview = useMemo(() => lastReviewedAt(allCards), [allCards]);
-  const learnedTotal = useMemo(() => allCards.filter((c) => c.reps > 0).length, [allCards]);
+  const forecast = useMemo(() => dueForecast(cards), [cards]);
+  const lastReview = useMemo(() => lastReviewedAt(cards), [cards]);
+  const learnedTotal = useMemo(() => cards.filter((c) => c.reps > 0).length, [cards]);
   const dayFmt = useMemo(() => new Intl.DateTimeFormat(undefined, { weekday: 'short' }), []);
   const nextDue = forecast.slice(1).find((d) => d.count > 0);
 
   const steps = [
     { done: repertoires.length > 0, label: 'Create or import a repertoire', action: onOpenCreateModal },
     { done: learnedTotal > 0, label: 'Learn your first lines', action: () => topDueRepertoire && onSelectRepertoire(topDueRepertoire.id) },
-    { done: allCards.some((c) => c.reps > 1), label: 'Come back for a first review', action: () => onStartReview?.(topDueRepertoire?.id) },
+    { done: cards.some((c) => c.reps > 1), label: 'Come back for a first review', action: () => onStartReview?.(topDueRepertoire?.id) },
   ];
   const stepsDone = steps.filter((x) => x.done).length;
 
@@ -243,7 +240,7 @@ export default function RepertoireDashboard({
               <p className="mt-1 font-narrow text-5xl font-bold leading-none text-fg tabular-nums">{totalDueCount}</p>
               <p className="mt-2 text-xs text-fg-2">
                 {totalDueCount > 0
-                  ? `About ${Math.max(1, Math.round(totalDueCount * 0.3))} min, mostly ${topDueRepertoire?.name ?? 'your repertoire'}`
+                  ? `Mostly ${topDueRepertoire?.name ?? 'your repertoire'}`
                   : nextDue
                   ? `Nothing due now. Next reviews ${dayFmt.format(nextDue.day)}.`
                   : 'Nothing scheduled. Learn new lines to fill the queue.'}
@@ -314,7 +311,7 @@ export default function RepertoireDashboard({
               Repertoire learned
             </h2>
             {(() => {
-              const all = cardMix(allCards, repertoires.reduce((s, r) => s + getRepTelemetry(r).totalLines, 0));
+              const all = cardMix(cards, repertoires.reduce((s, r) => s + getRepTelemetry(r).totalLines, 0));
               const pct = all.total > 0 ? Math.round(((all.solid + all.due + all.learning) / all.total) * 100) : 0;
               return (
                 <>

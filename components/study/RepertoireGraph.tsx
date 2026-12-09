@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 import {
   ZoomIn,
   ZoomOut,
@@ -158,7 +159,7 @@ export default function RepertoireGraph({
 
         let status: 'new' | 'learned' | 'due' = 'new';
         if (card) {
-          if (card.dueDate <= Date.now() && card.reps > 0) status = 'due';
+          if (card.reps > 0 && isCardDueForReview(card)) status = 'due';
           else if (card.reps > 0) status = 'learned';
         }
 

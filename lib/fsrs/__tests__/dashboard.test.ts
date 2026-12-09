@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { FSRSCard } from '../../../types/chess';
 import { cardMix, dueForecast, lastReviewedAt } from '../dashboard';
+import { createCard } from '../scheduler';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date(2026, 5, 10, 12, 0, 0).getTime();
@@ -52,4 +53,22 @@ test('cardMix buckets each card once and counts unseen positions', () => {
 test('lastReviewedAt ignores unstudied cards', () => {
   assert.equal(lastReviewedAt([card({ reps: 0, lastReview: now })]), null);
   assert.equal(lastReviewedAt([card({ lastReview: now - DAY }), card({ lastReview: now - 2 * DAY })]), now - DAY);
+});
+
+test('only the repertoire side\'s positions are drilled', async () => {
+  const { drillTargets, drillCards, drillTotal } = await import('../dashboard');
+  const W = 'w KQkq - 0 1';
+  const B = 'b KQkq - 0 1';
+  const targets = drillTargets(
+    [{ id: 'r', color: 'white' }],
+    [
+      { repertoireId: 'r', fromNodeId: `start ${W}`, toNodeId: 'after-e4' },
+      { repertoireId: 'r', fromNodeId: `after-e4 ${B}`, toNodeId: 'after-e5' },
+      { repertoireId: 'other', fromNodeId: `x ${W}`, toNodeId: 'y' },
+    ]
+  );
+  assert.equal(drillTotal(targets), 1);
+  const mk = (nodeId: string, repertoireId?: string) => ({ ...createCard(nodeId, repertoireId) });
+  const kept = drillCards([mk('after-e4', 'r'), mk('after-e5', 'r'), mk('after-e4', 'other'), mk('after-e4')], targets);
+  assert.deepEqual(kept.map((c) => `${c.nodeId}/${c.repertoireId ?? ''}`), ['after-e4/r', 'after-e4/']);
 });

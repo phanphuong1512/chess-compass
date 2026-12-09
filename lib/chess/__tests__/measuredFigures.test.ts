@@ -83,3 +83,67 @@ test('heatmap labels only engine-scored moves and immediate mates', () => {
   const tags = computeHeatmapSquares(mateFen, 'a1', null, []);
   assert.deepEqual(tags.map((t) => t.square), ['a8']);
 });
+
+test('coverage is unknown without game data, never 100%', async () => {
+  const { computeRepertoireCoverage, formatCoverage } = await import('../chessbookBuilder');
+  const { setOpeningBook } = await import('../openings');
+  setOpeningBook(null);
+  const dag = new RepertoireDAG();
+  dag.addMove(STARTING_FEN, 'e4', 'rep');
+  const report = computeRepertoireCoverage(dag, 'rep', 'white', 50);
+  assert.equal(report.coveragePercent, null);
+  assert.equal(formatCoverage(report), '—');
+});
+
+test('coverage is measured from real reply frequencies', async () => {
+  const { Chess } = await import('chess.js');
+  const { computeRepertoireCoverage } = await import('../chessbookBuilder');
+  const { fenToNodeId } = await import('../dag');
+  const dag = new RepertoireDAG();
+  dag.addMove(STARTING_FEN, 'e4', 'rep');
+  const afterE4 = new Chess();
+  afterE4.move('e4');
+  // Black answers 1...e5 in 60% and 1...c5 in 40% of games; only 1...e5 has a prepared reply.
+  dag.addMove(afterE4.fen(), 'e5', 'rep');
+  const afterE5 = new Chess(afterE4.fen());
+  afterE5.move('e5');
+  dag.addMove(afterE5.fen(), 'Nf3', 'rep');
+  const cache = new Map<string, ExplorerResult>([
+    [
+      fenToNodeId(afterE4.fen()),
+      {
+        white: 500,
+        draws: 300,
+        black: 200,
+        moves: [
+          { uci: 'e7e5', san: 'e5', white: 300, draws: 180, black: 120, averageRating: 2000 },
+          { uci: 'c7c5', san: 'c5', white: 200, draws: 120, black: 80, averageRating: 2000 },
+        ],
+      },
+    ],
+  ]);
+  const report = computeRepertoireCoverage(dag, 'rep', 'white', 2, '1600-1800', cache);
+  assert.equal(report.biggestGap?.lastOpponentSan, 'c5');
+  assert.ok(report.coveragePercent !== null && report.coveragePercent < 100);
+});
+
+test('the saved Masters book gives real counts and measurable coverage', async () => {
+  const { readFileSync } = await import('node:fs');
+  const path = await import('node:path');
+  const { setOpeningBook, getMasterBookData } = await import('../openings');
+  const { computeRepertoireCoverage } = await import('../chessbookBuilder');
+  const book = JSON.parse(readFileSync(path.join(__dirname, '..', '..', '..', 'public', 'data', 'opening-book.json'), 'utf8'));
+  setOpeningBook(book);
+  try {
+    const start = getMasterBookData(STARTING_FEN);
+    assert.ok(start && start.white + start.draws + start.black > 1_000_000);
+    assert.equal(start.moves[0].san, 'e4');
+    const dag = new RepertoireDAG();
+    dag.addMove(STARTING_FEN, 'e4', 'rep');
+    const report = computeRepertoireCoverage(dag, 'rep', 'white', 50);
+    assert.ok(report.coveragePercent !== null && report.coveragePercent < 50, `coverage ${report.coveragePercent}`);
+    assert.ok(report.gaps.length > 0);
+  } finally {
+    setOpeningBook(null);
+  }
+});

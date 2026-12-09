@@ -66,3 +66,37 @@ export function lastReviewedAt(cards: FSRSCard[]): number | null {
   for (const card of cards) if (card.reps > 0 && card.lastReview > best) best = card.lastReview;
   return best > 0 ? best : null;
 }
+
+/**
+ * Positions the user is drilled on, per repertoire: the positions reached by the repertoire
+ * side's own moves. Cards also exist for opponent moves (every saved move gets one), but those
+ * are never asked, so they must not count towards totals or progress.
+ */
+export function drillTargets(
+  repertoires: Array<{ id: string; color: 'white' | 'black' }>,
+  edges: Array<{ repertoireId: string; fromNodeId: string; toNodeId: string }>
+): Map<string, Set<string>> {
+  const colorOf = new Map(repertoires.map((r) => [r.id, r.color === 'white' ? 'w' : 'b']));
+  const out = new Map<string, Set<string>>(repertoires.map((r) => [r.id, new Set<string>()]));
+  for (const e of edges) {
+    const side = colorOf.get(e.repertoireId);
+    if (side && e.fromNodeId.split(' ')[1] === side) out.get(e.repertoireId)!.add(e.toNodeId);
+  }
+  return out;
+}
+
+/** Cards for positions the user is actually drilled on (see drillTargets). */
+export function drillCards(cards: FSRSCard[], targets: Map<string, Set<string>>): FSRSCard[] {
+  return cards.filter((c) => {
+    if (c.repertoireId) return targets.get(c.repertoireId)?.has(c.nodeId) ?? false;
+    for (const set of targets.values()) if (set.has(c.nodeId)) return true;
+    return false;
+  });
+}
+
+/** Number of drilled positions across repertoires. */
+export function drillTotal(targets: Map<string, Set<string>>): number {
+  let n = 0;
+  for (const set of targets.values()) n += set.size;
+  return n;
+}

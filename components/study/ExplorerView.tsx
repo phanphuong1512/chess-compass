@@ -267,7 +267,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   }, [repertoires, allNodes, allEdges, side]);
 
   const cardsByNode = useMemo(() => new Map(cards.map((c) => [c.nodeId, c])), [cards]);
-  const review = useCallback((l: RepLine) => reviewLine(l.line, cardsByNode), [cardsByNode]);
+  const review = useCallback((l: RepLine) => reviewLine(l.line, cardsByNode, side), [cardsByNode, side]);
 
   const through = useMemo(() => linesThrough(repLines, fen), [repLines, fen]);
   const repMoves = useMemo(() => repertoireMovesAt(repLines, fen), [repLines, fen]);
@@ -284,7 +284,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
     };
   }, []);
   const courses = useMemo(() => coursesAt(courseSources, fen), [courseSources, fen]);
-  const tree = useMemo(() => buildLineTree(through, fen, review, cardsByNode), [through, fen, review, cardsByNode]);
+  const tree = useMemo(() => buildLineTree(through, fen, review, cardsByNode, 8, side), [through, fen, review, cardsByNode, side]);
 
   const engine = useStockfishLive(fen, engineOn);
 
@@ -575,7 +575,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                             {r.yourLines > 0 && <div className="h-1.5 rounded-full bg-ink" style={{ width: `${(r.yourLines / maxLines) * 100}%` }} />}
                           </div>
                           <div className="h-1.5 rounded-full bg-sunken">
-                            {r.share !== null && <div className="h-1.5 rounded-full bg-fg-3" style={{ width: `${Math.max(2, r.share)}%` }} />}
+                            {r.share !== null && r.share > 0 && <div className="h-1.5 rounded-full bg-fg-3" style={{ width: `${Math.max(2, r.share)}%` }} />}
                           </div>
                           {r.repertoires.length > 0 && (
                             <p className="truncate text-2xs text-fg-3">
