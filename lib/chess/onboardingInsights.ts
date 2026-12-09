@@ -21,6 +21,20 @@ export function shouldShowOnboarding(params: {
   return params.initialLoadDone && !params.dismissed && params.repertoireCount === 0;
 }
 
+/**
+ * Returns the per-account localStorage key tracking whether onboarding was dismissed.
+ */
+export function getOnboardingStorageKey(userId?: string | null): string {
+  return userId ? `cc_onboarding_done:${userId}` : 'cc_onboarding_done:guest';
+}
+
+/**
+ * Returns a stable cache owner identifier so IndexedDB is wiped whenever the user switches accounts.
+ */
+export function getStudyCacheOwnerKey(userId?: string | null): string {
+  return userId ? `user:${userId}` : 'guest';
+}
+
 export interface OpeningInsightBucket {
   key: string;
   eco: string;

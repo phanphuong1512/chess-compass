@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ImportedGame } from '@/types/chess';
 import {
+  getOnboardingStorageKey,
+  getStudyCacheOwnerKey,
   isLegacySeedRepertoire,
   shouldShowOnboarding,
   summarizeOpeningInsights,
@@ -41,6 +43,16 @@ describe('onboardingInsights', () => {
     assert.equal(isLegacySeedRepertoire('rep_white_e4'), true);
     assert.equal(isLegacySeedRepertoire('rep_black_sicilian'), true);
     assert.equal(isLegacySeedRepertoire('rep_custom_123'), false);
+  });
+
+  it('scopes onboarding dismissal and study cache ownership per account', () => {
+    assert.equal(getOnboardingStorageKey(undefined), 'cc_onboarding_done:guest');
+    assert.equal(getOnboardingStorageKey(null), 'cc_onboarding_done:guest');
+    assert.equal(getOnboardingStorageKey('user_123'), 'cc_onboarding_done:user_123');
+
+    assert.equal(getStudyCacheOwnerKey(undefined), 'guest');
+    assert.equal(getStudyCacheOwnerKey(null), 'guest');
+    assert.equal(getStudyCacheOwnerKey('user_123'), 'user:user_123');
   });
 
   it('groups games by ECO opening family and ranks weakest openings first', () => {

@@ -85,7 +85,11 @@ import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/che
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
-import { shouldShowOnboarding } from '@/lib/chess/onboardingInsights';
+import {
+  shouldShowOnboarding,
+  getOnboardingStorageKey,
+  getStudyCacheOwnerKey,
+} from '@/lib/chess/onboardingInsights';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { useAuth } from '@/lib/auth/useAuth';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
@@ -112,6 +116,7 @@ import {
   updateCardInD1,
   fetchDeviationsFromD1,
   markDeviationTrainedInD1,
+  clearLocalStudyCache,
 } from '@/lib/db/client';
 
 import type {
@@ -173,32 +178,25 @@ export default function StudyPage() {
   const [scoutedOpponentSample, setScoutedOpponentSample] = useState<IndexedOpponentSample | null>(null);
 
   // Auth & New-User Onboarding
-  const { user: authUser, loginWithGoogle } = useAuth();
+  const { user: authUser, isLoading: authLoading, loginWithGoogle } = useAuth();
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
   const [newRepertoireInitialMode, setNewRepertoireInitialMode] = useState<'scratch' | 'pgn'>('scratch');
-
-  useEffect(() => {
-    try {
-      setOnboardingDismissed(localStorage.getItem('cc_onboarding_done') === '1');
-    } catch {
-      setOnboardingDismissed(false);
-    }
-  }, []);
+  const onboardingStorageKey = getOnboardingStorageKey(authUser?.id);
 
   const dismissOnboarding = useCallback(() => {
     setOnboardingDismissed(true);
     try {
-      localStorage.setItem('cc_onboarding_done', '1');
+      localStorage.setItem(onboardingStorageKey, '1');
     } catch {}
-  }, []);
+  }, [onboardingStorageKey]);
 
   const reopenOnboarding = useCallback(() => {
     setOnboardingDismissed(false);
     try {
-      localStorage.removeItem('cc_onboarding_done');
+      localStorage.removeItem(onboardingStorageKey);
     } catch {}
-  }, []);
+  }, [onboardingStorageKey]);
 
   // Repertoires & Modals
   const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
@@ -436,10 +434,46 @@ export default function StudyPage() {
     }
   }, []);
 
-  // Initial load
+  // Coordinated initial load: wait for auth session resolution and wipe local study
+  // cache whenever the active account changes so previous users' data never leaks.
   useEffect(() => {
-    refreshDatabase();
-  }, [refreshDatabase]);
+    if (authLoading) return;
+    let cancelled = false;
+
+    const loadForAccount = async () => {
+      setInitialLoadDone(false);
+
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(onboardingStorageKey) === '1';
+      } catch {
+        dismissed = false;
+      }
+      if (!cancelled) {
+        setOnboardingDismissed(dismissed);
+      }
+
+      const ownerKey = getStudyCacheOwnerKey(authUser?.id);
+      try {
+        const prevOwner = localStorage.getItem('cc_study_cache_owner');
+        if (prevOwner !== ownerKey) {
+          await clearLocalStudyCache();
+          localStorage.setItem('cc_study_cache_owner', ownerKey);
+        }
+      } catch {
+        // Ignore storage errors and proceed with authoritative fetch
+      }
+
+      if (!cancelled) {
+        await refreshDatabase();
+      }
+    };
+
+    void loadForAccount();
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, authUser?.id, onboardingStorageKey, refreshDatabase]);
 
   // Handle board move in editor mode
   const handleMove = useCallback(
@@ -1272,9 +1306,13 @@ export default function StudyPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [navigatePrev, navigateNext, navigateFirst, navigateLast]);
 
+  if (authLoading || !initialLoadDone) {
+    return <div className="min-h-screen bg-canvas" />;
+  }
+
   if (
     shouldShowOnboarding({
-      initialLoadDone,
+      initialLoadDone: !authLoading && initialLoadDone,
       dismissed: onboardingDismissed,
       repertoireCount: repertoires.length,
     })

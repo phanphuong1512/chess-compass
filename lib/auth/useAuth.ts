@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { AuthUser } from './index';
+import { clearLocalStudyCache } from '@/lib/db/client';
 
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -34,6 +35,10 @@ export function useAuth() {
   const logout = useCallback(async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
+      try {
+        await clearLocalStudyCache();
+        localStorage.removeItem('cc_study_cache_owner');
+      } catch {}
       setUser(null);
       window.location.reload();
     } catch (err) {
