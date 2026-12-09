@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Get started",
-  description: "Connect Lichess or Chess.com to spot weak openings and start your repertoire.",
-};
+export function generateMetadata() {
+  return pageMetadata("Get started", "Connect Lichess or Chess.com to spot weak openings and start your repertoire.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

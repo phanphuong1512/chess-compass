@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { useCallback } from 'react';
 import type { RepertoireEdge } from '@/types/chess';
 import {
@@ -28,6 +29,7 @@ export default function MoveList({
   onNavigateNext,
   onNavigateLast,
 }: MoveListProps) {
+  const { t } = useI18n();
   // Group moves into pairs (white, black)
   const movePairs = useCallback(() => {
     const pairs: Array<{ number: number; white?: RepertoireEdge; black?: RepertoireEdge; whiteIdx: number; blackIdx: number }> = [];
@@ -52,8 +54,8 @@ export default function MoveList({
           type="button"
           onClick={onNavigateFirst}
           className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
-          aria-label="First move"
-          title="First move"
+          aria-label={t('First move')}
+          title={t('First move')}
         >
           <CaretDoubleLeft size={16} weight="bold" />
         </button>
@@ -61,8 +63,8 @@ export default function MoveList({
           type="button"
           onClick={onNavigatePrev}
           className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
-          aria-label="Previous move"
-          title="Previous move"
+          aria-label={t('Previous move')}
+          title={t('Previous move')}
         >
           <CaretLeft size={16} weight="bold" />
         </button>
@@ -70,8 +72,8 @@ export default function MoveList({
           type="button"
           onClick={onNavigateNext}
           className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
-          aria-label="Next move"
-          title="Next move"
+          aria-label={t('Next move')}
+          title={t('Next move')}
         >
           <CaretRight size={16} weight="bold" />
         </button>
@@ -79,8 +81,8 @@ export default function MoveList({
           type="button"
           onClick={onNavigateLast}
           className="flex h-8 w-9 items-center justify-center rounded-lg bg-fg/5 text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer active:scale-95"
-          aria-label="Last move"
-          title="Last move"
+          aria-label={t('Last move')}
+          title={t('Last move')}
         >
           <CaretDoubleRight size={16} weight="bold" />
         </button>
@@ -89,7 +91,7 @@ export default function MoveList({
       {/* Move list */}
       <div className="max-h-[400px] overflow-y-auto pr-1 font-mono text-sm">
         {moves.length === 0 ? (
-          <p className="text-center text-fg-3 italic py-4">No moves yet. Play a move on the board.</p>
+          <p className="text-center text-fg-3 italic py-4">{t('No moves yet. Play a move on the board.')}</p>
         ) : (
           movePairs().map((pair) => (
             <div key={pair.number} className="flex items-center gap-0.5 mb-0.5">

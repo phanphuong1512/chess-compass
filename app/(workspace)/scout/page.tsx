@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Scout",
-  description: "Analyze opponent tendencies or inspect your own opening leaks.",
-};
+export function generateMetadata() {
+  return pageMetadata("Scout", "Analyze opponent tendencies or inspect your own opening leaks.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

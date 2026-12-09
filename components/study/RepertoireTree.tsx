@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { useState, useCallback } from 'react';
 import { ChevronRight, ChevronDown, FolderOpen, BookOpen, Plus, Trash2 } from 'lucide-react';
 import type { Repertoire, RepertoireEdge } from '@/types/chess';
@@ -81,17 +82,18 @@ export default function RepertoireTree({
   onDeleteRepertoire,
   selectedNodeId,
 }: RepertoireTreeProps) {
+  const { t } = useI18n();
   return (
     <div className="flex h-full flex-col">
       {/* Repertoire list */}
       <div className="border-b border-fg/10 p-3">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-xs font-semibold text-fg-2">Repertoires</h3>
+          <h3 className="text-xs font-semibold text-fg-2">{t('Repertoires')}</h3>
           <button
             type="button"
             onClick={onCreateRepertoire}
             className="flex h-6 w-6 items-center justify-center rounded bg-win/20 text-win transition-colors hover:bg-win/30"
-            aria-label="Create repertoire"
+            aria-label={t('Create repertoire')}
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -99,7 +101,7 @@ export default function RepertoireTree({
         
         <div className="space-y-0.5 max-h-[120px] overflow-y-auto">
           {repertoires.length === 0 ? (
-            <p className="text-xs text-fg-3 italic py-2">No repertoires yet</p>
+            <p className="text-xs text-fg-3 italic py-2">{t('No repertoires yet')}</p>
           ) : (
             repertoires.map((rep) => (
               <div key={rep.id} className="flex items-center group">
@@ -123,7 +125,7 @@ export default function RepertoireTree({
                   type="button"
                   onClick={() => onDeleteRepertoire(rep.id)}
                   className="mr-1 hidden h-5 w-5 items-center justify-center rounded text-fg-3 transition-colors hover:bg-loss/20 hover:text-loss group-hover:flex"
-                  aria-label={`Delete ${rep.name}`}
+                  aria-label={t('Delete {name}', { name: rep.name })}
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -137,10 +139,10 @@ export default function RepertoireTree({
       <div className="flex-1 overflow-y-auto p-2">
         <div className="flex items-center gap-1.5 mb-2 px-1">
           <BookOpen className="h-3.5 w-3.5 text-fg-2" />
-          <h3 className="text-xs font-semibold text-fg-2">Move Tree</h3>
+          <h3 className="text-xs font-semibold text-fg-2">{t('Move Tree')}</h3>
         </div>
         {treeData.length === 0 ? (
-          <p className="text-xs text-fg-3 italic py-4 text-center">Select a repertoire to view moves</p>
+          <p className="text-xs text-fg-3 italic py-4 text-center">{t('Select a repertoire to view moves')}</p>
         ) : (
           treeData.map((node, i) => (
             <TreeItem key={`${node.nodeId}-${i}`} node={node} onSelect={onSelectNode} selectedNodeId={selectedNodeId} />

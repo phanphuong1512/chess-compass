@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Statistics",
-  description: "Track FSRS-6 retention, due forecast, and repertoire coverage.",
-};
+export function generateMetadata() {
+  return pageMetadata("Statistics", "What your games say about your openings and repertoire.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

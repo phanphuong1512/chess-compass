@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Puzzles",
-  description: "Daily and thematic chess tactical puzzles.",
-};
+export function generateMetadata() {
+  return pageMetadata("Puzzles", "Real puzzles from the Lichess puzzle database.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

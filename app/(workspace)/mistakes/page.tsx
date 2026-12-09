@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Mistake review",
-  description: "Review and drill opening deviations and tactical errors from your games.",
-};
+export function generateMetadata() {
+  return pageMetadata("Mistake review", "Review and drill opening deviations and tactical errors from your games.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

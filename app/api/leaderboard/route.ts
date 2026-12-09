@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
 import {
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   return withStudyUser('leaderboard PUT', async ({ db, userId }) => {
     const body = (await request.json().catch(() => null)) as { name?: unknown } | null;
-    if (!body || typeof body.name !== 'string') return NextResponse.json({ error: 'Missing name' }, { status: 400 });
+    if (!body || typeof body.name !== 'string') return NextResponse.json({ error: tk('Missing name') }, { status: 400 });
     try {
       const name = await setLeaderboardName(db, userId, body.name);
       return NextResponse.json({ success: true, data: { name } });

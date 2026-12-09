@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Achievements",
-  description: "Milestones across your opening preparation and drills.",
-};
+export function generateMetadata() {
+  return pageMetadata("Achievements", "Milestones from your repertoires, drill reviews and games.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

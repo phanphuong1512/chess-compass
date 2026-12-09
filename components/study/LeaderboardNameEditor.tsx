@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
 import { PencilSimple, Check, X } from '@phosphor-icons/react';
 
@@ -8,6 +9,7 @@ import { PencilSimple, Check, X } from '@phosphor-icons/react';
  * here they can change it. The server checks the format and that no other account has it.
  */
 export default function LeaderboardNameEditor() {
+  const { t } = useI18n();
   const [name, setName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -38,14 +40,14 @@ export default function LeaderboardNameEditor() {
       });
       const body = await res.json();
       if (!res.ok || !body.success) {
-        setError(body.error || 'Could not save the name.');
+        setError(t(body.error || 'Could not save the name.'));
         return;
       }
       setName(body.data.name);
       setEditing(false);
       window.dispatchEvent(new CustomEvent('cc:leaderboard-name', { detail: body.data.name }));
     } catch {
-      setError('Could not save the name.');
+      setError(t('Could not save the name.'));
     } finally {
       setSaving(false);
     }
@@ -53,7 +55,7 @@ export default function LeaderboardNameEditor() {
 
   return (
     <div className="px-2.5 py-1.5 border-b border-fg/5 mb-1">
-      <p className="text-2xs text-fg-3">Leaderboard name</p>
+      <p className="text-2xs text-fg-3">{t('Leaderboard name')}</p>
       {editing ? (
         <form
           className="mt-1 space-y-1"
@@ -68,20 +70,20 @@ export default function LeaderboardNameEditor() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               maxLength={20}
-              aria-label="Leaderboard name"
+              aria-label={t('Leaderboard name')}
               className="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-fg focus:border-ink"
             />
             <button
               type="submit"
               disabled={saving || !draft.trim()}
-              aria-label="Save name"
+              aria-label={t('Save name')}
               className="rounded-md p-1 text-win hover:bg-win/10 disabled:opacity-50"
             >
               <Check size={14} weight="bold" />
             </button>
             <button
               type="button"
-              aria-label="Cancel"
+              aria-label={t('Cancel')}
               onClick={() => {
                 setEditing(false);
                 setError(null);
@@ -92,7 +94,7 @@ export default function LeaderboardNameEditor() {
             </button>
           </div>
           <p className={`text-2xs ${error ? 'text-loss' : 'text-fg-3'}`} role={error ? 'alert' : undefined}>
-            {error ?? '3-20 letters, digits, _ or -. Must not be used by another account.'}
+            {error ?? t('3-20 letters, digits, _ or -. Must not be used by another account.')}
           </p>
         </form>
       ) : (
@@ -108,7 +110,7 @@ export default function LeaderboardNameEditor() {
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs font-medium text-fg-2 hover:bg-fg/10 hover:text-fg disabled:opacity-50"
           >
             <PencilSimple size={12} weight="bold" />
-            Edit
+            {t('Edit')}
           </button>
         </div>
       )}

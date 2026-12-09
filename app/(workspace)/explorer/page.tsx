@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Opening Explorer",
-  description: "Explore master and Lichess opening statistics alongside your repertoire.",
-};
+export function generateMetadata() {
+  return pageMetadata("Opening Explorer", "Explore master and Lichess opening statistics alongside your repertoire.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

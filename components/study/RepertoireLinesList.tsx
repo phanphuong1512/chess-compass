@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React from 'react';
 import { Play, GraduationCap, CheckCircle2 } from 'lucide-react';
 import type { RepertoireLine } from '@/lib/chess/repertoireTree';
@@ -17,12 +18,13 @@ export default function RepertoireLinesList({
   onTrainLine,
   currentFen,
 }: RepertoireLinesListProps) {
+  const { t, tp } = useI18n();
   if (lines.length === 0) {
     return (
       <div className="py-8 text-center text-xs text-fg-2">
-        <p>No discrete lines found yet.</p>
+        <p>{t('No discrete lines found yet.')}</p>
         <p className="text-2xs text-fg-3 mt-1">
-          Make moves on the board to add variations or import a PGN study.
+          {t('Make moves on the board to add variations or import a PGN study.')}
         </p>
       </div>
     );
@@ -53,10 +55,10 @@ export default function RepertoireLinesList({
                         : 'bg-fg/10 text-fg'
                     }`}
                   >
-                    {line.isMainLine ? 'Main Line' : `Line ${idx + 1}`}
+                    {line.isMainLine ? t('Main line') : t('Line {n}', { n: idx + 1 })}
                   </span>
                   <span className="text-2xs text-fg-2 font-mono">
-                    {line.moves.length} moves
+                    {tp(line.moves.length, '{n} half-move', '{n} half-moves')}
                   </span>
                 </div>
 
@@ -73,7 +75,7 @@ export default function RepertoireLinesList({
                     onSelectLine(line);
                   }}
                   className="flex h-7 w-7 items-center justify-center rounded-lg bg-fg/5 hover:bg-fg/10 text-fg hover:text-fg transition-colors"
-                  title="Load Line on Board"
+                  title={t('Load Line on Board')}
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                 </button>
@@ -86,7 +88,7 @@ export default function RepertoireLinesList({
                       onTrainLine(line);
                     }}
                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink/15 hover:bg-ink/25 border border-ink/30 text-ink transition-colors"
-                    title="Train this specific line"
+                    title={t('Train this specific line')}
                   >
                     <GraduationCap className="h-3.5 w-3.5" />
                   </button>

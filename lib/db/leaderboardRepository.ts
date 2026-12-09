@@ -1,3 +1,4 @@
+import { tk } from '@/lib/i18n';
 import type { D1DatabaseLike } from './d1';
 import {
   MAX_COUNTED_PER_CARD_DAY,
@@ -48,16 +49,16 @@ export async function ensureLeaderboardName(
 /** Changes the user's public name. Throws LeaderboardNameError when invalid or taken. */
 export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw: unknown): Promise<string> {
   const name = validLeaderboardName(raw);
-  if (!name) throw new LeaderboardNameError('Use 3-20 letters, digits, "_" or "-".');
+  if (!name) throw new LeaderboardNameError(tk('Use 3-20 letters, digits, "_" or "-".'));
   const taken = await db
     .prepare('SELECT id FROM users WHERE lower(leaderboard_name) = lower(?) AND id != ?')
     .bind(name, userId)
     .first<{ id: string }>();
-  if (taken) throw new LeaderboardNameError('That name is taken.');
+  if (taken) throw new LeaderboardNameError(tk('That name is taken.'));
   try {
     await db.prepare('UPDATE users SET leaderboard_name = ? WHERE id = ?').bind(name, userId).run();
   } catch {
-    throw new LeaderboardNameError('That name is taken.');
+    throw new LeaderboardNameError(tk('That name is taken.'));
   }
   return name;
 }

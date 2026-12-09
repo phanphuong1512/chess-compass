@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "My Repertoire",
-  description: "Build and drill your transposition-aware chess opening repertoire.",
-};
+export function generateMetadata() {
+  return pageMetadata("My Repertoire", "Build and drill your transposition-aware chess opening repertoire.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Games",
-  description: "Sync Lichess and Chess.com games and run Stockfish 19 NNUE game review.",
-};
+export function generateMetadata() {
+  return pageMetadata("Games", "Sync Lichess and Chess.com games and review them with Stockfish.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;

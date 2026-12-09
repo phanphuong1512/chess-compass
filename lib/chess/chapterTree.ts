@@ -3,6 +3,10 @@ import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from './dag';
 import { lookupOpeningByFen } from './openings';
 import type { LineMove, RepertoireLine } from './repertoireTree';
+import { tk } from '@/lib/i18n';
+
+/** Chapter name for lines that fit no named opening; translate it where it is shown. */
+export const OTHER_LINES = tk('Other lines');
 
 /*
  * Chapters and sub-variations of a repertoire, the way course sites (ChessAtlas, Chessbook)
@@ -204,7 +208,7 @@ export function buildChapterTree(
   // Name every line by the deepest known opening on it within the first moves.
   const named = new Map<RepertoireLine, { name: string; eco: string }>();
   for (const l of lines) {
-    let hit: { name: string; eco: string } = { name: 'Other lines', eco: '' };
+    let hit: { name: string; eco: string } = { name: OTHER_LINES, eco: '' };
     l.moves.slice(0, CHAPTER_PLY).forEach((m) => {
       const o = lookupOpeningByFen(m.toFen);
       if (o) hit = { name: chapterLevel(o.name), eco: o.eco };
@@ -230,7 +234,7 @@ export function buildChapterTree(
     for (const v of named.values()) counts.set(v.name, (counts.get(v.name) ?? 0) + 1);
     const small = new Set([...counts.keys()].filter((n) => counts.get(n)! < MIN_CHAPTER_LINES));
     if (small.size >= 2 && small.size < counts.size) {
-      for (const [l, v] of named) if (small.has(v.name)) named.set(l, { name: 'Other lines', eco: '' });
+      for (const [l, v] of named) if (small.has(v.name)) named.set(l, { name: OTHER_LINES, eco: '' });
     }
   }
   const groups = new Map<string, RepertoireLine[]>();
@@ -262,7 +266,7 @@ export function buildChapterTree(
   }
   // Biggest chapters first, keeping the main line families on top.
   return chapters.sort(
-    (a, b) => Number(a.title === 'Other lines') - Number(b.title === 'Other lines') || b.lines.length - a.lines.length
+    (a, b) => Number(a.title === OTHER_LINES) - Number(b.title === OTHER_LINES) || b.lines.length - a.lines.length
   );
 }
 

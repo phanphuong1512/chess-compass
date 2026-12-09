@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React from 'react';
 import { Flag } from 'lucide-react';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
@@ -42,6 +43,7 @@ export function GraphMovePill({
   className = '',
   ...rest
 }: PillProps) {
+  const { t } = useI18n();
   const side = isWhite
     ? 'bg-move-w text-move-w-fg border-move-w-fg/20 hover:border-move-w-fg/45'
     : 'bg-move-b text-move-b-fg border-move-b-fg/20 hover:border-move-b-fg/45';
@@ -63,11 +65,11 @@ export function GraphMovePill({
       <span className="shrink-0 opacity-65">{prefix}</span>
       <SanMoveFigurine san={san} color={isWhite ? 'white' : 'black'} size={size === 'md' ? 13 : 10} />
       {gap ? (
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-loss" title="Unprepared reply" />
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-loss" title={t('Unprepared reply')} />
       ) : status === 'learned' ? (
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-win" title="Learned" />
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-win" title={t('Learned')} />
       ) : status === 'due' ? (
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" title="Due for review" />
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" title={t('Due for review')} />
       ) : null}
     </button>
   );
@@ -79,10 +81,11 @@ export function GraphRootMarker({
   className = '',
   ...rest
 }: { current?: boolean } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
-      title="Starting position"
+      title={t('Starting position')}
       {...rest}
       className={`flex h-full w-full items-center justify-center rounded-md border border-ink bg-ink text-on-ink transition-colors cursor-pointer hover:bg-ink-strong ${
         current ? 'ring-2 ring-ink/35' : ''

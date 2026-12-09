@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: "Study workspace",
-  description: "Chess Compass repertoire workspace.",
-};
+export function generateMetadata() {
+  return pageMetadata("Study workspace", "Chess Compass repertoire workspace.");
+}
 
 export default function WorkspaceRoutePage() {
   return null;
