@@ -107,7 +107,7 @@ export default function StudySidebar({
         <nav aria-label="Study" className="px-3 pb-3">
           {groups.map((group) => (
             <div key={group.label} className="mt-3 first:mt-1">
-              <p className="px-3 pb-1 text-xs font-medium text-rail-fg-2">{group.label}</p>
+              <p className="px-3 pb-1 text-[13px] font-semibold text-rail-fg-2">{group.label}</p>
               <ul className="space-y-px">
                 {group.items.map(({ id, label, Icon }) => {
                   const isActive = activeTab === id;
@@ -121,13 +121,13 @@ export default function StudySidebar({
                           onSelectTab(id);
                           onCloseMobile?.();
                         }}
-                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${
+                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors duration-150 ${
                           isActive
                             ? 'bg-rail-active text-rail-fg font-semibold'
                             : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
                         }`}
                       >
-                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
+                        <Icon size={19} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
                         <span>{label}</span>
                       </Link>
                     </li>
@@ -139,7 +139,7 @@ export default function StudySidebar({
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-rail-fg/10 p-3">
+      <div className="space-y-3 border-t border-rail-fg/15 p-3">
         <div className="px-1">
           <div className="mb-1.5 flex items-center justify-between text-xs text-rail-fg-2">
             <span>Lines learned</span>

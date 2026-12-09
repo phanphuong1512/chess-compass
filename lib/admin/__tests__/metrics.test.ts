@@ -92,6 +92,18 @@ describe('admin metrics', () => {
       { label: 'Came back on 2+ days', count: 2, pct: 67 },
     ]);
 
+    assert.equal(res.kpis.wauPrev, 1); // u2 signed up 10d ago
+    assert.equal(res.kpis.lapseRatePct, 33);
+    assert.equal(res.kpis.reviewsPerActiveUser30d, 2);
+    assert.equal(res.kpis.avgMovesPerActivated, 9);
+    assert.deepEqual(res.statusCounts, { new: 1, active: 1, 'at-risk': 1, dormant: 0 });
+    assert.equal(res.userDirectory.length, 3);
+    assert.equal(res.userDirectory[0].id, 'u1');
+    assert.equal(res.userDirectory.find((u) => u.id === 'u3')?.activated, false);
+    const heatTotal = res.reviewHeatmap.flat().reduce((a, b) => a + b, 0);
+    assert.equal(heatTotal, res.kpis.reviews30d);
+    assert.equal(res.reviewHeatmap[2][12], 4); // Wed 12:00 UTC+7
+
     const newestCohort = res.retention[res.retention.length - 1];
     assert.equal(newestCohort.size, 1);
     assert.equal(newestCohort.weeks[0], 100);

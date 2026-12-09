@@ -74,6 +74,24 @@ export interface AdminTopUser {
   activeDays30: number;
 }
 
+export type AdminUserStatus = 'new' | 'active' | 'at-risk' | 'dormant';
+
+export interface AdminDirectoryUser {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: number;
+  lastActive: number;
+  status: AdminUserStatus;
+  activated: boolean;
+  repertoires: number;
+  moves: number;
+  cards: number;
+  reviews: number;
+  deviations: number;
+  activeDays30: number;
+}
+
 export interface AdminRecentSignup {
   id: string;
   email: string;
@@ -99,8 +117,18 @@ export interface AdminDashboardData {
     totalCards: number;
     totalReviews: number;
     reviews30d: number;
+    reviewsPrev30d: number;
     totalDeviations: number;
+    wauPrev: number;
+    lapseRatePct: number;
+    reviewsPerActiveUser30d: number;
+    avgMovesPerActivated: number;
+    returnRatePct: number;
   };
+  statusCounts: Record<AdminUserStatus, number>;
+  /** Reviews in the last 30 days by local weekday (0 = Monday) and hour: [7][24]. */
+  reviewHeatmap: number[][];
+  userDirectory: AdminDirectoryUser[];
   signupsDaily: DailySeriesPoint[];
   activeDaily: DailySeriesPoint[];
   reviewsDaily: DailySeriesPoint[];
@@ -252,7 +280,16 @@ export function buildAdminDashboard(
     if (allDays.size >= 2) returnedUsers++;
   }
 
+  let wauPrev = 0;
+  for (const user of raw.users) {
+    const timestamps = userActivity.get(user.id) ?? [];
+    if (timestamps.some((t) => t >= cutoff14d && t < cutoff7d)) wauPrev++;
+  }
+
   let reviews30d = 0;
+  let reviewsPrev30d = 0;
+  const cutoff60d = now - 60 * DAY_MS;
+  const reviewHeatmap: number[][] = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
   const ratingMix = { again: 0, hard: 0, good: 0, easy: 0 };
   const reviewsByDay = new Map<string, number>();
 
@@ -261,8 +298,12 @@ export function buildAdminDashboard(
     const key = dayKey(ms, tzOffsetMinutes);
     reviewsByDay.set(key, (reviewsByDay.get(key) ?? 0) + bucket.count);
 
+    if (ms >= cutoff60d && ms < cutoff30d) reviewsPrev30d += bucket.count;
     if (ms >= cutoff30d) {
       reviews30d += bucket.count;
+      const local = new Date(ms + tzOffsetMinutes * 60_000);
+      const weekday = (local.getUTCDay() + 6) % 7;
+      reviewHeatmap[weekday][local.getUTCHours()] += bucket.count;
       if (bucket.rating === 1) ratingMix.again += bucket.count;
       else if (bucket.rating === 2) ratingMix.hard += bucket.count;
       else if (bucket.rating === 3) ratingMix.good += bucket.count;
@@ -366,6 +407,44 @@ export function buildAdminDashboard(
     })
     .slice(0, 10);
 
+  const statusCounts: Record<AdminUserStatus, number> = {
+    new: 0,
+    active: 0,
+    'at-risk': 0,
+    dormant: 0,
+  };
+  const userDirectory: AdminDirectoryUser[] = raw.users
+    .map((user) => {
+      const totals = raw.perUser[user.id] ?? EMPTY_TOTALS;
+      const timestamps = userActivity.get(user.id) ?? [];
+      const lastActive = timestamps.length > 0 ? Math.max(...timestamps) : user.createdAt;
+      const status: AdminUserStatus =
+        user.createdAt >= cutoff7d
+          ? 'new'
+          : lastActive >= cutoff7d
+            ? 'active'
+            : lastActive >= cutoff30d
+              ? 'at-risk'
+              : 'dormant';
+      statusCounts[status]++;
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        createdAt: user.createdAt,
+        lastActive,
+        status,
+        activated: totals.repertoires > 0,
+        repertoires: totals.repertoires,
+        moves: totals.moves,
+        cards: totals.cards,
+        reviews: totals.reviews,
+        deviations: totals.deviations,
+        activeDays30: userActiveDays30d.get(user.id)?.size ?? 0,
+      };
+    })
+    .sort((a, b) => b.lastActive - a.lastActive);
+
   const recentSignups: AdminRecentSignup[] = [...raw.users]
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 8)
@@ -400,8 +479,17 @@ export function buildAdminDashboard(
       totalCards,
       totalReviews,
       reviews30d,
+      reviewsPrev30d,
       totalDeviations,
+      wauPrev,
+      lapseRatePct: reviews30d > 0 ? Math.round((ratingMix.again / reviews30d) * 100) : 0,
+      reviewsPerActiveUser30d: mau > 0 ? Math.round((reviews30d / mau) * 10) / 10 : 0,
+      avgMovesPerActivated: activatedUsers > 0 ? Math.round(totalMoves / activatedUsers) : 0,
+      returnRatePct: pctOfUsers(returnedUsers),
     },
+    statusCounts,
+    reviewHeatmap,
+    userDirectory,
     signupsDaily,
     activeDaily,
     reviewsDaily,
