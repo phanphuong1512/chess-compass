@@ -17,12 +17,8 @@
   "maxDepth": 16,
   "coverage": 52.6,
   "masterGames": 32437,
-  "ideas": 0,
+  "ideas": 8,
   "chapters": [
-    {
-      "name": "Catalan Opening",
-      "lines": 39
-    },
     {
       "name": "Catalan Opening: Open Defense",
       "lines": 44
@@ -32,8 +28,16 @@
       "lines": 13
     },
     {
+      "name": "Benoni Defense: Fianchetto Variation",
+      "lines": 15
+    },
+    {
       "name": "Catalan Opening: Closed",
       "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 24
     }
   ],
   "systems": []

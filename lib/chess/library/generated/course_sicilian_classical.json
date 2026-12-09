@@ -1,0 +1,59 @@
+{
+  "id": "course_sicilian_classical",
+  "title": "Sicilian Defence",
+  "color": "black",
+  "moves": "1. e4 c5",
+  "firstMoves": [
+    "e4",
+    "c5"
+  ],
+  "description": "The whole Sicilian as Black in one course: the Najdorf and the Dragon against the Open Sicilian, and every anti-Sicilian White tries, each as its own chapter.",
+  "summary": "After 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 you have two systems. The Najdorf (5...a6) keeps every option: ...e5 or ...e6, against the English Attack, 6.Bg5, 6.Be2, 6.Bc4 and the rest. The Dragon (5...g6) puts the bishop on the long diagonal and races White on opposite wings in the Yugoslav Attack. The Moscow (3.Bb5+), 4.Qxd4, Alapin, Closed, Grand Prix and Smith-Morra are chapters of the same course, answered the way masters do.",
+  "lines": 270,
+  "positions": 909,
+  "maxDepth": 17,
+  "coverage": 53.9,
+  "masterGames": 627286,
+  "ideas": 31,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Dragon Variation",
+      "lines": 89
+    },
+    {
+      "name": "Sicilian Defense: Najdorf Variation",
+      "lines": 98
+    },
+    {
+      "name": "Sicilian Defense: Moscow Variation",
+      "lines": 22
+    },
+    {
+      "name": "Sicilian Defense: Closed",
+      "lines": 16
+    },
+    {
+      "name": "Sicilian Defense: Alapin Variation",
+      "lines": 12
+    },
+    {
+      "name": "Sicilian Defense: Modern Variations",
+      "lines": 6
+    },
+    {
+      "name": "Sicilian Defense: Chekhover Variation",
+      "lines": 7
+    },
+    {
+      "name": "Sicilian Defense: Sozin Attack",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 14
+    }
+  ],
+  "systems": [
+    "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -"
+  ]
+}

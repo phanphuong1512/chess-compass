@@ -1,0 +1,34 @@
+{
+  "id": "course_vienna",
+  "title": "Vienna Game",
+  "color": "white",
+  "moves": "1. e4 e5 2. Nc3",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Nc3"
+  ],
+  "description": "Develop the queen's knight first, keep f2-f4 in reserve and steer the game away from the Petroff and Berlin.",
+  "summary": "Against 2...Nf6 you play the Vienna Gambit 3.f4, opening the f-file and gaining space with e5. Against 2...Nc6 the bishop goes to c4 with d3 and Nge2 (or Qg4 against ...Bc5); against 2...Bc5 Nf3 hits e5. The choices follow what masters play. Lines stop where the middlegame plan is clear.",
+  "lines": 43,
+  "positions": 93,
+  "maxDepth": 12,
+  "coverage": 65,
+  "masterGames": 8538,
+  "ideas": 12,
+  "chapters": [
+    {
+      "name": "Vienna Game: Vienna Gambit",
+      "lines": 14
+    },
+    {
+      "name": "Bishop's Opening: Vienna Hybrid",
+      "lines": 20
+    },
+    {
+      "name": "Other lines",
+      "lines": 9
+    }
+  ],
+  "systems": []
+}

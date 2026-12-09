@@ -423,13 +423,25 @@ async function buildCourse(spec: CourseSpec): Promise<CatalogEntry> {
     const merge = new Set(small.filter((n) => specificity(n) === depth));
     for (const [leaf, name] of nameOf) if (merge.has(name)) nameOf.set(leaf, parentName(name)!);
   }
+  // A bare family name ("Sicilian Defense" beside "Sicilian Defense: Najdorf Variation") or the course
+  // title says nothing about the lines in it: those lines go to "Other lines", as long as real chapters remain.
+  {
+    const names = new Set(nameOf.values());
+    const generic = new Set(
+      [...names].filter((n) => n === spec.title || (!n.includes(':') && [...names].some((m) => m.startsWith(`${n}:`))))
+    );
+    if (generic.size > 0 && generic.size < names.size) {
+      for (const [leaf, name] of nameOf) if (generic.has(name)) nameOf.set(leaf, OTHER_LINES);
+    }
+  }
   // Small chapters with no parent name (a transposition into another opening) share one chapter,
   // as long as real chapters remain.
   {
     const counts = new Map<string, number>();
     for (const v of nameOf.values()) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const small = new Set([...counts.keys()].filter((n) => counts.get(n)! < spec.params.minChapterLines));
-    if (small.size >= 2 && small.size < counts.size) {
+    const small = new Set([...counts.keys()].filter((n) => n !== OTHER_LINES && counts.get(n)! < spec.params.minChapterLines));
+    const hasOther = counts.has(OTHER_LINES);
+    if ((small.size >= 2 || (hasOther && small.size >= 1)) && small.size + Number(hasOther) < counts.size) {
       for (const [leaf, name] of nameOf) if (small.has(name)) nameOf.set(leaf, OTHER_LINES);
     }
   }

@@ -13,7 +13,7 @@
   "maxDepth": 13,
   "coverage": 25.9,
   "masterGames": 206316,
-  "ideas": 0,
+  "ideas": 10,
   "chapters": [
     {
       "name": "English Opening: King's English Variation",
@@ -22,10 +22,6 @@
     {
       "name": "English Opening: Symmetrical Variation",
       "lines": 15
-    },
-    {
-      "name": "English Opening",
-      "lines": 12
     },
     {
       "name": "English Opening: Anglo-Indian Defense",
@@ -40,10 +36,6 @@
       "lines": 6
     },
     {
-      "name": "King's Indian Defense",
-      "lines": 4
-    },
-    {
       "name": "King's Indian Defense: Orthodox Variation",
       "lines": 5
     },
@@ -52,44 +44,12 @@
       "lines": 7
     },
     {
-      "name": "Modern Defense",
-      "lines": 4
-    },
-    {
-      "name": "Queen's Gambit Declined",
-      "lines": 5
-    },
-    {
       "name": "Semi-Slav Defense",
       "lines": 5
     },
     {
-      "name": "Catalan Opening",
-      "lines": 3
-    },
-    {
-      "name": "Sicilian Defense",
-      "lines": 2
-    },
-    {
-      "name": "Queen's Indian Defense",
-      "lines": 2
-    },
-    {
-      "name": "Old Indian Defense",
-      "lines": 1
-    },
-    {
-      "name": "Tarrasch Defense",
-      "lines": 1
-    },
-    {
-      "name": "Slav Defense",
-      "lines": 1
-    },
-    {
-      "name": "Grünfeld Defense",
-      "lines": 1
+      "name": "Other lines",
+      "lines": 36
     }
   ],
   "systems": []

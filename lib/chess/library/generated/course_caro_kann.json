@@ -21,10 +21,6 @@
       "lines": 35
     },
     {
-      "name": "Caro-Kann Defense",
-      "lines": 14
-    },
-    {
       "name": "Caro-Kann Defense: Classical Variation",
       "lines": 15
     },
@@ -41,8 +37,8 @@
       "lines": 7
     },
     {
-      "name": "Caro-Kann Defence",
-      "lines": 1
+      "name": "Other lines",
+      "lines": 15
     }
   ],
   "systems": []

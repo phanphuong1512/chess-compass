@@ -18,7 +18,7 @@
   "maxDepth": 16,
   "coverage": 50.8,
   "masterGames": 90864,
-  "ideas": 0,
+  "ideas": 12,
   "chapters": [
     {
       "name": "Nimzo-Indian Defense: Classical Variation",
@@ -37,16 +37,12 @@
       "lines": 7
     },
     {
-      "name": "Nimzo-Indian Defense",
-      "lines": 9
-    },
-    {
       "name": "Nimzo-Indian Defense: Three Knights Variation",
       "lines": 8
     },
     {
-      "name": "Nimzo-Indian Defence",
-      "lines": 1
+      "name": "Other lines",
+      "lines": 10
     }
   ],
   "systems": []

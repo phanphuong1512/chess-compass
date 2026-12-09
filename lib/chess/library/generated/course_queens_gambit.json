@@ -15,7 +15,7 @@
   "maxDepth": 16,
   "coverage": 46.4,
   "masterGames": 215722,
-  "ideas": 0,
+  "ideas": 12,
   "chapters": [
     {
       "name": "Queen's Gambit Declined",
@@ -26,16 +26,8 @@
       "lines": 5
     },
     {
-      "name": "Semi-Slav Defense",
-      "lines": 9
-    },
-    {
       "name": "Slav Defense: Czech Variation",
       "lines": 12
-    },
-    {
-      "name": "Queen's Gambit Accepted",
-      "lines": 10
     },
     {
       "name": "Slav Defense: Chebanenko Variation",
@@ -54,12 +46,8 @@
       "lines": 5
     },
     {
-      "name": "Slav Defense",
-      "lines": 5
-    },
-    {
-      "name": "Tarrasch Defense",
-      "lines": 4
+      "name": "Other lines",
+      "lines": 28
     }
   ],
   "systems": []
