@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { buildDossier, type OpponentDossier } from '@/lib/chess/dossier';
 import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
 import type {
@@ -52,6 +53,7 @@ export interface OpponentDossierState {
 
 /** Builds the dossier for a scouted sample, with optional engine scan and head-to-head name. */
 export function useOpponentDossier(sample: IndexedOpponentSample | null): OpponentDossierState {
+  const { t } = useI18n();
   const [evalOverrides, setEvalOverrides] = useState<Map<string, Array<PlyEval | null>>>(new Map());
   const [myName, setMyNameState] = useState('');
   const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null);
@@ -79,9 +81,10 @@ export function useOpponentDossier(sample: IndexedOpponentSample | null): Oppone
     return buildDossier(
       games,
       { username: sample.opponent.username, platform: sample.opponent.platform, latestRating: sample.opponent.rating },
-      { userName: myName }
+      { userName: myName },
+      t
     );
-  }, [sample, games, myName]);
+  }, [sample, games, myName, t]);
 
   const setMyName = (name: string) => {
     setMyNameState(name);
@@ -106,7 +109,7 @@ export function useOpponentDossier(sample: IndexedOpponentSample | null): Oppone
         return next;
       });
     } catch {
-      setScanError('Engine scan failed. Try again in a moment.');
+      setScanError(t('Engine scan failed. Try again in a moment.'));
     } finally {
       setScanProgress(null);
     }

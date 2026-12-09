@@ -2,6 +2,7 @@
  * Opponent dossier: turns one opponent's indexed games into an exploit report.
  * Pure: no React, no window. See openspec/changes/add-opponent-dossier/design.md for formulas.
  */
+import { englishT, tk, type Translator } from '@/lib/i18n';
 import type { OpponentGameSummary, OpponentPlatform } from '@/lib/chess/opponentScout';
 import { buildGameFacts, type EndgameType, type GameFacts, type Phase, type Severity } from './facts';
 import { STRUCTURES, type StructureId } from './pawnStructure';
@@ -244,7 +245,7 @@ const median = (values: number[]): number | null => {
 const mean = (values: number[]): number | null =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 
-const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
+const sideName = (s: Side) => (s === 'w' ? tk('White') : tk('Black'));
 
 /** Formats SAN moves with move numbers, e.g. "1.e4 c5 2.Nf3"; `startPly` is the ply of the first move. */
 export function formatLine(sans: string[], startPly = 0): string {
@@ -475,24 +476,24 @@ function psychologySection(facts: GameFacts[]): PsychologyStats {
 
   const bucket = (label: string, list: GameFacts[]): BucketStat => ({ label, ...tally(list) });
   const byLength = [
-    bucket('Up to 30 moves', facts.filter((f) => f.fullMoves <= 30)),
-    bucket('31-60 moves', facts.filter((f) => f.fullMoves > 30 && f.fullMoves <= 60)),
-    bucket('Over 60 moves', facts.filter((f) => f.fullMoves > 60)),
+    bucket(tk('Up to 30 moves'), facts.filter((f) => f.fullMoves <= 30)),
+    bucket(tk('31-60 moves'), facts.filter((f) => f.fullMoves > 30 && f.fullMoves <= 60)),
+    bucket(tk('Over 60 moves'), facts.filter((f) => f.fullMoves > 60)),
   ];
   const rated = facts.filter((f) => f.game.rating !== null && f.game.otherRating !== null && f.game.otherRating !== undefined);
   const gap = (f: GameFacts) => (f.game.otherRating ?? 0) - (f.game.rating ?? 0);
   const byRatingGap = [
-    bucket('Vs 100+ higher', rated.filter((f) => gap(f) >= 100)),
-    bucket('Vs similar', rated.filter((f) => Math.abs(gap(f)) < 100)),
-    bucket('Vs 100+ lower', rated.filter((f) => gap(f) <= -100)),
+    bucket(tk('Vs 100+ higher'), rated.filter((f) => gap(f) >= 100)),
+    bucket(tk('Vs similar'), rated.filter((f) => Math.abs(gap(f)) < 100)),
+    bucket(tk('Vs 100+ lower'), rated.filter((f) => gap(f) <= -100)),
   ];
   const timed = facts.filter((f) => exactStart(f) !== null);
   const hour = (f: GameFacts) => new Date(exactStart(f)!).getHours();
   const byTimeOfDay = [
-    bucket('Night (0-6h)', timed.filter((f) => hour(f) < 6)),
-    bucket('Morning (6-12h)', timed.filter((f) => hour(f) >= 6 && hour(f) < 12)),
-    bucket('Afternoon (12-18h)', timed.filter((f) => hour(f) >= 12 && hour(f) < 18)),
-    bucket('Evening (18-24h)', timed.filter((f) => hour(f) >= 18)),
+    bucket(tk('Night (0-6h)'), timed.filter((f) => hour(f) < 6)),
+    bucket(tk('Morning (6-12h)'), timed.filter((f) => hour(f) >= 6 && hour(f) < 12)),
+    bucket(tk('Afternoon (12-18h)'), timed.filter((f) => hour(f) >= 12 && hour(f) < 18)),
+    bucket(tk('Evening (18-24h)'), timed.filter((f) => hour(f) >= 18)),
   ];
 
   return {
@@ -621,12 +622,12 @@ function mistakeSection(facts: GameFacts[]): MistakeStats | null {
 // ── Endgames ─────────────────────────────────────────────────────────────────
 
 const ENDGAME_LABEL: Record<EndgameType, string> = {
-  pawn: 'Pawn endings',
-  rook: 'Rook endings',
-  minor: 'Minor-piece endings',
-  'rook-minor': 'Rook + minor piece',
-  queen: 'Queen endings',
-  'queen-other': 'Queen + other pieces',
+  pawn: tk('Pawn endings'),
+  rook: tk('Rook endings'),
+  minor: tk('Minor-piece endings'),
+  'rook-minor': tk('Rook + minor piece'),
+  queen: tk('Queen endings'),
+  'queen-other': tk('Queen + other pieces'),
 };
 
 function endgameSection(facts: GameFacts[]): EndgameStats {
@@ -757,10 +758,10 @@ function predictabilitySection(facts: GameFacts[], openings: OpponentDossier['op
     }
   }
   const signals = [
-    { id: 'first-move', label: 'Same first move as White', value: s1 },
-    { id: 'main-reply', label: 'Same reply as Black', value: s2 },
-    { id: 'decision-points', label: 'Repeats moves in the first 5 moves', value: s3 },
-    { id: 'narrow-repertoire', label: 'Narrow opening choice', value: s4 },
+    { id: 'first-move', label: tk('Same first move as White'), value: s1 },
+    { id: 'main-reply', label: tk('Same reply as Black'), value: s2 },
+    { id: 'decision-points', label: tk('Repeats moves in the first 5 moves'), value: s3 },
+    { id: 'narrow-repertoire', label: tk('Narrow opening choice'), value: s4 },
   ].map((s) => ({ ...s, value: s.value === null ? null : Math.round(s.value * 100) }));
   const known = signals.map((s) => s.value).filter((v): v is number => v !== null);
   return { score: known.length >= 2 ? Math.round(mean(known)!) : null, signals };
@@ -776,7 +777,7 @@ interface TreeMove {
   games: GameFacts[];
 }
 
-function targetLineSection(facts: GameFacts[], minGames: number): Record<Side, TargetLine[]> {
+function targetLineSection(facts: GameFacts[], minGames: number, tr: Translator): Record<Side, TargetLine[]> {
   const result: Record<Side, TargetLine[]> = { w: [], b: [] };
   const MAX_PLIES = 16;
 
@@ -819,7 +820,7 @@ function targetLineSection(facts: GameFacts[], minGames: number): Record<Side, T
           if (!pick) break;
           if (firstChoice === null) firstChoice = pick.san;
           const t = tally(pick.games);
-          chosenNote = `After ${pick.san} they scored ${t.score}% in ${t.games} games`;
+          chosenNote = tr('After {move} they scored {score}% in {games} games', { move: pick.san, score: t.score, games: t.games });
         }
         moves.push({ fromFen: pick.fromFen, toFen: pick.toFen, san: pick.san, uci: pick.uci });
         pool = pick.games;
@@ -852,10 +853,10 @@ function targetLineSection(facts: GameFacts[], minGames: number): Record<Side, T
 
 // ── Game plan ────────────────────────────────────────────────────────────────
 
-function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
+function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
   const plan: PlanItem[] = [];
   const add = (item: PlanItem) => plan.push(item);
-  const n = (t: Tally) => `${t.games} games, ${t.wins}W ${t.draws}D ${t.losses}L, score ${t.score}%`;
+  const n = (x: Tally) => t('{n} games, {w}W {d}D {l}L, score {score}%', { n: x.games, w: x.wins, d: x.draws, l: x.losses, score: x.score });
 
   for (const side of ['w', 'b'] as const) {
     const weak = d.openings.exploit[side][0];
@@ -864,9 +865,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: `opening-exploit-${side}`,
         priority: Math.round(95 - weak.score / 2),
         tone: 'exploit',
-        title: `When they have ${sideName(side)}: steer into the ${weak.name}`,
-        detail: weak.variations[0] ? `Most played: ${weak.variations[0].name}.` : '',
-        evidence: n(weak) + (weak.lowSample ? ' (small sample)' : ''),
+        title: t('When they have {colour}: steer into the {opening}', { colour: t(sideName(side)), opening: weak.name }),
+        detail: weak.variations[0] ? t('Most played: {name}.', { name: weak.variations[0].name }) : '',
+        evidence: n(weak) + (weak.lowSample ? t(' (small sample)') : ''),
       });
     }
     const strong = d.openings.avoid[side][0];
@@ -875,8 +876,8 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: `opening-avoid-${side}`,
         priority: 55,
         tone: 'avoid',
-        title: `When they have ${sideName(side)}: avoid the ${strong.name}`,
-        detail: 'Their best-scoring opening with this colour.',
+        title: t('When they have {colour}: avoid the {opening}', { colour: t(sideName(side)), opening: strong.name }),
+        detail: t('Their best-scoring opening with this colour.'),
         evidence: n(strong),
       });
     }
@@ -888,14 +889,14 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: `opening-error-${err.side}-${err.line.join('')}-${err.san}`,
       priority: err.kind === 'eval' ? 88 : 72,
       tone: 'exploit',
-      title: `They repeat ${moveLabel} in the same position`,
+      title: t('They repeat {move} in the same position', { move: moveLabel }),
       detail: err.line.length
-        ? `Prepare the punishment after ${formatLine(err.line)}.`
-        : 'Prepare the punishment from move one.',
+        ? t('Prepare the punishment after {line}.', { line: formatLine(err.line) })
+        : t('Prepare the punishment from move one.'),
       evidence:
         err.kind === 'eval'
-          ? `${err.count} of ${err.reached} times, losing ${err.avgLoss}% win chance on average`
-          : `${err.count} games, they scored ${err.score}% after it`,
+          ? t('{count} of {reached} times, losing {loss}% win chance on average', { count: err.count, reached: err.reached, loss: err.avgLoss ?? 0 })
+          : t('{count} games, they scored {score}% after it', { count: err.count, score: err.score }),
     });
   }
 
@@ -905,8 +906,13 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: `structure-weak-${weakS.id}-${weakS.role}`,
       priority: Math.round(90 - weakS.score / 2),
       tone: 'exploit',
-      title: `Aim for a ${weakS.name} structure${weakS.role === 'neutral' ? '' : weakS.role === 'with' ? ' where they own it' : ' against them'}`,
-      detail: `${weakS.plan}${weakS.via[0] ? ` They usually get there via ${weakS.via[0].name}.` : ''}`,
+      title:
+        weakS.role === 'neutral'
+          ? t('Aim for a {structure} structure', { structure: t(weakS.name) })
+          : weakS.role === 'with'
+            ? t('Aim for a {structure} structure where they own it', { structure: t(weakS.name) })
+            : t('Aim for a {structure} structure against them', { structure: t(weakS.name) }),
+      detail: `${t(weakS.plan)}${weakS.via[0] ? ` ${t('They usually get there via {opening}.', { opening: weakS.via[0].name })}` : ''}`,
       evidence: n(weakS),
     });
   }
@@ -916,21 +922,26 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: `structure-strong-${strongS.id}-${strongS.role}`,
       priority: 50,
       tone: 'avoid',
-      title: `Avoid the ${strongS.name} structure${strongS.role === 'neutral' ? '' : strongS.role === 'with' ? ' with them owning it' : ' against them'}`,
-      detail: 'They handle it well.',
+      title:
+        strongS.role === 'neutral'
+          ? t('Avoid the {structure} structure', { structure: t(strongS.name) })
+          : strongS.role === 'with'
+            ? t('Avoid the {structure} structure with them owning it', { structure: t(strongS.name) })
+            : t('Avoid the {structure} structure against them', { structure: t(strongS.name) }),
+      detail: t('They handle it well.'),
       evidence: n(strongS),
     });
   }
 
-  if (d.traps.fallen.some((t) => t.count >= 2) || d.traps.fallen.length >= 2) {
-    const t = d.traps.fallen[0];
+  if (d.traps.fallen.some((x) => x.count >= 2) || d.traps.fallen.length >= 2) {
+    const first = d.traps.fallen[0];
     add({
       id: 'traps',
       priority: 80,
       tone: 'exploit',
-      title: 'They fall for opening traps',
-      detail: `Prepare tricky lines; e.g. ${t.name}.`,
-      evidence: d.traps.fallen.map((x) => `${x.name} ×${x.count}`).join(', '),
+      title: t('They fall for opening traps'),
+      detail: t('Prepare tricky lines; e.g. {trap}.', { trap: t(first.name) }),
+      evidence: d.traps.fallen.map((x) => `${t(x.name)} ×${x.count}`).join(', '),
     });
   }
   if (d.traps.earlyLosses.length >= 3) {
@@ -938,9 +949,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'early-collapse',
       priority: 62,
       tone: 'exploit',
-      title: 'They collapse early in some games',
-      detail: 'Sharp, forcing openings give them chances to go wrong before move 20.',
-      evidence: `${d.traps.earlyLosses.length} losses within 20 moves`,
+      title: t('They collapse early in some games'),
+      detail: t('Sharp, forcing openings give them chances to go wrong before move 20.'),
+      evidence: t('{n} losses within 20 moves', { n: d.traps.earlyLosses.length }),
     });
   }
 
@@ -950,9 +961,11 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'flag',
       priority: 76,
       tone: 'exploit',
-      title: 'Play on the clock: they lose on time',
-      detail: 'Keep the position complex and move quickly in the late middlegame and endgame.',
-      evidence: `${p.flagRate}% of their losses are on time${p.lostOnTimeNotWorse ? `, ${p.lostOnTimeNotWorse} while not worse` : ''}`,
+      title: t('Play on the clock: they lose on time'),
+      detail: t('Keep the position complex and move quickly in the late middlegame and endgame.'),
+      evidence: p.lostOnTimeNotWorse
+        ? t('{n}% of their losses are on time, {k} while not worse', { n: p.flagRate, k: p.lostOnTimeNotWorse })
+        : t('{n}% of their losses are on time', { n: p.flagRate }),
     });
   }
   if (d.time && d.time.timeTroubleRate >= 30) {
@@ -960,9 +973,12 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'time-trouble',
       priority: 70,
       tone: 'exploit',
-      title: 'They get into time trouble',
-      detail: `Avoid simplifying; most time trouble starts around move ${d.time.avgTimeTroubleMove ?? '?'}.`,
-      evidence: `${d.time.timeTroubleRate}% of games, score ${d.time.timeTroubleScore.score}% in them vs ${d.time.noTimeTroubleScore.score}% otherwise`,
+      title: t('They get into time trouble'),
+      detail:
+        d.time.avgTimeTroubleMove !== null
+          ? t('Avoid simplifying; most time trouble starts around move {move}.', { move: d.time.avgTimeTroubleMove })
+          : t('Avoid simplifying.'),
+      evidence: t('{n}% of games, score {a}% in them vs {b}% otherwise', { n: d.time.timeTroubleRate, a: d.time.timeTroubleScore.score, b: d.time.noTimeTroubleScore.score }),
     });
   }
   if (p.avgResignMove !== null && p.avgResignMove >= 1 && p.avgResignMove <= 34 && (p.resignationRate ?? 0) > 30) {
@@ -970,9 +986,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'early-resign',
       priority: 58,
       tone: 'exploit',
-      title: 'They give up early',
-      detail: 'A clear advantage in the middlegame is often enough; keep pressing.',
-      evidence: `${p.resignationRate}% of losses by resignation, on average at move ${p.avgResignMove}`,
+      title: t('They give up early'),
+      detail: t('A clear advantage in the middlegame is often enough; keep pressing.'),
+      evidence: t('{n}% of losses by resignation, at move {move} on average', { n: p.resignationRate ?? 0, move: p.avgResignMove }),
     });
   }
   if ((p.mateLossRate ?? 0) >= 40) {
@@ -980,9 +996,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'never-resign',
       priority: 40,
       tone: 'warn',
-      title: 'They play on to the end',
-      detail: 'Expect them to fight lost positions: convert carefully, watch for stalemate tricks.',
-      evidence: `${p.mateLossRate}% of losses end in checkmate`,
+      title: t('They play on to the end'),
+      detail: t('Expect them to fight lost positions: convert carefully, watch for stalemate tricks.'),
+      evidence: t('{n}% of losses end in checkmate', { n: p.mateLossRate ?? 0 }),
     });
   }
   if (p.tilt.tiltScore !== null && p.tilt.tiltScore > 50) {
@@ -990,9 +1006,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'tilt',
       priority: 72,
       tone: 'exploit',
-      title: 'They tilt after a loss',
-      detail: 'In a match or arena, the game after you beat them is your best chance.',
-      evidence: `Score ${p.tilt.postLoss.score}% in ${p.tilt.postLoss.games} games after a loss vs ${d.overall.score}% overall`,
+      title: t('They tilt after a loss'),
+      detail: t('In a match or arena, the game after you beat them is your best chance.'),
+      evidence: t('{a}% in the game after a loss vs {b}% overall ({n} games)', { a: p.tilt.postLoss.score, b: d.overall.score, n: p.tilt.postLoss.games }),
     });
   }
   if (p.maxLossStreak > 6) {
@@ -1000,9 +1016,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'loss-streak',
       priority: 48,
       tone: 'info',
-      title: 'They keep playing while losing',
-      detail: 'Long losing streaks: they do not stop when off form.',
-      evidence: `Longest losing streak: ${p.maxLossStreak}`,
+      title: t('They keep playing while losing'),
+      detail: t('Long losing streaks: they do not stop when off form.'),
+      evidence: t('Longest run of losses: {n}', { n: p.maxLossStreak }),
     });
   }
   if (p.session.late.games >= 5 && p.session.early.games >= 5 && p.session.late.score <= p.session.early.score - 12) {
@@ -1010,9 +1026,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'fatigue',
       priority: 50,
       tone: 'exploit',
-      title: 'They fade late in a session',
-      detail: 'Later games in a long session go worse for them.',
-      evidence: `Games 1-3: ${p.session.early.score}%, game 4+: ${p.session.late.score}%`,
+      title: t('They fade late in a session'),
+      detail: t('Later games in a long session go worse for them.'),
+      evidence: t('Games 1-3 of a session: {a}%, game 4 and later: {b}%', { a: p.session.early.score, b: p.session.late.score }),
     });
   }
   const [shortG, , longG] = p.byLength;
@@ -1022,18 +1038,18 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'long-games',
         priority: 64,
         tone: 'exploit',
-        title: 'Make the game long',
-        detail: 'They score much worse in long games: avoid early fireworks, grind.',
-        evidence: `Over 60 moves: ${longG.score}% vs up to 30 moves: ${shortG.score}%`,
+        title: t('Make the game long'),
+        detail: t('They score much worse in long games: avoid early fireworks, grind.'),
+        evidence: t('Over 60 moves: {a}% vs up to 30 moves: {b}%', { a: longG.score, b: shortG.score }),
       });
     } else if (shortG.score <= longG.score - 15) {
       add({
         id: 'short-games',
         priority: 60,
         tone: 'exploit',
-        title: 'Strike early',
-        detail: 'They score worse in short, sharp games.',
-        evidence: `Up to 30 moves: ${shortG.score}% vs over 60 moves: ${longG.score}%`,
+        title: t('Strike early'),
+        detail: t('They score worse in short, sharp games.'),
+        evidence: t('Up to 30 moves: {a}% vs over 60 moves: {b}%', { a: shortG.score, b: longG.score }),
       });
     }
   }
@@ -1043,9 +1059,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'upset-prone',
       priority: 45,
       tone: 'info',
-      title: 'They drop points to lower-rated players',
-      detail: 'Rating gap matters less than usual against them.',
-      evidence: `Score ${vsLower.score}% against 100+ lower rated (${vsLower.games} games)`,
+      title: t('They drop points to lower-rated players'),
+      detail: t('Rating gap matters less than usual against them.'),
+      evidence: t('{n}% against players 100+ points lower ({games} games)', { n: vsLower.score, games: vsLower.games }),
     });
   }
   if (vsHigher.games >= 5 && vsHigher.score >= 50) {
@@ -1053,9 +1069,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'giant-killer',
       priority: 45,
       tone: 'warn',
-      title: 'They perform well against stronger players',
-      detail: 'Do not count on your rating edge.',
-      evidence: `Score ${vsHigher.score}% against 100+ higher rated (${vsHigher.games} games)`,
+      title: t('They perform well against stronger players'),
+      detail: t('Do not count on your rating edge.'),
+      evidence: t('{n}% against players 100+ points higher ({games} games)', { n: vsHigher.score, games: vsHigher.games }),
     });
   }
   if (p.drawRate >= 25) {
@@ -1063,9 +1079,11 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'drawish',
       priority: 35,
       tone: 'info',
-      title: 'They draw a lot',
-      detail: 'If you need a win, avoid symmetrical and simplified positions.',
-      evidence: `${p.drawRate}% draws${p.shortDraws ? `, ${p.shortDraws} short agreed draws` : ''}`,
+      title: t('They draw a lot'),
+      detail: t('If you need a win, avoid symmetrical and simplified positions.'),
+      evidence: p.shortDraws
+        ? t('{n}% draws, {k} short agreed draws', { n: p.drawRate, k: p.shortDraws })
+        : t('{n}% draws', { n: p.drawRate }),
     });
   }
 
@@ -1076,28 +1094,28 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'endgames-weak',
         priority: 68,
         tone: 'exploit',
-        title: 'Trade into an endgame',
-        detail: 'Their endgame results are poor; simplify when level.',
-        evidence: `Endgames: ${n(e.reached)}`,
+        title: t('Trade into an endgame'),
+        detail: t('Their endgame results are poor; simplify when level.'),
+        evidence: t('Endgames: {record}', { record: n(e.reached) }),
       });
     } else if (e.reached.score >= 62) {
       add({
         id: 'endgames-strong',
         priority: 52,
         tone: 'avoid',
-        title: 'Keep pieces on',
-        detail: 'They are strong in endgames.',
-        evidence: `Endgames: ${n(e.reached)}`,
+        title: t('Keep pieces on'),
+        detail: t('They are strong in endgames.'),
+        evidence: t('Endgames: {record}', { record: n(e.reached) }),
       });
     }
-    const worstType = e.byType.filter((t) => t.games >= 3).sort((a, b) => a.score - b.score)[0];
+    const worstType = e.byType.filter((x) => x.games >= 3).sort((a, b) => a.score - b.score)[0];
     if (worstType && worstType.score <= 40) {
       add({
         id: `endgame-type-${worstType.type}`,
         priority: 55,
         tone: 'exploit',
-        title: `${worstType.label} are their weak spot`,
-        detail: 'Aim for this ending when choosing exchanges.',
+        title: t('{type} are their weak spot', { type: t(worstType.label) }),
+        detail: t('Aim for this ending when choosing exchanges.'),
         evidence: n(worstType),
       });
     }
@@ -1111,9 +1129,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'weak-phase',
         priority: 66,
         tone: 'exploit',
-        title: `Their weakest phase: the ${m.weakestPhase}`,
-        detail: 'Keep the game going into that phase with tension on the board.',
-        evidence: `${ph.per10} mistakes per 10 moves (${ph.mistakes} mistakes, ${ph.blunders} blunders)`,
+        title: t('Their weakest phase: the {phase}', { phase: t(m.weakestPhase) }),
+        detail: t('Keep the game going into that phase with tension on the board.'),
+        evidence: t('{n} mistakes per 10 moves ({m} mistakes, {b} blunders)', { n: ph.per10 ?? 0, m: ph.mistakes, b: ph.blunders }),
       });
     }
     if (m.firstMistakeMove !== null) {
@@ -1121,9 +1139,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'critical-moment',
         priority: 54,
         tone: 'info',
-        title: `Danger window around move ${Math.round(m.firstMistakeMove)}`,
-        detail: 'Their first serious mistake usually comes here: set problems at this point.',
-        evidence: `Median move of first mistake over ${m.games} analysed games`,
+        title: t('Danger window around move {n}', { n: Math.round(m.firstMistakeMove) }),
+        detail: t('Their first serious mistake usually comes here: set problems at this point.'),
+        evidence: t('Median move of first mistake over {n} analysed games', { n: m.games }),
       });
     }
     if (m.conversion.rate !== null && m.conversion.chances >= 4 && m.conversion.rate < 65) {
@@ -1131,9 +1149,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'conversion',
         priority: 63,
         tone: 'exploit',
-        title: 'Never give up when worse',
-        detail: 'They often fail to convert winning positions.',
-        evidence: `Won ${m.conversion.converted} of ${m.conversion.chances} clearly winning games (${m.conversion.rate}%)`,
+        title: t('Never give up when worse'),
+        detail: t('They often fail to convert winning positions.'),
+        evidence: t('Won {a} of {b} clearly winning games ({rate}%)', { a: m.conversion.converted, b: m.conversion.chances, rate: m.conversion.rate }),
       });
     }
     if (m.comeback.rate !== null && m.comeback.chances >= 4 && m.comeback.rate >= 40) {
@@ -1141,9 +1159,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'comeback',
         priority: 56,
         tone: 'warn',
-        title: 'They defend stubbornly',
-        detail: 'Losing positions are not lost for them: stay precise until the end.',
-        evidence: `Avoided defeat in ${m.comeback.saved} of ${m.comeback.chances} clearly lost positions`,
+        title: t('They defend stubbornly'),
+        detail: t('Losing positions are not lost for them: stay precise until the end.'),
+        evidence: t('Avoided defeat in {a} of {b} clearly lost positions', { a: m.comeback.saved, b: m.comeback.chances }),
       });
     }
     if (m.clutch.winning !== null && m.clutch.level !== null && m.clutch.winning > m.clutch.level * 1.4) {
@@ -1151,9 +1169,9 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
         id: 'clutch-winning',
         priority: 52,
         tone: 'exploit',
-        title: 'They get careless when winning',
-        detail: 'Keep resources in the position when you are worse.',
-        evidence: `${m.clutch.winning}% error rate when winning vs ${m.clutch.level}% when level`,
+        title: t('They get careless when winning'),
+        detail: t('Keep resources in the position when you are worse.'),
+        evidence: t('{a}% error rate when winning vs {b}% when level', { a: m.clutch.winning, b: m.clutch.level }),
       });
     }
   }
@@ -1165,18 +1183,18 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
       id: 'predictable',
       priority: 78,
       tone: 'exploit',
-      title: 'Highly predictable: deep preparation pays off',
-      detail: line ? `Target line: ${formatLine(line.moves.map((x) => x.san))}` : 'They repeat their openings.',
-      evidence: `Predictability ${pred}/100`,
+      title: t('Highly predictable: deep preparation pays off'),
+      detail: line ? t('Target line: {line}', { line: formatLine(line.moves.map((x) => x.san)) }) : t('They repeat their openings.'),
+      evidence: t('Predictability {n}/100', { n: pred }),
     });
   } else if (pred !== null && pred <= 30) {
     add({
       id: 'unpredictable',
       priority: 40,
       tone: 'info',
-      title: 'Wide repertoire',
-      detail: 'Prepare structures and plans rather than exact lines.',
-      evidence: `Predictability ${pred}/100`,
+      title: t('Wide repertoire'),
+      detail: t('Prepare structures and plans rather than exact lines.'),
+      evidence: t('Predictability {n}/100', { n: pred }),
     });
   }
 
@@ -1188,7 +1206,8 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>): PlanItem[] {
 export function buildDossier(
   games: OpponentGameSummary[],
   meta: { username: string; platform: OpponentPlatform; latestRating?: number | null },
-  options: DossierOptions = {}
+  options: DossierOptions = {},
+  t: Translator = englishT
 ): OpponentDossier {
   const minGames = Math.max(2, options.minGames ?? 3);
   const facts = games.map(buildGameFacts);
@@ -1213,10 +1232,10 @@ export function buildDossier(
     traps: trapSection(facts),
     rivals: rivalSection(facts, options.userName),
     predictability: predictabilitySection(facts, openings),
-    targetLines: targetLineSection(facts, minGames),
+    targetLines: targetLineSection(facts, minGames, t),
     gamesWithoutEvals: facts.filter((f) => !f.evals).length,
   };
-  return { ...base, plan: gamePlan(base) };
+  return { ...base, plan: gamePlan(base, t) };
 }
 
 export { KNOWN_TRAPS };
