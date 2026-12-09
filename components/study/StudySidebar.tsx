@@ -18,19 +18,10 @@ import {
   Crosshair,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
+import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import ThemeToggle from './ThemeToggle';
 
-export type StudyNavTab =
-  | 'repertoire'
-  | 'games'
-  | 'scout'
-  | 'blunder-review'
-  | 'puzzles'
-  | 'statistics'
-  | 'explorer'
-  | 'library'
-  | 'leaderboard'
-  | 'achievements';
+export type { StudyNavTab };
 
 interface StudySidebarProps {
   activeTab: StudyNavTab;
@@ -95,7 +86,7 @@ export default function StudySidebar({
     <aside className={`w-[232px] shrink-0 bg-rail text-rail-fg flex flex-col justify-between h-full select-none ${className}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between px-4 pt-5 pb-3">
-          <Link href="/" className="flex items-center gap-2.5 rounded-lg">
+          <Link href="/repertoire" className="flex items-center gap-2.5 rounded-lg">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rail-fg text-rail">
               <Compass size={20} weight="bold" />
             </span>
@@ -120,10 +111,11 @@ export default function StudySidebar({
               <ul className="space-y-px">
                 {group.items.map(({ id, label, Icon }) => {
                   const isActive = activeTab === id;
+                  const href = studyTabToPath(id);
                   return (
                     <li key={id}>
-                      <button
-                        type="button"
+                      <Link
+                        href={href}
                         aria-current={isActive ? 'page' : undefined}
                         onClick={() => {
                           onSelectTab(id);
@@ -137,7 +129,7 @@ export default function StudySidebar({
                       >
                         <Icon size={18} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
                         <span>{label}</span>
-                      </button>
+                      </Link>
                     </li>
                   );
                 })}

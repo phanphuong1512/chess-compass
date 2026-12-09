@@ -47,8 +47,14 @@ import {
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 
 import StudySidebar, { type StudyNavTab } from '@/components/study/StudySidebar';
+import {
+  isOnboardingPath,
+  pathnameToStudyTab,
+  studyTabToPath,
+} from '@/lib/navigation/routes';
 import GamesDashboard from '@/components/study/GamesDashboard';
 import StatisticsDashboard from '@/components/study/StatisticsDashboard';
 import PuzzlesView from '@/components/study/PuzzlesView';
@@ -160,9 +166,13 @@ function buildTreeFromEdges(
   }));
 }
 
-export default function StudyPage() {
-  // Navigation & Screen Modes
-  const [studyNavTab, setStudyNavTab] = useState<StudyNavTab>('repertoire');
+export default function StudyWorkspace() {
+  // Navigation & Screen Modes via Next.js App Router URLs
+  const pathname = usePathname() || '/';
+  const router = useRouter();
+  const studyNavTab = useMemo(() => pathnameToStudyTab(pathname), [pathname]);
+  const onboardingRoute = isOnboardingPath(pathname);
+
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [screenMode, setScreenMode] = useState<'dashboard' | 'repertoire'>('dashboard');
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
@@ -184,6 +194,32 @@ export default function StudyPage() {
   const [newRepertoireInitialMode, setNewRepertoireInitialMode] = useState<'scratch' | 'pgn'>('scratch');
   const onboardingStorageKey = getOnboardingStorageKey(authUser?.id);
 
+  // Repertoires & Modals
+  const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
+  const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
+  const [showNewRepertoireModal, setShowNewRepertoireModal] = useState(false);
+  const [pgnModalState, setPgnModalState] = useState<{
+    open: boolean;
+    tab: 'import' | 'export';
+    repertoireId?: string;
+  }>({ open: false, tab: 'import' });
+  const [showBuildFromGamesModal, setShowBuildFromGamesModal] = useState(false);
+  const [showSrsSettingsModal, setShowSrsSettingsModal] = useState(false);
+
+  const navigateToTab = useCallback(
+    (tab: StudyNavTab) => {
+      const targetPath = studyTabToPath(tab);
+      setIsTraining(false);
+      if (tab === 'repertoire' && !activeRepertoireId) {
+        setScreenMode('dashboard');
+      }
+      if (pathname !== targetPath) {
+        router.push(targetPath);
+      }
+    },
+    [activeRepertoireId, pathname, router]
+  );
+
   const dismissOnboarding = useCallback(() => {
     setOnboardingDismissed(true);
     try {
@@ -196,19 +232,8 @@ export default function StudyPage() {
     try {
       localStorage.removeItem(onboardingStorageKey);
     } catch {}
-  }, [onboardingStorageKey]);
-
-  // Repertoires & Modals
-  const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
-  const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
-  const [showNewRepertoireModal, setShowNewRepertoireModal] = useState(false);
-  const [pgnModalState, setPgnModalState] = useState<{
-    open: boolean;
-    tab: 'import' | 'export';
-    repertoireId?: string;
-  }>({ open: false, tab: 'import' });
-  const [showBuildFromGamesModal, setShowBuildFromGamesModal] = useState(false);
-  const [showSrsSettingsModal, setShowSrsSettingsModal] = useState(false);
+    router.push('/onboarding');
+  }, [onboardingStorageKey, router]);
 
   const activeRepertoire = useMemo(() => {
     return repertoires.find((r) => r.id === activeRepertoireId) || repertoires[0] || null;
@@ -785,14 +810,14 @@ export default function StudyPage() {
         setCurrentFen(nextBoardFen);
         setMoveHistory(nextHistory);
         setCurrentMoveIndex(nextHistory.length - 1);
-        setStudyNavTab('repertoire');
+        navigateToTab('repertoire');
         setScreenMode('repertoire');
         setViewMode('board');
       } catch (err) {
         console.error('Failed to create repertoire:', err);
       }
     },
-    [refreshDatabase]
+    [refreshDatabase, navigateToTab]
   );
 
   // Merge PGN into an existing repertoire (Chessbook Import & Merge flow)
@@ -934,14 +959,14 @@ export default function StudyPage() {
         setCurrentFen(STARTING_FEN);
         setMoveHistory([]);
         setCurrentMoveIndex(-1);
-        setStudyNavTab('repertoire');
+        navigateToTab('repertoire');
         setScreenMode('repertoire');
         setViewMode('board');
       } catch (err) {
         console.error('Add library course error:', err);
       }
     },
-    [refreshDatabase]
+    [refreshDatabase, navigateToTab]
   );
 
   // Chapter selection from RepertoireDetail
@@ -1306,46 +1331,53 @@ export default function StudyPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [navigatePrev, navigateNext, navigateFirst, navigateLast]);
 
+  const needsOnboarding = shouldShowOnboarding({
+    initialLoadDone: !authLoading && initialLoadDone,
+    dismissed: onboardingDismissed,
+    repertoireCount: repertoires.length,
+  });
+
+  useEffect(() => {
+    if (!needsOnboarding) return;
+    if (!onboardingRoute && (pathname === '/' || pathname === '/repertoire' || pathname === '/study')) {
+      router.replace('/onboarding');
+    }
+  }, [needsOnboarding, onboardingRoute, pathname, router]);
+
   if (authLoading || !initialLoadDone) {
     return <div className="min-h-screen bg-canvas" />;
   }
 
-  if (
-    shouldShowOnboarding({
-      initialLoadDone: !authLoading && initialLoadDone,
-      dismissed: onboardingDismissed,
-      repertoireCount: repertoires.length,
-    })
-  ) {
+  if (onboardingRoute || (needsOnboarding && (pathname === '/' || pathname === '/repertoire' || pathname === '/study'))) {
     return (
       <OnboardingView
         user={authUser}
         onLogin={loginWithGoogle}
         onSkip={() => {
           dismissOnboarding();
-          setStudyNavTab('repertoire');
           setScreenMode('dashboard');
+          router.push('/repertoire');
         }}
         onAlreadyHaveRepertoire={() => {
           dismissOnboarding();
-          setStudyNavTab('repertoire');
           setScreenMode('dashboard');
           setNewRepertoireInitialMode('pgn');
           setShowNewRepertoireModal(true);
+          router.push('/repertoire');
         }}
         onOpenLibrary={() => {
           dismissOnboarding();
-          setStudyNavTab('library');
+          router.push('/library');
         }}
         onOpenBuildFromGames={() => {
           dismissOnboarding();
-          setStudyNavTab('repertoire');
           setScreenMode('dashboard');
           setShowBuildFromGamesModal(true);
+          router.push('/repertoire');
         }}
         onOpenScout={() => {
           dismissOnboarding();
-          setStudyNavTab('scout');
+          router.push('/scout');
         }}
       />
     );
@@ -1356,13 +1388,7 @@ export default function StudyPage() {
       {/* 1. Desktop Persistent Left Sidebar */}
       <StudySidebar
         activeTab={studyNavTab}
-        onSelectTab={(tab) => {
-          setStudyNavTab(tab);
-          setIsTraining(false);
-          if (tab === 'repertoire' && !activeRepertoireId) {
-            setScreenMode('dashboard');
-          }
-        }}
+        onSelectTab={navigateToTab}
         learnedVariationsCount={allCards.filter((c) => c.reps > 0).length}
         totalVariationsCap={Math.max(allCards.length, 50)}
         className="hidden md:flex"
@@ -1389,12 +1415,8 @@ export default function StudyPage() {
               <StudySidebar
                 activeTab={studyNavTab}
                 onSelectTab={(tab) => {
-                  setStudyNavTab(tab);
-                  setIsTraining(false);
+                  navigateToTab(tab);
                   setMobileSidebarOpen(false);
-                  if (tab === 'repertoire' && !activeRepertoireId) {
-                    setScreenMode('dashboard');
-                  }
                 }}
                 onCloseMobile={() => setMobileSidebarOpen(false)}
                 learnedVariationsCount={allCards.filter((c) => c.reps > 0).length}
@@ -1661,7 +1683,7 @@ export default function StudyPage() {
                   setShowNewRepertoireModal(true);
                 }}
                 onOpenBuildFromGames={() => setShowBuildFromGamesModal(true)}
-                onOpenLibrary={() => setStudyNavTab('library')}
+                onOpenLibrary={() => navigateToTab('library')}
                 onOpenOnboarding={reopenOnboarding}
                 onOpenPgnModal={(repId, tab) =>
                   setPgnModalState({ open: true, tab, repertoireId: repId })
@@ -2091,7 +2113,7 @@ export default function StudyPage() {
               allNodes={allNodes}
               onOpenRepertoire={(id) => {
                 setActiveRepertoireId(id);
-                setStudyNavTab('repertoire');
+                navigateToTab('repertoire');
                 setScreenMode('repertoire');
               }}
             />
@@ -2143,7 +2165,7 @@ export default function StudyPage() {
         onRepertoireCreated={async (newRepId) => {
           await refreshDatabase();
           setActiveRepertoireId(newRepId);
-          setStudyNavTab('repertoire');
+          navigateToTab('repertoire');
           setScreenMode('repertoire');
         }}
         existingRepertoires={repertoires}

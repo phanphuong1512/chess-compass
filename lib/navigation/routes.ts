@@ -1,0 +1,48 @@
+export type StudyNavTab =
+  | 'repertoire'
+  | 'games'
+  | 'scout'
+  | 'blunder-review'
+  | 'puzzles'
+  | 'statistics'
+  | 'explorer'
+  | 'library'
+  | 'leaderboard'
+  | 'achievements';
+
+export const STUDY_TAB_PATHS: Record<StudyNavTab, string> = {
+  repertoire: '/repertoire',
+  scout: '/scout',
+  explorer: '/explorer',
+  library: '/library',
+  'blunder-review': '/mistakes',
+  puzzles: '/puzzles',
+  games: '/games',
+  statistics: '/statistics',
+  leaderboard: '/leaderboard',
+  achievements: '/achievements',
+};
+
+const PATH_TO_STUDY_TAB: Record<string, StudyNavTab> = Object.fromEntries(
+  Object.entries(STUDY_TAB_PATHS).map(([tab, path]) => [path, tab as StudyNavTab])
+);
+
+export function studyTabToPath(tab: StudyNavTab): string {
+  return STUDY_TAB_PATHS[tab] ?? '/repertoire';
+}
+
+export function pathnameToStudyTab(pathname: string): StudyNavTab {
+  const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (PATH_TO_STUDY_TAB[clean]) {
+    return PATH_TO_STUDY_TAB[clean];
+  }
+  const segmentMatch = Object.entries(PATH_TO_STUDY_TAB).find(
+    ([path]) => clean.startsWith(`${path}/`)
+  );
+  if (segmentMatch) return segmentMatch[1];
+  return 'repertoire';
+}
+
+export function isOnboardingPath(pathname: string): boolean {
+  return pathname === '/onboarding' || pathname.startsWith('/onboarding/');
+}
