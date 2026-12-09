@@ -123,7 +123,9 @@ Rules:
 ## 8. Agents must not
 
 - Deploy, run `wrangler d1 execute --remote` / `migrations apply --remote`, or touch production data.
-- Push to `main`, force-push a shared branch, or rewrite someone else's commits.
+- Push to `main` unless the repo owner asks for it in the session; even then only a fast-forward
+  of a branch that passes `npm run check` (`.claude/settings.json` allows exactly these pushes).
+- Force-push a shared branch, or rewrite someone else's commits.
 - Add a dependency without stating why in the proposal/PR.
 - Edit generated OpenSpec skill files under `.agents/skills/openspec*` by hand
   (regenerate with `npx openspec update`).

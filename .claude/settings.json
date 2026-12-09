@@ -8,13 +8,19 @@
       "Bash(npm test)",
       "Bash(npm run spec:list)",
       "Bash(npm run spec:validate)",
-      "Bash(npm run check)"
+      "Bash(npm run check)",
+      "Bash(git push origin main)",
+      "Bash(git push origin claude/modest-keller-52chye:main)",
+      "Bash(git push origin HEAD:main)"
     ],
     "deny": [
       "Bash(npm run deploy:*)",
       "Bash(npx wrangler deploy:*)",
       "Read(./.dev.vars)",
-      "Read(./.env*)"
+      "Read(./.env*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)"
     ]
   },
   "hooks": {
