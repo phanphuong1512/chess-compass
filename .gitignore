@@ -40,3 +40,4 @@ next-env.d.ts
 # Agent tooling (personal, not shared)
 .claude/settings.local.json
 .agents/settings.local.json
+scripts/library/.cache/

@@ -19,11 +19,11 @@ import {
   Edit3,
   CheckCircle2,
   Clock,
-  Circle,
-  Flag
+  Circle
 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import ChessBoard from './ChessBoard';
+import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
 import { STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { db } from '@/lib/db';
@@ -75,38 +75,10 @@ const ROOT_H = 34;
 const X_STEP = 138;
 const Y_STEP = 44;
 
-function formatSanWithPiece(formattedSan: string, isWhite: boolean): React.ReactNode {
-  const match = formattedSan.match(/^(\d+\.{1,3}\s*)(.*)$/);
-  const prefix = match ? match[1] : '';
-  const movePart = match ? match[2] : formattedSan;
-
-  let pieceIcon: string | null = null;
-  let moveNotation = movePart;
-
-  if (movePart.startsWith('N')) {
-    pieceIcon = isWhite ? '♘' : '♞';
-    moveNotation = movePart.slice(1);
-  } else if (movePart.startsWith('B')) {
-    pieceIcon = isWhite ? '♗' : '♝';
-    moveNotation = movePart.slice(1);
-  } else if (movePart.startsWith('R')) {
-    pieceIcon = isWhite ? '♖' : '♜';
-    moveNotation = movePart.slice(1);
-  } else if (movePart.startsWith('Q')) {
-    pieceIcon = isWhite ? '♕' : '♛';
-    moveNotation = movePart.slice(1);
-  } else if (movePart.startsWith('K')) {
-    pieceIcon = isWhite ? '♔' : '♚';
-    moveNotation = movePart.slice(1);
-  }
-
-  return (
-    <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
-      <span className="text-2xs opacity-75">{prefix}</span>
-      {pieceIcon && <span className="text-xs leading-none drop-shadow-xs">{pieceIcon}</span>}
-      <span className="font-bold">{moveNotation}</span>
-    </span>
-  );
+/** "12... Nf6" → { moveNumber: 12, san: "Nf6" }. */
+function splitFormattedSan(formatted: string): { moveNumber: number; san: string } {
+  const m = formatted.match(/^(\d+)\.+\s*(.*)$/);
+  return m ? { moveNumber: Number(m[1]), san: m[2] } : { moveNumber: 0, san: formatted };
 }
 
 export default function RepertoireGraph({
@@ -670,8 +642,8 @@ export default function RepertoireGraph({
             <span className="text-win font-medium">Learned</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-ink" />
-            <span className="text-ink font-medium">Due</span>
+            <span className="h-2 w-2 rounded-full bg-warn" />
+            <span className="text-warn font-medium">Due</span>
           </div>
         </div>
 
@@ -750,22 +722,11 @@ export default function RepertoireGraph({
 
               return (
                 <g key={`edge-${parent.id}-${node.id}`}>
-                  {/* Subtle shadow glow for active path */}
-                  {isActive && (
-                    <path
-                      d={pathData}
-                      fill="none"
-                      stroke="var(--ink)"
-                      strokeWidth="5"
-                      strokeOpacity="0.3"
-                    />
-                  )}
-                  {/* Main curve line */}
                   <path
                     d={pathData}
                     fill="none"
-                    stroke={isActive ? 'var(--ink)' : 'var(--line-strong)'}
-                    strokeWidth={isActive ? '2.5' : '1.5'}
+                    stroke={isActive ? GRAPH_EDGE_ACTIVE : GRAPH_EDGE_IDLE}
+                    strokeWidth={graphEdgeWidth(isActive)}
                     className="transition-colors duration-150"
                   />
                 </g>
@@ -789,8 +750,8 @@ export default function RepertoireGraph({
                   y1={y1}
                   x2={x2}
                   y2={y1}
-                  stroke={isActive ? 'var(--ink)' : 'var(--line-strong)'}
-                  strokeWidth={isActive ? '2' : '1.5'}
+                  stroke={isActive ? GRAPH_EDGE_ACTIVE : GRAPH_EDGE_IDLE}
+                  strokeWidth={graphEdgeWidth(isActive)}
                   strokeDasharray="3 3"
                 />
               );
@@ -804,21 +765,6 @@ export default function RepertoireGraph({
               const isRoot = node.depth === 0;
               const isPathActive = activeLinePathIds.has(node.id);
 
-              // Pill visual style matching ChessAtlas (lilac / purple pills)
-              let pillBg = 'bg-ink/25 text-ink border-ink/40 hover:bg-ink/40';
-              if (isRoot) {
-                pillBg = 'bg-ink/40 text-fg border-fg/80';
-              } else if (!node.isWhite) {
-                pillBg = 'bg-ink/25 text-ink border-ink/30 hover:bg-ink/40';
-              }
-
-              // Status ring/accent
-              let statusRing = '';
-              if (node.status === 'learned') {
-                statusRing = 'border-win text-win';
-              } else if (node.status === 'due') {
-                statusRing = 'border-ink text-ink';
-              }
 
               return (
                 <div
@@ -833,8 +779,7 @@ export default function RepertoireGraph({
                 >
                   {/* Root Node Header Badge */}
                   {isRoot && (
-                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-2xs font-bold text-fg border border-fg/20 whitespace-nowrap z-20">
-                      <span>♛</span>
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-2xs font-bold text-on-ink whitespace-nowrap z-20">
                       <span>{repertoire.name}</span>
                     </div>
                   )}
@@ -849,36 +794,30 @@ export default function RepertoireGraph({
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedTreeId(node.id);
-                      panToNode(node);
-                    }}
-                    className={`relative flex h-full w-full items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-mono transition duration-150 cursor-pointer select-none ${pillBg} ${statusRing} ${
-                      isSelected
-                        ? '!border-line !bg-ink !text-fg ring-2 ring-fg/90 scale-105 z-20 font-bold'
-                        : isPathActive
-                          ? 'border-ink/70'
-                          : ''
-                    }`}
-                  >
-                    {isRoot ? (
-                      <Flag className="h-4 w-4 text-fg fill-fg" />
-                    ) : (
-                      <>
-                        {formatSanWithPiece(node.formattedSan, node.isWhite)}
-                        {/* Status dot */}
-                        {node.status === 'learned' && (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-win" />
-                        )}
-                        {node.status === 'due' && (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
-                        )}
-                      </>
-                    )}
-                  </button>
+                  {isRoot ? (
+                    <GraphRootMarker
+                      current={isSelected}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTreeId(node.id);
+                        panToNode(node);
+                      }}
+                    />
+                  ) : (
+                    <GraphMovePill
+                      {...splitFormattedSan(node.formattedSan)}
+                      isWhite={node.isWhite}
+                      current={isSelected}
+                      onPath={isPathActive}
+                      status={node.status}
+                      size="md"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTreeId(node.id);
+                        panToNode(node);
+                      }}
+                    />
+                  )}
 
                   {/* Variation Collapse / Expand Badge */}
                   {node.rawChildCount > 0 && (() => {

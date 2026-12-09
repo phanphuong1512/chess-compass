@@ -1,0 +1,49 @@
+{
+  "id": "course_caro_kann",
+  "title": "Caro-Kann Defence",
+  "color": "black",
+  "moves": "1. e4 c6",
+  "firstMoves": [
+    "e4",
+    "c6"
+  ],
+  "description": "A sound, structurally healthy answer to 1.e4: ...d5 challenges the centre at once and the light-squared bishop gets out before ...e6.",
+  "summary": "Against the Classical (3.Nc3/3.Nd2 dxe4 4.Nxe4) you play 4...Bf5, trading the problem bishop and building a ...c6/...e6 shell. Against the Advance you develop ...Bf5, ...e6 and strike with ...c5. The Exchange and Panov lines lead to symmetrical or IQP structures where you know the standard plans. Two Knights and other second moves are covered as masters meet them.",
+  "lines": 92,
+  "positions": 267,
+  "maxDepth": 15,
+  "coverage": 52.2,
+  "masterGames": 111624,
+  "ideas": 12,
+  "chapters": [
+    {
+      "name": "Caro-Kann Defense: Advance Variation",
+      "lines": 35
+    },
+    {
+      "name": "Caro-Kann Defense",
+      "lines": 14
+    },
+    {
+      "name": "Caro-Kann Defense: Classical Variation",
+      "lines": 15
+    },
+    {
+      "name": "Caro-Kann Defense: Panov Attack",
+      "lines": 13
+    },
+    {
+      "name": "Caro-Kann Defense: Two Knights Attack",
+      "lines": 7
+    },
+    {
+      "name": "Caro-Kann Defense: Exchange Variation",
+      "lines": 7
+    },
+    {
+      "name": "Caro-Kann Defence",
+      "lines": 1
+    }
+  ],
+  "systems": []
+}

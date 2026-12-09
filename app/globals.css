@@ -36,6 +36,12 @@
   --scrim: oklch(0.2 0.03 266 / 0.45);
   --board-light: #e6ebf2;
   --board-dark: #8da2bf;
+  /* Move pills in the line graphs: a white move is a light pill, a black move a dark one,
+     in both themes, like the pieces themselves. */
+  --move-w: oklch(0.975 0.004 260);
+  --move-w-fg: oklch(0.22 0.03 266);
+  --move-b: oklch(0.28 0.026 266);
+  --move-b-fg: oklch(0.96 0.006 260);
 }
 
 :root[data-theme='dark'] {
@@ -86,6 +92,10 @@
   --color-ink: var(--ink);
   --color-ink-strong: var(--ink-strong);
   --color-on-ink: var(--on-ink);
+  --color-move-w: var(--move-w);
+  --color-move-w-fg: var(--move-w-fg);
+  --color-move-b: var(--move-b);
+  --color-move-b-fg: var(--move-b-fg);
   --color-mark: var(--mark);
   --color-on-mark: var(--on-mark);
   --color-win: var(--win);

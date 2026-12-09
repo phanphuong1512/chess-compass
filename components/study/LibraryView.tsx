@@ -4,33 +4,28 @@ import React, { useState } from 'react';
 import { Chess } from 'chess.js';
 import { Plus, Check, Search } from 'lucide-react';
 import MiniBoard from './MiniBoard';
-import { MASTER_COURSES, type LibraryCourse } from '@/lib/chess/libraryCourses';
+import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 
 
 interface LibraryViewProps {
-  onAddCourseToRepertoire: (course: LibraryCourse) => Promise<void>;
+  onAddCourseToRepertoire: (course: LibraryCourse & { pgn: string }) => Promise<void>;
 }
 
-function diagramFen(course: LibraryCourse): string {
+function diagram(course: LibraryCourse): { fen: string; lastMove?: [string, string] } {
   const chess = new Chess();
-  for (const m of course.firstMoves) {
+  let lastMove: [string, string] | undefined;
+  for (const san of course.firstMoves) {
     try {
-      chess.move(m.san);
+      const m = chess.move(san);
+      lastMove = [m.from, m.to];
     } catch {
       break;
     }
   }
-  return chess.fen();
+  return { fen: chess.fen(), lastMove };
 }
 
-function lastMoveOf(course: LibraryCourse): [string, string] | undefined {
-  const m = course.firstMoves[course.firstMoves.length - 1];
-  return m ? [m.from, m.to] : undefined;
-}
-
-function lineCount(course: LibraryCourse): number {
-  return Math.max(1, (course.pgn.match(/\[Event /g) || []).length);
-}
+const NUM = new Intl.NumberFormat('en-US');
 
 export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -38,19 +33,27 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
   const [cloningId, setCloningId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
 
+  const [error, setError] = useState<string | null>(null);
+
+  const q = searchTerm.toLowerCase();
   const filteredCourses = MASTER_COURSES.filter((c) => {
     const matchesSearch =
-      c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.moves.toLowerCase().includes(searchTerm.toLowerCase());
+      c.title.toLowerCase().includes(q) ||
+      c.moves.toLowerCase().includes(q) ||
+      c.chapters.some((ch) => ch.name.toLowerCase().includes(q));
     const matchesColor = filterColor === 'all' || c.color === filterColor;
     return matchesSearch && matchesColor;
   });
 
   const handleClone = async (course: LibraryCourse) => {
     setCloningId(course.id);
+    setError(null);
     try {
-      await onAddCourseToRepertoire(course);
+      const pgn = await loadCoursePgn(course.id);
+      await onAddCourseToRepertoire({ ...course, pgn });
       setAddedIds((prev) => new Set(prev).add(course.id));
+    } catch {
+      setError(`Could not add ${course.title}. Check your connection and try again.`);
     } finally {
       setCloningId(null);
     }
@@ -63,7 +66,12 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
           <div>
             <h1 className="font-narrow text-3xl font-bold text-fg">Opening library</h1>
             <p className="mt-1 max-w-xl text-sm text-fg-2">
-              Starter repertoires you can copy into your own collection, then edit and train like any other.
+              Master-level repertoires built from the Lichess Masters database: every reply masters play
+              often enough is covered, each of your moves is checked by engine, and the key positions
+              explain the plan. Copy one, then edit and train it like your own.
+            </p>
+            <p className="mt-2 text-xs tabular-nums text-fg-3">
+              {MASTER_COURSES.length} courses · {NUM.format(MASTER_COURSES.reduce((s, c) => s + c.lines, 0))} lines
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -98,11 +106,25 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
           </div>
         </div>
 
-        {/* Courses Grid */}
+        {error && (
+          <p role="alert" className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
+            {error}
+          </p>
+        )}
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredCourses.map((course) => {
             const isAdded = addedIds.has(course.id);
             const isCloning = cloningId === course.id;
+            const { fen, lastMove } = diagram(course);
+            const stats = [
+              { label: 'Lines', value: NUM.format(course.lines) },
+              { label: 'Moves to learn', value: NUM.format(course.positions) },
+              { label: 'Up to move', value: String(course.maxDepth) },
+              { label: 'Master coverage', value: `${course.coverage}%` },
+            ];
+            const shownChapters = course.chapters.slice(0, 5);
+            const moreChapters = course.chapters.slice(5);
 
             return (
               <article
@@ -110,21 +132,61 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                 className="flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-ink/50"
               >
                 <div className="flex gap-4">
-                  <MiniBoard
-                    fen={diagramFen(course)}
-                    orientation={course.color}
-                    lastMove={lastMoveOf(course)}
-                    size={104}
-                    label={`Position after ${course.moves}`}
-                  />
+                  <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={104} label={`Position after ${course.moves}`} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-fg-3">For {course.color === 'white' ? 'White' : 'Black'}</p>
                     <h3 className="mt-0.5 text-base font-semibold leading-snug text-fg">{course.title}</h3>
                     <p className="mt-1 text-sm tabular-nums text-fg-2">{course.moves}</p>
-                    <p className="mt-1 text-xs tabular-nums text-fg-3">{lineCount(course)} lines</p>
+                    <p className="mt-1 text-xs text-fg-3 tabular-nums">
+                      {NUM.format(course.masterGames)} master games · {course.ideas} annotated ideas
+                    </p>
                   </div>
                 </div>
-                <p className="mt-3 flex-1 text-xs leading-relaxed text-fg-2">{course.description}</p>
+
+                <dl className="mt-3 grid grid-cols-4 gap-px overflow-hidden rounded-lg border border-line bg-line text-center">
+                  {stats.map((st) => (
+                    <div key={st.label} className="bg-sunken px-1 py-1.5">
+                      <dd className="font-narrow text-base font-bold leading-tight text-fg tabular-nums">{st.value}</dd>
+                      <dt className="text-2xs leading-tight text-fg-3">{st.label}</dt>
+                    </div>
+                  ))}
+                </dl>
+
+                <p className="mt-3 text-xs leading-relaxed text-fg-2">{course.description}</p>
+
+                <div className="mt-3 flex-1">
+                  <p className="text-2xs font-semibold uppercase tracking-wide text-fg-3">
+                    {course.chapters.length} chapters
+                  </p>
+                  <ul className="mt-1 space-y-0.5 text-xs">
+                    {shownChapters.map((ch) => (
+                      <li key={ch.name} className="flex justify-between gap-2">
+                        <span className="truncate text-fg-2">{ch.name}</span>
+                        <span className="shrink-0 tabular-nums text-fg-3">{ch.lines}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {moreChapters.length > 0 && (
+                    <details className="mt-0.5 text-xs">
+                      <summary className="cursor-pointer text-ink hover:text-ink-strong">
+                        {moreChapters.length} more chapters
+                      </summary>
+                      <ul className="mt-1 space-y-0.5">
+                        {moreChapters.map((ch) => (
+                          <li key={ch.name} className="flex justify-between gap-2">
+                            <span className="truncate text-fg-2">{ch.name}</span>
+                            <span className="shrink-0 tabular-nums text-fg-3">{ch.lines}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  <details className="mt-2 text-xs">
+                    <summary className="cursor-pointer text-ink hover:text-ink-strong">What this repertoire aims for</summary>
+                    <p className="mt-1 leading-relaxed text-fg-2">{course.summary}</p>
+                  </details>
+                </div>
+
                 <div className="mt-4">
                   <button
                     type="button"
@@ -142,7 +204,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                         <span>Added to your repertoires</span>
                       </>
                     ) : isCloning ? (
-                      <span>Adding…</span>
+                      <span className="tabular-nums">Adding {NUM.format(course.lines)} lines…</span>
                     ) : (
                       <>
                         <Plus className="h-4 w-4" aria-hidden="true" />

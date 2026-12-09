@@ -34,7 +34,8 @@ import {
   type LineStatus,
   type RepLine,
 } from '@/lib/chess/explorer';
-import { MASTER_COURSES } from '@/lib/chess/libraryCourses';
+import { loadAllCourses } from '@/lib/chess/libraryCourses';
+import type { CourseSource } from '@/lib/chess/explorer';
 import ChessBoard from './ChessBoard';
 import EvalBar from './EvalBar';
 import LiveEngineBar from './LiveEngineBar';
@@ -272,7 +273,17 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const repMoves = useMemo(() => repertoireMovesAt(repLines, fen), [repLines, fen]);
   const db = useOpeningDatabase(fen, source);
   const rows = useMemo(() => mergeMoveRows(repMoves, db.result), [repMoves, db.result]);
-  const courses = useMemo(() => coursesAt(MASTER_COURSES, fen), [fen]);
+  const [courseSources, setCourseSources] = useState<CourseSource[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadAllCourses()
+      .then((all) => alive && setCourseSources(all))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const courses = useMemo(() => coursesAt(courseSources, fen), [courseSources, fen]);
   const tree = useMemo(() => buildLineTree(through, fen, review, cardsByNode), [through, fen, review, cardsByNode]);
 
   const engine = useStockfishLive(fen, engineOn);

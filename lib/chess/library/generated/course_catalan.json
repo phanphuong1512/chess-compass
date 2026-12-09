@@ -1,0 +1,40 @@
+{
+  "id": "course_catalan",
+  "title": "Catalan Opening",
+  "color": "white",
+  "moves": "1. d4 Nf6 2. c4 e6 3. g3",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e6",
+    "g3"
+  ],
+  "description": "Fianchetto the king's bishop against ...e6 and press on the long diagonal. Kramnik's and Carlsen's way of squeezing the Queen's Gambit Declined.",
+  "summary": "In the Open Catalan Black takes on c4 and you regain the pawn with Qc2 or Qa4 while the g2-bishop eyes b7. In the Closed Catalan you finish development and expand with Qc2, Rd1 and e4. Against ...Bb4+ you block with Bd2 and keep the pressure. Lines follow master practice to the point where the plan is set.",
+  "lines": 101,
+  "positions": 310,
+  "maxDepth": 16,
+  "coverage": 52.6,
+  "masterGames": 32437,
+  "ideas": 0,
+  "chapters": [
+    {
+      "name": "Catalan Opening",
+      "lines": 39
+    },
+    {
+      "name": "Catalan Opening: Open Defense",
+      "lines": 44
+    },
+    {
+      "name": "Bogo-Indian Defense: Retreat Variation",
+      "lines": 13
+    },
+    {
+      "name": "Catalan Opening: Closed",
+      "lines": 5
+    }
+  ],
+  "systems": []
+}

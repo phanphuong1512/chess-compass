@@ -1,0 +1,66 @@
+{
+  "id": "course_queens_gambit",
+  "title": "Queen's Gambit",
+  "color": "white",
+  "moves": "1. d4 d5 2. c4",
+  "firstMoves": [
+    "d4",
+    "d5",
+    "c4"
+  ],
+  "description": "Offer the c-pawn to win the centre. Covers the Declined, the Slav and the Accepted the way masters play them.",
+  "summary": "Against the QGD you develop with Nc3, Nf3 and Bg5 or Bf4 and know the minority attack in the Carlsbad structure. Against the Slav you keep the c-pawn tension with Nf3 and Nc3. Against the Accepted you regain the pawn with e3 and Bxc4 or take the centre with e4.",
+  "lines": 97,
+  "positions": 354,
+  "maxDepth": 16,
+  "coverage": 46.4,
+  "masterGames": 215722,
+  "ideas": 0,
+  "chapters": [
+    {
+      "name": "Queen's Gambit Declined",
+      "lines": 25
+    },
+    {
+      "name": "Semi-Slav Defense: Anti-Moscow Gambit",
+      "lines": 5
+    },
+    {
+      "name": "Semi-Slav Defense",
+      "lines": 9
+    },
+    {
+      "name": "Slav Defense: Czech Variation",
+      "lines": 12
+    },
+    {
+      "name": "Queen's Gambit Accepted",
+      "lines": 10
+    },
+    {
+      "name": "Slav Defense: Chebanenko Variation",
+      "lines": 10
+    },
+    {
+      "name": "Queen's Gambit Accepted: Classical Defense",
+      "lines": 7
+    },
+    {
+      "name": "Semi-Slav Defense: Chigorin Defense",
+      "lines": 5
+    },
+    {
+      "name": "Slav Defense: Modern Line",
+      "lines": 5
+    },
+    {
+      "name": "Slav Defense",
+      "lines": 5
+    },
+    {
+      "name": "Tarrasch Defense",
+      "lines": 4
+    }
+  ],
+  "systems": []
+}

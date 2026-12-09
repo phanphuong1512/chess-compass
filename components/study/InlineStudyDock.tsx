@@ -17,6 +17,7 @@ import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/che
 import { computeRepertoireCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
 import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
+import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
 
 interface InlineStudyDockProps {
   dag: RepertoireDAG;
@@ -64,6 +65,7 @@ const PAD_X = 24;
 const PAD_Y = 20;
 const PILL_W = 70;
 const PILL_H = 22;
+const ROOT_W = 22;
 
 export default function InlineStudyDock({
   dag,
@@ -434,7 +436,7 @@ export default function InlineStudyDock({
                     className="absolute inset-0 pointer-events-none"
                   >
                     {graphLayout.edgesToDraw.map(({ from, to, isActive }, i) => {
-                      const x1 = from.x + (from.ply === 0 ? 18 : PILL_W);
+                      const x1 = from.x + (from.ply === 0 ? ROOT_W : PILL_W);
                       const y1 = from.y + PILL_H / 2;
                       const x2 = to.x;
                       const y2 = to.y + PILL_H / 2;
@@ -444,8 +446,8 @@ export default function InlineStudyDock({
                           key={`edge-${i}-${to.key}`}
                           d={`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`}
                           fill="none"
-                          stroke={isActive ? 'var(--ink)' : 'var(--line-strong)'}
-                          strokeWidth={isActive ? 2 : 1.25}
+                          stroke={isActive ? GRAPH_EDGE_ACTIVE : GRAPH_EDGE_IDLE}
+                          strokeWidth={graphEdgeWidth(isActive)}
                         />
                       );
                     })}
@@ -456,20 +458,9 @@ export default function InlineStudyDock({
                     if (n.ply === 0) {
                       const isRootCurrent = currentNodeId === n.nodeId;
                       return (
-                        <button
-                          key={n.key}
-                          type="button"
-                          onClick={() => onSelectGraphPath([], STARTING_FEN)}
-                          style={{
-                            position: 'absolute',
-                            left: n.x,
-                            top: n.y + 3,
-                          }}
-                          className={`h-4 w-4 rotate-45 rounded-[3px] bg-ink border border-ink transition-transform hover:scale-110 cursor-pointer ${
-                            isRootCurrent ? 'ring-2 ring-fg/80' : ''
-                          }`}
-                          title="Starting Position"
-                        />
+                        <div key={n.key} style={{ position: 'absolute', left: n.x, top: n.y, width: ROOT_W, height: PILL_H }}>
+                          <GraphRootMarker current={isRootCurrent} onClick={() => onSelectGraphPath([], STARTING_FEN)} />
+                        </div>
                       );
                     }
 
@@ -489,33 +480,15 @@ export default function InlineStudyDock({
                         }}
                         className="group"
                       >
-                        <button
-                          type="button"
+                        <GraphMovePill
+                          san={n.san}
+                          moveNumber={n.moveNumber}
+                          isWhite={n.isWhite}
+                          current={isCurrent}
+                          onPath={isActivePath}
+                          gap={n.isGapNode}
                           onClick={() => onSelectGraphPath(n.edgesFromRoot, n.fen)}
-                          className={`w-full h-full flex items-center justify-center gap-0.5 rounded-[4px] px-1 text-2xs border transition cursor-pointer truncate ${
-                            isCurrent
-                              ? 'bg-ink text-on-ink border-ink font-extrabold ring-2 ring-ink/40'
-                              : isActivePath
-                              ? 'bg-ink/80 text-on-ink border-ink/70 font-bold'
-                              : n.isWhite
-                              ? 'bg-fg text-on-ink border-fg/60 font-bold hover:brightness-95'
-                              : 'bg-raised text-fg border-fg/15 font-bold hover:border-fg/35'
-                          }`}
-                          title={`${prefix}${n.san}`}
-                        >
-                          <span className="opacity-70 text-2xs shrink-0">{prefix}</span>
-                          <SanMoveFigurine
-                            san={n.san}
-                            color={n.isWhite ? 'white' : 'black'}
-                            size={10}
-                          />
-                          {n.isGapNode && (
-                            <span
-                              className="ml-0.5 h-1.5 w-1.5 rounded-full bg-loss shrink-0"
-                              title="Unprepared gap"
-                            />
-                          )}
-                        </button>
+                        />
                         {n.edge && onDeleteMove && (
                           <button
                             type="button"

@@ -1,0 +1,59 @@
+{
+  "id": "course_kings_indian",
+  "title": "King's Indian Defence",
+  "color": "black",
+  "moves": "1. d4 Nf6 2. c4 g6",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "g6"
+  ],
+  "description": "Let White build a big centre, then hit it with ...e5 and attack on the kingside. The fighting choice of Fischer, Kasparov and Radjabov.",
+  "summary": "The set-up is ...Bg7, ...d6, ...O-O and ...e5 against almost everything. When White closes the centre with d5 you play ...Ne7, ...Nd7 or ...Ne8 and push ...f5: the Mar del Plata race of your kingside storm against White's c5 break. Against the Sämisch, Four Pawns, Averbakh and Fianchetto systems the same ...e5 or ...c5 levers apply.",
+  "lines": 89,
+  "positions": 289,
+  "maxDepth": 16,
+  "coverage": 56.6,
+  "masterGames": 156503,
+  "ideas": 0,
+  "chapters": [
+    {
+      "name": "King's Indian Defense: Orthodox Variation",
+      "lines": 26
+    },
+    {
+      "name": "King's Indian Defense",
+      "lines": 21
+    },
+    {
+      "name": "King's Indian Defense: Fianchetto Variation",
+      "lines": 5
+    },
+    {
+      "name": "King's Indian Defense: Sämisch Variation",
+      "lines": 13
+    },
+    {
+      "name": "King's Indian Defense: Normal Variation",
+      "lines": 8
+    },
+    {
+      "name": "King's Indian Defense: Averbakh Variation",
+      "lines": 6
+    },
+    {
+      "name": "King's Indian Defense: Four Pawns Attack",
+      "lines": 6
+    },
+    {
+      "name": "Benoni Defense",
+      "lines": 2
+    },
+    {
+      "name": "Indian Defense",
+      "lines": 2
+    }
+  ],
+  "systems": []
+}

@@ -82,7 +82,7 @@ const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
 const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
-const TrainingSession = dynamic(() => import('@/components/study/TrainingSession'));
+const LessonSession = dynamic(() => import('@/components/study/LessonSession'));
 const ExplorerView = dynamic(() => import('@/components/study/ExplorerView'));
 const MistakeReviewView = dynamic(() => import('@/components/study/MistakeReviewView'));
 const PgnImportExportModal = dynamic(() => import('@/components/study/PgnImportExportModal'));
@@ -180,6 +180,7 @@ export default function StudyWorkspace() {
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
   const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'explorer' | 'info'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
+  const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
 
   // ChessFlare Screener Workspace state
   const [chaptersOpen, setChaptersOpen] = useState(true);
@@ -941,13 +942,14 @@ export default function StudyWorkspace() {
           const currentChess = new Chess();
           for (const m of course.firstMoves || []) {
             const fromFen = currentChess.fen();
-            const moveRes = currentChess.move(m.san);
+            const san = typeof m === 'string' ? m : m.san;
+            const moveRes = currentChess.move(san);
             if (moveRes) {
               const toFen = currentChess.fen();
               await recordMoveInD1({
                 fromFen,
                 toFen,
-                san: m.san,
+                san: moveRes.san,
                 uci: moveRes.from + moveRes.to,
                 repertoireId: newRep.id,
               });
@@ -1011,16 +1013,17 @@ export default function StudyWorkspace() {
 
   // Training handlers
   const handleStartTrainingWithMode = useCallback(
-    (mode: 'review' | 'learn' | 'overstudy', filterNodeIds?: string[]) => {
+    (mode: 'review' | 'learn' | 'overstudy', filterNodeIds?: string[], title?: string) => {
       setTrainingMode(mode);
+      setTrainingTitle(title ?? null);
       setTrainingFilterNodeIds(filterNodeIds && filterNodeIds.length > 0 ? filterNodeIds : null);
       setIsTraining(true);
     },
     []
   );
 
-  // Training cards filtered strictly by active repertoire and selected chapter
-  const trainingCards = useMemo(() => {
+  // Cards of the active repertoire; the lesson picks its lines (chapter / variation) itself.
+  const repertoireCards = useMemo(() => {
     let cards = allCards;
     if (activeRepertoireId) {
       const repEdges = allEdges.filter((e) => e.repertoireId === activeRepertoireId);
@@ -1032,12 +1035,8 @@ export default function StudyWorkspace() {
           (!c.repertoireId || c.repertoireId === activeRepertoireId)
       );
     }
-    if (trainingFilterNodeIds && trainingFilterNodeIds.length > 0) {
-      const filterSet = new Set(trainingFilterNodeIds);
-      cards = cards.filter((c) => filterSet.has(c.nodeId));
-    }
     return cards;
-  }, [allCards, activeRepertoireId, allEdges, trainingFilterNodeIds]);
+  }, [allCards, activeRepertoireId, allEdges]);
 
   const handleUpdateCard = useCallback(async (card: FSRSCard, log?: ReviewLog) => {
     setAllCards((prev) => {
@@ -1434,7 +1433,7 @@ export default function StudyWorkspace() {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar */}
         <header className="shrink-0 h-14 border-b border-line bg-canvas px-3 sm:px-5 flex items-center justify-between gap-3 z-20">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {/* Mobile Hamburger toggle */}
             <button
               type="button"
@@ -1450,7 +1449,7 @@ export default function StudyWorkspace() {
               <button
                 type="button"
                 onClick={() => setScreenMode('dashboard')}
-                className="flex items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer group"
+                className="flex shrink-0 items-center gap-1.5 text-xs font-bold text-fg-2 hover:text-fg transition-colors cursor-pointer group"
                 title="Back to My Repertoire"
               >
                 <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
@@ -1461,11 +1460,11 @@ export default function StudyWorkspace() {
 
             {/* Title / Breadcrumb */}
             {studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
-              <div className="flex items-center gap-2 truncate">
-                <span className="text-sm font-bold text-fg truncate max-w-[200px] sm:max-w-md">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate text-sm font-bold text-fg sm:max-w-md">
                   {activeRepertoire?.name || 'Repertoire'}
                 </span>
-                <span className="rounded-full bg-fg/10 px-2 py-0.2 text-2xs font-bold text-fg">
+                <span className="shrink-0 rounded-full bg-fg/10 px-2 text-2xs font-bold text-fg">
                   {activeRepertoire?.color === 'white' ? 'White' : 'Black'}
                 </span>
               </div>
@@ -1497,7 +1496,7 @@ export default function StudyWorkspace() {
           </div>
 
           {/* Right Action Controls */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             {isTraining ? (
               <button
                 type="button"
@@ -1651,8 +1650,9 @@ export default function StudyWorkspace() {
         <div className="flex-1 overflow-y-auto">
           {/* Active Training Session */}
           {isTraining ? (
-            <TrainingSession
-              cards={trainingCards}
+            <LessonSession
+              key={`${trainingMode}|${trainingFilterNodeIds?.join(',') ?? 'all'}`}
+              cards={repertoireCards}
               nodes={nodesMap}
               edges={edgesMap}
               onUpdateCard={handleUpdateCard}
@@ -1660,6 +1660,7 @@ export default function StudyWorkspace() {
               orientation={activeRepertoire?.color || orientation}
               repertoireId={activeRepertoire?.id}
               repertoireName={activeRepertoire?.name}
+              chapterTitle={trainingTitle ?? undefined}
               lines={repertoireLines}
               filterNodeIds={trainingFilterNodeIds}
               mode={trainingMode}

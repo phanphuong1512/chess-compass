@@ -1,0 +1,40 @@
+{
+  "id": "course_italian",
+  "title": "Italian Game",
+  "color": "white",
+  "moves": "1. e4 e5 2. Nf3 Nc6 3. Bc4",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "Bc4"
+  ],
+  "description": "The modern Giuoco Piano: c3, d3, a slow manoeuvre with the queen's knight and a long positional fight. The main weapon of today's elite against 1...e5.",
+  "summary": "Against 3...Bc5 you build c3 and d3, castle, play a4 and Re1, and route the b1-knight via d2-f1-g3; d3-d4 comes only when prepared. Against the Two Knights 3...Nf6 you choose the quiet 4.d3, which avoids the forcing Fried Liver theory. You learn when to break with d4 and when to aim pieces at the kingside.",
+  "lines": 68,
+  "positions": 160,
+  "maxDepth": 14,
+  "coverage": 68,
+  "masterGames": 51257,
+  "ideas": 0,
+  "chapters": [
+    {
+      "name": "Italian Game: Classical Variation",
+      "lines": 41
+    },
+    {
+      "name": "Italian Game: Two Knights Defense",
+      "lines": 23
+    },
+    {
+      "name": "Italian Game",
+      "lines": 3
+    },
+    {
+      "name": "Scotch Game",
+      "lines": 1
+    }
+  ],
+  "systems": []
+}

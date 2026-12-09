@@ -1,0 +1,96 @@
+{
+  "id": "course_english",
+  "title": "English Opening",
+  "color": "white",
+  "moves": "1. c4",
+  "firstMoves": [
+    "c4"
+  ],
+  "description": "Control d5 from the flank, fianchetto the king's bishop and choose the structure. A flexible system that can transpose to many openings on your terms.",
+  "summary": "Against 1...e5 you play a reversed Sicilian with Nc3, g3 and Bg2. Against 1...c5 you meet the Symmetrical with the same set-up, and against 1...Nf6 and 1...e6 you keep options open for d4 later. The course follows master practice and stops where the pawn structure and plans are fixed.",
+  "lines": 118,
+  "positions": 369,
+  "maxDepth": 13,
+  "coverage": 25.9,
+  "masterGames": 206316,
+  "ideas": 0,
+  "chapters": [
+    {
+      "name": "English Opening: King's English Variation",
+      "lines": 28
+    },
+    {
+      "name": "English Opening: Symmetrical Variation",
+      "lines": 15
+    },
+    {
+      "name": "English Opening",
+      "lines": 12
+    },
+    {
+      "name": "English Opening: Anglo-Indian Defense",
+      "lines": 10
+    },
+    {
+      "name": "Réti Opening: Anglo-Slav Variation",
+      "lines": 6
+    },
+    {
+      "name": "Queen's Gambit Declined: Exchange Variation",
+      "lines": 6
+    },
+    {
+      "name": "King's Indian Defense",
+      "lines": 4
+    },
+    {
+      "name": "King's Indian Defense: Orthodox Variation",
+      "lines": 5
+    },
+    {
+      "name": "English Opening: Agincourt Defense",
+      "lines": 7
+    },
+    {
+      "name": "Modern Defense",
+      "lines": 4
+    },
+    {
+      "name": "Queen's Gambit Declined",
+      "lines": 5
+    },
+    {
+      "name": "Semi-Slav Defense",
+      "lines": 5
+    },
+    {
+      "name": "Catalan Opening",
+      "lines": 3
+    },
+    {
+      "name": "Sicilian Defense",
+      "lines": 2
+    },
+    {
+      "name": "Queen's Indian Defense",
+      "lines": 2
+    },
+    {
+      "name": "Old Indian Defense",
+      "lines": 1
+    },
+    {
+      "name": "Tarrasch Defense",
+      "lines": 1
+    },
+    {
+      "name": "Slav Defense",
+      "lines": 1
+    },
+    {
+      "name": "Grünfeld Defense",
+      "lines": 1
+    }
+  ],
+  "systems": []
+}

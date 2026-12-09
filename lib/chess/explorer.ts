@@ -235,52 +235,84 @@ export interface CourseHit {
   id: string;
   title: string;
   color: 'white' | 'black';
-  /** Chapters of the course that reach this position. */
+  /** Lines of the course that pass through this position. */
   lines: number;
   /** Moves the course plays from here, most chapters first. */
   next: Array<{ san: string; lines: number }>;
 }
 
-const parsedCache = new Map<string, ParsedMoveNode[][]>();
-
-function courseChapters(c: CourseSource): ParsedMoveNode[][] {
-  const key = `${c.id}:${c.pgn.length}`;
-  const hit = parsedCache.get(key);
-  if (hit) return hit;
-  const chapters = splitPgnIntoChapters(c.pgn).map((ch) => {
-    try {
-      return parseChapterTree(ch.body).allNodes;
-    } catch {
-      return [];
-    }
-  });
-  parsedCache.set(key, chapters);
-  return chapters;
+interface CourseIndexEntry {
+  lines: number;
+  next: Map<string, number>;
 }
 
-/** Library courses that reach the position, with the moves they recommend from it. */
+const indexCache = new Map<string, Map<string, CourseIndexEntry>>();
+
+/** Per position of a course: how many of its lines pass through, and which moves they play next. */
+function courseIndex(c: CourseSource): Map<string, CourseIndexEntry> {
+  const key = `${c.id}:${c.pgn.length}`;
+  const hit = indexCache.get(key);
+  if (hit) return hit;
+  const index = new Map<string, CourseIndexEntry>();
+  const entry = (id: string) => {
+    let e = index.get(id);
+    if (!e) {
+      e = { lines: 0, next: new Map() };
+      index.set(id, e);
+    }
+    return e;
+  };
+  // Lines are distinct move sequences: a line repeated in two chapters counts once.
+  const seen = new Set<string>();
+  for (const ch of splitPgnIntoChapters(c.pgn)) {
+    let nodes: ParsedMoveNode[];
+    try {
+      nodes = parseChapterTree(ch.body).allNodes;
+    } catch {
+      continue;
+    }
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    for (const leaf of nodes.filter((n) => n.children.length === 0)) {
+      const path: ParsedMoveNode[] = [];
+      for (let n: ParsedMoveNode | undefined = leaf; n; n = n.parentId ? byId.get(n.parentId) : undefined) path.unshift(n);
+      const sig = path.map((n) => n.san).join(' ');
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const touched = new Set<string>();
+      for (const n of path) {
+        const before = fenToNodeId(n.fenBefore);
+        const after = fenToNodeId(n.fenAfter);
+        const e = entry(before);
+        if (!touched.has(before)) {
+          e.lines++;
+          touched.add(before);
+        }
+        e.next.set(n.san, (e.next.get(n.san) ?? 0) + 1);
+        if (!touched.has(after)) {
+          entry(after).lines++;
+          touched.add(after);
+        }
+      }
+    }
+  }
+  indexCache.set(key, index);
+  return index;
+}
+
+/** Library courses that reach the position, with the number of lines through it and their next moves. */
 export function coursesAt(courses: CourseSource[], fen: string): CourseHit[] {
   const id = fenToNodeId(fen);
   const hits: CourseHit[] = [];
   for (const c of courses) {
-    let lines = 0;
-    const next = new Map<string, number>();
-    for (const nodes of courseChapters(c)) {
-      const from = nodes.filter((n) => fenToNodeId(n.fenBefore) === id);
-      const reached = from.length > 0 || nodes.some((n) => fenToNodeId(n.fenAfter) === id);
-      if (!reached) continue;
-      lines++;
-      for (const san of new Set(from.map((n) => n.san))) next.set(san, (next.get(san) ?? 0) + 1);
-    }
-    if (lines > 0) {
-      hits.push({
-        id: c.id,
-        title: c.title,
-        color: c.color,
-        lines,
-        next: [...next.entries()].map(([san, n]) => ({ san, lines: n })).sort((a, b) => b.lines - a.lines),
-      });
-    }
+    const e = courseIndex(c).get(id);
+    if (!e || e.lines === 0) continue;
+    hits.push({
+      id: c.id,
+      title: c.title,
+      color: c.color,
+      lines: e.lines,
+      next: [...e.next.entries()].map(([san, n]) => ({ san, lines: n })).sort((a, b) => b.lines - a.lines),
+    });
   }
   return hits.sort((a, b) => b.lines - a.lines);
 }

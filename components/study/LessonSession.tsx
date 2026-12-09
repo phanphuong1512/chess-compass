@@ -1,0 +1,517 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import { ArrowDownUp, Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
+import ChessBoard from './ChessBoard';
+import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
+import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
+import { fenToNodeId } from '@/lib/chess/dag';
+import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { RepertoireDAG } from '@/lib/chess/dag';
+import {
+  buildLessonSteps,
+  cardNeeds,
+  introMessage,
+  moveLabel,
+  nagNote,
+  pickLessonLines,
+  ratingFor,
+  type LessonMode,
+  type LessonStep,
+} from '@/lib/chess/lesson';
+
+interface Props {
+  cards: FSRSCard[];
+  nodes: Map<string, RepertoireNode>;
+  edges: Map<string, RepertoireEdge[]>;
+  onUpdateCard: (card: FSRSCard, log?: ReviewLog) => void;
+  onComplete: () => void;
+  orientation?: 'white' | 'black';
+  repertoireId?: string;
+  repertoireName?: string;
+  /** Chapter or variation being trained, for the header and the intro. */
+  chapterTitle?: string;
+  lines?: RepertoireLine[];
+  /** Leaf node ids: train only the lines that end there. */
+  filterNodeIds?: string[] | null;
+  mode?: LessonMode;
+  onOpenSrsSettings?: () => void;
+}
+
+type FeedKind = 'coach' | 'opponent' | 'you' | 'wrong' | 'done';
+interface FeedItem {
+  id: number;
+  kind: FeedKind;
+  label?: string;
+  text?: string;
+}
+
+type Phase = 'play' | 'opponent' | 'retry' | 'lineDone' | 'sessionDone' | 'empty';
+
+const OPP_DELAY = 550;
+const AUTO_NEXT_KEY = 'cc:lesson:autoNext';
+
+const MODE_META: Record<LessonMode, { title: string; Icon: typeof GraduationCap }> = {
+  learn: { title: 'Learn', Icon: GraduationCap },
+  review: { title: 'Review', Icon: RotateCcw },
+  overstudy: { title: 'Practice', Icon: Brain },
+};
+
+function stepText(step: LessonStep): string | undefined {
+  const parts = [step.note, nagNote(step.nag), step.opening && !step.note ? `This is the ${step.opening}.` : null].filter(Boolean);
+  return parts.length ? parts.join(' ') : undefined;
+}
+
+export default function LessonSession({
+  cards,
+  nodes,
+  edges,
+  onUpdateCard,
+  onComplete,
+  orientation: color = 'white',
+  repertoireId,
+  repertoireName,
+  chapterTitle,
+  lines: providedLines,
+  filterNodeIds,
+  mode = 'learn',
+  onOpenSrsSettings,
+}: Props) {
+  const srs = useMemo(() => loadSrsSettings(repertoireId), [repertoireId]);
+
+  // Freeze the card snapshot and line list when the session starts, so grading mid-session
+  // does not reshuffle the lines under the learner.
+  const startCards = useRef(cards);
+  const cardMap = useRef(new Map<string, FSRSCard>());
+  if (cardMap.current.size === 0) {
+    for (const c of startCards.current) {
+      if (!repertoireId || !c.repertoireId || c.repertoireId === repertoireId) cardMap.current.set(c.nodeId, c);
+    }
+  }
+  const [lines] = useState<RepertoireLine[]>(() => {
+    let base = providedLines?.length
+      ? providedLines
+      : extractRepertoireLines(new RepertoireDAG([...nodes.values()], [...edges.values()].flat()), repertoireId ?? '');
+    if (filterNodeIds?.length) {
+      // Leaf ids pick exact lines; other node ids (a chapter's nodes) pick every line through them.
+      const set = new Set(filterNodeIds);
+      const leaves = base.filter((l) => set.has(l.leafNodeId));
+      const through = leaves.length ? leaves : base.filter((l) => l.nodeIds.some((id) => set.has(id)));
+      if (through.length) base = through;
+    }
+    return pickLessonLines(base, mode, color, cardMap.current);
+  });
+
+  const annotationFor = useCallback(
+    (fromFen: string, san: string) => edges.get(fenToNodeId(fromFen))?.find((e) => e.san === san)?.annotation,
+    [edges]
+  );
+
+  const [lineIdx, setLineIdx] = useState(0);
+  const line = lines[lineIdx];
+  const steps = useMemo(() => (line ? buildLessonSteps(line, color, annotationFor) : []), [line, color, annotationFor]);
+  const ourSteps = useMemo(() => steps.map((s, i) => (s.ours ? i : -1)).filter((i) => i >= 0), [steps]);
+
+  const [ply, setPly] = useState(0);
+  const [phase, setPhase] = useState<Phase>(lines.length ? 'opponent' : 'empty');
+  const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [missed, setMissed] = useState<number[]>([]);
+  const [retryIdx, setRetryIdx] = useState(0);
+  const [wrongOnStep, setWrongOnStep] = useState(0);
+  const [hinted, setHinted] = useState(false);
+  const [flash, setFlash] = useState<{ fen: string; squares: [string, string] } | null>(null);
+  const [okSquares, setOkSquares] = useState<[string, string] | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [stats, setStats] = useState({ correct: 0, total: 0, linesDone: 0 });
+  const [srsNote, setSrsNote] = useState<string | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [autoNext, setAutoNext] = useState(false);
+  const graded = useRef(new Set<string>());
+  const feedId = useRef(0);
+  const feedEnd = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    setAutoNext(localStorage.getItem(AUTO_NEXT_KEY) === '1');
+  }, []);
+  useEffect(() => () => timers.current.forEach((t) => clearTimeout(t)), []);
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
+
+  const push = useCallback((item: Omit<FeedItem, 'id'>) => {
+    setFeed((f) => [...f, { ...item, id: ++feedId.current }]);
+  }, []);
+
+  useEffect(() => {
+    feedEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [feed.length]);
+
+  const side = (white: boolean) => (white ? 'White' : 'Black');
+  const title = chapterTitle || repertoireName || 'this repertoire';
+
+  // Start each line: intro, then let the opponent move or prompt the learner.
+  useEffect(() => {
+    if (!line) return;
+    setPly(0);
+    setMissed([]);
+    setRetryIdx(0);
+    setWrongOnStep(0);
+    setHinted(false);
+    setFlash(null);
+    setOkSquares(null);
+    setFeed([]);
+    feedId.current = 0;
+    if (lineIdx === 0) push({ kind: 'coach', text: introMessage(mode, title, color, lines.length) });
+    else push({ kind: 'coach', label: `Line ${lineIdx + 1} of ${lines.length}`, text: line.formattedMoves.length > 90 ? undefined : line.formattedMoves });
+    setPhase('opponent');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineIdx, line]);
+
+  const current = steps[ply];
+
+  // Opponent moves are played automatically; your moves get a prompt.
+  useEffect(() => {
+    if (phase !== 'opponent' || !line) return;
+    if (ply >= steps.length) {
+      finishMainPass();
+      return;
+    }
+    const step = steps[ply];
+    if (step.ours) {
+      setPhase('play');
+      if (mode === 'learn') {
+        push({ kind: 'coach', label: `Your move · ${moveLabel(step.move.san, ply)}`, text: stepText(step) ?? 'Play the move shown by the arrow.' });
+      } else {
+        push({ kind: 'coach', text: 'Your turn: find the right move.' });
+      }
+      return;
+    }
+    later(() => {
+      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step) });
+      setPly((p) => p + 1);
+    }, ply === 0 ? 300 : OPP_DELAY);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, ply, steps]);
+
+  function finishMainPass() {
+    setMissed((m) => {
+      if (m.length > 0) {
+        push({ kind: 'coach', label: 'Fix your mistakes', text: `Let's play the ${m.length === 1 ? 'move' : `${m.length} moves`} you missed once more.` });
+        setRetryIdx(0);
+        setWrongOnStep(0);
+        setHinted(false);
+        setPhase('retry');
+      } else {
+        completeLine();
+      }
+      return m;
+    });
+  }
+
+  function completeLine() {
+    setPhase('lineDone');
+    setStats((s) => ({ ...s, linesDone: s.linesDone + 1 }));
+    const last = lineIdx + 1 >= lines.length;
+    push({ kind: 'done', label: 'Line complete', text: last ? 'That was the last line of this session.' : autoNext ? 'Next line in a moment…' : undefined });
+    if (last) later(() => setPhase('sessionDone'), 1400);
+    else if (autoNext) later(() => setLineIdx((i) => i + 1), 1300);
+  }
+
+  const activeStepIdx = phase === 'retry' ? missed[retryIdx] : ply;
+  const activeStep = steps[activeStepIdx];
+  const boardFen = flash?.fen ?? (activeStep ? activeStep.move.fromFen : steps[steps.length - 1]?.move.toFen ?? 'start');
+  const prevMove = phase === 'retry' ? steps[activeStepIdx - 1]?.move : steps[ply - 1]?.move;
+  const lastMove = flash
+    ? { from: flash.squares[0], to: flash.squares[1] }
+    : prevMove
+      ? { from: prevMove.uci.slice(0, 2), to: prevMove.uci.slice(2, 4) }
+      : null;
+
+  const yourTurn = (phase === 'play' || phase === 'retry') && !!activeStep?.ours && !flash;
+  const showArrow = yourTurn && (mode === 'learn' && phase === 'play' ? true : hinted);
+  const arrows = showArrow && activeStep ? [{ from: activeStep.move.uci.slice(0, 2), to: activeStep.move.uci.slice(2, 4), color: 'yellow' }] : [];
+
+  const grade = useCallback(
+    (step: LessonStep, result: { wrong: boolean; hinted: boolean }) => {
+      const nodeId = fenToNodeId(step.move.toFen);
+      if (graded.current.has(nodeId)) return;
+      const card = cardMap.current.get(nodeId);
+      const rating = ratingFor(mode, cardNeeds(card, Date.now()), result);
+      if (rating === null) return;
+      graded.current.add(nodeId);
+      const base = card ?? createCard(nodeId, repertoireId);
+      const strict = rating < 3 && srs.strictGrading ? { ...base, state: 'relearning' as const, scheduledDays: 0 } : base;
+      const { card: next, log } = scheduleReview(strict, rating, srs);
+      cardMap.current.set(nodeId, next);
+      onUpdateCard(next, log);
+      setSrsNote(rating === 1 ? 'Scheduled again soon' : `Next review in ${formatInterval(next.scheduledDays)}`);
+    },
+    [mode, onUpdateCard, repertoireId, srs]
+  );
+
+  const handleMove = useCallback(
+    (mv: { from: string; to: string; san: string; promotion?: string }) => {
+      if (!yourTurn || !activeStep) return;
+      const expected = activeStep.move;
+      const uci = mv.from + mv.to + (mv.promotion ?? '');
+      const correct = mv.san === expected.san || uci === expected.uci;
+
+      if (!correct) {
+        let after = boardFen;
+        try {
+          const c = new Chess(boardFen);
+          c.move({ from: mv.from, to: mv.to, promotion: mv.promotion ?? 'q' });
+          after = c.fen();
+        } catch {}
+        setFlash({ fen: after, squares: [mv.from, mv.to] });
+        later(() => setFlash(null), 650);
+        setStreak(0);
+        const tries = wrongOnStep + 1;
+        setWrongOnStep(tries);
+        if (phase === 'play') {
+          if (tries === 1) {
+            setStats((s) => ({ ...s, total: s.total + 1 }));
+            setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
+            grade(activeStep, { wrong: true, hinted });
+          }
+        }
+        push({ kind: 'wrong', text: tries >= 2 ? `${mv.san} is not in your repertoire. Follow the arrow.` : `${mv.san} is not the move. Try again.` });
+        if (tries >= 2) setHinted(true);
+        return;
+      }
+
+      // Correct.
+      setOkSquares([mv.from, mv.to]);
+      later(() => setOkSquares(null), 500);
+      if (phase === 'play') {
+        if (wrongOnStep === 0) {
+          setStats((s) => ({ ...s, correct: s.correct + 1, total: s.total + 1 }));
+          setStreak((s) => s + 1);
+          if (hinted && mode !== 'learn') setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
+          grade(activeStep, { wrong: false, hinted: hinted && mode !== 'learn' });
+        }
+        // Turn the prompt into a record of the move, with its idea in review mode.
+        setFeed((f) => {
+          const copy = [...f];
+          for (let i = copy.length - 1; i >= 0; i--) {
+            if (copy[i].kind === 'coach' && (copy[i].label?.startsWith('Your move') || copy[i].text?.startsWith('Your turn'))) {
+              copy[i] = { id: copy[i].id, kind: 'you', label: `You · ${moveLabel(expected.san, activeStepIdx)}`, text: mode === 'learn' ? copy[i].text : stepText(activeStep) };
+              break;
+            }
+          }
+          return copy.filter((x) => x.kind !== 'wrong');
+        });
+        setWrongOnStep(0);
+        setHinted(false);
+        setPly((p) => p + 1);
+        setPhase('opponent');
+      } else {
+        // Retry pass.
+        push({ kind: 'you', label: `You · ${moveLabel(expected.san, activeStepIdx)}`, text: 'Fixed.' });
+        setWrongOnStep(0);
+        setHinted(false);
+        if (retryIdx + 1 < missed.length) setRetryIdx((i) => i + 1);
+        else completeLine();
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [yourTurn, activeStep, activeStepIdx, boardFen, wrongOnStep, phase, hinted, mode, grade, retryIdx, missed, push]
+  );
+
+  const nextLine = useCallback(() => {
+    if (lineIdx + 1 < lines.length) setLineIdx((i) => i + 1);
+    else setPhase('sessionDone');
+  }, [lineIdx, lines.length]);
+
+  const showHint = useCallback(() => {
+    if (!yourTurn || hinted) return;
+    setHinted(true);
+    if (mode !== 'learn' && phase === 'play') setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
+  }, [yourTurn, hinted, mode, phase, activeStepIdx]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.key === 'h' || e.key === 'H') showHint();
+      else if (e.key === 'Escape') onComplete();
+      else if ((e.key === 'n' || e.key === 'ArrowRight') && phase === 'lineDone') nextLine();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showHint, onComplete, nextLine, phase]);
+
+  const ourDone = ourSteps.filter((i) => i < ply).length + (phase === 'lineDone' || phase === 'sessionDone' ? 0 : 0);
+  const lineProgress = ourSteps.length ? Math.round((Math.min(ourDone, ourSteps.length) / ourSteps.length) * 100) : 0;
+  const sessionProgress = lines.length ? ((stats.linesDone + (phase === 'lineDone' ? 0 : lineProgress / 100)) / lines.length) * 100 : 0;
+  const Meta = MODE_META[mode];
+  const boardOrientation = flipped ? (color === 'white' ? 'black' : 'white') : color;
+
+  if (phase === 'empty' || phase === 'sessionDone') {
+    const acc = stats.total ? Math.round((stats.correct / stats.total) * 100) : 0;
+    return (
+      <div className="flex min-h-full items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-ink/12 text-ink">
+            {phase === 'empty' ? <Compass className="h-6 w-6" /> : <Check className="h-6 w-6" />}
+          </span>
+          <h2 className="mt-3 font-narrow text-2xl font-bold text-fg">
+            {phase === 'empty' ? (mode === 'review' ? 'Nothing due' : 'Nothing new to learn') : 'Session complete'}
+          </h2>
+          <p className="mt-1 text-sm text-fg-2">
+            {phase === 'empty'
+              ? mode === 'review'
+                ? 'Every move in these lines is scheduled for later. Practice them anyway or learn new lines.'
+                : 'You have learned every move in these lines. Review or practice them instead.'
+              : `${stats.linesDone} ${stats.linesDone === 1 ? 'line' : 'lines'} · ${acc}% first-try accuracy · best streak ${streak}`}
+          </p>
+          {srsNote && phase === 'sessionDone' && <p className="mt-1 text-xs text-fg-3">{srsNote}</p>}
+          <button type="button" onClick={onComplete} className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink hover:bg-ink-strong">
+            Back to repertoire
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="px-4 pt-3 sm:px-6">
+        <div
+          className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10"
+          role="progressbar"
+          aria-label="Session progress"
+          aria-valuenow={Math.round(sessionProgress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div className="h-full rounded-full bg-mark transition-[width] duration-500" style={{ width: `${sessionProgress}%` }} />
+        </div>
+      </div>
+
+      <div className="mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col gap-4 p-4 sm:px-6 lg:flex-row lg:items-start">
+        <div className="mx-auto w-full max-w-[min(640px,calc(100dvh-140px))] lg:mx-0 lg:flex-1">
+          <ChessBoard
+            fen={boardFen}
+            orientation={boardOrientation}
+            interactive={yourTurn}
+            onMove={handleMove}
+            lastMove={lastMove}
+            arrows={arrows}
+            incorrectSquares={flash?.squares ?? null}
+            correctSquares={okSquares}
+          />
+        </div>
+
+        <aside className="flex min-h-[420px] w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[min(640px,calc(100dvh-140px))] lg:w-[400px] lg:shrink-0">
+          <header className="border-b border-line px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink/12 text-ink">
+                <Meta.Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-fg">{Meta.title}</p>
+                <p className="truncate text-xs text-fg-2">{title}</p>
+              </div>
+              {streak >= 2 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-bold tabular-nums text-warn" title="Streak">
+                  <Flame className="h-3.5 w-3.5" aria-hidden="true" /> {streak}
+                </span>
+              )}
+              <button type="button" onClick={() => setFlipped((f) => !f)} aria-label="Flip board" className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-2 hover:bg-sunken hover:text-fg">
+                <ArrowDownUp className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={onComplete} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 hover:text-fg">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 flex items-center gap-3">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
+                <div className="h-full rounded-full bg-win transition-[width] duration-300" style={{ width: `${lineProgress}%` }} />
+              </div>
+              <span className="text-xs tabular-nums text-fg-2">
+                Line {lineIdx + 1}/{lines.length}
+              </span>
+            </div>
+          </header>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
+            <div className="flex gap-3">
+              <span className="sticky top-0 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-on-ink" aria-hidden="true">
+                <Compass className="h-5 w-5" />
+              </span>
+              <ol className="min-w-0 flex-1 space-y-2.5">
+                {feed.map((item, i) => {
+                  const latest = i === feed.length - 1;
+                  const tone =
+                    item.kind === 'wrong'
+                      ? 'border-loss/50 bg-loss/10'
+                      : item.kind === 'done'
+                        ? 'border-win/50 bg-win/10'
+                        : latest
+                          ? 'border-ink bg-raised'
+                          : 'border-line bg-surface';
+                  return (
+                    <li key={item.id} className={`rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed transition-colors ${tone} ${latest ? 'text-fg' : 'text-fg-2'}`}>
+                      {item.label && (
+                        <p className={`text-xs font-bold tabular-nums ${item.kind === 'you' ? 'text-ink' : item.kind === 'done' ? 'text-win' : item.kind === 'opponent' ? 'text-fg-2' : 'text-fg'}`}>
+                          {item.label}
+                        </p>
+                      )}
+                      {item.text && <p className={item.label ? 'mt-0.5' : ''}>{item.text}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <div ref={feedEnd} />
+          </div>
+
+          <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
+            <button
+              type="button"
+              onClick={showHint}
+              disabled={!yourTurn || hinted || (mode === 'learn' && phase === 'play')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg hover:border-warn disabled:opacity-40"
+            >
+              <Lightbulb className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> Hint
+              <kbd className="text-2xs text-fg-3">H</kbd>
+            </button>
+            <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-fg-2">
+              <input
+                type="checkbox"
+                checked={autoNext}
+                onChange={(e) => {
+                  setAutoNext(e.target.checked);
+                  localStorage.setItem(AUTO_NEXT_KEY, e.target.checked ? '1' : '0');
+                }}
+                className="accent-[var(--ink)]"
+              />
+              Auto-next
+            </label>
+            <button
+              type="button"
+              onClick={nextLine}
+              disabled={phase !== 'lineDone'}
+              aria-label="Next line"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-strong px-2.5 text-xs font-semibold text-fg hover:border-ink disabled:opacity-40"
+            >
+              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> Next
+            </button>
+          </footer>
+          {(srsNote || onOpenSrsSettings) && mode !== 'overstudy' && (
+            <div className="flex items-center justify-between border-t border-line bg-sunken px-4 py-1.5 text-2xs text-fg-3">
+              <span className="tabular-nums">{srsNote ?? 'Spaced repetition on'}</span>
+              {onOpenSrsSettings && (
+                <button type="button" onClick={onOpenSrsSettings} className="hover:text-fg">
+                  SRS settings
+                </button>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

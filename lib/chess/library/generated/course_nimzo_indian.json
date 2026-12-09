@@ -1,0 +1,53 @@
+{
+  "id": "course_nimzo_indian",
+  "title": "Nimzo-Indian Defence",
+  "color": "black",
+  "moves": "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e6",
+    "Nc3",
+    "Bb4"
+  ],
+  "description": "Pin the c3-knight, fight for e4 and be ready to give the bishop for a knight to saddle White with doubled c-pawns. One of the most respected defences to 1.d4.",
+  "summary": "Against 4.Qc2 and 4.e3 (Rubinstein) you castle and choose between ...d5, ...c5 and ...b6 set-ups following master practice. Against 4.a3 (Sämisch) and the Kmoch 4.f3 you aim for ...c5 and ...d5 to hit the c4-pawn. The key question in every line: when to take on c3, and whether White's bishop pair or your better structure counts more.",
+  "lines": 99,
+  "positions": 329,
+  "maxDepth": 16,
+  "coverage": 50.8,
+  "masterGames": 90864,
+  "ideas": 0,
+  "chapters": [
+    {
+      "name": "Nimzo-Indian Defense: Classical Variation",
+      "lines": 30
+    },
+    {
+      "name": "Nimzo-Indian Defense: Normal Variation",
+      "lines": 35
+    },
+    {
+      "name": "Nimzo-Indian Defense: Sämisch Variation",
+      "lines": 9
+    },
+    {
+      "name": "Nimzo-Indian Defense: Reshevsky Variation",
+      "lines": 7
+    },
+    {
+      "name": "Nimzo-Indian Defense",
+      "lines": 9
+    },
+    {
+      "name": "Nimzo-Indian Defense: Three Knights Variation",
+      "lines": 8
+    },
+    {
+      "name": "Nimzo-Indian Defence",
+      "lines": 1
+    }
+  ],
+  "systems": []
+}

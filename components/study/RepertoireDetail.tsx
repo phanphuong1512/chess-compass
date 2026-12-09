@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react';
 import {
-  BookOpen,
   GraduationCap,
   RotateCcw,
   Brain,
@@ -14,17 +13,14 @@ import {
   Clock,
   Target,
   Library,
-  ChevronRight,
-  CheckCircle2
 } from 'lucide-react';
 import { CastleTurret } from '@phosphor-icons/react';
 import { ChessKnightIcon } from '@/components/icons/ChessPieceIcons';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
 import { RepertoireDAG } from '@/lib/chess/dag';
-import {
-  extractRepertoireLines,
-  buildRepertoireChapters,
-} from '@/lib/chess/repertoireTree';
+import { extractRepertoireLines } from '@/lib/chess/repertoireTree';
+import { buildChapterTree } from '@/lib/chess/chapterTree';
+import ChapterBrowser from './ChapterBrowser';
 import { isCardDueForReview, loadSrsSettings } from '@/lib/fsrs/scheduler';
 import { computeRepertoireCoverage } from '@/lib/chess/chessbookBuilder';
 
@@ -33,7 +29,7 @@ interface RepertoireDetailProps {
   allNodes: RepertoireNode[];
   allEdges: RepertoireEdge[];
   allCards: FSRSCard[];
-  onStartTraining: (mode: 'learn' | 'review' | 'overstudy', filterNodeIds?: string[]) => void;
+  onStartTraining: (mode: 'learn' | 'review' | 'overstudy', filterNodeIds?: string[], title?: string) => void;
   onOpenGraph: () => void;
   onSelectChapter: (chapterLineMoves: string[]) => void;
   onEditRepertoire?: () => void;
@@ -122,7 +118,7 @@ export default function RepertoireDetail({
   const { chapters, coverage } = useMemo(() => {
     const dag = new RepertoireDAG(allNodes, allEdges);
     const lines = repEdges.length > 0 ? extractRepertoireLines(dag, repertoire.id) : [];
-    const chaps = buildRepertoireChapters(lines, repertoire.color, repCards);
+    const chaps = buildChapterTree(lines, repertoire.color, repCards);
     const cov = computeRepertoireCoverage(dag, repertoire.id, repertoire.color, 50);
     return { chapters: chaps, coverage: cov };
   }, [allNodes, allEdges, repertoire.id, repertoire.color, repEdges.length, repCards]);
@@ -209,7 +205,7 @@ export default function RepertoireDetail({
         <div className="mt-6 flex items-center gap-4">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-fg/10">
             <div
-              className="h-full rounded-full transition duration-500"
+              className="h-full rounded-full bg-ink transition-[width] duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -229,7 +225,7 @@ export default function RepertoireDetail({
             >
               <GraduationCap className="h-4 w-4 stroke-[2.5]" />
               <span>Learn</span>
-              <span className="rounded-full bg-sunken px-1.5 py-0.2 text-2xs font-black">
+              <span className="rounded-full bg-on-ink/20 px-1.5 text-2xs font-black tabular-nums text-on-ink">
                 {newCardsCount}
               </span>
             </button>
@@ -243,7 +239,7 @@ export default function RepertoireDetail({
               <RotateCcw className="h-3.5 w-3.5 text-ink" />
               <span>Review</span>
               {dueCards.length > 0 && (
-                <span className="rounded-full bg-ink/20 px-1.5 py-0.2 text-2xs font-bold text-ink">
+                <span className="rounded-full bg-ink/20 px-1.5 text-2xs font-bold tabular-nums text-ink">
                   {dueCards.length}
                 </span>
               )}
@@ -282,103 +278,11 @@ export default function RepertoireDetail({
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* CHAPTERS SECTION (MATCHING SCREENSHOT 2) */}
-      {/* ========================================================================= */}
-      <div>
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-fg tracking-tight">Chapters</h2>
-          <span className="text-xs font-medium text-fg-2">{chapters.length} chapters</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {chapters.map((chap) => (
-            <div
-              key={chap.id}
-              onClick={() =>
-                onSelectChapter(
-                  chap.keyMoves.length > 0
-                    ? chap.keyMoves
-                    : chap.lines[0]?.moves.map((m) => m.san) || []
-                )
-              }
-              className="group flex flex-col justify-between rounded-2xl border border-fg/[0.08] bg-surface/90 p-5 backdrop-blur-md transition hover:border-fg/20 hover:bg-raised cursor-pointer"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex gap-3.5 items-start">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink/10 text-ink border border-ink/20">
-                    <BookOpen className="h-4 w-4" />
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-bold text-fg group-hover:text-ink transition-colors">
-                      {chap.title}
-                    </h3>
-                    <p className="text-xs text-fg-2 mt-0.5">
-                      {chap.subtitle}. {chap.learnedCount} of {chap.totalPositions} positions learned, {chap.lines.length} lines
-                    </p>
-                  </div>
-                </div>
-
-                {/* Circular Progress Badge */}
-                <div className="shrink-0 flex items-center justify-center">
-                  {chap.progressPercent === 100 ? (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-win/15 border border-win/30 text-win font-bold text-2xs">
-                      100%
-                    </div>
-                  ) : chap.progressPercent > 0 ? (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/15 border border-ink/30 text-ink font-bold text-2xs">
-                      {chap.progressPercent}%
-                    </div>
-                  ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-fg/5 border border-fg/10 text-fg-3 font-medium text-2xs">
-                      0%
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Bottom Action Pill */}
-              <div className="mt-5 flex items-center justify-between pt-3 border-t border-fg/[0.04]">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStartTraining(chap.actionType, chap.allNodeIds);
-                  }}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    chap.actionType === 'review'
-                      ? 'bg-ink/20 border border-ink/40 text-ink hover:bg-ink/30'
-                      : chap.actionType === 'overstudy'
-                        ? 'border border-fg/10 bg-fg/5 hover:bg-fg/10 text-fg'
-                        : 'bg-win/20 border border-win/40 text-win hover:bg-win/30'
-                  }`}
-                >
-                  {chap.actionType === 'review' ? (
-                    <RotateCcw className="h-3.5 w-3.5 text-ink" />
-                  ) : chap.actionType === 'overstudy' ? (
-                    <Brain className="h-3.5 w-3.5 text-ink" />
-                  ) : (
-                    <GraduationCap className="h-3.5 w-3.5 text-win" />
-                  )}
-                  <span>
-                    {chap.actionType === 'review'
-                      ? 'Review'
-                      : chap.actionType === 'overstudy'
-                        ? 'Overstudy'
-                        : 'Learn'}
-                  </span>
-                  <span className="rounded-full bg-sunken px-1 py-0.1 text-2xs font-bold">
-                    {chap.actionCount}
-                  </span>
-                </button>
-
-                <ChevronRight className="h-4 w-4 text-fg-3 group-hover:translate-x-1 group-hover:text-fg transition" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <ChapterBrowser
+        chapters={chapters}
+        color={repertoire.color}
+        onTrain={(mode, leafIds, title) => onStartTraining(mode, leafIds, title)}
+      />
     </div>
   );
 }
