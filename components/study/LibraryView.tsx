@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState } from 'react';
 import { Chess } from 'chess.js';
 import { Plus, Check, Search } from 'lucide-react';
@@ -25,9 +26,9 @@ function diagram(course: LibraryCourse): { fen: string; lastMove?: [string, stri
   return { fen: chess.fen(), lastMove };
 }
 
-const NUM = new Intl.NumberFormat('en-US');
-
 export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProps) {
+  const { t, tp, num } = useI18n();
+  const COLOR_LABEL = { all: t('All'), white: t('White'), black: t('Black') } as const;
   const [searchTerm, setSearchTerm] = useState('');
   const [filterColor, setFilterColor] = useState<'all' | 'white' | 'black'>('all');
   const [cloningId, setCloningId] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
       await onAddCourseToRepertoire({ ...course, pgn });
       setAddedIds((prev) => new Set(prev).add(course.id));
     } catch {
-      setError(`Could not add ${course.title}. Check your connection and try again.`);
+      setError(t('Could not add {name}. Check your connection and try again.', { name: course.title }));
     } finally {
       setCloningId(null);
     }
@@ -64,14 +65,12 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-narrow text-3xl font-bold text-fg">Opening library</h1>
+            <h1 className="font-narrow text-3xl font-bold text-fg">{t('Opening library')}</h1>
             <p className="mt-1 max-w-xl text-sm text-fg-2">
-              Master-level repertoires built from the Lichess Masters database: every reply masters play
-              often enough is covered, each of your moves is checked by engine, and the key positions
-              explain the plan. Copy one, then edit and train it like your own.
+              {t('Master-level repertoires built from the Lichess Masters database: every reply masters play often enough is covered, each of your moves is checked by engine, and the key positions explain the plan. Copy one, then edit and train it like your own.')}
             </p>
             <p className="mt-2 text-xs tabular-nums text-fg-3">
-              {MASTER_COURSES.length} courses · {NUM.format(MASTER_COURSES.reduce((s, c) => s + c.lines, 0))} lines
+              {tp(MASTER_COURSES.length, '{n} course', '{n} courses')} · {tp(MASTER_COURSES.reduce((s, c) => s + c.lines, 0), '{n} line', '{n} lines')}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -81,25 +80,25 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search openings…"
-                aria-label="Search openings"
+                placeholder={t('Search openings…')}
+                aria-label={t('Search openings')}
                 name="library-search"
                 autoComplete="off"
                 className="w-48 rounded-lg border border-line-strong bg-surface py-1.5 pl-8 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
               />
             </div>
-            <div className="flex rounded-lg bg-sunken p-0.5 text-xs" role="group" aria-label="Colour">
+            <div className="flex rounded-lg bg-sunken p-0.5 text-xs" role="group" aria-label={t('Colour')}>
               {(['all', 'white', 'black'] as const).map((c) => (
                 <button
                   key={c}
                   type="button"
                   aria-pressed={filterColor === c}
                   onClick={() => setFilterColor(c)}
-                  className={`rounded-md px-2.5 py-1 font-semibold capitalize transition-colors ${
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
                     filterColor === c ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                   }`}
                 >
-                  {c}
+                  {COLOR_LABEL[c]}
                 </button>
               ))}
             </div>
@@ -118,10 +117,10 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
             const isCloning = cloningId === course.id;
             const { fen, lastMove } = diagram(course);
             const stats = [
-              { label: 'Lines', value: NUM.format(course.lines) },
-              { label: 'Moves to learn', value: NUM.format(course.positions) },
-              { label: 'Up to move', value: String(course.maxDepth) },
-              { label: 'Master coverage', value: `${course.coverage}%` },
+              { label: t('Lines'), value: num(course.lines) },
+              { label: t('Moves to learn'), value: num(course.positions) },
+              { label: t('Up to move'), value: String(course.maxDepth) },
+              { label: t('Master coverage'), value: `${course.coverage}%` },
             ];
             const shownChapters = course.chapters.slice(0, 5);
             const moreChapters = course.chapters.slice(5);
@@ -132,13 +131,13 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                 className="flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-ink/50"
               >
                 <div className="flex gap-4">
-                  <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={104} label={`Position after ${course.moves}`} />
+                  <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={104} label={t('Position after {moves}', { moves: course.moves })} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-fg-3">For {course.color === 'white' ? 'White' : 'Black'}</p>
+                    <p className="text-xs text-fg-3">{course.color === 'white' ? t('For White') : t('For Black')}</p>
                     <h3 className="mt-0.5 text-base font-semibold leading-snug text-fg">{course.title}</h3>
                     <p className="mt-1 text-sm tabular-nums text-fg-2">{course.moves}</p>
                     <p className="mt-1 text-xs text-fg-3 tabular-nums">
-                      {NUM.format(course.masterGames)} master games · {course.ideas} annotated ideas
+                      {tp(course.masterGames, '{n} master game', '{n} master games')} · {tp(course.ideas, '{n} annotated idea', '{n} annotated ideas')}
                     </p>
                   </div>
                 </div>
@@ -156,7 +155,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
 
                 <div className="mt-3 flex-1">
                   <p className="text-2xs font-semibold uppercase tracking-wide text-fg-3">
-                    {course.chapters.length} chapters
+                    {tp(course.chapters.length, '{n} chapter', '{n} chapters')}
                   </p>
                   <ul className="mt-1 space-y-0.5 text-xs">
                     {shownChapters.map((ch) => (
@@ -169,7 +168,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                   {moreChapters.length > 0 && (
                     <details className="mt-0.5 text-xs">
                       <summary className="cursor-pointer text-ink hover:text-ink-strong">
-                        {moreChapters.length} more chapters
+                        {tp(moreChapters.length, '{n} more chapter', '{n} more chapters')}
                       </summary>
                       <ul className="mt-1 space-y-0.5">
                         {moreChapters.map((ch) => (
@@ -182,7 +181,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                     </details>
                   )}
                   <details className="mt-2 text-xs">
-                    <summary className="cursor-pointer text-ink hover:text-ink-strong">What this repertoire aims for</summary>
+                    <summary className="cursor-pointer text-ink hover:text-ink-strong">{t('What this repertoire aims for')}</summary>
                     <p className="mt-1 leading-relaxed text-fg-2">{course.summary}</p>
                   </details>
                 </div>
@@ -201,14 +200,14 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
                     {isAdded ? (
                       <>
                         <Check className="h-4 w-4" aria-hidden="true" />
-                        <span>Added to your repertoires</span>
+                        <span>{t('Added to your repertoires')}</span>
                       </>
                     ) : isCloning ? (
-                      <span className="tabular-nums">Adding {NUM.format(course.lines)} lines…</span>
+                      <span className="tabular-nums">{tp(course.lines, 'Adding {n} line…', 'Adding {n} lines…')}</span>
                     ) : (
                       <>
                         <Plus className="h-4 w-4" aria-hidden="true" />
-                        <span>Add to my repertoires</span>
+                        <span>{t('Add to my repertoires')}</span>
                       </>
                     )}
                   </button>

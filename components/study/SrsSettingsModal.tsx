@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar, Sliders, RotateCcw, Check, ShieldAlert, Clock } from 'lucide-react';
 import type { SrsSettings } from '@/types/chess';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import {
   DEFAULT_SRS_SETTINGS,
   SRS_STEP_DAYS,
@@ -26,8 +27,10 @@ export default function SrsSettingsModal({
   repertoireName,
   onSaved,
 }: SrsSettingsModalProps) {
+  const { t, tp } = useI18n();
+  const defaultSteps = SRS_STEP_DAYS.join(', ');
   const [settings, setSettings] = useState<SrsSettings>(DEFAULT_SRS_SETTINGS);
-  const [stepsInput, setStepsInput] = useState<string>('1, 3, 7, 14, 30');
+  const [stepsInput, setStepsInput] = useState<string>(SRS_STEP_DAYS.join(', '));
   const [savedToast, setSavedToast] = useState(false);
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export default function SrsSettingsModal({
 
   const handleResetDefault = () => {
     setSettings({ ...DEFAULT_SRS_SETTINGS });
-    setStepsInput('1, 3, 7, 14, 30');
+    setStepsInput(defaultSteps);
   };
 
   return (
@@ -88,6 +91,7 @@ export default function SrsSettingsModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('Close')}
             className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -96,13 +100,13 @@ export default function SrsSettingsModal({
           <div className="mb-5">
             <div className="flex items-center gap-2 text-ink text-2xs font-bold mb-1">
               <Calendar className="h-3.5 w-3.5" />
-              <span>Spaced Repetition Schedule</span>
+              <span>{t('Spaced repetition schedule')}</span>
             </div>
-            <h2 className="text-xl font-bold text-fg">SRS Method & Review Intervals</h2>
+            <h2 className="text-xl font-bold text-fg">{t('Review method and intervals')}</h2>
             <p className="text-xs text-fg-2 mt-0.5">
               {repertoireName
-                ? `Configure spaced repetition intervals for "${repertoireName}".`
-                : 'Configure how learned positions are scheduled for long-term retention.'}
+                ? t('Set how positions from "{name}" come back for review.', { name: repertoireName })
+                : t('Set how learned positions come back for review.')}
             </p>
           </div>
 
@@ -110,7 +114,7 @@ export default function SrsSettingsModal({
             {/* Mode Switcher */}
             <div>
               <label className="block text-xs font-semibold text-fg mb-2">
-                Scheduling Method
+                {t('Scheduling method')}
               </label>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -123,13 +127,13 @@ export default function SrsSettingsModal({
                   }`}
                 >
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-xs font-bold text-ink">Fixed Step Ladder</span>
+                    <span className="text-xs font-bold text-ink">{t('Fixed step ladder')}</span>
                     <span className="rounded bg-ink/20 px-1.5 py-0.5 text-2xs font-bold text-ink">
-                      Recommended
+                      {t('Recommended')}
                     </span>
                   </div>
                   <span className="text-2xs text-fg-2 mt-1">
-                    1 → 3 → 7 → 14 → 30 days progression
+                    {tp(effectiveSteps.length, '{n} step: {steps} days', '{n} steps: {steps} days', { steps: effectiveSteps.join(' → ') })}
                   </span>
                 </button>
 
@@ -144,10 +148,10 @@ export default function SrsSettingsModal({
                 >
                   <div className="flex items-center gap-1.5">
                     <Sliders className="h-3.5 w-3.5 text-ink" />
-                    <span className="text-xs font-bold text-ink">Adaptive FSRS-6</span>
+                    <span className="text-xs font-bold text-ink">{t('Adaptive FSRS-6')}</span>
                   </div>
                   <span className="text-2xs text-fg-2 mt-1">
-                    Dynamic memory stability & retention curve
+                    {t('Intervals adapt to how well you remember each position')}
                   </span>
                 </button>
               </div>
@@ -158,14 +162,14 @@ export default function SrsSettingsModal({
               <div className="rounded-xl border border-fg/10 bg-sunken p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-fg">
-                    Review Intervals (Days)
+                    {t('Review intervals (days)')}
                   </span>
                   <button
                     type="button"
                     onClick={handleResetDefault}
                     className="flex items-center gap-1 text-2xs text-ink hover:text-ink cursor-pointer"
                   >
-                    <RotateCcw className="h-3 w-3" /> Reset 1, 3, 7, 14, 30
+                    <RotateCcw className="h-3 w-3" /> {t('Reset to {steps}', { steps: defaultSteps })}
                   </button>
                 </div>
 
@@ -173,7 +177,7 @@ export default function SrsSettingsModal({
                   type="text"
                   value={stepsInput}
                   onChange={(e) => setStepsInput(e.target.value)}
-                  placeholder="1, 3, 7, 14, 30"
+                  placeholder={defaultSteps}
                   className="w-full rounded-lg border border-fg/10 bg-canvas px-3 py-2 font-mono text-xs text-ink outline-none focus:border-ink/70"
                 />
 
@@ -183,10 +187,10 @@ export default function SrsSettingsModal({
                     <React.Fragment key={`${idx}-${day}`}>
                       <div className="flex flex-col items-center rounded-lg border border-ink/25 bg-ink/10 px-2.5 py-1.5">
                         <span className="text-2xs text-fg-2 font-bold">
-                          Step {idx + 1}
+                          {t('Step {n}', { n: idx + 1 })}
                         </span>
                         <span className="text-xs font-extrabold text-ink">
-                          {day} {day === 1 ? 'day' : 'days'}
+                          {tp(day, '{n} day', '{n} days')}
                         </span>
                       </div>
                       {idx < effectiveSteps.length - 1 && (
@@ -197,16 +201,14 @@ export default function SrsSettingsModal({
                 </div>
 
                 <p className="text-2xs text-fg-2 leading-relaxed">
-                  Clean recall (<strong className="text-win">Good</strong>) advances one step.{' '}
-                  Using a hint (<strong className="text-ink">Hard</strong>) repeats the current step.{' '}
-                  A wrong move (<strong className="text-loss">Again</strong>) triggers immediate retry and resets to Day 1.
+                  {t('A correct move without a hint moves the position up one step. With a hint, the step is repeated (or the position goes back to the first step with strict grading). A wrong move is asked again at once and the position restarts from the first step.')}
                 </p>
               </div>
             ) : (
               <div className="rounded-xl border border-fg/10 bg-sunken p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-fg">
-                    Target Retention Rate
+                    {t('Target retention')}
                   </span>
                   <span className="font-mono text-xs font-bold text-ink">
                     {Math.round(settings.desiredRetention * 100)}%
@@ -227,9 +229,9 @@ export default function SrsSettingsModal({
                   className="w-full accent-ink cursor-pointer"
                 />
                 <div className="flex justify-between text-2xs text-fg-3">
-                  <span>75% (Fewer reviews)</span>
-                  <span>90% (Optimal)</span>
-                  <span>97% (High intensity)</span>
+                  <span>{t('75% (fewer reviews)')}</span>
+                  <span>{t('90% (default)')}</span>
+                  <span>{t('97% (more reviews)')}</span>
                 </div>
               </div>
             )}
@@ -241,10 +243,10 @@ export default function SrsSettingsModal({
                   <Clock className="h-4 w-4 text-win shrink-0" />
                   <div>
                     <div className="text-xs font-semibold text-fg">
-                      Unlock due reviews at start of day
+                      {t('Open reviews at the start of the day')}
                     </div>
                     <div className="text-2xs text-fg-2">
-                      Cards scheduled for Day 3 or Day 7 appear immediately at 00:00 local time.
+                      {t('Reviews become due at midnight local time on their day, at least 12 hours after the last review.')}
                     </div>
                   </div>
                 </div>
@@ -258,15 +260,16 @@ export default function SrsSettingsModal({
                 />
               </label>
 
+              {settings.mode === 'steps' && (
               <label className="flex items-center justify-between rounded-xl border border-fg/10 bg-fg/[0.02] px-3.5 py-2.5 cursor-pointer hover:bg-fg/[0.04]">
                 <div className="flex items-center gap-2.5">
                   <ShieldAlert className="h-4 w-4 text-ink shrink-0" />
                   <div>
                     <div className="text-xs font-semibold text-fg">
-                      Strict grading (mistake resets step)
+                      {t('Strict grading')}
                     </div>
                     <div className="text-2xs text-fg-2">
-                      Wrong move during review logs a lapse and restarts the 1→3→7→14→30d ladder.
+                      {t('A move played with a hint also sends the position back to the first step.')}
                     </div>
                   </div>
                 </div>
@@ -279,6 +282,7 @@ export default function SrsSettingsModal({
                   className="h-4 w-4 accent-ink cursor-pointer"
                 />
               </label>
+              )}
             </div>
           </div>
 
@@ -288,7 +292,7 @@ export default function SrsSettingsModal({
               onClick={onClose}
               className="rounded-xl px-4 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="button"
@@ -296,7 +300,7 @@ export default function SrsSettingsModal({
               className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink hover:bg-ink-strong transition cursor-pointer"
             >
               <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-              <span>{savedToast ? 'Saved!' : 'Save Schedule'}</span>
+              <span>{savedToast ? t('Saved') : t('Save schedule')}</span>
             </button>
           </div>
         </motion.div>

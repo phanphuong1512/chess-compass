@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 import {
@@ -27,6 +28,7 @@ import ChessBoard from './ChessBoard';
 import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
 import { STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
+import { nagNote } from '@/lib/chess/lesson';
 import { db } from '@/lib/db';
 
 interface RepertoireGraphProps {
@@ -91,6 +93,7 @@ export default function RepertoireGraph({
   onStartTrainingNode,
   onUpdateNode,
 }: RepertoireGraphProps) {
+  const { t, tp } = useI18n();
   // Canvas viewport state
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 120, y: 250 });
@@ -174,7 +177,7 @@ export default function RepertoireGraph({
         const annotation =
           edge.annotation?.comment ||
           targetNode?.comments ||
-          (edge.annotation?.nag ? `Annotation: ${edge.annotation.nag}` : undefined);
+          (edge.annotation?.nag ? nagNote(edge.annotation.nag, t) ?? undefined : undefined);
 
         return {
           id: treeId,
@@ -233,7 +236,7 @@ export default function RepertoireGraph({
       children: rootChildren,
       rawChildCount: rootRawChildCount,
       collapsed: isRootCollapsed,
-      breadcrumb: 'Starting Position',
+      breadcrumb: '',
     };
 
     // Pass 1: Compute subtree heights (in slots)
@@ -256,7 +259,7 @@ export default function RepertoireGraph({
     function assignCoords(node: GraphLayoutNode, depth: number, currentBreadcrumb: string) {
       node.depth = depth;
       node.x = depth === 0 ? 0 : depth * X_STEP;
-      node.breadcrumb = depth === 0 ? 'Starting Position' : currentBreadcrumb;
+      node.breadcrumb = depth === 0 ? '' : currentBreadcrumb;
 
       if (node.children.length === 0 || node.collapsed) {
         node.y = runningSlot * Y_STEP;
@@ -278,7 +281,7 @@ export default function RepertoireGraph({
     assignCoords(rootNode, 0, '');
 
     return rootNode;
-  }, [repEdges, nodesMap, cardsMap, repertoire, collapsedNodes]);
+  }, [repEdges, nodesMap, cardsMap, repertoire, collapsedNodes, t]);
 
   // Flattened nodes array & lookup by tree id
   const { flatNodes, nodeLookup, activeLinePathIds } = useMemo(() => {
@@ -621,14 +624,14 @@ export default function RepertoireGraph({
             onClick={handleExpandAll}
             className="flex items-center gap-1.5 rounded-lg border border-fg/10 bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg backdrop-blur-md transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
           >
-            Expand all
+            {t('Expand all')}
           </button>
           <button
             type="button"
             onClick={handleCollapseAll}
             className="flex items-center gap-1.5 rounded-lg border border-fg/10 bg-surface/80 px-3 py-1.5 text-xs font-medium text-fg backdrop-blur-md transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
           >
-            Collapse all
+            {t('Collapse all')}
           </button>
         </div>
 
@@ -636,15 +639,15 @@ export default function RepertoireGraph({
         <div className="absolute top-4 right-4 z-30 flex items-center gap-3 rounded-full border border-fg/10 bg-surface/80 px-4 py-1.5 backdrop-blur-md text-xs">
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full border border-line-strong bg-fg-3/20" />
-            <span className="text-fg-2">New</span>
+            <span className="text-fg-2">{t('New')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-win" />
-            <span className="text-win font-medium">Learned</span>
+            <span className="text-win font-medium">{t('Learned')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-warn" />
-            <span className="text-warn font-medium">Due</span>
+            <span className="text-warn font-medium">{t('Due')}</span>
           </div>
         </div>
 
@@ -654,7 +657,7 @@ export default function RepertoireGraph({
             type="button"
             onClick={handleZoomIn}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
-            title="Zoom In"
+            title={t('Zoom In')}
           >
             <ZoomIn className="h-4 w-4" />
           </button>
@@ -663,7 +666,7 @@ export default function RepertoireGraph({
             type="button"
             onClick={handleZoomOut}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
-            title="Zoom Out"
+            title={t('Zoom Out')}
           >
             <ZoomOut className="h-4 w-4" />
           </button>
@@ -672,7 +675,7 @@ export default function RepertoireGraph({
             type="button"
             onClick={handleFitView}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-fg/10 hover:text-fg cursor-pointer"
-            title="Fit to View"
+            title={t('Fit to View')}
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -682,17 +685,17 @@ export default function RepertoireGraph({
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full border border-fg/10 bg-surface/90 px-4 py-1.5 backdrop-blur-md text-xs text-fg-2 pointer-events-none">
           <div className="flex items-center gap-1">
             <span className="font-mono text-2xs text-fg">← →</span>
-            <span>Nav</span>
+            <span>{t('Nav')}</span>
           </div>
           <span className="text-fg-3">·</span>
           <div className="flex items-center gap-1">
             <span className="font-mono text-2xs text-fg">↑ ↓</span>
-            <span>Variation</span>
+            <span>{t('Variation')}</span>
           </div>
           <span className="text-fg-3">·</span>
           <div className="flex items-center gap-1">
             <kbd className="rounded bg-fg/10 px-1 py-0.2 font-mono text-2xs text-fg">F</kbd>
-            <span>Flip</span>
+            <span>{t('Flip')}</span>
           </div>
         </div>
 
@@ -842,7 +845,7 @@ export default function RepertoireGraph({
                             height: `${badgeSize}px`,
                           }}
                           className="absolute flex items-center justify-center rounded-full border border-dashed border-ink/80 bg-surface text-2xs font-bold text-ink hover:text-fg hover:border-line hover:bg-ink/60 transition cursor-pointer z-10 leading-none p-0 shrink-0 select-none"
-                          title={`Click to expand ${node.rawChildCount} variation${node.rawChildCount > 1 ? 's' : ''}`}
+                          title={tp(node.rawChildCount, 'Expand {n} variation', 'Expand {n} variations')}
                         >
                           +{node.rawChildCount}
                         </button>
@@ -862,7 +865,7 @@ export default function RepertoireGraph({
                             height: `${badgeSize}px`,
                           }}
                           className="absolute flex items-center justify-center rounded-full border border-dashed border-ink/50 bg-surface text-2xs font-bold text-ink hover:text-fg hover:border-line hover:bg-ink/60 transition cursor-pointer z-10 leading-none p-0 shrink-0 select-none"
-                          title={`Click to collapse ${node.rawChildCount} variations`}
+                          title={tp(node.rawChildCount, 'Collapse {n} variation', 'Collapse {n} variations')}
                         >
                           −
                         </button>
@@ -881,7 +884,7 @@ export default function RepertoireGraph({
                           height: `${badgeSize}px`,
                         }}
                         className="absolute opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-full border border-dashed border-ink/40 bg-surface text-2xs font-bold text-ink hover:text-fg hover:border-line hover:bg-ink/60 transition cursor-pointer z-10 leading-none p-0 shrink-0 select-none"
-                        title="Click to collapse line"
+                        title={t('Click to collapse line')}
                       >
                         −
                       </button>
@@ -906,25 +909,25 @@ export default function RepertoireGraph({
             </span>
             {activeNode.status === 'learned' ? (
               <span className="flex items-center gap-1 rounded-full bg-win/15 px-2 py-0.5 text-2xs font-semibold text-win border border-win/30">
-                <CheckCircle2 className="h-2.5 w-2.5" /> Learned
+                <CheckCircle2 className="h-2.5 w-2.5" /> {t('Learned')}
               </span>
             ) : activeNode.status === 'due' ? (
               <span className="flex items-center gap-1 rounded-full bg-ink/15 px-2 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
-                <Clock className="h-2.5 w-2.5" /> Due
+                <Clock className="h-2.5 w-2.5" /> {t('Due')}
               </span>
             ) : (
               <span className="flex items-center gap-1 rounded-full bg-fg-3/15 px-2 py-0.5 text-2xs font-semibold text-fg-2 border border-line-strong/20">
-                <Circle className="h-2.5 w-2.5" /> New
+                <Circle className="h-2.5 w-2.5" /> {t('New')}
               </span>
             )}
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-fg font-mono">
-            {activeNode.depth === 0 ? 'Starting Position' : activeNode.formattedSan}
+            {activeNode.depth === 0 ? t('Starting position') : activeNode.formattedSan}
           </h2>
 
           <p className="mt-1 text-xs text-fg-2 font-mono line-clamp-2">
-            {activeNode.breadcrumb || '1. e4'}
+            {activeNode.depth === 0 ? null : activeNode.breadcrumb}
           </p>
         </div>
 
@@ -936,7 +939,7 @@ export default function RepertoireGraph({
               type="button"
               onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
               className="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-md bg-scrim text-fg backdrop-blur-sm transition-colors hover:bg-scrim cursor-pointer"
-              title="Flip Board (F)"
+              title={t('Flip Board (F)')}
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
             </button>
@@ -959,10 +962,10 @@ export default function RepertoireGraph({
               className="rounded-xl border border-dashed border-fg/10 bg-fg/[0.02] p-4 text-center hover:border-fg/20 transition-colors cursor-pointer group"
             >
               <p className="text-xs text-fg-3 italic group-hover:text-fg-2">
-                No annotation on this position.
+                {t('No annotation on this position.')}
               </p>
               <span className="inline-block text-2xs text-ink/80 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                + Click to add note
+                {t('+ Click to add note')}
               </span>
             </div>
           ) : (
@@ -971,7 +974,7 @@ export default function RepertoireGraph({
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                   <MessageSquare className="h-3.5 w-3.5 text-ink" />
                   <span className="text-2xs text-fg-2">
-                    PGN Annotation
+                    {t('PGN Annotation')}
                   </span>
                 </div>
                 <button
@@ -980,7 +983,7 @@ export default function RepertoireGraph({
                   className="flex items-center gap-1 rounded px-2 py-0.5 text-2xs text-fg-2 hover:text-fg hover:bg-fg/5 transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3 w-3" />
-                  {isEditingNote ? 'Cancel' : 'Edit'}
+                  {isEditingNote ? t('Cancel') : t('Edit')}
                 </button>
               </div>
 
@@ -989,7 +992,7 @@ export default function RepertoireGraph({
                   <textarea
                     value={editedNote}
                     onChange={(e) => setEditedNote(e.target.value)}
-                    placeholder="Enter strategic concepts, key ideas, or tactics for this move..."
+                    placeholder={t('Enter strategic concepts, key ideas, or tactics for this move...')}
                     rows={4}
                     className="w-full rounded-lg border border-fg/10 bg-sunken p-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70 resize-none font-sans"
                   />
@@ -999,7 +1002,7 @@ export default function RepertoireGraph({
                     className="self-end flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors hover:bg-ink cursor-pointer"
                   >
                     <Save className="h-3 w-3" />
-                    Save Note
+                    {t('Save Note')}
                   </button>
                 </div>
               ) : (
@@ -1018,7 +1021,7 @@ export default function RepertoireGraph({
               className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold text-fg transition-transform active:scale-[0.98] cursor-pointer hover:brightness-105"
             >
               <GraduationCap className="h-4 w-4" />
-              Practice From This Position
+              {t('Practice From This Position')}
             </button>
           )}
 
@@ -1026,7 +1029,7 @@ export default function RepertoireGraph({
           {activeNode.children.length > 0 && (
             <div className="rounded-xl border border-fg/[0.08] bg-fg/[0.02] p-3">
               <span className="block text-2xs font-semibold text-fg-2 mb-2">
-                Candidate Responses ({activeNode.children.length})
+                {t('Next moves ({n})', { n: activeNode.children.length })}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {activeNode.children.map((child) => (

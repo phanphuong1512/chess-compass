@@ -1,13 +1,14 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Flame, Loader2, LogIn, Trophy } from 'lucide-react';
 import { useAuth } from '@/lib/auth/useAuth';
 import { MAX_COUNTED_PER_CARD_DAY, XP_PER_LEVEL, XP_PER_REVIEW } from '@/lib/progress/xp';
 import type { LeaderboardData } from '@/lib/db/leaderboardRepository';
 
-const weekLabel = (start: number) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(start);
+const weekLabel = (start: number, tag: string) =>
+  new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(start);
 
 /**
  * Weekly leaderboard of real users. Everything comes from /api/leaderboard, which counts the
@@ -16,6 +17,7 @@ const weekLabel = (start: number) =>
  */
 export default function LeaderboardView() {
   const { user, isLoading: authLoading, loginWithGoogle } = useAuth();
+  const { t, num, tag } = useI18n();
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function LeaderboardView() {
       if (!res.ok || !body.success) throw new Error(body.error || `HTTP ${res.status}`);
       setData(body.data as LeaderboardData);
     } catch (err) {
-      setError(err instanceof Error && err.message !== 'unauthorized' ? 'Could not load the leaderboard. Try again.' : null);
+      setError(err instanceof Error && err.message !== 'unauthorized' ? t('Could not load the leaderboard. Try again.') : null);
     } finally {
       setLoading(false);
     }
@@ -53,20 +55,19 @@ export default function LeaderboardView() {
 
   const rules = (
     <p className="text-xs text-fg-3">
-      {XP_PER_REVIEW} XP per drill review, at most {MAX_COUNTED_PER_CARD_DAY} reviews of the same position a day. The week starts Monday
-      00:00 UTC. Level goes up every {XP_PER_LEVEL.toLocaleString('en-US')} XP earned in total. Streak counts consecutive days with a review.
+      {t('{xp} XP per drill review, at most {max} reviews of the same position a day. The week starts Monday 00:00 UTC. Level goes up every {level} XP earned in total. Streak counts consecutive days with a review.', { xp: XP_PER_REVIEW, max: MAX_COUNTED_PER_CARD_DAY, level: num(XP_PER_LEVEL) })}
     </p>
   );
 
-  if (authLoading) return shell(<Loader2 className="mx-auto h-5 w-5 animate-spin text-fg-3" aria-label="Loading" />);
+  if (authLoading) return shell(<Loader2 className="mx-auto h-5 w-5 animate-spin text-fg-3" aria-label={t('Loading')} />);
 
   if (!user) {
     return shell(
       <div className="rounded-xl border border-line bg-surface p-6 text-center">
         <Trophy className="mx-auto h-6 w-6 text-fg-3" aria-hidden="true" />
-        <h1 className="mt-3 font-narrow text-2xl font-bold text-fg">Weekly leaderboard</h1>
+        <h1 className="mt-3 font-narrow text-2xl font-bold text-fg">{t('Weekly leaderboard')}</h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-fg-2">
-          Sign in to see the weekly standings. XP comes from your drill reviews, which are stored with your account.
+          {t('Sign in to see the weekly standings. XP comes from your drill reviews, which are stored with your account.')}
         </p>
         <button
           type="button"
@@ -74,7 +75,7 @@ export default function LeaderboardView() {
           className="mt-4 inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink hover:bg-ink-strong"
         >
           <LogIn className="h-4 w-4" aria-hidden="true" />
-          Sign in with Google
+          {t('Sign in with Google')}
         </button>
       </div>
     );
@@ -86,18 +87,18 @@ export default function LeaderboardView() {
     <>
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-narrow text-2xl font-bold text-fg">Weekly leaderboard</h1>
+          <h1 className="font-narrow text-2xl font-bold text-fg">{t('Weekly leaderboard')}</h1>
           <p className="mt-1 text-xs text-fg-2">
-            {data ? `Week of ${weekLabel(data.weekStart)} · you appear as ${data.me.name} (change it in the account menu)` : ' '}
+            {data ? t('Week of {date} · you appear as {name} (change it in the account menu)', { date: weekLabel(data.weekStart, tag), name: data.me.name }) : ' '}
           </p>
         </div>
         {me && (
           <dl className="grid grid-cols-4 gap-4 text-right">
             {[
-              ['Rank', me.rank ? `#${me.rank}` : '–'],
-              ['This week', `${me.weeklyXp.toLocaleString('en-US')} XP`],
-              ['Level', String(me.level)],
-              ['Streak', `${me.streak} d`],
+              [t('Rank'), me.rank ? `#${me.rank}` : '–'],
+              [t('This week'), `${num(me.weeklyXp)} XP`],
+              [t('Level'), String(me.level)],
+              [t('Day streak'), t('{n}d', { n: me.streak })],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-2xs text-fg-3">{k}</dt>
@@ -118,19 +119,19 @@ export default function LeaderboardView() {
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {loading && !data ? (
           <div className="flex justify-center p-8">
-            <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label="Loading" />
+            <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label={t('Loading')} />
           </div>
         ) : data && data.entries.length === 0 ? (
-          <p className="p-6 text-center text-sm text-fg-2">No players yet.</p>
+          <p className="p-6 text-center text-sm text-fg-2">{t('No players yet.')}</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-2xs text-fg-3">
                 <th className="w-14 px-4 py-2 font-medium">#</th>
-                <th className="px-2 py-2 font-medium">Player</th>
-                <th className="px-2 py-2 text-right font-medium">Level</th>
-                <th className="px-2 py-2 text-right font-medium">Streak</th>
-                <th className="px-4 py-2 text-right font-medium">XP this week</th>
+                <th className="px-2 py-2 font-medium">{t('Player')}</th>
+                <th className="px-2 py-2 text-right font-medium">{t('Level')}</th>
+                <th className="px-2 py-2 text-right font-medium">{t('Day streak')}</th>
+                <th className="px-4 py-2 text-right font-medium">{t('XP this week')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -139,7 +140,7 @@ export default function LeaderboardView() {
                   <td className="px-4 py-2.5 tabular-nums text-fg-2">{e.rank}</td>
                   <td className="px-2 py-2.5 font-semibold text-fg">
                     {e.name}
-                    {e.isMe && <span className="ml-2 text-2xs font-bold text-ink">YOU</span>}
+                    {e.isMe && <span className="ml-2 text-2xs font-bold text-ink">{t('YOU')}</span>}
                   </td>
                   <td className="px-2 py-2.5 text-right tabular-nums text-fg-2">{e.level}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums text-fg-2">
@@ -148,7 +149,7 @@ export default function LeaderboardView() {
                       {e.streak}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-right font-bold tabular-nums text-fg">{e.weeklyXp.toLocaleString('en-US')}</td>
+                  <td className="px-4 py-2.5 text-right font-bold tabular-nums text-fg">{num(e.weeklyXp)}</td>
                 </tr>
               ))}
             </tbody>

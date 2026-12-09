@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Plus,
@@ -27,7 +28,8 @@ interface CustomStudyBookmark {
 
 interface ChapterGroup {
   id: string;
-  title: string;
+  /** Move the group's lines branch on; null for the main line group. */
+  san: string | null;
   lines: RepertoireLine[];
 }
 
@@ -54,6 +56,8 @@ export default function StudyChaptersSidebar({
   onStartTraining,
   onCollapse,
 }: StudyChaptersSidebarProps) {
+  const { t, tp } = useI18n();
+  const groupTitle = (g: ChapterGroup) => (g.san ? t('After {move}', { move: g.san }) : t('Main line'));
   const storageKey = `cc_study_bookmarks_${repertoire.id}`;
   const [bookmarks, setBookmarks] = useState<CustomStudyBookmark[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
@@ -93,7 +97,7 @@ export default function StudyChaptersSidebar({
     const groups = new Map<string, ChapterGroup>();
     const mainLineGroup: ChapterGroup = {
       id: 'fundamentals',
-      title: 'Fundamentals',
+      san: null,
       lines: [],
     };
     groups.set('fundamentals', mainLineGroup);
@@ -113,7 +117,7 @@ export default function StudyChaptersSidebar({
       if (!group) {
         group = {
           id: key,
-          title: `Responses after ${keyMove.san}`,
+          san: keyMove.san,
           lines: [],
         };
         groups.set(key, group);
@@ -139,8 +143,8 @@ export default function StudyChaptersSidebar({
     const title =
       draftTitle.trim() ||
       (addingKind === 'chapter'
-        ? `Chapter ${bookmarks.length + 1}`
-        : `Position @ ply ${moveHistory.length}`);
+        ? t('Chapter {n}', { n: bookmarks.length + 1 })
+        : t('Position after {n} half-moves', { n: moveHistory.length }));
 
     // Reconstruct path from moveHistory
     const path: GapPathStep[] = [];
@@ -204,7 +208,7 @@ export default function StudyChaptersSidebar({
             {repertoire.name}
           </h2>
           <p className="text-2xs text-fg-2">
-            {chapterGroups.length} chapters · {repertoireLines.length} lines
+            {tp(chapterGroups.length, '{n} chapter', '{n} chapters')} · {tp(repertoireLines.length, '{n} line', '{n} lines')}
           </p>
         </div>
         {onCollapse && (
@@ -212,7 +216,7 @@ export default function StudyChaptersSidebar({
             type="button"
             onClick={onCollapse}
             className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer shrink-0"
-            title="Collapse chapters panel"
+            title={t('Collapse chapters panel')}
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
@@ -230,7 +234,7 @@ export default function StudyChaptersSidebar({
           className="flex items-center justify-center gap-1 rounded-lg bg-ink hover:bg-ink text-on-ink font-extrabold text-xs py-1.5 px-2 transition-colors cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5 stroke-[2.75]" />
-          <span>Chapter</span>
+          <span>{t('Chapter')}</span>
         </button>
         <button
           type="button"
@@ -241,7 +245,7 @@ export default function StudyChaptersSidebar({
           className="flex items-center justify-center gap-1 rounded-lg border border-fg/15 bg-fg/5 hover:bg-fg/10 text-fg font-bold text-xs py-1.5 px-2 transition-colors cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Position</span>
+          <span>{t('Position')}</span>
         </button>
       </div>
 
@@ -252,7 +256,7 @@ export default function StudyChaptersSidebar({
           className="px-3 py-2 bg-ink/10 border-b border-ink/30 space-y-1.5"
         >
           <p className="text-2xs font-bold text-ink">
-            Save current board as {addingKind}
+            {addingKind === 'chapter' ? t('Save the current board as a chapter') : t('Save the current board as a position')}
           </p>
           <div className="flex gap-1.5">
             <input
@@ -261,7 +265,7 @@ export default function StudyChaptersSidebar({
               value={draftTitle}
               onChange={(e) => setDraftTitle(e.target.value)}
               placeholder={
-                addingKind === 'chapter' ? 'Chapter name...' : 'Position label...'
+                addingKind === 'chapter' ? t('Chapter name…') : t('Position name…')
               }
               className="flex-1 min-w-0 rounded-md border border-fg/15 bg-canvas px-2 py-1 text-xs text-fg outline-none focus:border-ink"
             />
@@ -269,11 +273,12 @@ export default function StudyChaptersSidebar({
               type="submit"
               className="rounded-md bg-ink text-on-ink font-bold text-xs px-2.5 py-1 cursor-pointer"
             >
-              Add
+              {t('Add')}
             </button>
             <button
               type="button"
               onClick={() => setAddingKind(null)}
+              aria-label={t('Cancel')}
               className="rounded-md bg-fg/5 text-fg-2 hover:text-fg text-xs px-2 py-1 cursor-pointer"
             >
               ×
@@ -312,7 +317,7 @@ export default function StudyChaptersSidebar({
                   handleDeleteBookmark(bm.id);
                 }}
                 className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-loss/20 text-fg-3 hover:text-loss transition-opacity cursor-pointer"
-                title="Remove bookmark"
+                title={t('Remove bookmark')}
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -324,9 +329,9 @@ export default function StudyChaptersSidebar({
         {chapterGroups.length === 0 ? (
           <div className="px-3 py-6 text-center space-y-1.5">
             <Layers className="h-6 w-6 text-fg-3 mx-auto" />
-            <p className="text-xs font-semibold text-fg-2">No variations yet</p>
+            <p className="text-xs font-semibold text-fg-2">{t('No variations yet')}</p>
             <p className="text-2xs text-fg-3 leading-snug">
-              Play moves on the board or click Auto-fill in Builder to populate chapters.
+              {t('Play moves on the board to add lines.')}
             </p>
           </div>
         ) : (
@@ -356,7 +361,7 @@ export default function StudyChaptersSidebar({
                         isExpanded ? 'rotate-90 text-ink' : ''
                       }`}
                     />
-                    <span className="truncate">{group.title}</span>
+                    <span className="truncate">{groupTitle(group)}</span>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -370,7 +375,7 @@ export default function StudyChaptersSidebar({
                         handleTrainGroup(group);
                       }}
                       className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-win/20 text-win transition-opacity cursor-pointer"
-                      title={`Train ${group.title}`}
+                      title={t('Train {name}', { name: groupTitle(group) })}
                     >
                       <GraduationCap className="h-3 w-3" />
                     </button>
@@ -379,7 +384,7 @@ export default function StudyChaptersSidebar({
 
                 {isExpanded && (
                   <div className="pl-5 space-y-0.5 border-l border-fg/[0.06] ml-3.5">
-                    {group.lines.slice(0, 12).map((line) => {
+                    {group.lines.map((line) => {
                       const leafFen =
                         line.moves[line.moves.length - 1]?.toFen ?? STARTING_FEN;
                       const isSelected = fenToNodeId(leafFen) === currentNodeId;
@@ -430,7 +435,7 @@ export default function StudyChaptersSidebar({
           className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-xs py-2.5 px-3 transition active:scale-[0.99] cursor-pointer"
         >
           <GraduationCap className="h-4 w-4 stroke-[2.5]" />
-          <span>Learn this study</span>
+          <span>{t('Learn this study')}</span>
         </button>
       </div>
     </aside>
