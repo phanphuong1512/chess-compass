@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/components/i18n/I18nProvider';
 
 import React from 'react';
 
@@ -27,6 +28,7 @@ export function StackedBar({
   className?: string;
   label?: string;
 }) {
+  const { t } = useI18n();
   const total = segments.reduce((s, x) => s + Math.max(0, x.value), 0);
   const aria =
     label ??
@@ -37,7 +39,7 @@ export function StackedBar({
   return (
     <div
       role="img"
-      aria-label={aria || 'No data'}
+      aria-label={aria || t('No data')}
       className={`flex w-full gap-px overflow-hidden rounded-full bg-fg/8 ${className}`}
       style={{ height }}
     >
@@ -142,17 +144,18 @@ export function ResultBar({
   /** Whose results these are, for the accessible label. */
   perspective?: 'their' | 'your';
 }) {
+  const { t } = useI18n();
   const n = wins + draws + losses;
   const score = n > 0 ? Math.round(((wins + draws / 2) / n) * 100) : 0;
   return (
     <div className="w-full">
       <StackedBar
         height={height}
-        label={`${perspective === 'their' ? 'Their' : 'Your'} results: ${wins} wins, ${draws} draws, ${losses} losses, score ${score}%`}
+        label={t(perspective === 'their' ? 'Their results: {w} wins, {d} draws, {l} losses, score {score}%' : 'Your results: {w} wins, {d} draws, {l} losses, score {score}%', { w: wins, d: draws, l: losses, score })}
         segments={[
-          { value: wins, className: 'bg-win', label: 'Wins' },
-          { value: draws, className: 'bg-draw', label: 'Draws' },
-          { value: losses, className: 'bg-loss', label: 'Losses' },
+          { value: wins, className: 'bg-win', label: t('Wins') },
+          { value: draws, className: 'bg-draw', label: t('Draws') },
+          { value: losses, className: 'bg-loss', label: t('Losses') },
         ]}
       />
       {showCounts && (

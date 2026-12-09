@@ -2230,4 +2230,10 @@ export const vi: Record<string, string> = {
   "Go to My Repertoire": "Về Kho khai cuộc của tôi",
   "Something went wrong": "Đã xảy ra lỗi",
   "This view could not be shown because of an unexpected error. Your saved repertoires are not affected.": "Không hiển thị được màn hình này do một lỗi không mong muốn. Các kho khai cuộc đã lưu của bạn không bị ảnh hưởng.",
+  "Their results: {w} wins, {d} draws, {l} losses, score {score}%": "Kết quả của đối thủ: {w} thắng, {d} hoà, {l} thua, điểm {score}%",
+  "Your results: {w} wins, {d} draws, {l} losses, score {score}%": "Kết quả của bạn: {w} thắng, {d} hoà, {l} thua, điểm {score}%",
+  "Promote to a queen": "Phong Hậu",
+  "Promote to a rook": "Phong Xe",
+  "Promote to a bishop": "Phong Tượng",
+  "Promote to a knight": "Phong Mã",
 };

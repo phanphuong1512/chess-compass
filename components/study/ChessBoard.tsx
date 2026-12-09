@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { tk } from '@/lib/i18n';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { Chess, type Square, type Move } from 'chess.js';
 import { Chessground } from 'chessground';
@@ -48,6 +50,8 @@ interface ChessBoardProps {
   sound?: boolean;
 }
 
+const PROMOTION_LABEL = { q: tk('Promote to a queen'), r: tk('Promote to a rook'), b: tk('Promote to a bishop'), n: tk('Promote to a knight') } as const;
+
 export default function ChessBoard({
   fen,
   onMove,
@@ -67,6 +71,7 @@ export default function ChessBoard({
   dimmed = false,
   sound = true,
 }: ChessBoardProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<Api | null>(null);
   const [promotionPending, setPromotionPending] = useState<{ from: Key; dest: Key } | null>(null);
@@ -431,7 +436,7 @@ export default function ChessBoard({
                     type="button"
                     onClick={() => handlePromotion(p)}
                     className="flex h-16 w-16 items-center justify-center rounded-xl bg-fg/10 hover:bg-fg/25 transition p-2 hover:scale-110"
-                    aria-label={`Promote to ${p}`}
+                    aria-label={t(PROMOTION_LABEL[p])}
                   >
                     <div className="cg-wrap h-12 w-12 relative pointer-events-none">
                       <div className={`piece ${roleClass} absolute inset-0 bg-contain bg-center bg-no-repeat`} />

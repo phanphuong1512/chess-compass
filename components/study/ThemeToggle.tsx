@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/i18n/I18nProvider';
 import React from 'react';
 import { Sun, Moon } from '@phosphor-icons/react';
 
@@ -12,6 +13,7 @@ function readTheme(): Theme {
 
 /** Paper / Carbon switch. The pre-paint script in app/layout.tsx applies the stored choice. */
 export default function ThemeToggle({ className = '' }: { className?: string }) {
+  const { t } = useI18n();
   const [theme, setTheme] = React.useState<Theme>('light');
 
   React.useEffect(() => {
@@ -29,7 +31,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
     setTheme(next);
   };
 
-  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  const label = theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme');
   return (
     <button
       type="button"
