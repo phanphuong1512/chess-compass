@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { RotateCcw, Sparkles, Target, Check, X, Upload, Download } from 'lucide-react';
+import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { cardMix, dueForecast, lastReviewedAt } from '@/lib/fsrs/dashboard';
@@ -15,6 +15,8 @@ interface RepertoireDashboardProps {
   onSelectRepertoire: (id: string) => void;
   onOpenCreateModal: () => void;
   onOpenBuildFromGames?: () => void;
+  onOpenLibrary?: () => void;
+  onOpenOnboarding?: () => void;
   onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
   onStartReview?: (repertoireId?: string) => void;
   onDrillMistakes?: () => void;
@@ -27,6 +29,8 @@ export default function RepertoireDashboard({
   onSelectRepertoire,
   onOpenCreateModal,
   onOpenBuildFromGames,
+  onOpenLibrary,
+  onOpenOnboarding,
   onOpenPgnModal,
   onStartReview,
   onDrillMistakes,
@@ -398,8 +402,65 @@ export default function RepertoireDashboard({
             )}
           </div>
         </div>
-        {renderGroup('White', 'white', whiteReps)}
-        {renderGroup('Black', 'black', blackReps)}
+        {repertoires.length === 0 ? (
+          <section className="rounded-2xl border border-dashed border-line-strong bg-surface p-6 sm:p-8 text-center space-y-4">
+            <div className="mx-auto max-w-md space-y-1.5">
+              <h3 className="font-narrow text-xl font-bold text-fg">
+                Your repertoire library is empty
+              </h3>
+              <p className="text-sm text-fg-2 leading-relaxed">
+                Add a curated opening course from the Library, build one directly from your Lichess or Chess.com games, or import your own PGN.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              {onOpenLibrary && (
+                <button
+                  type="button"
+                  onClick={onOpenLibrary}
+                  className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Browse Library</span>
+                </button>
+              )}
+              {onOpenBuildFromGames && (
+                <button
+                  type="button"
+                  onClick={onOpenBuildFromGames}
+                  className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-canvas px-4 py-2 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+                  <span>Build from my games</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenCreateModal}
+                className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-canvas px-4 py-2 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
+                <span>Create or import PGN</span>
+              </button>
+            </div>
+            {onOpenOnboarding && (
+              <p className="pt-1 text-xs text-fg-3">
+                Want a quick scan of your public games first?{' '}
+                <button
+                  type="button"
+                  onClick={onOpenOnboarding}
+                  className="font-semibold text-ink hover:underline cursor-pointer"
+                >
+                  Get opening insights
+                </button>
+              </p>
+            )}
+          </section>
+        ) : (
+          <>
+            {renderGroup('White', 'white', whiteReps)}
+            {renderGroup('Black', 'black', blackReps)}
+          </>
+        )}
       </div>
     </div>
   );

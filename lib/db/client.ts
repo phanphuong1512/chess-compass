@@ -8,6 +8,7 @@ import type {
   MoveAnnotation,
 } from '@/types/chess';
 import { db as dexieDb } from './index';
+import { isLegacySeedRepertoire } from '@/lib/chess/onboardingInsights';
 
 /**
  * Cloudflare D1 Client Service with offline IndexedDB synchronizer.
@@ -49,8 +50,11 @@ export async function fetchRepertoiresFromD1(): Promise<Repertoire[]> {
         for (const r of serverReps) {
           await dexieDb.repertoires.put(r);
         }
-        // Keep repertoires that so far exist only on this device, and upload them.
-        const localOnly = (await dexieDb.repertoires.toArray()).filter((r) => !serverIds.has(r.id));
+        // Keep user-created repertoires that so far exist only on this device, and upload them.
+        // Never auto-upload legacy seeded defaults into a newly signed-in user's empty account.
+        const localOnly = (await dexieDb.repertoires.toArray()).filter(
+          (r) => !serverIds.has(r.id) && !(serverReps.length === 0 && isLegacySeedRepertoire(r.id))
+        );
         for (const r of localOnly) {
           fetch('/api/study/repertoires', {
             method: 'POST',

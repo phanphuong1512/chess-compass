@@ -1,0 +1,66 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import type { ImportedGame } from '@/types/chess';
+import {
+  isLegacySeedRepertoire,
+  shouldShowOnboarding,
+  summarizeOpeningInsights,
+} from '../onboardingInsights';
+
+function makeGame(
+  id: string,
+  color: 'white' | 'black',
+  result: '1-0' | '0-1' | '1/2-1/2',
+  pgn: string
+): ImportedGame {
+  return {
+    id,
+    platform: 'lichess',
+    white: color === 'white' ? 'hero' : 'opp',
+    black: color === 'black' ? 'hero' : 'opp',
+    whiteRating: 1600,
+    blackRating: 1600,
+    result,
+    date: '2026-12-09',
+    timeControl: 'blitz',
+    pgn,
+    url: `https://lichess.org/${id}`,
+  };
+}
+
+describe('onboardingInsights', () => {
+  it('shows onboarding only when initial load finished, not dismissed, and user has 0 repertoires', () => {
+    assert.equal(shouldShowOnboarding({ initialLoadDone: false, dismissed: false, repertoireCount: 0 }), false);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: true, repertoireCount: 0 }), false);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 1 }), false);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0 }), true);
+  });
+
+  it('identifies legacy seed repertoire ids', () => {
+    assert.equal(isLegacySeedRepertoire('rep_vienna'), true);
+    assert.equal(isLegacySeedRepertoire('rep_white_e4'), true);
+    assert.equal(isLegacySeedRepertoire('rep_black_sicilian'), true);
+    assert.equal(isLegacySeedRepertoire('rep_custom_123'), false);
+  });
+
+  it('groups games by ECO opening family and ranks weakest openings first', () => {
+    const games: ImportedGame[] = [
+      makeGame('g1', 'black', '1-0', '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6'),
+      makeGame('g2', 'black', '1-0', '1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4'),
+      makeGame('g3', 'white', '1-0', '1. e4 e5 2. Nc3 Nf6 3. f4 d5'),
+      makeGame('g4', 'white', '1-0', '1. e4 e5 2. Nc3 Nc6 3. Bc4 Bc5'),
+    ];
+
+    const summary = summarizeOpeningInsights(games, ['hero']);
+    assert.equal(summary.totalGames, 4);
+    assert.equal(summary.wins, 2);
+    assert.equal(summary.losses, 2);
+    assert.equal(summary.scorePct, 50);
+    assert.equal(summary.weakestOpenings.length, 1);
+    assert.equal(summary.weakestOpenings[0].name, 'Sicilian Defense');
+    assert.equal(summary.weakestOpenings[0].color, 'black');
+    assert.equal(summary.weakestOpenings[0].scorePct, 0);
+    assert.equal(summary.strongestOpenings[0].name, 'Vienna Game');
+    assert.equal(summary.strongestOpenings[0].scorePct, 100);
+  });
+});

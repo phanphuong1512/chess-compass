@@ -79,13 +79,15 @@ import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
 import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import MistakeReviewView from '@/components/study/MistakeReviewView';
+import OnboardingView from '@/components/study/OnboardingView';
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { shouldShowOnboarding } from '@/lib/chess/onboardingInsights';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
-import { ensureDefaultRepertoire } from '@/lib/chess/seed';
+import { useAuth } from '@/lib/auth/useAuth';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
 import {
@@ -169,6 +171,34 @@ export default function StudyPage() {
   const [selectedBoardSquare, setSelectedBoardSquare] = useState<string | null>(null);
   const [hoverPreviewUci, setHoverPreviewUci] = useState<string | null>(null);
   const [scoutedOpponentSample, setScoutedOpponentSample] = useState<IndexedOpponentSample | null>(null);
+
+  // Auth & New-User Onboarding
+  const { user: authUser, loginWithGoogle } = useAuth();
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(true);
+  const [newRepertoireInitialMode, setNewRepertoireInitialMode] = useState<'scratch' | 'pgn'>('scratch');
+
+  useEffect(() => {
+    try {
+      setOnboardingDismissed(localStorage.getItem('cc_onboarding_done') === '1');
+    } catch {
+      setOnboardingDismissed(false);
+    }
+  }, []);
+
+  const dismissOnboarding = useCallback(() => {
+    setOnboardingDismissed(true);
+    try {
+      localStorage.setItem('cc_onboarding_done', '1');
+    } catch {}
+  }, []);
+
+  const reopenOnboarding = useCallback(() => {
+    setOnboardingDismissed(false);
+    try {
+      localStorage.removeItem('cc_onboarding_done');
+    } catch {}
+  }, []);
 
   // Repertoires & Modals
   const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
@@ -375,18 +405,20 @@ export default function StudyPage() {
   }, [activeRepertoire, viewMode, currentFen, dag, effectiveEngineEval]);
 
   // Load repertoires and graph from Cloudflare D1 database (with IndexedDB fallback)
+  // Keep new users' repertoire library empty until they add one from Library, Games, or PGN.
   const refreshDatabase = useCallback(async () => {
     try {
       // 1. Fetch real repertoires from Cloudflare D1
-      let reps = await fetchRepertoiresFromD1();
-      if (!reps || reps.length === 0) {
-        const defaultRepId = await ensureDefaultRepertoire();
-        reps = await fetchRepertoiresFromD1();
-        setActiveRepertoireId((prev) => prev || defaultRepId);
+      const reps = await fetchRepertoiresFromD1();
+      if (reps && reps.length > 0) {
+        setActiveRepertoireId((prev) =>
+          prev && reps.some((r) => r.id === prev) ? prev : reps[0].id
+        );
+        setRepertoires(reps);
       } else {
-        setActiveRepertoireId((prev) => prev || reps[0].id);
+        setActiveRepertoireId(null);
+        setRepertoires([]);
       }
-      setRepertoires(reps);
 
       // 2. Fetch full graph (nodes, edges, FSRS cards) from Cloudflare D1
       const graph = await fetchGraphFromD1();
@@ -399,6 +431,8 @@ export default function StudyPage() {
       setDeviations(devs);
     } catch (err) {
       console.error('Database refresh error:', err);
+    } finally {
+      setInitialLoadDone(true);
     }
   }, []);
 
@@ -1238,6 +1272,47 @@ export default function StudyPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [navigatePrev, navigateNext, navigateFirst, navigateLast]);
 
+  if (
+    shouldShowOnboarding({
+      initialLoadDone,
+      dismissed: onboardingDismissed,
+      repertoireCount: repertoires.length,
+    })
+  ) {
+    return (
+      <OnboardingView
+        user={authUser}
+        onLogin={loginWithGoogle}
+        onSkip={() => {
+          dismissOnboarding();
+          setStudyNavTab('repertoire');
+          setScreenMode('dashboard');
+        }}
+        onAlreadyHaveRepertoire={() => {
+          dismissOnboarding();
+          setStudyNavTab('repertoire');
+          setScreenMode('dashboard');
+          setNewRepertoireInitialMode('pgn');
+          setShowNewRepertoireModal(true);
+        }}
+        onOpenLibrary={() => {
+          dismissOnboarding();
+          setStudyNavTab('library');
+        }}
+        onOpenBuildFromGames={() => {
+          dismissOnboarding();
+          setStudyNavTab('repertoire');
+          setScreenMode('dashboard');
+          setShowBuildFromGamesModal(true);
+        }}
+        onOpenScout={() => {
+          dismissOnboarding();
+          setStudyNavTab('scout');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* 1. Desktop Persistent Left Sidebar */}
@@ -1543,8 +1618,13 @@ export default function StudyPage() {
                   setScreenMode('repertoire');
                   setViewMode('board');
                 }}
-                onOpenCreateModal={() => setShowNewRepertoireModal(true)}
+                onOpenCreateModal={() => {
+                  setNewRepertoireInitialMode('scratch');
+                  setShowNewRepertoireModal(true);
+                }}
                 onOpenBuildFromGames={() => setShowBuildFromGamesModal(true)}
+                onOpenLibrary={() => setStudyNavTab('library')}
+                onOpenOnboarding={reopenOnboarding}
                 onOpenPgnModal={(repId, tab) =>
                   setPgnModalState({ open: true, tab, repertoireId: repId })
                 }
@@ -1994,7 +2074,11 @@ export default function StudyPage() {
       {/* New Repertoire Modal */}
       <NewRepertoireModal
         isOpen={showNewRepertoireModal}
-        onClose={() => setShowNewRepertoireModal(false)}
+        initialMode={newRepertoireInitialMode}
+        onClose={() => {
+          setShowNewRepertoireModal(false);
+          setNewRepertoireInitialMode('scratch');
+        }}
         onCreate={handleCreateNewRepertoire}
         onOpenGameSync={() => {
           setShowNewRepertoireModal(false);

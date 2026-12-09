@@ -35,6 +35,7 @@ interface NewRepertoireModalProps {
     pgnText?: string;
   }) => Promise<void>;
   onOpenGameSync?: () => void;
+  initialMode?: 'scratch' | 'pgn';
 }
 
 const COVER_STYLES: Array<{
@@ -54,11 +55,18 @@ export default function NewRepertoireModal({
   onClose,
   onCreate,
   onOpenGameSync,
+  initialMode = 'scratch',
 }: NewRepertoireModalProps) {
   const [name, setName] = useState('');
   const [color, setColor] = useState<ChessColor>('white');
   const [selectedCover, setSelectedCover] = useState('vienna');
-  const [createMode, setCreateMode] = useState<'scratch' | 'pgn'>('scratch');
+  const [createMode, setCreateMode] = useState<'scratch' | 'pgn'>(initialMode);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCreateMode(initialMode);
+    }
+  }, [isOpen, initialMode]);
   const [firstMove, setFirstMove] = useState<string>('');
   const [pgnSource, setPgnSource] = useState<'paste' | 'lichess' | 'file'>('paste');
   const [pgnText, setPgnText] = useState('');
