@@ -2,7 +2,6 @@ import { Chess } from 'chess.js';
 import type { ChessColor, ExplorerResult, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from './dag';
 import { getMasterBookData, lookupOpeningByFen, getBookMovesForPosition } from './openings';
-import { evaluatePosition } from './eval';
 import type { PositionEngineEval } from './stockfish';
 
 export interface ChessbookDepthPreset {
@@ -170,7 +169,8 @@ export function computeRepertoireCoverage(
             openingName: opening?.name,
           });
         } else {
-          coveredMass += incidence * 0.5;
+          // Rarer than the target depth: outside what this report measures.
+          coveredMass += incidence;
         }
         return;
       }
@@ -247,13 +247,8 @@ export function computeRepertoireCoverage(
       }
     }
 
-    // Ensure opponent moves explicitly added to repertoire DAG are also inspected
-    for (const e of repEdges) {
-      if (!branchMap.has(e.san)) {
-        const fallbackProb = branchMap.size === 0 ? 1 / repEdges.length : threshold * 1.1;
-        branchMap.set(e.san, { san: e.san, uci: e.uci, prob: fallbackProb });
-      }
-    }
+    // Opponent moves saved in the repertoire but absent from the game data have no known
+    // frequency, so they are not given an invented share of the games.
 
     if (branchMap.size === 0) {
       // No book statistics beyond this depth -> consider branch covered
@@ -384,18 +379,21 @@ export function rankPositionMoves(
     const moveTotal = white + draws + black;
     const playRatePct =
       posTotalGames > 0 && moveTotal > 0 ? (moveTotal / posTotalGames) * 100 : 0;
-    const whiteWinPct = moveTotal > 0 ? (white / moveTotal) * 100 : 38;
-    const drawPct = moveTotal > 0 ? (draws / moveTotal) * 100 : 30;
-    const blackWinPct = moveTotal > 0 ? (black / moveTotal) * 100 : 32;
+    // No games means no result data: report 0 and let the UI show "—" (totalGames === 0).
+    const whiteWinPct = moveTotal > 0 ? (white / moveTotal) * 100 : 0;
+    const drawPct = moveTotal > 0 ? (draws / moveTotal) * 100 : 0;
+    const blackWinPct = moveTotal > 0 ? (black / moveTotal) * 100 : 0;
 
     const savedEdge = savedBySan.get(san);
-    const moveIncidence =
-      playRatePct > 0 ? nodeIncidence * (playRatePct / 100) : nodeIncidence * 0.02;
-    const expectedInNGames = Math.max(1, Math.round(1 / Math.max(0.0005, moveIncidence)));
+    // Unknown when the move has no games (0 = unknown, never a guessed rate).
+    const moveIncidence = playRatePct > 0 ? nodeIncidence * (playRatePct / 100) : 0;
+    const expectedInNGames =
+      moveIncidence > 0 ? Math.max(1, Math.round(1 / Math.max(0.0005, moveIncidence))) : 0;
 
     // Check next position coverage when it's opponent's turn
     let opponentResponseCovered: boolean | undefined;
-    let evalCp = evalBySan.get(san)?.evalCp;
+    // Only real Stockfish lines give an eval; no static guess.
+    const evalCp = evalBySan.get(san)?.evalCp;
     const mate = evalBySan.get(san)?.mate ?? null;
 
     try {
@@ -406,13 +404,6 @@ export function rankPositionMoves(
         const afterNodeId = fenToNodeId(afterFen);
         if (!isUserTurn) {
           opponentResponseCovered = dag.getEdgesFrom(afterNodeId, repertoireId).length > 0;
-        }
-        if (evalCp === undefined) {
-          const quickEval = evaluatePosition(afterFen);
-          const sc = quickEval.multiPv?.[0]?.score;
-          if (sc) {
-            evalCp = sc.type === 'mate' ? (sc.value > 0 ? 2500 : -2500) : sc.value;
-          }
         }
       }
     } catch {}
@@ -473,28 +464,13 @@ export function rankPositionMoves(
     }
   }
 
-  // 3. If still sparse (deep middlegame position not in book), add top engine / legal moves
-  if (candidateMap.size < 4) {
-    const legal = chess.moves({ verbose: true });
-    const scored = legal
-      .map((m) => {
-        const c2 = new Chess(fen);
-        c2.move(m);
-        const ev = evaluatePosition(c2.fen()).multiPv?.[0]?.score?.value ?? 0;
-        const userEv = repertoireColor === 'white' ? ev : -ev;
-        return { m, userEv };
-      })
-      .sort((a, b) => b.userEv - a.userEv)
-      .slice(0, 6);
-
-    for (const { m } of scored) {
-      if (!candidateMap.has(m.san)) {
-        candidateMap.set(
-          m.san,
-          buildCandidate(m.san, m.from + m.to + (m.promotion || ''), 0, 0, 0)
-        );
-      }
-    }
+  // 3. Out of book: add the moves Stockfish actually analysed (no static-eval guesses).
+  for (const san of evalBySan.keys()) {
+    if (candidateMap.has(san)) continue;
+    try {
+      const mv = new Chess(fen).move(san);
+      if (mv) candidateMap.set(san, buildCandidate(san, mv.from + mv.to + (mv.promotion || ''), 0, 0, 0));
+    } catch {}
   }
 
   const list = Array.from(candidateMap.values());

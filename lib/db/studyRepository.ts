@@ -515,7 +515,8 @@ export async function upsertCard(
         logState,
         num(log.stability ?? saved.stability, 'log.stability'),
         num(log.difficulty ?? saved.difficulty, 'log.difficulty'),
-        num(log.reviewedAt ?? now, 'log.reviewedAt')
+        // A review cannot be dated in the future: XP and streaks are read from this column.
+        Math.min(num(log.reviewedAt ?? now, 'log.reviewedAt'), now)
       )
       .run();
   }

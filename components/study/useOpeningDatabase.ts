@@ -9,7 +9,7 @@ import {
   queryMastersExplorer,
   verifyLichessToken,
 } from '@/lib/api/lichess';
-import { enrichExplorerResultWithEcoBook, getMasterBookData } from '@/lib/chess/openings';
+import { enrichExplorerResultWithEcoBook, getMasterBookData, loadOpeningBook } from '@/lib/chess/openings';
 
 export type DatabaseSource = 'masters' | 'lichess';
 
@@ -53,7 +53,7 @@ export function useOpeningDatabase(fen: string, source: DatabaseSource): Opening
         setNeedsToken(false);
       } catch (err) {
         if (cancelled) return;
-        const book = getMasterBookData(fen);
+        const book = (await loadOpeningBook(), getMasterBookData(fen));
         if (book) {
           setResult(book);
           setOffline(true);

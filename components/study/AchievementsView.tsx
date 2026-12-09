@@ -2,228 +2,94 @@
 
 import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { CheckCircle2, Lock } from 'lucide-react';
 import { db } from '@/lib/db';
-import {
-  Medal,
-  CheckCircle,
-  Lock,
-  Compass,
-  Brain,
-  Target,
-  BookOpen,
-  Globe,
-  ShieldCheck,
-  GitFork,
-} from '@phosphor-icons/react';
+import { computeAchievements } from '@/lib/progress/achievements';
 
-interface Achievement {
-  id: string;
-  title: string;
-  description: string;
-  icon: React.ElementType;
-  unlocked: boolean;
-  unlockedDate?: string;
-  progress: number; // 0 to 100
-  progressText: string;
-  rewardXp: number;
-}
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** Milestones from the user's own repertoires, reviews, games and deviations; nothing invented. */
 export default function AchievementsView() {
-  const repertoires = useLiveQuery(() => db.repertoires.toArray()) || [];
-  const cards = useLiveQuery(() => db.cards.toArray()) || [];
-  const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray()) || [];
-  const deviations = useLiveQuery(() => db.deviations.toArray()) || [];
-  const edges = useLiveQuery(() => db.edges.toArray()) || [];
-  const games = useLiveQuery(() => db.games.toArray()) || [];
+  const repertoires = useLiveQuery(() => db.repertoires.toArray()) ?? [];
+  const cards = useLiveQuery(() => db.cards.toArray()) ?? [];
+  const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray()) ?? [];
+  const deviations = useLiveQuery(() => db.deviations.toArray()) ?? [];
+  const edgeCount = useLiveQuery(() => db.edges.count()) ?? 0;
+  const gameCount = useLiveQuery(() => db.games.count()) ?? 0;
 
-  const achievements: Achievement[] = useMemo(() => {
-    const repCount = repertoires.length;
-    const revCount = reviewLogs.length;
-    const devCount = deviations.length;
-    const cardCount = cards.length;
-    const edgeCount = edges.length;
-    const gameCount = games.length;
-    const masteredCount = cards.filter((c) => c.stability >= 5).length;
+  const achievements = useMemo(
+    () =>
+      computeAchievements({
+        repertoireCreatedAt: repertoires.map((r) => r.createdAt).filter((t) => Number.isFinite(t)),
+        reviewedAt: reviewLogs.map((l) => l.reviewedAt).filter((t) => Number.isFinite(t)),
+        deviationCreatedAt: deviations.map((d) => d.createdAt).filter((t) => Number.isFinite(t)),
+        cards: cards.length,
+        cardStability: cards.map((c) => c.stability),
+        repertoireMoves: edgeCount,
+        games: gameCount,
+      }),
+    [repertoires, reviewLogs, deviations, cards, edgeCount, gameCount]
+  );
 
-    return [
-      {
-        id: 'ach_pioneer',
-        title: 'Chess Compass Pioneer',
-        description: 'Create or import your first repertoire.',
-        icon: Compass,
-        unlocked: repCount >= 1,
-        progress: Math.min(100, Math.round((repCount / 1) * 100)),
-        progressText: repCount >= 1 ? 'Completed' : `${repCount} / 1 repertoire`,
-        rewardXp: 500,
-      },
-      {
-        id: 'ach_fsrs_polymath',
-        title: 'FSRS-6 Memory Master',
-        description: 'Complete 25 flashcard reviews using spaced repetition.',
-        icon: Brain,
-        unlocked: revCount >= 25,
-        progress: Math.min(100, Math.round((revCount / 25) * 100)),
-        progressText: `${revCount} / 25 reviews`,
-        rewardXp: 750,
-      },
-      {
-        id: 'ach_deviation_hunter',
-        title: 'Deviation Hunter',
-        description: 'Detect and inspect deviations from your real games.',
-        icon: Target,
-        unlocked: devCount >= 5,
-        progress: Math.min(100, Math.round((devCount / 5) * 100)),
-        progressText: `${devCount} / 5 deviations`,
-        rewardXp: 800,
-      },
-      {
-        id: 'ach_deep_prep',
-        title: 'Deep Book Master',
-        description: 'Build a repertoire tree with at least 15 move variations.',
-        icon: BookOpen,
-        unlocked: cardCount >= 15,
-        progress: Math.min(100, Math.round((cardCount / 15) * 100)),
-        progressText: `${cardCount} / 15 positions`,
-        rewardXp: 1000,
-      },
-      {
-        id: 'ach_multi_platform',
-        title: 'Cross-Platform Scout',
-        description: 'Import games from Chess.com, Lichess, or PGN files.',
-        icon: Globe,
-        unlocked: gameCount >= 1,
-        progress: Math.min(100, Math.round((gameCount / 5) * 100)),
-        progressText: `${gameCount} / 5 games analyzed`,
-        rewardXp: 600,
-      },
-      {
-        id: 'ach_ironclad_retention',
-        title: 'Ironclad Retention',
-        description: 'Reach high memory stability across 5 positions.',
-        icon: ShieldCheck,
-        unlocked: masteredCount >= 5,
-        progress: Math.min(100, Math.round((masteredCount / 5) * 100)),
-        progressText: `${masteredCount} / 5 mastered positions`,
-        rewardXp: 1500,
-      },
-      {
-        id: 'ach_grandmaster_dag',
-        title: 'Transposition Sage',
-        description: 'Expand your repertoire DAG to at least 20 interconnected edges.',
-        icon: GitFork,
-        unlocked: edgeCount >= 20,
-        progress: Math.min(100, Math.round((edgeCount / 20) * 100)),
-        progressText: `${edgeCount} / 20 graph moves`,
-        rewardXp: 900,
-      },
-    ];
-  }, [repertoires, cards, reviewLogs, deviations, edges, games]);
-
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
-  const totalCount = achievements.length;
-  const totalXpEarned = achievements.filter((a) => a.unlocked).reduce((sum, a) => sum + a.rewardXp, 0);
+  const unlocked = achievements.filter((a) => a.unlocked).length;
 
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-6 lg:p-8 space-y-6">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Banner */}
-        <div className="rounded-2xl border border-fg/10 bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div>
-              <h2 className="font-narrow text-2xl font-bold text-fg">Your achievements</h2>
-              <p className="text-xs text-fg-2 mt-0.5">
-                Milestones unlocked as you study, drill, and analyze your openings.
-              </p>
-            </div>
+    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-narrow text-2xl font-bold text-fg">Achievements</h1>
+            <p className="mt-1 text-xs text-fg-2">Milestones read from your repertoires, drill reviews, games and deviations on this device.</p>
           </div>
-
-          <div className="flex items-center gap-6">
-            <div className="text-right">
-              <span className="text-2xs text-fg-2 font-medium block">
-                Progress
-              </span>
-              <span className="text-lg font-bold text-fg tabular-nums">
-                {unlockedCount} / {totalCount}
-              </span>
-            </div>
-            <div className="text-right">
-              <span className="text-2xs text-fg-2 font-medium block">
-                Total XP Earned
-              </span>
-              <span className="text-lg font-bold text-ink tabular-nums">
-                +{totalXpEarned.toLocaleString()}
-              </span>
-            </div>
+          <div className="text-right">
+            <span className="block text-2xs text-fg-3">Unlocked</span>
+            <span className="text-lg font-bold tabular-nums text-fg">
+              {unlocked} / {achievements.length}
+            </span>
           </div>
         </div>
 
-        {/* Badges Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {achievements.map((ach) => {
-            const IconComponent = ach.icon;
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {achievements.map((a) => {
+            const pct = Math.min(100, Math.round((a.current / a.target) * 100));
             return (
-              <div
-                key={ach.id}
-                className={`rounded-2xl border p-5 flex flex-col justify-between transition-colors duration-150 ${
-                  ach.unlocked
-                    ? 'border-ink/20 bg-surface hover:border-ink/40'
-                    : 'border-fg/5 bg-sunken opacity-60'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                        ach.unlocked
-                          ? 'bg-ink/15 text-ink'
-                          : 'bg-fg/5 text-fg-3'
-                      }`}
-                    >
-                      <IconComponent size={22} weight={ach.unlocked ? 'fill' : 'duotone'} />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-fg tracking-tight">{ach.title}</h3>
-                        {ach.unlocked ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-win/10 px-2 py-0.5 text-2xs font-semibold text-win">
-                            <CheckCircle size={13} weight="fill" /> Unlocked
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-fg/5 px-2 py-0.5 text-2xs font-medium text-fg-2">
-                            <Lock size={12} weight="bold" /> Locked
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-fg-2 mt-1 leading-relaxed">
-                        {ach.description}
-                      </p>
-                    </div>
+              <li key={a.id} className={`rounded-xl border p-4 ${a.unlocked ? 'border-line bg-surface' : 'border-line bg-sunken'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-fg">{a.title}</h2>
+                    <p className="mt-0.5 text-xs text-fg-2">{a.rule}</p>
                   </div>
-
-                  <span className="text-xs font-bold text-ink shrink-0 tabular-nums">
-                    +{ach.rewardXp} XP
+                  {a.unlocked ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold text-win">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {a.unlockedAt ? dateFmt.format(a.unlockedAt) : 'Unlocked'}
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-medium text-fg-3">
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      Locked
+                    </span>
+                  )}
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <div
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10"
+                    role="progressbar"
+                    aria-label={a.title}
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div className={`h-full rounded-full ${a.unlocked ? 'bg-ink' : 'bg-fg-3'}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-2xs tabular-nums text-fg-2">
+                    {Math.min(a.current, a.target).toLocaleString('en-US')} / {a.target.toLocaleString('en-US')}
                   </span>
                 </div>
-
-                {/* Progress bar */}
-                <div className="mt-4 pt-3 border-t border-fg/5">
-                  <div className="flex items-center justify-between text-2xs text-fg-2 mb-1.5 font-medium">
-                    <span>Progress</span>
-                    <span className="tabular-nums text-fg">{ach.progressText}</span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/5">
-                    <div
-                      className={`h-full rounded-full transition-[width] duration-300 ${
-                        ach.unlocked ? 'bg-ink' : 'bg-fg/20'
-                      }`}
-                      style={{ width: `${ach.progress}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
     </div>
   );

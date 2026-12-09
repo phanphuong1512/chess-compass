@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -175,6 +176,7 @@ export default function StudyWorkspace() {
   const studyNavTab = useMemo(() => pathnameToStudyTab(pathname), [pathname]);
   const onboardingRoute = isOnboardingPath(pathname);
 
+  const bookVersion = useOpeningBook();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [screenMode, setScreenMode] = useState<'dashboard' | 'repertoire'>('dashboard');
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
@@ -247,7 +249,7 @@ export default function StudyWorkspace() {
   const [moveHistory, setMoveHistory] = useState<RepertoireEdge[]>([]);
   const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
-  const [engineScore, setEngineScore] = useState<EngineScore | null>({ type: 'cp', value: 19 });
+  const [engineScore, setEngineScore] = useState<EngineScore | null>(null);
   const [engineEval, setEngineEval] = useState<PositionEngineEval | null>(null);
   const [isEvaluatingFen, setIsEvaluatingFen] = useState(false);
 
@@ -428,7 +430,7 @@ export default function StudyWorkspace() {
       activeRepertoire.color,
       effectiveEngineEval
     );
-  }, [activeRepertoire, viewMode, currentFen, dag, effectiveEngineEval]);
+  }, [activeRepertoire, viewMode, currentFen, dag, effectiveEngineEval, bookVersion]);
 
   // Load repertoires and graph from Cloudflare D1 database (with IndexedDB fallback)
   // Keep new users' repertoire library empty until they add one from Library, Games, or PGN.
@@ -591,8 +593,10 @@ export default function StudyWorkspace() {
         }
       })
       .catch(() => {
+        // No engine answered: show no score rather than a made-up 0.00.
         if (!cancelled) {
-          setEngineScore({ type: 'cp', value: 0 });
+          setEngineEval(null);
+          setEngineScore(null);
         }
       })
       .finally(() => {
@@ -1392,7 +1396,7 @@ export default function StudyWorkspace() {
         activeTab={studyNavTab}
         onSelectTab={navigateToTab}
         learnedVariationsCount={allCards.filter((c) => c.reps > 0).length}
-        totalVariationsCap={Math.max(allCards.length, 50)}
+        totalVariationsCap={allCards.length}
         className="hidden md:flex"
       />
 
@@ -1422,7 +1426,7 @@ export default function StudyWorkspace() {
                 }}
                 onCloseMobile={() => setMobileSidebarOpen(false)}
                 learnedVariationsCount={allCards.filter((c) => c.reps > 0).length}
-                totalVariationsCap={Math.max(allCards.length, 50)}
+                totalVariationsCap={allCards.length}
               />
             </motion.div>
           </div>

@@ -257,8 +257,9 @@ export interface GameInsightsData {
   };
   costliestMove: PhaseMoment | null;
   longestThink: { ply: number; moveNum: number; san: string; timeSeconds: number } | null;
-  whitePerformanceRating: number;
-  blackPerformanceRating: number;
+  /** Ratings recorded in the game itself (null when the source had none). */
+  whiteRating: number | null;
+  blackRating: number | null;
   whiteAcpl: number | null;
   blackAcpl: number | null;
   whiteAvgMoveTime: number | null;
@@ -481,43 +482,7 @@ function extractPgnClocks(pgn: string): number[] {
   return clocks;
 }
 
-/**
- * ChessAtlas Performance Rating Estimator (Vn in useEngineEnabled-CClyn6Sc.js)
- * Piecewise linear interpolation on accuracy curve, blended with player rating and rounded to 50.
- */
-const RATING_CURVE: [number, number][] = [
-  [40, 400],
-  [55, 700],
-  [65, 1000],
-  [75, 1400],
-  [82, 1800],
-  [88, 2200],
-  [93, 2600],
-  [97, 3000],
-];
 
-export function estimatePerformanceRating(accuracy: number, playerRating?: number): number {
-  let est: number;
-  if (accuracy <= RATING_CURVE[0][0]) {
-    est = RATING_CURVE[0][1];
-  } else if (accuracy >= RATING_CURVE[RATING_CURVE.length - 1][0]) {
-    est = RATING_CURVE[RATING_CURVE.length - 1][1];
-  } else {
-    est = 1400;
-    for (let i = 0; i < RATING_CURVE.length - 1; i++) {
-      const [x0, y0] = RATING_CURVE[i];
-      const [x1, y1] = RATING_CURVE[i + 1];
-      if (accuracy >= x0 && accuracy <= x1) {
-        const t = (accuracy - x0) / (x1 - x0);
-        est = y0 + t * (y1 - y0);
-        break;
-      }
-    }
-  }
-  const blended = playerRating && playerRating > 0 ? (est + playerRating) / 2 : est;
-  const rounded = Math.round(blended / 50) * 50;
-  return Math.max(100, Math.min(3500, rounded));
-}
 
 /**
  * Opening / middlegame / endgame boundaries on the Lichess divider. `positions[0]` is the start and
@@ -687,8 +652,8 @@ export function computeGameInsights(
     },
     costliestMove,
     longestThink,
-    whitePerformanceRating: estimatePerformanceRating(review.whiteAccuracy, game.whiteRating),
-    blackPerformanceRating: estimatePerformanceRating(review.blackAccuracy, game.blackRating),
+    whiteRating: game.whiteRating && game.whiteRating > 0 ? game.whiteRating : null,
+    blackRating: game.blackRating && game.blackRating > 0 ? game.blackRating : null,
     whiteAcpl: computeAcpl('white'),
     blackAcpl: computeAcpl('black'),
     whiteAvgMoveTime:
@@ -1399,8 +1364,15 @@ export async function analyzeFullGameAsync(
     let engineSource: 'lichess-server' | 'lichess-cloud' | 'local-stockfish' = 'local-stockfish';
     let lichessJudgment: string | undefined;
 
-    const sfBefore = !hasEmbeddedPgnEvals ? (evalMap.get(fenBefore) ?? await evaluateFenWithStockfish(fenBefore)) : undefined;
-    const sfAfter = !hasEmbeddedPgnEvals ? (evalMap.get(fenAfter) ?? await evaluateFenWithStockfish(fenAfter)) : undefined;
+    const engineOrNothing = async (fen: string) => {
+      try {
+        return evalMap.get(fen) ?? (await evaluateFenWithStockfish(fen));
+      } catch {
+        return undefined;
+      }
+    };
+    const sfBefore = !hasEmbeddedPgnEvals ? await engineOrNothing(fenBefore) : undefined;
+    const sfAfter = !hasEmbeddedPgnEvals ? await engineOrNothing(fenAfter) : undefined;
 
     if (sfBefore && sfAfter && sfBefore.depth > 4 && sfAfter.depth > 4) {
       engineSource = sfBefore.source;
@@ -1460,6 +1432,12 @@ export async function analyzeFullGameAsync(
       afterScoreCp = sfAfter.scoreCp;
       afterMate = sfAfter.mate ?? null;
       topLines = sfBefore.topLines ?? [];
+    } else if (new Chess(fenAfter).isDraw()) {
+      afterScoreCp = 0;
+    } else if (!new Chess(fenAfter).isCheckmate()) {
+      // No engine, no Lichess analysis and no PGN eval for this move: stop rather than grade the
+      // game against invented scores. (A mate or a drawn end position needs no engine.)
+      throw new Error(`No engine evaluation was available for move ${moveNumber}. Check the connection and try again.`);
     }
 
     // Check if the move delivered checkmate!

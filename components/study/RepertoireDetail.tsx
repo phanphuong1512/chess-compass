@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
   GraduationCap,
   RotateCcw,
@@ -115,13 +116,15 @@ export default function RepertoireDetail({
   }, [learnedCards]);
 
   // Build Chapters & Variations + Chessbook Coverage dynamically
+  const bookVersion = useOpeningBook();
   const { chapters, coverage } = useMemo(() => {
     const dag = new RepertoireDAG(allNodes, allEdges);
     const lines = repEdges.length > 0 ? extractRepertoireLines(dag, repertoire.id) : [];
     const chaps = buildChapterTree(lines, repertoire.color, repCards);
     const cov = computeRepertoireCoverage(dag, repertoire.id, repertoire.color, 50);
     return { chapters: chaps, coverage: cov };
-  }, [allNodes, allEdges, repertoire.id, repertoire.color, repEdges.length, repCards]);
+    // bookVersion: recompute once the Masters book has loaded.
+  }, [allNodes, allEdges, repertoire.id, repertoire.color, repEdges.length, repCards, bookVersion]);
 
   return (
     <div className="w-full max-w-[1280px] mx-auto px-6 py-6 select-none text-fg">

@@ -205,7 +205,8 @@ export const HEURISTIC_BADGE_META: Record<ChessFlareBadgeId, HeuristicBadgeMeta>
 };
 
 export interface MoveHeuristicAnalysis {
-  quality: MoveClassification;
+  /** Engine-based quality; null when there is no engine evaluation for the move. */
+  quality: MoveClassification | null;
   badge: ChessFlareBadgeId | null;
   insightTitle: string;
   coachDescription: string;
@@ -317,6 +318,8 @@ export function analyzeMoveHeuristics(params: {
   secondBestCpFromSide?: number | null;
   mateFromSide?: number | null;
   playRatePct?: number;
+  /** The move is Stockfish's best move (known even without a score). */
+  isEngineBest?: boolean;
 }): MoveHeuristicAnalysis {
   const {
     fen,
@@ -327,21 +330,25 @@ export function analyzeMoveHeuristics(params: {
     secondBestCpFromSide = null,
     mateFromSide = null,
     playRatePct = 0,
+    isEngineBest = false,
   } = params;
 
   const motifs: string[] = [];
-  let quality: MoveClassification = rankIndex === 0 ? 'best' : 'good';
+  // No engine data -> no quality. Never infer quality from list order.
+  let quality: MoveClassification | null = isEngineBest ? 'best' : null;
 
+  const hasEval = cpFromSide !== null && bestCpFromSide !== null;
+  // Loss vs the engine's best line; Infinity when unknown so no "accurate" badge is given.
   const cpLoss =
     cpFromSide !== null && bestCpFromSide !== null
       ? Math.max(0, bestCpFromSide - cpFromSide)
-      : 0;
+      : Number.POSITIVE_INFINITY;
 
-  if (mateFromSide !== null && mateFromSide > 0 && rankIndex === 0) {
+  if (mateFromSide !== null && mateFromSide > 0) {
     quality = 'great';
     motifs.push('missedMate');
-  } else if (cpFromSide !== null && bestCpFromSide !== null) {
-    if (rankIndex === 0 || cpLoss <= 12) quality = 'best';
+  } else if (hasEval) {
+    if (cpLoss <= 12) quality = 'best';
     else if (cpLoss <= 38) quality = 'good';
     else if (cpLoss <= 90) quality = 'inaccuracy';
     else if (cpLoss <= 200) quality = 'mistake';
@@ -428,7 +435,7 @@ export function analyzeMoveHeuristics(params: {
 
   if (isGambit) motifs.push('gambit');
   if (isEarlyQueen) motifs.push('earlyQueenMove');
-  if (isFlankPush && cpLoss > 40) motifs.push('antiPrinciple');
+  if (isFlankPush && hasEval && cpLoss > 40) motifs.push('antiPrinciple');
 
   // Badge resolution mirroring ChessFlare resolveCardBadge
   let badge: ChessFlareBadgeId | null = null;
@@ -515,8 +522,10 @@ export function analyzeMoveHeuristics(params: {
 }
 
 export interface ChessFlareEnrichedCandidate extends CandidateMoveRecommendation {
-  humanProbabilityPct: number;
-  replyCoveragePct: number; // 0..100
+  /** Share of games at this position (at the chosen rating) that went this way; null without games. */
+  humanProbabilityPct: number | null;
+  /** 0..100 of the next opponent replies (by games) you have prepared; null when there is no game data. */
+  replyCoveragePct: number | null;
   replyCoverageState: 'none' | 'partial' | 'ready';
   openingLabel: string | null;
   ecoCode: string | null;
@@ -553,13 +562,17 @@ export function enrichCandidatesWithChessFlareMetrics(
   const engineScoreBySan = new Map<string, { cp: number | null; mate: number | null }>();
   let bestEngineCp: number | null = null;
   let secondBestEngineCp: number | null = null;
+  let bestEngineSan: string | null = null;
 
   if (engineEval?.topLines && engineEval.topLines.length > 0) {
     const sorted = [...engineEval.topLines].sort((a, b) => a.pvIndex - b.pvIndex);
     for (let i = 0; i < sorted.length; i++) {
       const l = sorted[i];
       const cpFromSide = l.scoreCp * turnSign;
-      if (i === 0) bestEngineCp = cpFromSide;
+      if (i === 0) {
+        bestEngineCp = cpFromSide;
+        bestEngineSan = l.moveSan ?? null;
+      }
       if (i === 1) secondBestEngineCp = cpFromSide;
       if (l.moveSan) {
         engineScoreBySan.set(l.moveSan, {
@@ -577,39 +590,20 @@ export function enrichCandidatesWithChessFlareMetrics(
   const fallbackBestCp =
     bestEngineCp ?? (candidateCps.length > 0 ? Math.max(...candidateCps) : null);
 
-  // Sharpness factor rises with Elo (beginners scatter across legal moves; masters concentrate on theory)
-  const sharpness = targetElo < 1100 ? 0.68 : targetElo < 1500 ? 0.85 : targetElo < 2000 ? 1.05 : 1.25;
-
-  const rawProbs = candidates.map((m, idx) => {
-    const baseFreq = Math.max(0.5, m.playRatePct);
-    const engineInfo = engineScoreBySan.get(m.san);
-    const cpSide =
-      engineInfo?.cp ?? (m.evalCp !== undefined ? m.evalCp * turnSign : null);
-    const cpLoss =
-      cpSide !== null && fallbackBestCp !== null ? Math.max(0, fallbackBestCp - cpSide) : 25;
-
-    // Higher Elo punishes >80cp mistakes sharply; lower Elo still plays trappy/natural lines often
-    const evalMultiplier =
-      targetElo >= 1900
-        ? Math.exp(-cpLoss / 260)
-        : targetElo >= 1400
-        ? Math.exp(-cpLoss / 420)
-        : Math.exp(-cpLoss / 700);
-
-    const priorBoost = idx === 0 && targetElo >= 1700 ? 1.12 : 1;
-    return Math.pow(baseFreq, sharpness) * evalMultiplier * priorBoost;
-  });
-
-  const probSum = Math.max(1e-6, rawProbs.reduce((s, v) => s + v, 0));
+  // Probability is the real share of games at the selected rating (the explorer data the
+  // candidates were ranked with). Moves without games have no known probability.
+  const withGames = candidates.filter((m) => m.totalGames > 0);
+  const gamesSum = withGames.reduce((acc, m) => acc + m.totalGames, 0);
 
   return candidates.map((m, idx) => {
-    const humanProbabilityPct = Number(((rawProbs[idx] / probSum) * 100).toFixed(1));
+    const humanProbabilityPct =
+      m.totalGames > 0 && gamesSum > 0 ? Number(((m.totalGames / gamesSum) * 100).toFixed(1)) : null;
     const engineInfo = engineScoreBySan.get(m.san);
     const cpSide =
       engineInfo?.cp ?? (m.evalCp !== undefined ? m.evalCp * turnSign : null);
 
     // Compute subtree coverage + universal 3,865-line ECO book recognition
-    let replyCoveragePct = 0;
+    let replyCoveragePct: number | null = 0;
     let replyCoverageState: 'none' | 'partial' | 'ready' = 'none';
     const bookHit = lookupOpeningAfterMove(currentFen, m.san);
     let openingLabel: string | null = bookHit?.name ?? null;
@@ -645,10 +639,7 @@ export function enrichCandidatesWithChessFlareMetrics(
               if (replyMove) {
                 const afterReplyFen = grandBoard.fen();
                 const afterReplyNodeId = fenToNodeId(afterReplyFen);
-                const oppNextBook =
-                  (customExplorer && fenToNodeId(afterReplyFen) === fenToNodeId(currentFen)
-                    ? customExplorer
-                    : null) ?? getMasterBookData(afterReplyFen, chessbookBracket);
+                const oppNextBook = getMasterBookData(afterReplyFen, chessbookBracket);
 
                 if (oppNextBook && oppNextBook.moves.length > 0) {
                   const totalNext = Math.max(
@@ -668,19 +659,18 @@ export function enrichCandidatesWithChessFlareMetrics(
                     }
                   }
                   const deepPct = Math.round((coveredGames / totalNext) * 100);
-                  // First ply is already prepared (minimum 30% credit like ChessFlare screenshot), deep adds up to 100%
-                  replyCoveragePct = grandChildren.length === 0 ? 30 : Math.max(30, deepPct);
-                  replyCoverageState = replyCoveragePct >= 85 ? 'ready' : 'partial';
+                  replyCoveragePct = deepPct;
+                  replyCoverageState = deepPct >= 85 ? 'ready' : 'partial';
                 } else {
-                  replyCoveragePct = 100;
-                  replyCoverageState = 'ready';
+                  // Your reply is saved; there is no game data to measure what comes next.
+                  replyCoveragePct = null;
+                  replyCoverageState = 'partial';
                 }
               } else {
-                replyCoveragePct = 100;
-                replyCoverageState = 'ready';
+                replyCoveragePct = null;
               }
             } catch {
-              replyCoveragePct = 50;
+              replyCoveragePct = null;
             }
           }
         } else {
@@ -702,8 +692,8 @@ export function enrichCandidatesWithChessFlareMetrics(
               replyCoveragePct = Math.round((covered / total) * 100);
               replyCoverageState = replyCoveragePct >= 85 ? 'ready' : replyCoveragePct > 0 ? 'partial' : 'none';
             } else {
-              replyCoveragePct = 100;
-              replyCoverageState = 'ready';
+              replyCoveragePct = null;
+              replyCoverageState = 'partial';
             }
           }
         }
@@ -719,6 +709,7 @@ export function enrichCandidatesWithChessFlareMetrics(
       secondBestCpFromSide: secondBestEngineCp,
       mateFromSide: engineInfo?.mate ?? (m.mate !== undefined && m.mate !== null ? m.mate * turnSign : null),
       playRatePct: m.playRatePct,
+      isEngineBest: bestEngineSan !== null && bestEngineSan === m.san,
     });
 
     return {
@@ -795,34 +786,6 @@ function chessflareSmoothstepColor(minVal: number, maxVal: number): (val: number
   };
 }
 
-function quickStaticEvalWhiteCp(boardObj: Chess): number {
-  if (boardObj.isCheckmate()) {
-    return boardObj.turn() === 'w' ? -29000 : 29000;
-  }
-  if (boardObj.isDraw()) return 0;
-
-  let score = 0;
-  const bd = boardObj.board();
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const p = bd[r][c];
-      if (!p) continue;
-      const val = PIECE_VALUES[p.type] * 100;
-      const centerBonus = r >= 2 && r <= 5 && c >= 2 && c <= 5 ? 14 : 0;
-      const devBonus =
-        (p.type === 'n' || p.type === 'b') &&
-        ((p.color === 'w' && r < 7) || (p.color === 'b' && r > 0))
-          ? 12
-          : 0;
-      score += (p.color === 'w' ? 1 : -1) * (val + centerBonus + devBonus);
-    }
-  }
-  if (boardObj.inCheck()) {
-    score += boardObj.turn() === 'w' ? -35 : 35;
-  }
-  return score;
-}
-
 /**
  * Computes ChessFlare's on-board evaluation badges:
  * - No square selected -> shows best score for each piece (`from` square)
@@ -862,44 +825,21 @@ export function computeHeatmapSquares(
     }
   }
 
-  const evaluated = legalMoves.map((m) => {
+  // Only moves Stockfish analysed (or that mate at once) get a number; no static guesses.
+  const evaluated = legalMoves.flatMap((m) => {
     const uci = `${m.from}${m.to}${m.promotion || ''}`;
     let whiteCp = sfCpByUci.get(uci);
-
     if (whiteCp === undefined) {
       try {
         const next = new Chess(fen);
         next.move(m);
-        if (next.isCheckmate()) {
-          whiteCp = turn === 'w' ? 2900 : -2900;
-        } else {
-          // 2-ply tactical minimax check so hanging captures don't mislead heatmap tags
-          let worstAfter = quickStaticEvalWhiteCp(next);
-          if (!next.isGameOver()) {
-            const oppMoves = next.moves({ verbose: true }) as Move[];
-            const tactical = oppMoves.filter((om) => om.captured || om.san.includes('+'));
-            const sample = tactical.length > 0 ? tactical : oppMoves.slice(0, 6);
-            for (const om of sample) {
-              const g = new Chess(next.fen());
-              g.move(om);
-              const gs = quickStaticEvalWhiteCp(g);
-              worstAfter = turn === 'w' ? Math.min(worstAfter, gs) : Math.max(worstAfter, gs);
-            }
-          }
-          whiteCp = worstAfter;
-        }
-      } catch {
-        whiteCp = 0;
-      }
+        if (next.isCheckmate()) whiteCp = turn === 'w' ? 2900 : -2900;
+      } catch {}
     }
-
-    return {
-      from: m.from as string,
-      to: m.to as string,
-      whiteCp,
-      sideRelative: whiteCp * sign,
-    };
+    if (whiteCp === undefined) return [];
+    return [{ from: m.from as string, to: m.to as string, whiteCp, sideRelative: whiteCp * sign }];
   });
+  if (evaluated.length === 0) return [];
 
   if (selectedSquare) {
     const forSquare = evaluated.filter((e) => e.from === selectedSquare);

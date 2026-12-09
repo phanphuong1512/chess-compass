@@ -9,8 +9,41 @@ import type {
   GameDeviationSummary,
 } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
-import { fetchCloudEval } from '@/lib/api/lichess';
-import { evaluatePosition } from './eval';
+import { evaluateFenWithStockfish, type PositionEngineEval } from './stockfish';
+import { cpOf, judgeMove, type WhiteEval } from './lichessModel';
+
+function whiteEval(e: PositionEngineEval): WhiteEval {
+  if (e.mate !== null && e.mate !== undefined) {
+    // Mate on the board (mate 0): the side that just moved has won.
+    if (e.mate === 0) return { cp: null, mate: e.scoreCp > 0 ? 1 : -1 };
+    return { cp: null, mate: e.mate };
+  }
+  return { cp: e.scoreCp, mate: null };
+}
+
+/**
+ * How much the deviating move cost, from the mover's side: the engine score of the position
+ * before (best play) minus the score after the move that was played, capped like Lichess, and
+ * the Lichess judgement for that drop. Null when no engine answered; never a guessed number.
+ */
+export async function judgeDeviation(
+  fenBefore: string,
+  fenAfter: string,
+  mover: 'w' | 'b'
+): Promise<{ loss: number | null; category: DeviationEngineCategory | null }> {
+  try {
+    const [b, a] = await Promise.all([evaluateFenWithStockfish(fenBefore), evaluateFenWithStockfish(fenAfter)]);
+    const before = whiteEval(b);
+    const after = whiteEval(a);
+    const cb = cpOf(before);
+    const ca = cpOf(after);
+    const sign = mover === 'w' ? 1 : -1;
+    const loss = cb === null || ca === null ? null : Math.max(0, sign * (cb - ca));
+    return { loss, category: judgeMove(before, after, mover) ?? 'ok' };
+  } catch {
+    return { loss: null, category: null };
+  }
+}
 
 export const EVENT_TYPE_SEVERITY: Record<DeviationEventType, number> = {
   ok: 0,
@@ -125,19 +158,11 @@ export async function detectDeviations(
   for (const game of games.slice(0, maxGames)) {
     if (!game.pgn && !game.id) continue;
 
-    // Identify user's color in this game
-    const isWhite = game.white.toLowerCase().includes(cleanUsername);
-    const isBlack = game.black.toLowerCase().includes(cleanUsername);
-
-    let playerColor: ChessColor;
-    if (isWhite && !isBlack) {
-      playerColor = 'white';
-    } else if (isBlack && !isWhite) {
-      playerColor = 'black';
-    } else {
-      // If ambiguous, match repertoire color
-      playerColor = repertoire.color;
-    }
+    // The user's side, by exact username (a substring would match other accounts).
+    const isWhite = game.white.trim().toLowerCase() === cleanUsername;
+    const isBlack = game.black.trim().toLowerCase() === cleanUsername;
+    if (isWhite === isBlack) continue;
+    const playerColor: ChessColor = isWhite ? 'white' : 'black';
 
     // Only inspect games matching repertoire orientation
     if (playerColor !== repertoire.color) {
@@ -186,27 +211,17 @@ export async function detectDeviations(
             // Player DEVIATED from prepared repertoire!
             const preparedMove = repEdges[0].san;
             let centipawnLoss: number | undefined;
+            let engineCategory: DeviationEngineCategory | null = null;
 
             if (shouldEvaluate) {
-              try {
-                // Try Lichess Cloud Eval first
-                const cloud = await fetchCloudEval(currentFen);
-                if (cloud && cloud.pvs.length > 0 && cloud.pvs[0].cp !== undefined) {
-                  // Loss estimation
-                  centipawnLoss = Math.abs(cloud.pvs[0].cp);
-                } else {
-                  const localEval = evaluatePosition(currentFen);
-                  centipawnLoss = Math.abs(localEval.multiPv[0]?.score.value ?? 30);
-                }
-              } catch {
-                centipawnLoss = 50;
-              }
+              const after = new Chess(currentFen);
+              after.move(move.san);
+              const judged = await judgeDeviation(currentFen, after.fen(), walkChess.turn());
+              centipawnLoss = judged.loss ?? undefined;
+              engineCategory = judged.category;
             }
-
-            const cp = centipawnLoss ?? 50;
-            const engineCategory: DeviationEngineCategory =
-              cp >= 200 ? 'blunder' : cp >= 90 ? 'mistake' : cp >= 30 ? 'inaccuracy' : 'ok';
-            const eventType: DeviationEventType = engineCategory === 'ok' ? 'deviation' : 'error';
+            const eventType: DeviationEventType =
+              engineCategory === null || engineCategory === 'ok' ? 'deviation' : 'error';
 
             deviations.push({
               gameId: game.id,
@@ -251,7 +266,8 @@ export async function detectDeviations(
               repertoireId: repertoire.id,
               courseName: repertoire.name,
               eventType: 'deviation',
-              engineCategory: 'ok',
+              // The opponent's move is not judged here.
+              engineCategory: null,
               drillable: true,
               drilled: false,
               addedToTraining: false,

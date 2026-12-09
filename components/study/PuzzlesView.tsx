@@ -1,294 +1,343 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Fire,
-  CheckCircle,
-  XCircle,
-  Question,
-  ArrowCounterClockwise,
-  Sparkle,
-  Trophy,
-  ArrowRight,
-  Lightning,
-  Lightbulb,
-  PuzzlePiece,
-} from '@phosphor-icons/react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import { ArrowRight, CheckCircle2, ExternalLink, Eye, Lightbulb, Loader2, RotateCcw, XCircle } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
+import { checkPuzzleMove, themeLabel, type Puzzle } from '@/lib/chess/puzzles';
 import ChessBoard from './ChessBoard';
 
-interface Puzzle {
-  id: string;
-  fen: string;
-  turn: 'white' | 'black';
-  title: string;
-  theme: string;
-  rating: number;
-  solutionSan: string;
-  solutionText: string;
-}
+type Status = 'solving' | 'wrong' | 'solved' | 'revealed';
+type Angle = 'mix' | 'opening' | 'middlegame' | 'endgame';
 
-const SAMPLE_PUZZLES: Puzzle[] = [
-  {
-    id: 'p1',
-    fen: 'r1b1k2r/pppp1ppp/8/4q3/1bP5/2N1P3/PP1B1PPP/R2QKB1R w KQkq - 0 1',
-    turn: 'white',
-    title: 'Pin & Win Material',
-    theme: 'Tactical Discovery',
-    rating: 1720,
-    solutionSan: 'Nd5',
-    solutionText: '1. Nd5! attacks the bishop on b4 and targets c7 fork.',
-  },
-  {
-    id: 'p2',
-    fen: 'r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 5',
-    turn: 'white',
-    title: 'The Italian Strike',
-    theme: 'Removal of Defender',
-    rating: 1680,
-    solutionSan: 'd4',
-    solutionText: '1. d4! breaks open the center and regains piece with tempo.',
-  },
-  {
-    id: 'p3',
-    fen: 'r2q1rk1/1pp2ppp/p1np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 0 8',
-    turn: 'white',
-    title: 'Master Pin on f6',
-    theme: 'Outpost & Tension',
-    rating: 1810,
-    solutionSan: 'Nd5',
-    solutionText: '1. Nd5! exploits the f6 pin, increasing overwhelming pressure on Black.',
-  },
-  {
-    id: 'p4',
-    fen: 'r1b2rk1/pp1p1ppp/2n1pn2/8/1bP5/2N1PN2/PP1B1PPP/R3KB1R w KQ - 0 9',
-    turn: 'white',
-    title: 'Discovered Double Attack',
-    theme: 'Fork & Central Domination',
-    rating: 1750,
-    solutionSan: 'a3',
-    solutionText: '1. a3! forces Black bishop to declare intentions, seizing initiative.',
-  },
+const ANGLES: Array<{ id: Angle; label: string }> = [
+  { id: 'mix', label: 'Mixed' },
+  { id: 'opening', label: 'Opening' },
+  { id: 'middlegame', label: 'Middlegame' },
+  { id: 'endgame', label: 'Endgame' },
 ];
 
+const STATS_KEY = 'cc_puzzle_stats';
+interface Stats {
+  solved: number;
+  failed: number;
+  streak: number;
+}
+const NO_STATS: Stats = { solved: 0, failed: 0, streak: 0 };
+
+function loadStats(): Stats {
+  try {
+    const s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null') as Partial<Stats> | null;
+    return {
+      solved: Math.max(0, Number(s?.solved) || 0),
+      failed: Math.max(0, Number(s?.failed) || 0),
+      streak: Math.max(0, Number(s?.streak) || 0),
+    };
+  } catch {
+    return NO_STATS;
+  }
+}
+
+const play = (fen: string, uci: string) => {
+  const c = new Chess(fen);
+  const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  return { fen: c.fen(), san: m.san, from: m.from, to: m.to };
+};
+
+/** Lichess puzzles, played out move by move: every solver move of the line must be found. */
 export default function PuzzlesView() {
-  const [puzzles, setPuzzles] = useState<Puzzle[]>(SAMPLE_PUZZLES);
-  const [puzzleIndex, setPuzzleIndex] = useState(0);
-  const [solved, setSolved] = useState<boolean | null>(null);
-  const [showHint, setShowHint] = useState(false);
-  const [showSolution, setShowSolution] = useState(false);
-  const [streak, setStreak] = useState(0);
-  const [userRating, setUserRating] = useState(1500);
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [angle, setAngle] = useState<Angle>('mix');
+  const [fen, setFen] = useState('');
+  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
+  const [at, setAt] = useState(0);
+  const [status, setStatus] = useState<Status>('solving');
+  const [failedThis, setFailedThis] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [stats, setStats] = useState<Stats>(NO_STATS);
+  const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load persistent stats and live daily puzzle
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedStreak = localStorage.getItem('cc_puzzle_streak');
-      const savedRating = localStorage.getItem('cc_puzzle_rating');
-      if (savedStreak) setStreak(Number(savedStreak) || 0);
-      if (savedRating) setUserRating(Number(savedRating) || 1500);
-    }
-
-    // Fetch live daily puzzle
-    fetch('/api/puzzles/daily')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.puzzle) {
-          setPuzzles((prev) => [data.puzzle, ...prev.filter((p) => p.id !== data.puzzle.id)]);
-        }
-      })
-      .catch((err) => console.warn('Failed to fetch daily puzzle:', err));
+  useEffect(() => setStats(loadStats()), []);
+  useEffect(() => () => {
+    if (replyTimer.current) clearTimeout(replyTimer.current);
   }, []);
 
-  const currentPuzzle = puzzles[puzzleIndex % puzzles.length];
-
-  const handleMove = useCallback(
-    (move: { san: string }) => {
-      if (solved !== null) return;
-      if (move.san === currentPuzzle.solutionSan) {
-        setSolved(true);
-        setStreak((s) => {
-          const next = s + 1;
-          if (typeof window !== 'undefined') localStorage.setItem('cc_puzzle_streak', String(next));
-          return next;
-        });
-        setUserRating((r) => {
-          const next = r + 12;
-          if (typeof window !== 'undefined') localStorage.setItem('cc_puzzle_rating', String(next));
-          return next;
-        });
-      } else {
-        setSolved(false);
-        setStreak(() => {
-          if (typeof window !== 'undefined') localStorage.setItem('cc_puzzle_streak', '0');
-          return 0;
-        });
-        setUserRating((r) => {
-          const next = Math.max(1000, r - 8);
-          if (typeof window !== 'undefined') localStorage.setItem('cc_puzzle_rating', String(next));
-          return next;
-        });
-      }
-    },
-    [solved, currentPuzzle]
-  );
-
-  const handleNextPuzzle = () => {
-    setSolved(null);
-    setShowHint(false);
-    setShowSolution(false);
-    setPuzzleIndex((i) => i + 1);
+  const record = (solved: boolean) => {
+    setStats((s) => {
+      const next = solved
+        ? { solved: s.solved + 1, failed: s.failed, streak: s.streak + 1 }
+        : { solved: s.solved, failed: s.failed + 1, streak: 0 };
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   };
 
-  return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-6 lg:p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="font-narrow text-2xl font-bold text-fg">Daily puzzles</h2>
-            </div>
-            <p className="text-xs text-fg-2 mt-1">
-              Tactics from the openings you play.
-            </p>
-          </div>
+  const load = useCallback(async (url: string) => {
+    if (replyTimer.current) clearTimeout(replyTimer.current);
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      const body = await res.json();
+      if (!res.ok || !body.success) throw new Error(body.error || 'Could not load a puzzle.');
+      const p = body.data as Puzzle;
+      setPuzzle(p);
+      setFen(p.fen);
+      setLastMove(p.lastMove);
+      setAt(0);
+      setStatus('solving');
+      setFailedThis(false);
+      setHint(false);
+      setBusy(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load a puzzle.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-          {/* Stats Badges */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl bg-fg/5 border border-fg/5 px-3 py-1.5 text-xs">
-              <Lightning size={16} weight="fill" className="text-ink" />
-              <span className="text-fg-2">Rating:</span>
-              <span className="font-bold text-fg tabular-nums">{userRating}</span>
-            </div>
-            <div className="flex items-center gap-1.5 rounded-xl bg-warn/10 border border-warn/20 px-3 py-1.5 text-xs text-warn font-bold">
-              <Fire size={16} weight="fill" />
-              <span className="tabular-nums">Streak: {streak}</span>
-            </div>
+  useEffect(() => {
+    load('/api/puzzles/daily');
+  }, [load]);
+
+  const next = () => load(`/api/puzzles/next?angle=${angle}`);
+
+  const onMove = (move: { from: string; to: string; promotion?: string }) => {
+    if (!puzzle || busy || (status !== 'solving' && status !== 'wrong')) return;
+    const uci = `${move.from}${move.to}${move.promotion ?? ''}`;
+    const step = checkPuzzleMove(puzzle, fen, at, uci);
+    if (step.kind === 'wrong') {
+      // The board snaps the piece back; the user may try again, but the puzzle counts as failed.
+      setStatus('wrong');
+      if (!failedThis) {
+        setFailedThis(true);
+        record(false);
+      }
+      return;
+    }
+    const mine = play(fen, uci);
+    setFen(mine.fen);
+    setLastMove({ from: mine.from, to: mine.to });
+    setHint(false);
+    if (step.kind === 'solved') {
+      setStatus('solved');
+      if (!failedThis) record(true);
+      return;
+    }
+    setStatus('solving');
+    setBusy(true);
+    replyTimer.current = setTimeout(() => {
+      const reply = play(mine.fen, step.reply);
+      setFen(reply.fen);
+      setLastMove({ from: reply.from, to: reply.to });
+      setAt(step.next);
+      setBusy(false);
+    }, 450);
+  };
+
+  const reveal = () => {
+    if (!puzzle) return;
+    if (!failedThis) {
+      setFailedThis(true);
+      record(false);
+    }
+    setStatus('revealed');
+  };
+
+  const retry = () => {
+    if (!puzzle) return;
+    setFen(puzzle.fen);
+    setLastMove(puzzle.lastMove);
+    setAt(0);
+    setStatus('solving');
+    setHint(false);
+  };
+
+  /** The line in SAN from the starting position, for the reveal and the solved panel. */
+  const solutionSan = useMemo(() => {
+    if (!puzzle) return [];
+    const out: string[] = [];
+    let f = puzzle.fen;
+    for (const uci of puzzle.solution) {
+      const r = play(f, uci);
+      out.push(r.san);
+      f = r.fen;
+    }
+    return out;
+  }, [puzzle]);
+
+  const hintSquare = puzzle && hint && status !== 'solved' ? puzzle.solution[at]?.slice(0, 2) : null;
+  const solverMoves = puzzle ? Math.ceil(puzzle.solution.length / 2) : 0;
+  const found = Math.floor(at / 2);
+
+  return (
+    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-narrow text-2xl font-bold text-fg">Puzzles</h1>
+            <p className="mt-1 text-xs text-fg-2">Real puzzles from the Lichess puzzle database. Find every move of the line.</p>
           </div>
+          <dl className="grid grid-cols-3 gap-4 text-right">
+            {[
+              ['Solved', stats.solved],
+              ['Failed', stats.failed],
+              ['Streak', stats.streak],
+            ].map(([k, v]) => (
+              <div key={k as string}>
+                <dt className="text-2xs text-fg-3">{k}</dt>
+                <dd className="text-sm font-bold tabular-nums text-fg">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
-        {/* Main Grid: Board + Details */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: ChessBoard */}
-          <div className="lg:col-span-7 rounded-2xl border border-fg/10 bg-surface p-4">
-            <div className="mb-3 flex items-center justify-between px-1">
-              <TurnIndicatorBadge
-                turn={currentPuzzle.turn}
-                label={currentPuzzle.turn === 'white' ? 'White to move' : 'Black to move'}
-              />
-              <span className="rounded-full bg-fg/5 px-2.5 py-0.5 text-2xs font-bold text-fg-2 font-mono">
-                Puzzle #{puzzleIndex + 1} · {currentPuzzle.rating}
-              </span>
-            </div>
-            <div className="max-w-[460px] mx-auto">
-              <ChessBoard
-                fen={currentPuzzle.fen}
-                orientation={currentPuzzle.turn}
-                onMove={handleMove}
-                interactive={solved === null}
-              />
-            </div>
+        {error && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-sm text-loss">
+            <span>{error}</span>
+            <button type="button" onClick={next} className="rounded-md border border-loss/40 px-2 py-1 text-xs font-semibold">
+              Try again
+            </button>
           </div>
+        )}
 
-          {/* Right: Info & Controls */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl border border-fg/10 bg-surface p-5 space-y-4">
-              <div>
-                <span className="text-2xs font-bold text-ink">
-                  {currentPuzzle.theme}
-                </span>
-                <h3 className="text-lg font-bold text-fg mt-0.5">{currentPuzzle.title}</h3>
-                <p className="text-xs text-fg-2 mt-1">
-                  Find the best move on the board to convert the position or win material.
-                </p>
+        {loading && !puzzle ? (
+          <div className="flex justify-center p-10">
+            <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label="Loading puzzle" />
+          </div>
+        ) : (
+          puzzle && (
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+              <div className="rounded-xl border border-line bg-surface p-3 sm:p-4 lg:col-span-7">
+                <div className="mb-3 flex items-center justify-between px-1">
+                  <TurnIndicatorBadge turn={puzzle.orientation} label={puzzle.orientation === 'white' ? 'White to move' : 'Black to move'} />
+                  <span className="text-2xs tabular-nums text-fg-2">
+                    Rating {puzzle.rating} · {puzzle.plays.toLocaleString('en-US')} plays
+                  </span>
+                </div>
+                <div className="mx-auto max-w-[480px]">
+                  <ChessBoard
+                    fen={fen}
+                    orientation={puzzle.orientation}
+                    lastMove={lastMove}
+                    onMove={onMove}
+                    interactive={!busy && !loading && (status === 'solving' || status === 'wrong')}
+                    alternativeSquares={hintSquare ? [hintSquare, hintSquare] : null}
+                  />
+                </div>
               </div>
 
-              {/* Status Banner */}
-              <AnimatePresence mode="wait">
-                {solved === true && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-win/30 bg-win/10 p-3.5 flex items-center gap-3"
-                  >
-                    <CheckCircle size={20} weight="fill" className="text-win shrink-0" />
-                    <div>
-                      <p className="text-xs font-bold text-win">Brilliant! That is correct.</p>
-                      <p className="text-2xs text-fg font-mono mt-0.5">
-                        {currentPuzzle.solutionText}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
+              <div className="space-y-4 lg:col-span-5">
+                <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {puzzle.themes.map((t) => (
+                      <span key={t} className="rounded-md bg-sunken px-2 py-0.5 text-2xs font-medium text-fg-2">
+                        {themeLabel(t)}
+                      </span>
+                    ))}
+                  </div>
 
-                {solved === false && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-loss/30 bg-loss/10 p-3.5 flex items-center gap-3"
-                  >
-                    <XCircle size={20} weight="fill" className="text-loss shrink-0" />
-                    <div>
-                      <p className="text-xs font-bold text-loss">Not quite the best line.</p>
-                      <p className="text-2xs text-fg-2 mt-0.5">
-                        Try looking for pins and vulnerable defenders.
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  <p className="text-sm text-fg-2">
+                    Move <span className="tabular-nums font-semibold text-fg">{Math.min(found + 1, solverMoves)}</span> of{' '}
+                    <span className="tabular-nums">{solverMoves}</span>
+                  </p>
 
-              {/* Hint Box */}
-              {showHint && !solved && (
-                <div className="rounded-xl bg-fg/5 p-3 text-xs text-ink border border-ink/20 flex items-center gap-2">
-                  <Lightbulb size={16} weight="duotone" className="shrink-0" />
-                  <span>Hint: Look for active knight jump or center breaks.</span>
-                </div>
-              )}
+                  {status === 'wrong' && (
+                    <p className="flex items-center gap-2 text-sm font-semibold text-loss" role="status">
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
+                      Not the move. Try again or reveal the line.
+                    </p>
+                  )}
+                  {status === 'solved' && (
+                    <p className="flex items-center gap-2 text-sm font-semibold text-win" role="status">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      {failedThis ? 'Line completed (counted as failed).' : 'Solved.'}
+                    </p>
+                  )}
+                  {(status === 'solved' || status === 'revealed') && (
+                    <p className="font-mono text-xs text-fg">{solutionSan.join(' ')}</p>
+                  )}
 
-              {/* Solution Box */}
-              {showSolution && (
-                <div className="rounded-xl bg-fg/5 p-3 text-xs text-fg border border-fg/10 font-mono">
-                  Solution: {currentPuzzle.solutionText}
-                </div>
-              )}
-
-              {/* Actions */}
-              <div className="pt-2 flex flex-col gap-2">
-                {solved === null ? (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {(status === 'solving' || status === 'wrong') && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setHint(true)}
+                          disabled={hint}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-60"
+                        >
+                          <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                          Hint: piece to move
+                        </button>
+                        <button
+                          type="button"
+                          onClick={reveal}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
+                        >
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                          Reveal
+                        </button>
+                      </>
+                    )}
+                    {(status === 'revealed' || status === 'solved') && (
+                      <button
+                        type="button"
+                        onClick={retry}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
+                      >
+                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        Replay
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setShowHint(true)}
-                      className="flex-1 rounded-xl bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-bold text-fg transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5"
+                      onClick={next}
+                      disabled={loading}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-on-ink hover:bg-ink-strong disabled:opacity-60"
                     >
-                      <Lightbulb size={15} weight="duotone" />
-                      <span>Hint</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowSolution(true)}
-                      className="flex-1 rounded-xl bg-fg/5 hover:bg-fg/10 px-3 py-2 text-xs font-bold text-fg transition-colors duration-150 cursor-pointer"
-                    >
-                      Reveal
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                      Next puzzle
                     </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleNextPuzzle}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-win hover:bg-win px-4 py-2.5 text-xs font-bold text-on-ink transition-colors duration-150 cursor-pointer active:scale-[0.98]"
+                </div>
+
+                <div className="rounded-xl border border-line bg-surface p-4">
+                  <p className="mb-2 text-xs font-medium text-fg-2">Next puzzles</p>
+                  <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label="Puzzle theme">
+                    {ANGLES.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        aria-pressed={angle === a.id}
+                        onClick={() => setAngle(a.id)}
+                        className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
+                          angle === a.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
+                        }`}
+                      >
+                        {a.label}
+                      </button>
+                    ))}
+                  </div>
+                  <a
+                    href={puzzle.gameUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1 text-xs text-fg-2 hover:text-fg"
                   >
-                    <span>Next Puzzle</span>
-                    <ArrowRight size={16} weight="bold" />
-                  </button>
-                )}
+                    Source game on Lichess
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          )
+        )}
       </div>
     </div>
   );

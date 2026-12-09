@@ -35,8 +35,8 @@ interface StudySidebarProps {
 export default function StudySidebar({
   activeTab,
   onSelectTab,
-  learnedVariationsCount = 122,
-  totalVariationsCap = 200,
+  learnedVariationsCount = 0,
+  totalVariationsCap = 0,
   className = '',
   onCloseMobile,
 }: StudySidebarProps) {
@@ -142,15 +142,15 @@ export default function StudySidebar({
       <div className="space-y-3 border-t border-rail-fg/15 p-3">
         <div className="px-1">
           <div className="mb-1.5 flex items-center justify-between text-xs text-rail-fg-2">
-            <span>Lines learned</span>
+            <span>Positions drilled</span>
             <span className="tabular-nums text-rail-fg">
-              {learnedVariationsCount} / {totalVariationsCap}
+              {totalVariationsCap > 0 ? `${learnedVariationsCount} / ${totalVariationsCap}` : 'None yet'}
             </span>
           </div>
           <div
             className="h-1 w-full overflow-hidden rounded-full bg-rail-fg/15"
             role="progressbar"
-            aria-label="Lines learned"
+            aria-label="Positions drilled at least once"
             aria-valuenow={progressPercent}
             aria-valuemin={0}
             aria-valuemax={100}

@@ -28,7 +28,7 @@ import {
   getSavedLichessToken,
   LichessAuthError,
 } from '@/lib/api/lichess';
-import { getMasterBookData, enrichExplorerResultWithEcoBook } from '@/lib/chess/openings';
+import { getMasterBookData, enrichExplorerResultWithEcoBook, loadOpeningBook } from '@/lib/chess/openings';
 
 interface ExplorerPanelProps {
   fen: string;
@@ -115,7 +115,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       setAuthRequired(false);
       setUsingOfflineBook(false);
     } catch (err) {
-      const localFallback = getMasterBookData(fen);
+      const localFallback = (await loadOpeningBook(), getMasterBookData(fen));
       if (localFallback) {
         setResult(localFallback);
         setUsingOfflineBook(true);
@@ -368,7 +368,7 @@ export default function ExplorerPanel({ fen, onSelectMove }: ExplorerPanelProps)
       {/* Non-blocking Built-in Master Book Notice (when Lichess Token is not set) */}
       {usingOfflineBook && !connectedUser && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/25 bg-ink/10 px-3 py-2 text-2xs text-ink">
-          <span>Showing the built-in master book. Add a free Lichess token for live game data.</span>
+          <span>Showing Masters games from a saved copy of the Lichess Masters database. Add a free Lichess token for live data at your rating.</span>
           <button
             type="button"
             onClick={() => setShowTokenDialog(true)}

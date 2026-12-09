@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
   GitBranch,
   ListOrdered,
@@ -98,6 +99,7 @@ export default function InlineStudyDock({
       ? moveHistory[currentMoveIndex]
       : null;
 
+  const bookVersion = useOpeningBook();
   const coverage = useMemo(() => {
     return computeRepertoireCoverage(
       dag,
@@ -106,7 +108,7 @@ export default function InlineStudyDock({
       targetGames,
       ratingBracket
     );
-  }, [dag, repertoireId, repertoireColor, targetGames, ratingBracket]);
+  }, [dag, repertoireId, repertoireColor, targetGames, ratingBracket, bookVersion]);
 
   // Set of active node IDs along current moveHistory up to currentMoveIndex
   const activePathNodeIds = useMemo(() => {

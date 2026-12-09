@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Link as LinkIcon,
@@ -142,6 +143,7 @@ export default function StatisticsDashboard({
   }, [accounts]);
 
   // Games of the connected accounts that pass the filters, with the user's colour and score.
+  const bookVersion = useOpeningBook();
   const games = useMemo(
     () =>
       filterGames(
@@ -344,7 +346,7 @@ export default function StatisticsDashboard({
       holdPcts,
       topGaps: allRepGaps.slice(0, 6),
     };
-  }, [bookWalks, repertoires, allNodes, allEdges]);
+  }, [bookWalks, repertoires, allNodes, allEdges, bookVersion]);
 
   // Display list (top 4 or all)
   // The table and the carriers/draggers say "at least 3 games"; hold them to it.
@@ -519,7 +521,7 @@ export default function StatisticsDashboard({
               <span>Openings you don't cover</span>
               <span className="text-fg-3 cursor-help" title="Frequently played openings with no active repertoire">ⓘ</span>
             </div>
-            <p className="text-2xs text-fg-3 mt-1">of your {Math.min(10, baseOpenings.length || 10)} most played</p>
+            <p className="text-2xs text-fg-3 mt-1">{baseOpenings.length ? `of your ${Math.min(10, baseOpenings.length)} most played` : 'No synced games yet'}</p>
           </div>
         </div>
 

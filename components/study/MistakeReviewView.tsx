@@ -215,7 +215,7 @@ export default function MistakeReviewView() {
 
   const explanation = useMemo(() => {
     if (!active || !bestSan) return null;
-    return analyzeMoveHeuristics({ fen: active.fenBefore, sanOrUci: bestSan, rankIndex: 0, cpFromSide: 120, bestCpFromSide: 120 });
+    return analyzeMoveHeuristics({ fen: active.fenBefore, sanOrUci: bestSan, rankIndex: 0, isEngineBest: true });
   }, [active, bestSan]);
 
   const markSolved = useCallback((id: string) => {

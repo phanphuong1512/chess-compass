@@ -401,6 +401,12 @@ function buildFromCloudResponse(
  * 2. Queries Lichess Cloud Stockfish (MultiPV=3, Depth 50+)
  * 3. Falls back to Client-side Stockfish WASM Worker (MultiPV=2, Depth 14)
  */
+export class EngineUnavailableError extends Error {
+  constructor(public readonly fen: string) {
+    super('Engine evaluation unavailable');
+  }
+}
+
 export async function evaluateFenWithStockfish(fen: string): Promise<PositionEngineEval> {
   if (evalCache.has(fen)) {
     return evalCache.get(fen)!;
@@ -491,73 +497,9 @@ export async function evaluateFenWithStockfish(fen: string): Promise<PositionEng
     }
   } catch {}
 
-  // 3. Fallback: Fast 2-ply tactical minimax (checks immediate captures/mates in SSR/non-browser envs)
-  const staticWhiteEval = (boardObj: Chess): number => {
-    if (boardObj.isCheckmate()) {
-      return boardObj.turn() === 'w' ? -29000 : 29000;
-    }
-    if (boardObj.isDraw()) return 0;
-    let s = 0;
-    const PIECES: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
-    const bd = boardObj.board();
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const p = bd[r][c];
-        if (!p) continue;
-        const val = PIECES[p.type] || 0;
-        const center = r >= 2 && r <= 5 && c >= 2 && c <= 5 ? 12 : 0;
-        s += (p.color === 'w' ? 1 : -1) * (val + center);
-      }
-    }
-    if (boardObj.inCheck()) s += boardObj.turn() === 'w' ? -45 : 45;
-    return s;
-  };
-
-  const legalMoves = chess.moves({ verbose: true });
-  const isWhiteTurn = turn === 'w';
-  const candidateLines: EngineTopLine[] = legalMoves.map((m) => {
-    const child = new Chess(fen);
-    child.move(m);
-    let replyScore = staticWhiteEval(child);
-    if (!child.isGameOver()) {
-      const oppReplies = child.moves({ verbose: true });
-      // Check tactical replies (captures / checks first + quiet sample) to avoid horizon blind spots
-      const tacticalReplies = oppReplies.filter((r) => r.captured || r.san.includes('+') || r.promotion);
-      const sample = tacticalReplies.length > 0 ? tacticalReplies : oppReplies.slice(0, 8);
-      for (const r of sample) {
-        const grandChild = new Chess(child.fen());
-        grandChild.move(r);
-        const gcScore = staticWhiteEval(grandChild);
-        replyScore = isWhiteTurn ? Math.min(replyScore, gcScore) : Math.max(replyScore, gcScore);
-      }
-    }
-    const uci = `${m.from}${m.to}${m.promotion || ''}`;
-    return {
-      pvIndex: 1,
-      moveUci: uci,
-      moveSan: m.san,
-      scoreCp: replyScore,
-      cp: replyScore,
-      mate: null,
-    };
-  });
-
-  candidateLines.sort((a, b) => (isWhiteTurn ? b.scoreCp - a.scoreCp : a.scoreCp - b.scoreCp));
-  const topLines = candidateLines.slice(0, 2).map((l, idx) => ({ ...l, pvIndex: idx + 1 }));
-  const top = topLines[0];
-
-  const result: PositionEngineEval = {
-    fen,
-    scoreCp: top ? top.scoreCp : staticWhiteEval(chess),
-    mate: null,
-    depth: 6,
-    bestMoveSan: top?.moveSan,
-    bestMoveUci: top?.moveUci,
-    topLines,
-    source: 'local-stockfish',
-  };
-  evalCache.set(fen, result);
-  return result;
+  // Neither Lichess cloud nor the local Stockfish answered. Do not substitute a material count
+  // or a shallow search dressed up as an engine score: callers show "no evaluation" instead.
+  throw new EngineUnavailableError(fen);
 }
 
 /**

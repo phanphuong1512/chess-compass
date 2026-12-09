@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
   Compass,
   Sparkles,
@@ -238,6 +239,7 @@ export default function ChessbookBuilderPanel({
   }, [currentFen, lichessRatings]);
 
   // Recompute coverage report whenever DAG, targetGames, or Elo bracket changes
+  const bookVersion = useOpeningBook();
   const coverage = useMemo(() => {
     return computeRepertoireCoverage(
       dag,
@@ -246,10 +248,10 @@ export default function ChessbookBuilderPanel({
       targetGames,
       ratingBracket
     );
-  }, [dag, repertoire.id, repertoire.color, targetGames, ratingBracket]);
+  }, [dag, repertoire.id, repertoire.color, targetGames, ratingBracket, bookVersion]);
 
   const currentNodeId = fenToNodeId(currentFen);
-  const currentIncidence = coverage.nodeIncidenceMap.get(currentNodeId) ?? 0.05;
+  const currentIncidence = coverage.nodeIncidenceMap.get(currentNodeId) ?? 0; // 0 = unknown
 
   const { turnColor, moveNumber } = useMemo(() => {
     try {
@@ -277,7 +279,7 @@ export default function ChessbookBuilderPanel({
       ratingBracket,
       engineEval
     );
-  }, [currentFen, currentIncidence, repertoire.color, dag, repertoire.id, liveExplorer, ratingBracket, engineEval]);
+  }, [currentFen, currentIncidence, repertoire.color, dag, repertoire.id, liveExplorer, ratingBracket, engineEval, bookVersion]);
 
   const candidateMoves = useMemo(() => {
     return enrichCandidatesWithChessFlareMetrics(
@@ -421,7 +423,6 @@ export default function ChessbookBuilderPanel({
       fen: parentFen,
       sanOrUci: activeEdge.san,
       rankIndex: activeEdge.sortOrder ?? 0,
-      cpFromSide: engineEval?.scoreCp ?? null,
     });
     const opening = lookupOpeningByFen(currentFen);
     const prefix = opening ? `[${opening.name}] ` : '';
@@ -856,7 +857,7 @@ export default function ChessbookBuilderPanel({
           <div className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-fg/[0.06] text-2xs font-bold text-fg-2 bg-fg/[0.02]">
             <span>Move</span>
             <span className="text-left">Games</span>
-            <span className="text-left text-ink truncate">Prob.</span>
+            <span className="text-left text-ink truncate" title="Share of the listed moves, by games at the selected rating">Prob.</span>
             <span className="text-left truncate">Cov.</span>
           </div>
         )}
@@ -889,11 +890,11 @@ export default function ChessbookBuilderPanel({
                       <span className="font-extrabold text-sm text-fg shrink-0">
                         <SanMoveFigurine san={m.san} color={turnColor} size={13} />
                       </span>
-                      <ClassificationIcon classification={m.heuristic.quality} size={13} />
+                      {m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />}
                       {m.isBookMove && (
                         <span
                           className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
-                          title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : 'Official ECO Book Move'}
+                          title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : 'Named opening (ECO) move'}
                         >
                           BOOK
                         </span>
@@ -912,10 +913,16 @@ export default function ChessbookBuilderPanel({
                   {/* Col 2: Games % + compact count + bar */}
                   <div className="min-w-0 space-y-1">
                     <div className="text-2xs font-bold text-fg tabular-nums whitespace-nowrap">
-                      {m.playRatePct.toFixed(1).replace(/\.0$/, '')}%{' '}
-                      <span className="text-2xs text-fg-3 font-normal">
-                        ({formatCompactGames(m.totalGames)})
-                      </span>
+                      {m.totalGames > 0 ? (
+                        <>
+                          {m.playRatePct.toFixed(1).replace(/\.0$/, '')}%{' '}
+                          <span className="text-2xs text-fg-3 font-normal">
+                            ({formatCompactGames(m.totalGames)})
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-fg-3 font-normal">—</span>
+                      )}
                     </div>
                     <div className="h-1 w-full rounded-full bg-fg/10 overflow-hidden">
                       <div
@@ -928,12 +935,14 @@ export default function ChessbookBuilderPanel({
                   {/* Col 3: Human Probability % + amber bar */}
                   <div className="min-w-0 space-y-1">
                     <div className="text-2xs font-bold text-ink tabular-nums whitespace-nowrap">
-                      {m.humanProbabilityPct.toFixed(1).replace(/\.0$/, '')}%
+                      {m.humanProbabilityPct !== null
+                        ? `${m.humanProbabilityPct.toFixed(1).replace(/\.0$/, '')}%`
+                        : '—'}
                     </div>
                     <div className="h-1 w-full rounded-full bg-fg/10 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-ink"
-                        style={{ width: `${Math.min(100, m.humanProbabilityPct)}%` }}
+                        style={{ width: `${Math.min(100, m.humanProbabilityPct ?? 0)}%` }}
                       />
                     </div>
                   </div>
@@ -949,7 +958,7 @@ export default function ChessbookBuilderPanel({
                           : 'text-fg-3'
                       }`}
                     >
-                      {m.replyCoveragePct}%
+                      {m.replyCoveragePct !== null ? `${m.replyCoveragePct}%` : m.replyCoverageState === 'none' ? '0%' : '—'}
                     </div>
                     <div className="h-1 w-full rounded-full bg-fg/10 overflow-hidden">
                       <div
@@ -958,7 +967,7 @@ export default function ChessbookBuilderPanel({
                             ? 'bg-win'
                             : 'bg-fg'
                         }`}
-                        style={{ width: `${m.replyCoveragePct}%` }}
+                        style={{ width: `${m.replyCoveragePct ?? 0}%` }}
                       />
                     </div>
                   </div>
@@ -996,7 +1005,7 @@ export default function ChessbookBuilderPanel({
                     >
                       <SanMoveFigurine san={m.san} color={turnColor} size={13} />
                     </span>
-                    <ClassificationIcon classification={m.heuristic.quality} size={13} />
+                    {m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />}
                     {m.isBookMove && (
                       <span
                         className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
@@ -1065,6 +1074,9 @@ export default function ChessbookBuilderPanel({
                 </div>
 
                 {/* Col 4: White / Draw / Black Winrate Bar */}
+                {m.totalGames === 0 ? (
+                  <div className="text-center font-mono text-2xs text-fg-3" title="No games in the database for this move">—</div>
+                ) : (
                 <div className="flex flex-col gap-0.5 px-0.5">
                   <div className="h-2 w-full rounded overflow-hidden flex border border-line bg-sunken">
                     <div
@@ -1085,6 +1097,7 @@ export default function ChessbookBuilderPanel({
                     <span>{Math.round(m.blackWinPct)}%</span>
                   </div>
                 </div>
+                )}
               </div>
             );
           })}

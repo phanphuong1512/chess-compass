@@ -608,7 +608,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               <div className="mt-3 rounded-lg bg-sunken px-3 py-2.5 text-xs text-fg-2">
                 <p className="flex items-center gap-1.5">
                   <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {db.offline ? 'Showing the built-in master book.' : 'The Lichess database needs a free token.'} A Lichess token (no
+                  {db.offline ? 'Lichess is unreachable, so these are Masters games from a saved copy of the Lichess Masters database.' : 'The Lichess database needs a free token.'} A Lichess token (no
                   permissions needed) unlocks live numbers.
                 </p>
                 <TokenForm onSave={db.saveToken} />

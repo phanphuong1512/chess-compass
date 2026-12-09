@@ -1,0 +1,100 @@
+import test, { describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { wrapNodeSqlite } from '../sqliteAdapter';
+import type { D1DatabaseLike } from '../d1';
+import { getLeaderboard, setLeaderboardName } from '../leaderboardRepository';
+
+const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let DatabaseSync: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  DatabaseSync = require('node:sqlite').DatabaseSync;
+} catch {
+  // node:sqlite needs Node >= 22.13
+}
+
+function freshDb(): D1DatabaseLike {
+  const raw = new DatabaseSync(':memory:');
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
+    raw.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
+  }
+  // Review logs here stand alone; the cards they point to are not needed for XP.
+  raw.exec('PRAGMA foreign_keys = OFF;');
+  return wrapNodeSqlite(raw);
+}
+
+const NOW = Date.UTC(2026, 11, 9, 12); // Wednesday
+const D = 86_400_000;
+
+async function seed(db: D1DatabaseLike) {
+  for (const id of ['alice', 'bob', 'carol']) {
+    await db
+      .prepare('INSERT INTO users (id, email, name, picture, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, `${id}@example.com`, id.toUpperCase(), '', NOW - 30 * D, NOW)
+      .run();
+    await db
+      .prepare('INSERT INTO study_repertoires (user_id, id, name, color, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, 'r', 'R', 'white', '', NOW, NOW)
+      .run();
+  }
+  const log = (user: string, card: string, at: number) =>
+    db
+      .prepare('INSERT INTO study_review_logs (user_id, card_id, rating, state, stability, difficulty, reviewed_at) VALUES (?, ?, 3, ?, 1, 5, ?)')
+      .bind(user, card, 'review', at)
+      .run();
+  // alice: 5 reviews of one card today (3 count), 2 cards yesterday (Tuesday, this week), 1 last week
+  for (let i = 0; i < 5; i++) await log('alice', 'c1', NOW - i * 60_000);
+  await log('alice', 'c2', NOW - D);
+  await log('alice', 'c3', NOW - D);
+  await log('alice', 'c4', NOW - 7 * D);
+  // bob: 2 this week, one log dated in the future (ignored)
+  await log('bob', 'c1', NOW - 2 * D);
+  await log('bob', 'c2', NOW - 2 * D);
+  await log('bob', 'c3', NOW + 3 * D);
+  // carol never joins the leaderboard
+  for (let i = 0; i < 20; i++) await log('carol', `c${i}`, NOW);
+}
+
+describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavailable' }, () => {
+  test('only opted-in users are listed, XP is capped and weekly', async () => {
+    const db = freshDb();
+    await seed(db);
+    await setLeaderboardName(db, 'alice', 'Alice_K');
+    await setLeaderboardName(db, 'bob', 'bobby');
+
+    const view = await getLeaderboard(db, 'carol', NOW);
+    assert.deepEqual(
+      view.entries.map((e) => [e.name, e.weeklyXp, e.streak]),
+      [
+        ['Alice_K', 50, 2],
+        ['bobby', 20, 0],
+      ]
+    );
+    // carol sees her own numbers but is not ranked
+    assert.equal(view.me.name, null);
+    assert.equal(view.me.rank, null);
+    assert.equal(view.me.weeklyXp, 200);
+    assert.equal(view.me.streak, 1);
+
+    const alice = await getLeaderboard(db, 'alice', NOW);
+    assert.equal(alice.me.rank, 1);
+    assert.equal(alice.me.totalXp, 60);
+    assert.ok(alice.entries[0].isMe);
+    assert.equal(JSON.stringify(alice).includes('example.com'), false, 'no emails leave the server');
+  });
+
+  test('names are validated, unique regardless of case, and can be removed', async () => {
+    const db = freshDb();
+    await seed(db);
+    await setLeaderboardName(db, 'alice', 'Knight');
+    await assert.rejects(setLeaderboardName(db, 'bob', 'knight'), /taken/);
+    await assert.rejects(setLeaderboardName(db, 'bob', 'x'), /3-20/);
+    await setLeaderboardName(db, 'alice', null);
+    assert.equal((await getLeaderboard(db, 'bob', NOW)).entries.length, 0);
+    await setLeaderboardName(db, 'bob', 'knight');
+  });
+});
