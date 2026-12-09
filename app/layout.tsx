@@ -1,14 +1,23 @@
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
+import { LOCALE_COOKIE, parseLocale, translate } from '@/lib/i18n';
 import '@fontsource-variable/archivo/wdth.css';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Chess Compass: opening repertoire trainer',
-    template: '%s · Chess Compass',
-  },
-  description: 'Build a transposition-aware opening repertoire, drill it with spaced repetition, and scout opponents from their real games.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  return {
+    title: {
+      default: translate(locale, 'Chess Compass: opening repertoire trainer'),
+      template: '%s · Chess Compass',
+    },
+    description: translate(
+      locale,
+      'Build a transposition-aware opening repertoire, drill it with spaced repetition, and scout opponents from their real games.'
+    ),
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#151a26',
@@ -17,18 +26,19 @@ export const viewport: Viewport = {
 // Runs before paint so a stored theme applies without a flash; dark is the default.
 const themeScript = `(function(){try{var t=localStorage.getItem('cc_theme');if(t!=='light'&&t!=='dark'){t='dark'}document.documentElement.dataset.theme=t}catch(e){}})()`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang={locale} data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased bg-canvas text-fg">
-        {children}
+        <I18nProvider initialLocale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

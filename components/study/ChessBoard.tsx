@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { playMoveSound, playCaptureSound, playErrorSound, soundForChange } from '@/lib/chess/audio';
 
 const NO_ARROWS: Array<{ from: string; to: string; color: string }> = [];
+const NO_CIRCLES: string[] = [];
 
 export interface ClassificationBadge {
   square: string;
@@ -33,6 +34,8 @@ interface ChessBoardProps {
   interactive?: boolean;
   lastMove?: { from: string; to: string } | null;
   arrows?: Array<{ from: string; to: string; color: string }>;
+  /** Squares circled on the board (lessons). */
+  circles?: string[];
   showCoordinates?: boolean;
   classificationBadge?: ClassificationBadge | null;
   pieceBadges?: ClassificationBadge[] | null;
@@ -53,6 +56,7 @@ export default function ChessBoard({
   interactive = true,
   lastMove = null,
   arrows = NO_ARROWS,
+  circles = NO_CIRCLES,
   showCoordinates = true,
   classificationBadge = null,
   pieceBadges = null,
@@ -127,9 +131,9 @@ export default function ChessBoard({
         orig: a.from as Key,
         dest: a.to as Key,
         brush,
-      };
-    });
-  }, [arrows]);
+      } as DrawShape;
+    }).concat(circles.map((sq) => ({ orig: sq as Key, brush: 'blue' })));
+  }, [arrows, circles]);
 
   const handleAfterMove = useCallback(
     (orig: Key, dest: Key) => {

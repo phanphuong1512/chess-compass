@@ -16,11 +16,15 @@ import {
   X,
   SignOut,
   Crosshair,
+  Crown,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import ThemeToggle from './ThemeToggle';
 import LeaderboardNameEditor from './LeaderboardNameEditor';
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { tk } from '@/lib/i18n';
 
 export type { StudyNavTab };
 
@@ -42,38 +46,40 @@ export default function StudySidebar({
   onCloseMobile,
 }: StudySidebarProps) {
   const { user, isLoading, loginWithGoogle, logout } = useAuth();
+  const { t } = useI18n();
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
 
   type NavItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
   const groups: Array<{ label: string; items: NavItem[] }> = [
     {
-      label: 'Prepare',
+      label: tk('Prepare'),
       items: [
-        { id: 'repertoire', label: 'My Repertoire', Icon: BookOpen },
-        { id: 'scout', label: 'Scout', Icon: Crosshair },
-        { id: 'explorer', label: 'Explorer', Icon: Compass },
-        { id: 'library', label: 'Library', Icon: Books },
+        { id: 'repertoire', label: tk('My Repertoire'), Icon: BookOpen },
+        { id: 'scout', label: tk('Scout'), Icon: Crosshair },
+        { id: 'explorer', label: tk('Explorer'), Icon: Compass },
+        { id: 'library', label: tk('Library'), Icon: Books },
       ],
     },
     {
-      label: 'Train',
+      label: tk('Train'),
       items: [
-        { id: 'blunder-review', label: 'Mistake review', Icon: Fire },
-        { id: 'puzzles', label: 'Puzzles', Icon: PuzzlePiece },
+        { id: 'blunder-review', label: tk('Mistake review'), Icon: Fire },
+        { id: 'puzzles', label: tk('Puzzles'), Icon: PuzzlePiece },
+        { id: 'endgames', label: tk('Endgames'), Icon: Crown },
       ],
     },
     {
-      label: 'Review',
+      label: tk('Review'),
       items: [
-        { id: 'games', label: 'Games', Icon: Sword },
-        { id: 'statistics', label: 'Statistics', Icon: ChartBar },
+        { id: 'games', label: tk('Games'), Icon: Sword },
+        { id: 'statistics', label: tk('Statistics'), Icon: ChartBar },
       ],
     },
     {
-      label: 'Community',
+      label: tk('Community'),
       items: [
-        { id: 'leaderboard', label: 'Leaderboard', Icon: Trophy },
-        { id: 'achievements', label: 'Achievements', Icon: Medal },
+        { id: 'leaderboard', label: tk('Leaderboard'), Icon: Trophy },
+        { id: 'achievements', label: tk('Achievements'), Icon: Medal },
       ],
     },
   ];
@@ -97,7 +103,7 @@ export default function StudySidebar({
             <button
               type="button"
               onClick={onCloseMobile}
-              aria-label="Close menu"
+              aria-label={t('Close menu')}
               className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg"
             >
               <X size={18} />
@@ -105,10 +111,10 @@ export default function StudySidebar({
           )}
         </div>
 
-        <nav aria-label="Study" className="px-3 pb-3">
+        <nav aria-label={t('Main navigation')} className="px-3 pb-3">
           {groups.map((group) => (
             <div key={group.label} className="mt-3 first:mt-1">
-              <p className="px-3 pb-1 text-[13px] font-semibold text-rail-fg-2">{group.label}</p>
+              <p className="px-3 pb-1 text-[13px] font-semibold text-rail-fg-2">{t(group.label)}</p>
               <ul className="space-y-px">
                 {group.items.map(({ id, label, Icon }) => {
                   const isActive = activeTab === id;
@@ -129,7 +135,7 @@ export default function StudySidebar({
                         }`}
                       >
                         <Icon size={19} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
-                        <span>{label}</span>
+                        <span>{t(label)}</span>
                       </Link>
                     </li>
                   );
@@ -141,17 +147,18 @@ export default function StudySidebar({
       </div>
 
       <div className="space-y-3 border-t border-rail-fg/15 p-3">
+        <LanguageSwitcher />
         <div className="px-1">
           <div className="mb-1.5 flex items-center justify-between text-xs text-rail-fg-2">
-            <span>Positions drilled</span>
+            <span>{t('Positions drilled')}</span>
             <span className="tabular-nums text-rail-fg">
-              {totalVariationsCap > 0 ? `${learnedVariationsCount} / ${totalVariationsCap}` : 'None yet'}
+              {totalVariationsCap > 0 ? `${learnedVariationsCount} / ${totalVariationsCap}` : t('None yet')}
             </span>
           </div>
           <div
             className="h-1 w-full overflow-hidden rounded-full bg-rail-fg/15"
             role="progressbar"
-            aria-label="Positions drilled at least once"
+            aria-label={t('Positions drilled at least once')}
             aria-valuenow={progressPercent}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -187,7 +194,7 @@ export default function StudySidebar({
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span>Sign in with Google</span>
+            <span>{t('Sign in with Google')}</span>
           </button>
         ) : (
           <div className="relative">
@@ -236,7 +243,7 @@ export default function StudySidebar({
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-loss hover:bg-loss/10 transition-colors cursor-pointer"
                 >
                   <SignOut size={15} weight="bold" />
-                  <span>Sign out</span>
+                  <span>{t('Sign out')}</span>
                 </button>
               </div>
             )}

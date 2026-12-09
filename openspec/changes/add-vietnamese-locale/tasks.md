@@ -1,0 +1,16 @@
+## 1. Infrastructure
+
+- [x] 1.1 `lib/i18n` (translate, plural, number format), provider, cookie, `<html lang>`, page metadata helper
+- [x] 1.2 Sidebar language switcher
+- [x] 1.3 Coverage test (literal keys, placeholders)
+
+## 2. Translate screens
+
+- [x] 2.1 Sidebar, workspace titles, endgames
+- [ ] 2.2 Repertoire, library, lessons, explorer
+- [ ] 2.3 Scout, dossier, games, statistics, mistakes
+- [ ] 2.4 Puzzles, leaderboard, achievements, onboarding, modals, admin, error pages
+- [ ] 2.5 Messages built in `lib/` (advice, coverage, labels)
+
+## Notes
+- 2026-12-09 claude: infra done; translating screens in order of 2.x

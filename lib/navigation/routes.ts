@@ -4,6 +4,7 @@ export type StudyNavTab =
   | 'scout'
   | 'blunder-review'
   | 'puzzles'
+  | 'endgames'
   | 'statistics'
   | 'explorer'
   | 'library'
@@ -17,6 +18,7 @@ export const STUDY_TAB_PATHS: Record<StudyNavTab, string> = {
   library: '/library',
   'blunder-review': '/mistakes',
   puzzles: '/puzzles',
+  endgames: '/endgames',
   games: '/games',
   statistics: '/statistics',
   leaderboard: '/leaderboard',

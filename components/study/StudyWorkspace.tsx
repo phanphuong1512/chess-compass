@@ -53,6 +53,8 @@ import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 
 import StudySidebar, { type StudyNavTab } from '@/components/study/StudySidebar';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { tk } from '@/lib/i18n';
 import {
   isOnboardingPath,
   pathnameToStudyTab,
@@ -79,6 +81,7 @@ import OnboardingView from '@/components/study/OnboardingView';
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
 const StatisticsDashboard = dynamic(() => import('@/components/study/StatisticsDashboard'));
 const PuzzlesView = dynamic(() => import('@/components/study/PuzzlesView'));
+const EndgameView = dynamic(() => import('@/components/study/EndgameView'));
 const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
 const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
@@ -169,7 +172,22 @@ function buildTreeFromEdges(
   }));
 }
 
+const TAB_TITLES: Record<StudyNavTab, string> = {
+  repertoire: tk('My Repertoire'),
+  games: tk('Games'),
+  scout: tk('Scout'),
+  'blunder-review': tk('Mistake review'),
+  statistics: tk('Statistics'),
+  explorer: tk('Opening Explorer'),
+  puzzles: tk('Tactical Puzzles'),
+  endgames: tk('Endgames'),
+  library: tk('Opening Library'),
+  leaderboard: tk('Leaderboard'),
+  achievements: tk('Achievements'),
+};
+
 export default function StudyWorkspace() {
+  const { t } = useI18n();
   // Navigation & Screen Modes via Next.js App Router URLs
   const pathname = usePathname() || '/';
   const router = useRouter();
@@ -1483,25 +1501,7 @@ export default function StudyWorkspace() {
             ) : (
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-semibold text-fg">
-                  {studyNavTab === 'repertoire'
-                    ? 'My Repertoire'
-                    : studyNavTab === 'games'
-                    ? 'Games'
-                    : studyNavTab === 'scout'
-                    ? 'Scout'
-                    : studyNavTab === 'blunder-review'
-                    ? 'Mistake review'
-                    : studyNavTab === 'statistics'
-                    ? 'Statistics'
-                    : studyNavTab === 'explorer'
-                    ? 'Opening Explorer'
-                    : studyNavTab === 'puzzles'
-                    ? 'Tactical Puzzles'
-                    : studyNavTab === 'library'
-                    ? 'Opening Library'
-                    : studyNavTab === 'leaderboard'
-                    ? 'Leaderboard'
-                    : 'Achievements'}
+                  {t(TAB_TITLES[studyNavTab])}
                 </h1>
               </div>
             )}
@@ -2137,6 +2137,8 @@ export default function StudyWorkspace() {
             <ExplorerView repertoires={repertoires} allNodes={allNodes} allEdges={allEdges} cards={allCards} />
           ) : studyNavTab === 'puzzles' ? (
             <PuzzlesView />
+          ) : studyNavTab === 'endgames' ? (
+            <EndgameView />
           ) : studyNavTab === 'library' ? (
             <LibraryView onAddCourseToRepertoire={handleAddLibraryCourse} />
           ) : studyNavTab === 'leaderboard' ? (
