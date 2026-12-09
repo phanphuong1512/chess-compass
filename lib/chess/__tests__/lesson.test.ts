@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '../dag';
 import { extractRepertoireLines } from '../repertoireTree';
-import { buildLessonSteps, cardNeeds, introMessage, moveLabel, pickLessonLines, ratingFor } from '../lesson';
+import { buildLessonSteps, cardNeeds, gradingMode, introMessage, moveLabel, pickLessonLines, ratingFor } from '../lesson';
 import { createCard } from '../../fsrs/scheduler';
 import type { FSRSCard } from '@/types/chess';
 
@@ -79,4 +79,12 @@ test('lines are picked by what the mode needs', () => {
   assert.equal(review.length, 1);
   assert.equal(review[0].moves[2].san, 'c3');
   assert.equal(pickLessonLines(lines, 'overstudy', 'black', cards, now).length, 2);
+});
+
+test('learn recall is graded like a review of the new moves', () => {
+  const r = (res: { wrong: boolean; hinted: boolean }) => ratingFor(gradingMode('learn'), 'new', res);
+  assert.equal(r({ wrong: false, hinted: false }), 3);
+  assert.equal(r({ wrong: false, hinted: true }), 2);
+  assert.equal(r({ wrong: true, hinted: false }), 1);
+  assert.equal(gradingMode('overstudy'), 'overstudy');
 });

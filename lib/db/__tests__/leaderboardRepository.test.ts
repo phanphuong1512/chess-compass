@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { wrapNodeSqlite } from '../sqliteAdapter';
 import type { D1DatabaseLike } from '../d1';
-import { displayName, getLeaderboard } from '../leaderboardRepository';
+import { ensureLeaderboardName, getLeaderboard, setLeaderboardName } from '../leaderboardRepository';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
 
@@ -59,38 +59,62 @@ async function seed(db: D1DatabaseLike) {
 }
 
 describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavailable' }, () => {
-  test('every signed-in user is listed under their Google name, XP capped and weekly', async () => {
+  test('every signed-in user is listed under a public name, XP capped and weekly', async () => {
     const db = freshDb();
     await seed(db);
+    await setLeaderboardName(db, 'alice', 'Alice_K');
+    await setLeaderboardName(db, 'bob', 'bobby');
+    await setLeaderboardName(db, 'carol', 'carol99');
 
     const view = await getLeaderboard(db, 'alice', NOW);
     assert.deepEqual(
       view.entries.map((e) => [e.name, e.weeklyXp, e.streak]),
       [
-        ['CAROL', 200, 1],
-        ['ALICE', 50, 2],
-        ['BOB', 20, 0],
+        ['carol99', 200, 1],
+        ['Alice_K', 50, 2],
+        ['bobby', 20, 0],
       ]
     );
-    assert.equal(view.me.name, 'ALICE');
+    assert.equal(view.me.name, 'Alice_K');
     assert.equal(view.me.rank, 2);
     assert.equal(view.me.totalXp, 60);
     assert.ok(view.entries[1].isMe);
     const json = JSON.stringify(view);
     assert.equal(json.includes('example.com'), false, 'no emails leave the server');
+    assert.equal(json.includes('ALICE'), false, 'no Google names leave the server');
     assert.equal(json.includes('"alice"'), false, 'no user ids leave the server');
   });
 
-  test('legacy rows are not players', async () => {
+  test('users without a name get a random unique one', async () => {
     const db = freshDb();
     await seed(db);
-    const names = (await getLeaderboard(db, 'bob', NOW)).entries.map((e) => e.name);
-    assert.equal(names.includes('Player'), false);
+    const view = await getLeaderboard(db, 'bob', NOW);
+    const names = view.entries.map((e) => e.name);
+    assert.equal(names.length, 3);
+    assert.equal(new Set(names.map((n) => n.toLowerCase())).size, 3);
+    for (const n of names) assert.match(n, /^[A-Za-z0-9_-]{3,20}$/);
+    // The same name stays on later reads.
+    assert.equal(await ensureLeaderboardName(db, 'bob'), view.me.name);
   });
-});
 
-test('display name falls back to "Player"', () => {
-  assert.equal(displayName('  Phan   Phuong '), 'Phan Phuong');
-  assert.equal(displayName(null), 'Player');
-  assert.equal(displayName(''), 'Player');
+  test('a random name that is taken is drawn again', async () => {
+    const db = freshDb();
+    await seed(db);
+    const zero = () => 0; // always "QuietKnight000"
+    assert.equal(await ensureLeaderboardName(db, 'alice', zero), 'QuietKnight000');
+    let calls = 0;
+    const firstZeroThenOther = () => (calls++ < 3 ? 0 : 0.5);
+    const bob = await ensureLeaderboardName(db, 'bob', firstZeroThenOther);
+    assert.ok(bob && bob !== 'QuietKnight000');
+  });
+
+  test('names are validated and unique regardless of case', async () => {
+    const db = freshDb();
+    await seed(db);
+    await setLeaderboardName(db, 'alice', 'Knight');
+    await assert.rejects(setLeaderboardName(db, 'bob', 'knight'), /taken/);
+    await assert.rejects(setLeaderboardName(db, 'bob', 'x'), /3-20/);
+    await assert.rejects(setLeaderboardName(db, 'bob', 'has space'), /3-20/);
+    assert.equal(await setLeaderboardName(db, 'alice', 'KNIGHT'), 'KNIGHT', 'own name in new case is fine');
+  });
 });

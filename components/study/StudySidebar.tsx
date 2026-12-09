@@ -20,6 +20,7 @@ import {
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import ThemeToggle from './ThemeToggle';
+import LeaderboardNameEditor from './LeaderboardNameEditor';
 
 export type { StudyNavTab };
 
@@ -227,6 +228,7 @@ export default function StudySidebar({
                   <p className="text-xs font-bold text-fg truncate">{user.name}</p>
                   <p className="text-2xs text-fg-2 truncate">{user.email}</p>
                 </div>
+                <LeaderboardNameEditor />
                 <button
                   type="button"
                   role="menuitem"

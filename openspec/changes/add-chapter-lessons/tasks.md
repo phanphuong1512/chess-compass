@@ -14,3 +14,4 @@
 - [x] 3.3 Checked in the browser at desktop and mobile width
 
 ## Notes
+- 2026-12-09 claude: Learn grading is superseded by add-learn-recall-pass (guided pass no longer grades; an immediate recall pass does)

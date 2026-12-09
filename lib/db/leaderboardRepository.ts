@@ -2,6 +2,8 @@ import type { D1DatabaseLike } from './d1';
 import {
   MAX_COUNTED_PER_CARD_DAY,
   levelFor,
+  randomLeaderboardName,
+  validLeaderboardName,
   streakFor,
   weekStart,
   xpFor,
@@ -9,14 +11,55 @@ import {
 
 /**
  * The one cross-user read outside the admin area. Every signed-in user is on the leaderboard
- * under their Google display name; nothing else about other users (no email, picture or id)
+ * under a public name: a random one is given at sign-in, and the user can change it (unique,
+ * case-insensitive). Nothing else about other users (no email, Google name, picture or id)
  * leaves the server.
  */
 
-/** Name shown for a user: the Google display name, or "Player" when Google gave none. */
-export function displayName(name: string | null | undefined): string {
-  const clean = (name ?? '').replace(/\s+/g, ' ').trim();
-  return clean ? clean.slice(0, 40) : 'Player';
+export class LeaderboardNameError extends Error {}
+
+/** Gives the user a random unique public name if they have none yet; returns their name. */
+export async function ensureLeaderboardName(
+  db: D1DatabaseLike,
+  userId: string,
+  rand: () => number = Math.random
+): Promise<string | null> {
+  const current = async () =>
+    (await db.prepare('SELECT leaderboard_name FROM users WHERE id = ?').bind(userId).first<{ leaderboard_name: string | null }>()) ?? null;
+  const row = await current();
+  if (!row) return null;
+  if (row.leaderboard_name) return row.leaderboard_name;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      // The unique index on lower(leaderboard_name) rejects a name already in use.
+      await db
+        .prepare('UPDATE users SET leaderboard_name = ? WHERE id = ? AND leaderboard_name IS NULL')
+        .bind(randomLeaderboardName(rand), userId)
+        .run();
+    } catch {
+      continue;
+    }
+    const after = await current();
+    if (after?.leaderboard_name) return after.leaderboard_name;
+  }
+  return null;
+}
+
+/** Changes the user's public name. Throws LeaderboardNameError when invalid or taken. */
+export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw: unknown): Promise<string> {
+  const name = validLeaderboardName(raw);
+  if (!name) throw new LeaderboardNameError('Use 3-20 letters, digits, "_" or "-".');
+  const taken = await db
+    .prepare('SELECT id FROM users WHERE lower(leaderboard_name) = lower(?) AND id != ?')
+    .bind(name, userId)
+    .first<{ id: string }>();
+  if (taken) throw new LeaderboardNameError('That name is taken.');
+  try {
+    await db.prepare('UPDATE users SET leaderboard_name = ? WHERE id = ?').bind(name, userId).run();
+  } catch {
+    throw new LeaderboardNameError('That name is taken.');
+  }
+  return name;
 }
 
 export interface LeaderboardEntry {
@@ -68,9 +111,13 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
   const to = now + CLOCK_SLACK_MS;
 
   const { results: users } = await db
-    .prepare(`SELECT id, name FROM users WHERE id IN (${PLAYERS})`)
+    .prepare(`SELECT id, leaderboard_name FROM users WHERE id IN (${PLAYERS})`)
     .bind(userId)
-    .all<{ id: string; name: string | null }>();
+    .all<{ id: string; leaderboard_name: string | null }>();
+  // Users who signed in before names were given get one now.
+  for (const u of users) {
+    if (!u.leaderboard_name) u.leaderboard_name = await ensureLeaderboardName(db, u.id);
+  }
 
   const [weekly, allTime] = await Promise.all([
     countedByUser(db, userId, start, to),
@@ -92,7 +139,7 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     const totalXp = xpFor(allTime.get(u.id) ?? 0);
     return {
       id: u.id,
-      name: displayName(u.name),
+      name: u.leaderboard_name ?? 'Player',
       weeklyXp: xpFor(weekly.get(u.id) ?? 0),
       totalXp,
       level: levelFor(totalXp),

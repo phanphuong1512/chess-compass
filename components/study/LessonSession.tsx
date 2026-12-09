@@ -15,6 +15,7 @@ import {
   introMessage,
   moveLabel,
   nagNote,
+  gradingMode,
   pickLessonLines,
   ratingFor,
   type LessonMode,
@@ -127,6 +128,10 @@ export default function LessonSession({
   const [srsNote, setSrsNote] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [autoNext, setAutoNext] = useState(false);
+  // Learn mode plays each line twice: guided by arrows, then at once from memory ("recall").
+  const [pass, setPass] = useState<'guided' | 'recall'>('guided');
+  /** True when moves are asked without an arrow and graded (review, practice, learn recall). */
+  const drill = mode !== 'learn' || pass === 'recall';
   const graded = useRef(new Set<string>());
   const feedId = useRef(0);
   const feedEnd = useRef<HTMLDivElement>(null);
@@ -162,6 +167,7 @@ export default function LessonSession({
     setFlash(null);
     setOkSquares(null);
     setFeed([]);
+    setPass('guided');
     feedId.current = 0;
     if (lineIdx === 0) push({ kind: 'coach', text: introMessage(mode, title, color, lines.length) });
     else push({ kind: 'coach', label: `Line ${lineIdx + 1} of ${lines.length}`, text: line.formattedMoves.length > 90 ? undefined : line.formattedMoves });
@@ -181,7 +187,7 @@ export default function LessonSession({
     const step = steps[ply];
     if (step.ours) {
       setPhase('play');
-      if (mode === 'learn') {
+      if (!drill) {
         push({ kind: 'coach', label: `Your move · ${moveLabel(step.move.san, ply)}`, text: stepText(step) ?? 'Play the move shown by the arrow.' });
       } else {
         push({ kind: 'coach', text: 'Your turn: find the right move.' });
@@ -196,18 +202,28 @@ export default function LessonSession({
   }, [phase, ply, steps]);
 
   function finishMainPass() {
-    setMissed((m) => {
-      if (m.length > 0) {
-        push({ kind: 'coach', label: 'Fix your mistakes', text: `Let's play the ${m.length === 1 ? 'move' : `${m.length} moves`} you missed once more.` });
-        setRetryIdx(0);
-        setWrongOnStep(0);
-        setHinted(false);
-        setPhase('retry');
-      } else {
-        completeLine();
-      }
-      return m;
-    });
+    if (!drill) {
+      // Guided pass done: review the same line straight away, from memory.
+      push({ kind: 'coach', label: 'Now from memory', text: 'Play the same line again, without arrows.' });
+      setPass('recall');
+      setPly(0);
+      setMissed([]);
+      setRetryIdx(0);
+      setWrongOnStep(0);
+      setHinted(false);
+      // Phase stays 'opponent', so the line restarts from its first move.
+      return;
+    }
+    // Side effects stay out of state updaters: React may run an updater twice.
+    if (missed.length > 0) {
+      push({ kind: 'coach', label: 'Fix your mistakes', text: `Let's play the ${missed.length === 1 ? 'move' : `${missed.length} moves`} you missed once more.` });
+      setRetryIdx(0);
+      setWrongOnStep(0);
+      setHinted(false);
+      setPhase('retry');
+    } else {
+      completeLine();
+    }
   }
 
   function completeLine() {
@@ -230,7 +246,7 @@ export default function LessonSession({
       : null;
 
   const yourTurn = (phase === 'play' || phase === 'retry') && !!activeStep?.ours && !flash;
-  const showArrow = yourTurn && (mode === 'learn' && phase === 'play' ? true : hinted);
+  const showArrow = yourTurn && (!drill && phase === 'play' ? true : hinted);
   const arrows = showArrow && activeStep ? [{ from: activeStep.move.uci.slice(0, 2), to: activeStep.move.uci.slice(2, 4), color: 'yellow' }] : [];
 
   const grade = useCallback(
@@ -238,7 +254,8 @@ export default function LessonSession({
       const nodeId = fenToNodeId(step.move.toFen);
       if (graded.current.has(nodeId)) return;
       const card = cardMap.current.get(nodeId);
-      const rating = ratingFor(mode, cardNeeds(card, Date.now()), result);
+      // In learn mode only the recall pass grades, the same way a review does.
+      const rating = ratingFor(gradingMode(mode), cardNeeds(card, Date.now()), result);
       if (rating === null) return;
       graded.current.add(nodeId);
       const base = card ?? createCard(nodeId, repertoireId);
@@ -270,7 +287,7 @@ export default function LessonSession({
         setStreak(0);
         const tries = wrongOnStep + 1;
         setWrongOnStep(tries);
-        if (phase === 'play') {
+        if (phase === 'play' && drill) {
           if (tries === 1) {
             setStats((s) => ({ ...s, total: s.total + 1 }));
             setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
@@ -286,18 +303,18 @@ export default function LessonSession({
       setOkSquares([mv.from, mv.to]);
       later(() => setOkSquares(null), 500);
       if (phase === 'play') {
-        if (wrongOnStep === 0) {
+        if (wrongOnStep === 0 && drill) {
           setStats((s) => ({ ...s, correct: s.correct + 1, total: s.total + 1 }));
           setStreak((s) => s + 1);
-          if (hinted && mode !== 'learn') setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
-          grade(activeStep, { wrong: false, hinted: hinted && mode !== 'learn' });
+          if (hinted) setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
+          grade(activeStep, { wrong: false, hinted });
         }
         // Turn the prompt into a record of the move, with its idea in review mode.
         setFeed((f) => {
           const copy = [...f];
           for (let i = copy.length - 1; i >= 0; i--) {
             if (copy[i].kind === 'coach' && (copy[i].label?.startsWith('Your move') || copy[i].text?.startsWith('Your turn'))) {
-              copy[i] = { id: copy[i].id, kind: 'you', label: `You · ${moveLabel(expected.san, activeStepIdx)}`, text: mode === 'learn' ? copy[i].text : stepText(activeStep) };
+              copy[i] = { id: copy[i].id, kind: 'you', label: `You · ${moveLabel(expected.san, activeStepIdx)}`, text: !drill ? copy[i].text : stepText(activeStep) };
               break;
             }
           }
@@ -317,7 +334,7 @@ export default function LessonSession({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [yourTurn, activeStep, activeStepIdx, boardFen, wrongOnStep, phase, hinted, mode, grade, retryIdx, missed, push]
+    [yourTurn, activeStep, activeStepIdx, boardFen, wrongOnStep, phase, hinted, drill, grade, retryIdx, missed, push]
   );
 
   const nextLine = useCallback(() => {
@@ -328,8 +345,8 @@ export default function LessonSession({
   const showHint = useCallback(() => {
     if (!yourTurn || hinted) return;
     setHinted(true);
-    if (mode !== 'learn' && phase === 'play') setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
-  }, [yourTurn, hinted, mode, phase, activeStepIdx]);
+    if (drill && phase === 'play') setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
+  }, [yourTurn, hinted, drill, phase, activeStepIdx]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -343,7 +360,9 @@ export default function LessonSession({
   }, [showHint, onComplete, nextLine, phase]);
 
   const ourDone = ourSteps.filter((i) => i < ply).length + (phase === 'lineDone' || phase === 'sessionDone' ? 0 : 0);
-  const lineProgress = ourSteps.length ? Math.round((Math.min(ourDone, ourSteps.length) / ourSteps.length) * 100) : 0;
+  const passProgress = ourSteps.length ? Math.min(ourDone, ourSteps.length) / ourSteps.length : 0;
+  // Learn mode: the guided pass is the first half of a line, the recall pass the second.
+  const lineProgress = Math.round((mode === 'learn' ? (pass === 'recall' ? 0.5 : 0) + passProgress / 2 : passProgress) * 100);
   const sessionProgress = lines.length ? ((stats.linesDone + (phase === 'lineDone' ? 0 : lineProgress / 100)) / lines.length) * 100 : 0;
   const Meta = MODE_META[mode];
   const boardOrientation = flipped ? (color === 'white' ? 'black' : 'white') : color;
@@ -472,7 +491,7 @@ export default function LessonSession({
             <button
               type="button"
               onClick={showHint}
-              disabled={!yourTurn || hinted || (mode === 'learn' && phase === 'play')}
+              disabled={!yourTurn || hinted || (!drill && phase === 'play')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg hover:border-warn disabled:opacity-40"
             >
               <Lightbulb className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> Hint

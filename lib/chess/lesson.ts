@@ -107,6 +107,14 @@ export function ratingFor(
   return result.hinted ? 2 : 3;
 }
 
+/**
+ * Mode whose rules grade a move. Learn shows each line with arrows first (not graded), then
+ * asks it again at once from memory, graded like a review of the new moves.
+ */
+export function gradingMode(mode: LessonMode): LessonMode {
+  return mode === 'learn' ? 'review' : mode;
+}
+
 /** Lines for a session, most relevant first. Empty when nothing fits the mode. */
 export function pickLessonLines(
   lines: RepertoireLine[],

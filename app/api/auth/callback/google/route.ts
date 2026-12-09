@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ensureLeaderboardName } from '@/lib/db/leaderboardRepository';
 import {
   getAuthConfig,
   isAuthConfigured,
@@ -101,6 +102,8 @@ export async function GET(request: NextRequest) {
           )
           .bind(user.id, user.email, user.name, user.picture || '', Date.now(), Date.now())
           .run();
+        // Every user gets a random public leaderboard name, which they can change later.
+        await ensureLeaderboardName(db, user.id);
       }
     } catch (d1Err) {
       console.warn('Failed to upsert user in D1 (deferred):', d1Err);

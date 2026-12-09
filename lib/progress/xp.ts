@@ -58,3 +58,26 @@ export function streakFor(days: Iterable<number>, now: number): number {
   }
   return n;
 }
+
+/** Public leaderboard name: 3-20 letters, digits, "_" or "-". Returns the trimmed name or null. */
+export function validLeaderboardName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const name = raw.trim();
+  return /^[A-Za-z0-9_-]{3,20}$/.test(name) ? name : null;
+}
+
+const NAME_ADJECTIVES = [
+  'Quiet', 'Swift', 'Bold', 'Clever', 'Calm', 'Sharp', 'Brave', 'Sly', 'Steady', 'Lucky',
+  'Silent', 'Rapid', 'Keen', 'Noble', 'Wild', 'Cosmic', 'Golden', 'Iron', 'Crimson', 'Arctic',
+];
+const NAME_NOUNS = [
+  'Knight', 'Bishop', 'Rook', 'Queen', 'King', 'Pawn', 'Gambit', 'Fianchetto', 'Castle', 'Tempo',
+  'Zugzwang', 'Fork', 'Pin', 'Outpost', 'Endgame', 'Sicilian', 'Caro', 'Dragon', 'Najdorf', 'Grunfeld',
+];
+
+/** Random name such as "QuietBishop427"; always passes validLeaderboardName. */
+export function randomLeaderboardName(rand: () => number = Math.random): string {
+  const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length) % xs.length];
+  const num = String(Math.floor(rand() * 1000)).padStart(3, '0');
+  return `${pick(NAME_ADJECTIVES)}${pick(NAME_NOUNS)}${num}`.slice(0, 20);
+}

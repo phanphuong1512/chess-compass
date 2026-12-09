@@ -18,6 +18,26 @@ The app is in production, and an audit found numbers that looked like data but w
 
 ## What Changes
 
+- **Leaderboard** (D1, migration `0002_leaderboard.sql`): every signed-in user is listed under a
+  public name, random at sign-in and editable in the account menu (unique, case-insensitive);
+  weekly XP is computed on the server from `study_review_logs` (10 XP per review, at most 3
+  counted per card per UTC day, week starts Monday 00:00 UTC, future-dated logs ignored); level
+  per 1,000 XP; streak of consecutive review days. No emails, Google names, pictures or ids are shown.
+- **Achievements**: unlock rules and XP that did not match what the user had done.
+- **Puzzles**: a handmade list with a fake rating, and the daily puzzle treated the opponent's
+  setup move as the solution.
+- **Engine**: when Stockfish failed, a 2-ply material count was returned and labelled
+  `local-stockfish`; review defaulted missing evals to +0.19; deviations were graded by a static
+  evaluation; game review showed a "Performance rating" from an invented accuracy curve.
+- **Opening data**: ECO edges carried invented win/draw/loss counts, rating-bracket adjustments
+  were made up, and the move table showed 38/30/32 % results for moves with no games.
+- **Builder**: "Probability" came from a sharpness/eval formula, "Coverage" had 30 % and 50 %
+  floors, move quality defaulted to best/good without an eval, and the heatmap and candidate list
+  used a static evaluation as if it were the engine.
+- Sidebar defaults (122/200 positions), a 50-card cap and a hardcoded `cpFromSide: 120`.
+
+## What Changes
+
 - **Leaderboard** (D1, migration `0002_leaderboard.sql`): every signed-in user is listed under
   their Google display name (the owner chose this over an opt-in public name, so the
   `leaderboard_name` column from 0002 is unused); weekly XP

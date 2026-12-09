@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countedReviews, levelFor, streakFor, utcDay, weekStart } from '../xp';
+import { countedReviews, levelFor, randomLeaderboardName, streakFor, utcDay, validLeaderboardName, weekStart } from '../xp';
 
 const D = 86_400_000;
 
@@ -33,4 +33,13 @@ test('levels', () => {
   assert.equal(levelFor(0), 1);
   assert.equal(levelFor(999), 1);
   assert.equal(levelFor(1000), 2);
+});
+
+test('public names', () => {
+  assert.equal(validLeaderboardName(' Phuong_99 '), 'Phuong_99');
+  assert.equal(validLeaderboardName('ab'), null);
+  assert.equal(validLeaderboardName('has space'), null);
+  assert.equal(validLeaderboardName(42), null);
+  for (let i = 0; i < 200; i++) assert.ok(validLeaderboardName(randomLeaderboardName()));
+  assert.equal(randomLeaderboardName(() => 0.999999).length <= 20, true);
 });

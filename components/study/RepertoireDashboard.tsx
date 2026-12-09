@@ -170,6 +170,8 @@ export default function RepertoireDashboard({
               { value: mix.solid, className: 'bg-win', label: 'Solid' },
               { value: mix.due, className: 'bg-ink', label: 'Due' },
               { value: mix.learning, className: 'bg-warn', label: 'Learning' },
+              // Unstudied positions take their share of the bar, so 6 of 72 fills 6/72 of it.
+              { value: mix.unseen, className: 'bg-transparent', label: 'Not studied' },
             ]}
             label={`${rep.name}: ${mix.solid} solid, ${mix.due} due, ${mix.learning} learning, ${mix.unseen} not studied`}
           />

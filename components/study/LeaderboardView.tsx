@@ -11,7 +11,8 @@ const weekLabel = (start: number) =>
 
 /**
  * Weekly leaderboard of real users. Everything comes from /api/leaderboard, which counts the
- * review logs stored on the server; every signed-in user is listed under their Google name.
+ * review logs stored on the server; every signed-in user is listed under their public name
+ * (random at sign-in, editable in the account menu).
  */
 export default function LeaderboardView() {
   const { user, isLoading: authLoading, loginWithGoogle } = useAuth();
@@ -37,6 +38,11 @@ export default function LeaderboardView() {
   useEffect(() => {
     if (user) load();
   }, [user, load]);
+  useEffect(() => {
+    const onRename = () => load();
+    window.addEventListener('cc:leaderboard-name', onRename);
+    return () => window.removeEventListener('cc:leaderboard-name', onRename);
+  }, [load]);
 
 
   const shell = (children: React.ReactNode) => (
@@ -82,7 +88,7 @@ export default function LeaderboardView() {
         <div>
           <h1 className="font-narrow text-2xl font-bold text-fg">Weekly leaderboard</h1>
           <p className="mt-1 text-xs text-fg-2">
-            {data ? `Week of ${weekLabel(data.weekStart)} · you appear as ${data.me.name}` : ' '}
+            {data ? `Week of ${weekLabel(data.weekStart)} · you appear as ${data.me.name} (change it in the account menu)` : ' '}
           </p>
         </div>
         {me && (
