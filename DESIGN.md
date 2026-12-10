@@ -104,8 +104,8 @@ attribute.
 - **mark**: canary highlighter. Only for the move or value that matters on a sheet
   (`.mark-move`), and text selection. Never a button colour.
 - **win / draw / loss**: results, always in that order and always from the side of the
-  player whose games are shown: their wins are green, their losses red, in Scout's Hunter
-  mode as well as in Self-analysis. Green never means "bad for them". Words, not colour,
+  player whose games are shown: their wins are green, their losses red, in Scout as
+  everywhere else. Green never means "bad for them". Words, not colour,
   say what a figure means for the reader.
 - **warn**: time trouble, streak flames, low-sample warnings.
 - **rail**: the sidebar, a deep ink-blue band that frames the sheet in both themes.

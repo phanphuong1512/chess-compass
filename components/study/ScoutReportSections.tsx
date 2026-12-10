@@ -852,7 +852,7 @@ export function RepertoirePanel({
       {tab === 'openings' && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <div>
-            <div className="aspect-square overflow-hidden rounded-lg">
+            <div>
               <ChessBoard
                 fen={fen}
                 orientation={side === 'w' ? 'white' : 'black'}

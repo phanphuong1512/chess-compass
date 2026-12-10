@@ -291,10 +291,10 @@ function PvMoveSequence({
             className="rounded-xl border border-fg/15 bg-surface p-1.5 shadow-2xl select-none"
           >
             <div
-              className="rounded-lg overflow-hidden border border-fg/10"
               style={{ width: previewBoardSize, height: previewBoardSize }}
             >
               <ChessBoard
+                resizable={false}
                 fen={activeMove.fen}
                 orientation={orientation}
                 interactive={false}

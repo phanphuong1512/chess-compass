@@ -2,7 +2,8 @@
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 import { Chess, type Square, type Move } from 'chess.js';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
@@ -10,6 +11,7 @@ import type { Config } from 'chessground/config';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { motion, AnimatePresence } from 'framer-motion';
+import { boardSize, BOARD_DEFAULT_MAX, parseStoredSize } from '@/lib/chess/boardSize';
 import { playMoveSound, playCaptureSound, playErrorSound, soundForChange } from '@/lib/chess/audio';
 
 const NO_ARROWS: Array<{ from: string; to: string; color: string }> = [];
@@ -48,7 +50,17 @@ interface ChessBoardProps {
   dimmed?: boolean;
   /** Wooden knock on every move, the user's and the ones the page plays. Default on. */
   sound?: boolean;
+  /** Corner handle to resize the board; the size is remembered per page. Default on. */
+  resizable?: boolean;
+  /** Largest size before the user resizes it. Default 640. */
+  maxSize?: number;
+  /** Keep the board inside the window, leaving this many pixels below it. */
+  fitViewport?: number;
+  /** Where a board smaller than its column sits. 'start' keeps it against an eval bar; 'end' is centred on phones and against the right edge from lg up. */
+  align?: 'center' | 'start' | 'end';
 }
+
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const PROMOTION_LABEL = { q: tk('Promote to a queen'), r: tk('Promote to a rook'), b: tk('Promote to a bishop'), n: tk('Promote to a knight') } as const;
 
@@ -70,9 +82,97 @@ export default function ChessBoard({
   alternativeSquares = null,
   dimmed = false,
   sound = true,
+  resizable = true,
+  maxSize = BOARD_DEFAULT_MAX,
+  fitViewport,
+  align = 'center',
 }: ChessBoardProps) {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname() || '/';
+  const sizeKey = `cc_board_size:${pathname}`;
+  const [room, setRoom] = useState<{ available: number; dpr: number } | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const dragRef = useRef<{ x: number; y: number; size: number } | null>(null);
+
+  useEffect(() => {
+    if (!resizable) return;
+    try {
+      setChosen(parseStoredSize(localStorage.getItem(sizeKey)));
+    } catch {
+      setChosen(null);
+    }
+  }, [resizable, sizeKey]);
+
+  // The room the board may take: the width it is given, and, when asked, the window height
+  // left below its top edge.
+  useIsoLayoutEffect(() => {
+    const el = outerRef.current;
+    if (!el) return;
+    const measure = () => {
+      let available = el.clientWidth;
+      if (fitViewport !== undefined) {
+        const top = el.getBoundingClientRect().top;
+        available = Math.min(available, Math.max(0, window.innerHeight - top - fitViewport));
+      }
+      setRoom((prev) =>
+        prev && prev.available === available && prev.dpr === window.devicePixelRatio ? prev : { available, dpr: window.devicePixelRatio || 1 }
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [fitViewport]);
+
+  const size = room ? boardSize({ available: room.available, chosen: resizable ? chosen : null, defaultMax: maxSize, dpr: room.dpr }) : null;
+
+  useEffect(() => {
+    if (size) groundRef.current?.redrawAll();
+  }, [size]);
+
+  const saveChosen = (next: number | null) => {
+    setChosen(next);
+    try {
+      if (next === null) localStorage.removeItem(sizeKey);
+      else localStorage.setItem(sizeKey, String(Math.round(next)));
+    } catch {
+      // storage unavailable: the size lasts for this page only
+    }
+  };
+
+  const onResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!size) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { x: e.clientX, y: e.clientY, size };
+  };
+  const onResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    setChosen(Math.max(0, d.size + Math.max(e.clientX - d.x, e.clientY - d.y)));
+  };
+  const onResizeEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+    if (size) saveChosen(size);
+  };
+  const onResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!size) return;
+    const step = e.shiftKey ? 64 : 16;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') saveChosen(size + step);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') saveChosen(size - step);
+    else if (e.key === 'Home') saveChosen(null);
+    else return;
+    e.preventDefault();
+  };
   const groundRef = useRef<Api | null>(null);
   const [promotionPending, setPromotionPending] = useState<{ from: Key; dest: Key } | null>(null);
 
@@ -307,10 +407,12 @@ export default function ChessBoard({
   }, []);
 
   return (
+    <div ref={outerRef} className="w-full min-w-0">
     <div
-      className={`relative select-none aspect-square w-full max-w-[640px] mx-auto rounded-xl shadow-2xl overflow-hidden border border-fg/10 bg-raised transition-opacity duration-200 ${
-        dimmed ? 'opacity-80' : ''
-      }`}
+      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} select-none overflow-hidden rounded-lg bg-raised shadow-lg ring-1 ring-fg/10 transition-opacity duration-200 ${
+        size ? '' : 'aspect-square w-full'
+      } ${dimmed ? 'opacity-80' : ''}`}
+      style={size ? { width: size, height: size } : { maxWidth: maxSize }}
     >
       {/* Chessground DOM container */}
       <div
@@ -448,6 +550,30 @@ export default function ChessBoard({
           </motion.div>
         )}
       </AnimatePresence>
+      {resizable && size !== null && (
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label={t('Board size')}
+          aria-valuenow={Math.round(size)}
+          aria-valuemin={Math.min(160, room?.available ?? 160)}
+          aria-valuemax={Math.round(room?.available ?? size)}
+          title={t('Drag to resize the board. Double-click to reset.')}
+          onPointerDown={onResizeStart}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeEnd}
+          onPointerCancel={onResizeEnd}
+          onDoubleClick={() => saveChosen(null)}
+          onKeyDown={onResizeKey}
+          className="group absolute bottom-0 right-0 z-40 flex h-6 w-6 cursor-nwse-resize touch-none items-end justify-end p-1 focus-visible:outline-offset-[-2px]"
+        >
+          <svg viewBox="0 0 12 12" className="h-3 w-3 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true">
+            <path d="M11 4 4 11M11 8 8 11" stroke="rgb(0 0 0 / 0.55)" strokeWidth="3" strokeLinecap="round" />
+            <path d="M11 4 4 11M11 8 8 11" stroke="rgb(255 255 255 / 0.95)" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </div>
+      )}
+    </div>
     </div>
   );
 }

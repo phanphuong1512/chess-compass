@@ -352,6 +352,8 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
     if (idx >= 0) playPath(l.line.moves.slice(idx).map((m) => m.san));
   };
 
+  /** Room kept under the board for the controls, the move list, the FEN row and the page padding. */
+  const EXPLORER_BELOW_BOARD = 176;
   const navBtn = 'inline-flex h-9 w-10 items-center justify-center rounded-md text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent';
 
   return (
@@ -374,7 +376,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
       {/* The board column is sized from the viewport height, so the board, its controls
           and the top of the data column fit on one screen without scrolling. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,min(34rem,calc(100dvh-15.5rem)))_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,min(36rem,calc(100dvh-18rem)))_minmax(0,1fr)]">
         {/* Board column */}
         <div className="space-y-2 lg:sticky lg:top-4 lg:self-start">
           <div className="flex gap-2">
@@ -385,6 +387,8 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             )}
             <div className="min-w-0 flex-1">
               <ChessBoard
+                align="start"
+                fitViewport={EXPLORER_BELOW_BOARD}
                 fen={fen}
                 orientation={orientation}
                 lastMove={lastMove}
@@ -498,7 +502,9 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
           <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2">
             <p className="font-narrow text-lg font-bold text-fg">{positionName}</p>
             <p className="text-xs tabular-nums text-fg-3">
-              {through.length} of your {side} lines pass here
+              {side === 'white'
+                ? tp(through.length, '{n} of your White lines pass here', '{n} of your White lines pass here')
+                : tp(through.length, '{n} of your Black lines pass here', '{n} of your Black lines pass here')}
             </p>
           </div>
 

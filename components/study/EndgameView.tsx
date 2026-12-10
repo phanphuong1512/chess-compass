@@ -242,8 +242,9 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
                         onClick={() => onOpen(p.id)}
                         className="group flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
                       >
-                        <div className="w-20 shrink-0 overflow-hidden rounded-md">
+                        <div className="w-20 shrink-0">
                           <ChessBoard
+                            resizable={false}
                             fen={p.fen}
                             orientation={p.fen.split(' ')[1] === 'w' ? 'white' : 'black'}
                             interactive={false}
@@ -570,6 +571,7 @@ function PositionScreen({
           <div className="rounded-xl border border-line bg-surface p-3 sm:p-4 lg:col-span-7">
             <div className="mx-auto max-w-[520px]">
               <ChessBoard
+                fitViewport={44}
                 fen={mode === 'lesson' ? position.fen : displayFen}
                 orientation={orientation}
                 lastMove={mode === 'lesson' ? null : lastMove}

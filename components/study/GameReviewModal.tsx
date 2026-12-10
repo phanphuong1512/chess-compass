@@ -1107,8 +1107,9 @@ export default function GameReviewModal({
                   </div>
 
                   {/* Interactive ChessBoard with Destination Square Badge Glyph & End-of-game King Badges */}
-                  <div className="flex-1 min-w-0 aspect-square relative rounded-xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
+                  <div className="flex-1 min-w-0">
                     <ChessBoard
+                      align="start"
                       fen={currentFen}
                       orientation={boardOrientation}
                       interactive={true}
@@ -1517,7 +1518,7 @@ export default function GameReviewModal({
                 </div>
 
                 {/* Interactive ChessBoard */}
-                <div className="aspect-square relative rounded-xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
+                <div>
                   <ChessBoard
                     fen={activeMistake.fenBefore}
                     orientation={userColor}

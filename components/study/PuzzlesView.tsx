@@ -4,7 +4,6 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ArrowRight, CheckCircle2, ExternalLink, Eye, Lightbulb, Loader2, RotateCcw, XCircle } from 'lucide-react';
-import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import { checkPuzzleMove, themeLabel, type Puzzle } from '@/lib/chess/puzzles';
 import { errorText, LocalizedError, tk } from '@/lib/i18n';
 import ChessBoard from './ChessBoard';
@@ -18,6 +17,9 @@ const ANGLES: Array<{ id: Angle; label: string }> = [
   { id: 'middlegame', label: tk('Middlegame') },
   { id: 'endgame', label: tk('Endgame') },
 ];
+
+/** Room under the board: the page's bottom padding. */
+const PAGE_BOTTOM = 20;
 
 const STATS_KEY = 'cc_puzzle_stats';
 interface Stats {
@@ -48,7 +50,7 @@ const play = (fen: string, uci: string) => {
 
 /** Lichess puzzles, played out move by move: every solver move of the line must be found. */
 export default function PuzzlesView() {
-  const { t, num } = useI18n();
+  const { t, tp, num } = useI18n();
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -178,30 +180,51 @@ export default function PuzzlesView() {
   const solverMoves = puzzle ? Math.ceil(puzzle.solution.length / 2) : 0;
   const found = Math.floor(at / 2);
 
+  const turnNumber = puzzle ? Number(puzzle.fen.split(' ')[5]) || 1 : 1;
+  const blackFirst = puzzle ? puzzle.fen.split(' ')[1] === 'b' : false;
+  /** The line so far as a scoresheet: shown move by move while solving, whole once done. */
+  const sheet = useMemo(() => {
+    const shown = status === 'solved' || status === 'revealed' ? solutionSan : solutionSan.slice(0, at);
+    return shown.map((san, i) => {
+      const ply = i + (blackFirst ? 1 : 0);
+      const n = turnNumber + Math.floor(ply / 2);
+      const label = ply % 2 === 0 ? `${n}.` : i === 0 ? `${n}…` : '';
+      return { san, label, mine: i % 2 === 0 };
+    });
+  }, [solutionSan, status, at, blackFirst, turnNumber]);
+
+  const sideName = puzzle?.orientation === 'black' ? t('Black') : t('White');
+  const prompt =
+    status === 'wrong'
+      ? { tone: 'loss', Icon: XCircle, title: t('Not the move'), body: t('Try again, or show the solution.') }
+      : status === 'solved'
+        ? failedThis
+          ? { tone: 'draw', Icon: CheckCircle2, title: t('Line completed'), body: t('It counts as not solved, because you made a mistake or used the solution.') }
+          : { tone: 'win', Icon: CheckCircle2, title: t('Solved'), body: t('Every move found.') }
+        : status === 'revealed'
+          ? { tone: 'draw', Icon: Eye, title: t('Solution shown'), body: t('It counts as not solved. Play it through again to remember it.') }
+          : at > 0
+            ? { tone: 'win', Icon: CheckCircle2, title: t('Best move'), body: t('Keep going: find the next move for {side}.', { side: sideName }) }
+            : { tone: 'ink', Icon: null, title: t('Your turn'), body: t('Find the best move for {side}.', { side: sideName }) };
+  const toneClass: Record<string, string> = {
+    loss: 'bg-loss/10 text-loss',
+    win: 'bg-win/10 text-win',
+    draw: 'bg-sunken text-fg',
+    ink: 'bg-sunken text-fg',
+  };
+
+  const btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-50';
+
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-5xl space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Puzzles')}</h1>
-            <p className="mt-1 text-xs text-fg-2">{t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}</p>
-          </div>
-          <dl className="grid grid-cols-3 gap-4 text-right">
-            {[
-              [t('Solved'), stats.solved],
-              [t('Failed'), stats.failed],
-              [t('Streak'), stats.streak],
-            ].map(([k, v]) => (
-              <div key={k as string}>
-                <dt className="text-2xs text-fg-3">{k}</dt>
-                <dd className="text-sm font-bold tabular-nums text-fg">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+    <div className="w-full bg-canvas px-4 py-4 sm:px-6 lg:py-5">
+      <div className="mx-auto w-fit max-w-full">
+        <header className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="font-narrow text-xl font-bold text-fg">{t('Puzzles')}</h1>
+          <p className="text-xs text-fg-3">{t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}</p>
+        </header>
 
         {error && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-sm text-loss">
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-sm text-loss">
             <span>{error}</span>
             <button type="button" onClick={next} className="rounded-md border border-loss/40 px-2 py-1 text-xs font-semibold">
               {t('Try again')}
@@ -210,98 +233,114 @@ export default function PuzzlesView() {
         )}
 
         {loading && !puzzle ? (
-          <div className="flex justify-center p-10">
+          <div className="flex w-[min(100%,56rem)] justify-center p-10">
             <Loader2 className="h-5 w-5 animate-spin text-fg-3" aria-label={t('Loading puzzle')} />
           </div>
         ) : (
           puzzle && (
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-              <div className="rounded-xl border border-line bg-surface p-3 sm:p-4 lg:col-span-7">
-                <div className="mb-3 flex items-center justify-between px-1">
-                  <TurnIndicatorBadge turn={puzzle.orientation} label={puzzle.orientation === 'white' ? t('White to move') : t('Black to move')} />
-                  <span className="text-2xs tabular-nums text-fg-2">
-                    {t('Rating {rating} · {plays} plays', { rating: puzzle.rating, plays: num(puzzle.plays) })}
-                  </span>
-                </div>
-                <div className="mx-auto max-w-[480px]">
-                  <ChessBoard
-                    fen={fen}
-                    orientation={puzzle.orientation}
-                    lastMove={lastMove}
-                    onMove={onMove}
-                    interactive={!busy && !loading && (status === 'solving' || status === 'wrong')}
-                    alternativeSquares={hintSquare ? [hintSquare, hintSquare] : null}
-                  />
-                </div>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,min(44rem,calc(100dvh-8.5rem)))_20rem]">
+              <div className="min-w-0">
+                <ChessBoard
+                  align="end"
+                  fitViewport={PAGE_BOTTOM}
+                  maxSize={704}
+                  fen={fen}
+                  orientation={puzzle.orientation}
+                  lastMove={lastMove}
+                  onMove={onMove}
+                  interactive={!busy && !loading && (status === 'solving' || status === 'wrong')}
+                  alternativeSquares={hintSquare ? [hintSquare, hintSquare] : null}
+                />
               </div>
 
-              <div className="space-y-4 lg:col-span-5">
-                <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
-                  <div className="flex flex-wrap gap-1.5">
-                    {puzzle.themes.map((theme) => (
-                      <span key={theme} className="rounded-md bg-sunken px-2 py-0.5 text-2xs font-medium text-fg-2">
+              <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+                  <div>
+                    <p className="text-2xs text-fg-3">{t('Rating')}</p>
+                    <p className="font-narrow text-3xl font-bold leading-none tabular-nums text-fg">{puzzle.rating}</p>
+                    <p className="mt-1 text-2xs tabular-nums text-fg-3">{tp(puzzle.plays, '{n} play', '{n} plays')}</p>
+                  </div>
+                  <div className="flex max-w-[11rem] flex-wrap justify-end gap-1">
+                    {puzzle.themes.slice(0, 4).map((theme) => (
+                      <span key={theme} className="rounded bg-sunken px-1.5 py-0.5 text-2xs font-medium text-fg-2">
                         {themeLabel(theme, t)}
                       </span>
                     ))}
                   </div>
+                </div>
 
-                  <p className="text-sm text-fg-2">
-                    {t('Move {n} of {total}', { n: Math.min(found + 1, solverMoves), total: solverMoves })}
-                  </p>
-
-                  {status === 'wrong' && (
-                    <p className="flex items-center gap-2 text-sm font-semibold text-loss" role="status">
-                      <XCircle className="h-4 w-4" aria-hidden="true" />
-                      {t('Not the move. Try again or reveal the line.')}
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+                  <div className={`rounded-lg px-3 py-2.5 ${toneClass[prompt.tone]}`} role="status" aria-live="polite">
+                    <p className="flex items-center gap-2 text-sm font-semibold">
+                      {prompt.Icon ? (
+                        <prompt.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className={`h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-line-strong ${puzzle.orientation === 'white' ? 'bg-side-w' : 'bg-side-b'}`}
+                        />
+                      )}
+                      {prompt.title}
                     </p>
-                  )}
-                  {status === 'solved' && (
-                    <p className="flex items-center gap-2 text-sm font-semibold text-win" role="status">
-                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      {failedThis ? t('Line completed (counted as failed).') : t('Solved.')}
-                    </p>
-                  )}
-                  {(status === 'solved' || status === 'revealed') && (
-                    <p className="font-mono text-xs text-fg">{solutionSan.join(' ')}</p>
-                  )}
+                    <p className="mt-0.5 text-xs text-fg-2">{prompt.body}</p>
+                  </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div>
+                    <div className="mb-1.5 flex items-baseline justify-between text-2xs text-fg-3">
+                      <span>{t('Moves to find')}</span>
+                      <span className="tabular-nums">
+                        {Math.min(found, solverMoves)} / {solverMoves}
+                      </span>
+                    </div>
+                    <ol className="flex gap-1" aria-hidden="true">
+                      {Array.from({ length: solverMoves }, (_, i) => (
+                        <li
+                          key={i}
+                          className={`h-1.5 flex-1 rounded-full ${
+                            i < found ? 'bg-win' : i === found && status === 'wrong' ? 'bg-loss' : i === found && status === 'revealed' ? 'bg-draw' : 'bg-line-strong'
+                          }`}
+                        />
+                      ))}
+                    </ol>
+                  </div>
+
+                  <ol className="flex min-h-[2rem] flex-wrap items-baseline gap-x-1 gap-y-1 text-sm tabular-nums" aria-label={t('Solution line')}>
+                    {sheet.length === 0 ? (
+                      <li className="text-xs text-fg-3">{t('Your moves appear here.')}</li>
+                    ) : (
+                      sheet.map((m, i) => (
+                        <li key={i} className="flex items-baseline">
+                          {m.label && <span className="mr-0.5 text-2xs text-fg-3">{m.label}</span>}
+                          <span className={`rounded px-1 ${m.mine ? 'font-semibold text-fg' : 'text-fg-2'}`}>{m.san}</span>
+                        </li>
+                      ))
+                    )}
+                  </ol>
+
+                  <div className="mt-auto space-y-2">
                     {(status === 'solving' || status === 'wrong') && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setHint(true)}
-                          disabled={hint}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-60"
-                        >
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => setHint(true)} disabled={hint} className={btn}>
                           <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                          {t('Hint: piece to move')}
+                          {t('Hint')}
                         </button>
-                        <button
-                          type="button"
-                          onClick={reveal}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
-                        >
+                        <button type="button" onClick={reveal} className={btn}>
                           <Eye className="h-4 w-4" aria-hidden="true" />
-                          {t('Reveal')}
+                          {t('Solution')}
                         </button>
-                      </>
+                      </div>
                     )}
                     {(status === 'revealed' || status === 'solved') && (
-                      <button
-                        type="button"
-                        onClick={retry}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
-                      >
+                      <button type="button" onClick={retry} className={`${btn} w-full`}>
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        {t('Replay')}
+                        {t('Try it again')}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={next}
                       disabled={loading}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-on-ink hover:bg-ink-strong disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-ink px-3 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-60"
                     >
                       {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                       {t('Next puzzle')}
@@ -309,34 +348,43 @@ export default function PuzzlesView() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-line bg-surface p-4">
-                  <p className="mb-2 text-xs font-medium text-fg-2">{t('Next puzzles')}</p>
-                  <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Puzzle theme')}>
-                    {ANGLES.map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        aria-pressed={angle === a.id}
-                        onClick={() => setAngle(a.id)}
-                        className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
-                          angle === a.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-                        }`}
-                      >
-                        {t(a.label)}
-                      </button>
+                <div className="space-y-3 border-t border-line px-4 py-3">
+                  <dl className="grid grid-cols-3 text-center">
+                    {[
+                      [t('Solved'), stats.solved, 'text-win'],
+                      [t('Failed'), stats.failed, 'text-loss'],
+                      [t('Streak'), stats.streak, 'text-fg'],
+                    ].map(([k, v, c]) => (
+                      <div key={k as string}>
+                        <dd className={`font-narrow text-lg font-bold tabular-nums ${c}`}>{num(v as number)}</dd>
+                        <dt className="text-2xs text-fg-3">{k}</dt>
+                      </div>
                     ))}
+                  </dl>
+                  <div>
+                    <p className="mb-1.5 text-2xs text-fg-3">{t('Next puzzles')}</p>
+                    <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Puzzle theme')}>
+                      {ANGLES.map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          aria-pressed={angle === a.id}
+                          onClick={() => setAngle(a.id)}
+                          className={`rounded-md py-1.5 text-2xs font-semibold transition-colors ${
+                            angle === a.id ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
+                          }`}
+                        >
+                          {t(a.label)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <a
-                    href={puzzle.gameUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-3 inline-flex items-center gap-1 text-xs text-fg-2 hover:text-fg"
-                  >
+                  <a href={puzzle.gameUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-2xs text-fg-2 hover:text-fg">
                     {t('Source game on Lichess')}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
-              </div>
+              </aside>
             </div>
           )
         )}

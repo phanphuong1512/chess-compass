@@ -441,7 +441,7 @@ export default function MistakeReviewView() {
               </span>
               <span className="text-fg-3">{t(TIME_CLASSES.find((tc) => tc.id === active.timeClass)?.label ?? active.timeClass)}</span>
             </div>
-            <div className="aspect-square overflow-hidden rounded-lg">
+            <div>
               <ChessBoard
                 fen={active.fenBefore}
                 orientation={active.side === 'w' ? 'white' : 'black'}

@@ -1825,8 +1825,9 @@ export default function StudyWorkspace() {
                           <EvalBar score={effectiveEngineScore} orientation={orientation} />
                         </div>
 
-                        <div className="flex-1 min-w-0 aspect-square rounded-xl overflow-hidden border border-fg/10 shadow-2xl bg-surface">
+                        <div className="flex-1 min-w-0">
                           <ChessBoard
+                            align="start"
                             fen={currentFen}
                             orientation={orientation}
                             onMove={handleMove}

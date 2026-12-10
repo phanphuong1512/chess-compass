@@ -1,0 +1,22 @@
+## ADDED Requirements
+
+### Requirement: Board fills its frame
+Every board SHALL be rendered at a size that chessground draws without a remainder, so the rounded frame around it shows no gap at any edge, at any device pixel ratio.
+
+#### Scenario: Odd column width
+- **WHEN** a board is placed in a column 517 CSS pixels wide on a 1.5× screen
+- **THEN** the board and its frame have the same size, a whole multiple of 8 device pixels
+
+### Requirement: Resizable boards
+Every full board SHALL have a resize handle at its bottom-right corner. Dragging it, or using the arrow keys on it, SHALL change the board size within the room available, and double-clicking it SHALL return to the default size. The size SHALL be remembered per page. Thumbnails and the engine move preview are not resizable.
+
+#### Scenario: Size remembered
+- **WHEN** the user drags the handle on the Puzzles page to make the board smaller and reloads the page
+- **THEN** the board keeps the smaller size
+
+### Requirement: One-screen pages
+The Explorer and Puzzles pages SHALL fit a 1280×720 window or larger without scrolling the page, the board shrinking to fit the height.
+
+#### Scenario: Laptop screen
+- **WHEN** the Puzzles page is opened at 1366×768
+- **THEN** the board, the side panel and their controls are all visible without scrolling
