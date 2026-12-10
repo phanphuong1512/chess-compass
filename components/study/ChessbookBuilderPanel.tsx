@@ -39,6 +39,7 @@ import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import { queryExplorer, getSavedLichessToken } from '@/lib/api/lichess';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
 import type { PositionEngineEval } from '@/lib/chess/stockfish';
+import LineConceptsCard from '@/components/study/LineConceptsCard';
 import {
   CHESSBOOK_DEPTH_PRESETS,
   computeRepertoireCoverage,
@@ -595,6 +596,8 @@ export default function ChessbookBuilderPanel({
           </div>
         </div>
 
+        <LineConceptsCard fen={currentFen} opening={openingInfo} defaultOpen={false} />
+
         {/* Active Edge Quick Actions */}
         {activeEdge && (
           <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3 space-y-2">
@@ -1110,6 +1113,9 @@ export default function ChessbookBuilderPanel({
           })}
         </div>
       </div>
+
+      {/* Attack & Defense Concepts for White & Black */}
+      <LineConceptsCard fen={currentFen} opening={openingInfo} defaultOpen={true} />
 
       {/* 4. Compact Chessbook Coverage & Auto-Fill Footer */}
       <div className="rounded-xl border border-fg/10 bg-canvas/90 p-3 space-y-2.5">

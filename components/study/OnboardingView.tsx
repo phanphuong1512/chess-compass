@@ -30,6 +30,7 @@ import {
   summarizeOpeningInsights,
   type OnboardingInsightsSummary,
 } from '@/lib/chess/onboardingInsights';
+import { formatChessScore } from '@/lib/chess/scoreFormat';
 import type { ImportedGame } from '@/types/chess';
 import type { AuthUser } from '@/lib/auth';
 
@@ -465,7 +466,7 @@ export default function OnboardingView({
                         Sicilian Defense
                       </span>
                       <span className="shrink-0 font-semibold text-loss tabular-nums">
-                        {t('{score}% · {n} games', { score: 33, n: 18 })}
+                        {t('{pts}/{n} pts ({score}% score)', { pts: '6', n: 18, score: 33 })}
                       </span>
                     </div>
                     <ResultBar wins={5} draws={2} losses={11} height={6} perspective="your" />
@@ -478,7 +479,7 @@ export default function OnboardingView({
                         Italian Game
                       </span>
                       <span className="shrink-0 font-semibold text-win tabular-nums">
-                        {t('{score}% · {n} games', { score: 69, n: 24 })}
+                        {t('{pts}/{n} pts ({score}% score)', { pts: '16.5', n: 24, score: 69 })}
                       </span>
                     </div>
                     <ResultBar wins={15} draws={3} losses={6} height={6} perspective="your" />
@@ -531,7 +532,9 @@ export default function OnboardingView({
                   <span className="text-fg-3 tabular-nums">{t('Ranked by score')}</span>
                 </div>
                 <div className="divide-y divide-line">
-                  {insights.weakestOpenings.map((op) => (
+                  {insights.weakestOpenings.map((op) => {
+                    const opScore = formatChessScore(op.wins, op.draws, op.losses);
+                    return (
                     <div
                       key={op.key}
                       className="flex items-center justify-between gap-4 px-6 py-3.5 text-xs"
@@ -556,10 +559,15 @@ export default function OnboardingView({
                         </div>
                       </div>
                       <span className="shrink-0 rounded-md bg-loss/15 px-2.5 py-1 text-xs font-semibold text-loss tabular-nums">
-                        {op.scorePct}%
+                        {t('{pts}/{n} pts ({score}% score)', {
+                          pts: opScore.pointsText,
+                          n: opScore.total,
+                          score: op.scorePct,
+                        })}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ) : (

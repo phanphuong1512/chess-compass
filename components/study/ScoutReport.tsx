@@ -148,17 +148,27 @@ function PlayerCardPanel({
 
       <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="pr-2">
-          <p className={`font-narrow text-6xl font-bold leading-none tabular-nums ${dimTone(card.overall)}`}>{card.overall ?? '–'}</p>
-          <p className="mt-1 text-xs font-semibold text-fg-2">{t('Overall')}</p>
+          <p className={`font-narrow text-6xl font-bold leading-none tabular-nums ${dimTone(card.overall)}`}>
+            {card.overall ?? '–'}
+            {card.overall !== null && (
+              <span className="ml-0.5 text-lg font-medium text-fg-2">/100</span>
+            )}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-fg-2">{t('Overall (0–100)')}</p>
         </div>
         <ul className="grid flex-1 grid-cols-4 gap-2">
           {card.dims.map((dim) => {
             const Icon = DIM_ICON[dim.id];
             return (
               <li key={dim.id} className="text-center" title={dim.basis}>
-                <Icon className="mx-auto h-4 w-4 text-fg-3" aria-hidden="true" />
-                <p className={`mt-1 font-narrow text-2xl font-bold leading-none tabular-nums ${dimTone(dim.value)}`}>{dim.value ?? '–'}</p>
-                <p className="mt-1 text-2xs font-semibold tracking-wide text-fg-3">{t(dim.label)}</p>
+                <Icon className="mx-auto h-4 w-4 text-fg-2" aria-hidden="true" />
+                <p className={`mt-1 font-narrow text-2xl font-bold leading-none tabular-nums ${dimTone(dim.value)}`}>
+                  {dim.value ?? '–'}
+                  {dim.value !== null && (
+                    <span className="ml-0.5 text-xs font-normal text-fg-3">/100</span>
+                  )}
+                </p>
+                <p className="mt-1 text-2xs font-semibold tracking-wide text-fg-2">{t(dim.label)}</p>
                 <p className="sr-only">{dim.basis}</p>
               </li>
             );

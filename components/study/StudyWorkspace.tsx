@@ -114,6 +114,13 @@ import {
   eloToChessbookBracket,
 } from '@/lib/chess/chessflareHeuristics';
 import { rankPositionMoves } from '@/lib/chess/chessbookBuilder';
+import {
+  BUILDER_ARROW_OPTIONS_KEY,
+  computeBuilderArrows,
+  DEFAULT_BUILDER_ARROW_OPTIONS,
+  type BoardArrow,
+  type BuilderArrowOptions,
+} from '@/lib/chess/builderArrows';
 import type { IndexedOpponentSample } from '@/lib/chess/opponentScout';
 import { db } from '@/lib/db/index';
 import {
@@ -209,6 +216,41 @@ export default function StudyWorkspace() {
   const [selectedBoardSquare, setSelectedBoardSquare] = useState<string | null>(null);
   const [hoverPreviewUci, setHoverPreviewUci] = useState<string | null>(null);
   const [scoutedOpponentSample, setScoutedOpponentSample] = useState<IndexedOpponentSample | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [arrowOptions, setArrowOptions] = useState<BuilderArrowOptions>(DEFAULT_BUILDER_ARROW_OPTIONS);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(BUILDER_ARROW_OPTIONS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<BuilderArrowOptions>;
+        setArrowOptions((prev) => ({
+          showRepertoire: typeof parsed.showRepertoire === 'boolean' ? parsed.showRepertoire : prev.showRepertoire,
+          showEngine: typeof parsed.showEngine === 'boolean' ? parsed.showEngine : prev.showEngine,
+          showMostPopular: typeof parsed.showMostPopular === 'boolean' ? parsed.showMostPopular : prev.showMostPopular,
+          showBestWinRate: typeof parsed.showBestWinRate === 'boolean' ? parsed.showBestWinRate : prev.showBestWinRate,
+        }));
+      }
+    } catch {}
+  }, []);
+
+  const toggleArrowOption = useCallback((key: keyof BuilderArrowOptions) => {
+    setArrowOptions((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem(BUILDER_ARROW_OPTIONS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   // Auth & New-User Onboarding
   const { user: authUser, isLoading: authLoading, loginWithGoogle } = useAuth();
@@ -343,9 +385,48 @@ export default function StudyWorkspace() {
       ? liveEngine.positionEval ?? engineEval
       : engineEval;
 
-  // Dynamic suggested arrows: hover preview (yellow/amber) + repertoire main move (green) + SF 19 NNUE best move (blue)
+  // Bottom reply chips & builder arrow candidates
+  const dockCandidateMoves = useMemo(() => {
+    if (!activeRepertoire || viewMode !== 'board') return [];
+    let elo = DEFAULT_USER_ELO;
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = Number(localStorage.getItem(USER_ELO_STORAGE_KEY));
+        if (Number.isFinite(stored) && stored >= 400) elo = stored;
+      } catch {}
+    }
+    const base = rankPositionMoves(
+      currentFen,
+      0.08,
+      activeRepertoire.color,
+      dag,
+      activeRepertoire.id,
+      null,
+      eloToChessbookBracket(elo),
+      effectiveEngineEval
+    );
+    return enrichCandidatesWithChessFlareMetrics(
+      base,
+      currentFen,
+      elo,
+      dag,
+      activeRepertoire.id,
+      activeRepertoire.color,
+      effectiveEngineEval
+    );
+  }, [activeRepertoire, viewMode, currentFen, dag, effectiveEngineEval, bookVersion]);
+
+  const sideToMove = useMemo<'white' | 'black'>(() => {
+    try {
+      return new Chess(currentFen).turn() === 'w' ? 'white' : 'black';
+    } catch {
+      return 'white';
+    }
+  }, [currentFen]);
+
+  // Dynamic suggested arrows: hover preview + builder (popular & highest win%) + repertoire + engine
   const boardArrows = useMemo(() => {
-    const arrows: Array<{ from: string; to: string; color: string }> = [];
+    const arrows: BoardArrow[] = [];
     if (hoverPreviewUci && hoverPreviewUci.length >= 4) {
       arrows.push({
         from: hoverPreviewUci.slice(0, 2),
@@ -353,20 +434,40 @@ export default function StudyWorkspace() {
         color: '#22C55E',
       });
     }
-    const currentNodeEdges = allEdges.filter(
-      (e) => e.fromNodeId === currentNodeId && e.repertoireId === activeRepertoireId
-    );
-    if (currentNodeEdges.length > 0) {
-      const topEdge = currentNodeEdges[0];
-      if (!arrows.some((a) => a.from === topEdge.uci.slice(0, 2) && a.to === topEdge.uci.slice(2, 4))) {
-        arrows.push({
-          from: topEdge.uci.slice(0, 2),
-          to: topEdge.uci.slice(2, 4),
-          color: '#10B981',
-        });
+
+    const builderArrows = computeBuilderArrows({
+      candidates: dockCandidateMoves,
+      sideToMove,
+      options: arrowOptions,
+    });
+    for (const bArrow of builderArrows) {
+      if (!arrows.some((a) => a.from === bArrow.from && a.to === bArrow.to)) {
+        arrows.push(bArrow);
       }
     }
-    if (liveEngineActive && liveEngine.settings.enabled && liveEngine.settings.showArrows) {
+
+    if (arrowOptions.showRepertoire) {
+      const currentNodeEdges = allEdges.filter(
+        (e) => e.fromNodeId === currentNodeId && e.repertoireId === activeRepertoireId
+      );
+      if (currentNodeEdges.length > 0) {
+        const topEdge = currentNodeEdges[0];
+        if (!arrows.some((a) => a.from === topEdge.uci.slice(0, 2) && a.to === topEdge.uci.slice(2, 4))) {
+          arrows.push({
+            from: topEdge.uci.slice(0, 2),
+            to: topEdge.uci.slice(2, 4),
+            color: '#10B981',
+          });
+        }
+      }
+    }
+
+    if (
+      arrowOptions.showEngine &&
+      liveEngineActive &&
+      liveEngine.settings.enabled &&
+      liveEngine.settings.showArrows
+    ) {
       for (const engArrow of liveEngine.bestMoveArrows) {
         if (!arrows.some((a) => a.from === engArrow.from && a.to === engArrow.to)) {
           arrows.push(engArrow);
@@ -376,6 +477,9 @@ export default function StudyWorkspace() {
     return arrows;
   }, [
     hoverPreviewUci,
+    dockCandidateMoves,
+    sideToMove,
+    arrowOptions,
     allEdges,
     currentNodeId,
     activeRepertoireId,
@@ -426,37 +530,6 @@ export default function StudyWorkspace() {
       liveEngine.lines
     );
   }, [heatmapEnabled, currentFen, selectedBoardSquare, effectiveEngineEval, liveEngine.lines]);
-
-  // Bottom reply chips for InlineStudyDock Graph view
-  const dockCandidateMoves = useMemo(() => {
-    if (!activeRepertoire || viewMode !== 'board') return [];
-    let elo = DEFAULT_USER_ELO;
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = Number(localStorage.getItem(USER_ELO_STORAGE_KEY));
-        if (Number.isFinite(stored) && stored >= 400) elo = stored;
-      } catch {}
-    }
-    const base = rankPositionMoves(
-      currentFen,
-      0.08,
-      activeRepertoire.color,
-      dag,
-      activeRepertoire.id,
-      null,
-      eloToChessbookBracket(elo),
-      effectiveEngineEval
-    );
-    return enrichCandidatesWithChessFlareMetrics(
-      base,
-      currentFen,
-      elo,
-      dag,
-      activeRepertoire.id,
-      activeRepertoire.color,
-      effectiveEngineEval
-    );
-  }, [activeRepertoire, viewMode, currentFen, dag, effectiveEngineEval, bookVersion]);
 
   // Load repertoires and graph from Cloudflare D1 database (with IndexedDB fallback)
   // Keep new users' repertoire library empty until they add one from Library, Games, or PGN.
@@ -1723,7 +1796,7 @@ export default function StudyWorkspace() {
             ) : viewMode === 'board' && activeRepertoire ? (
               <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">
                 {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn this study" CTA */}
-                {chaptersOpen && (
+                {!isMobile && chaptersOpen && (
                   <div className="hidden lg:block w-[240px] xl:w-[252px] shrink-0 h-full overflow-hidden">
                     <StudyChaptersSidebar
                       repertoire={activeRepertoire}
@@ -1954,10 +2027,52 @@ export default function StudyWorkspace() {
                           </button>
                         </div>
                       </div>
+
+                      {/* Arrow Layer Options Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1 pt-0.5 text-2xs">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className="text-fg-3 mr-1">{t('Arrows:')}</span>
+                          {([
+                            { key: 'showMostPopular', label: t('Most popular'), dot: 'bg-warn' },
+                            { key: 'showBestWinRate', label: t('Highest win%'), dot: 'bg-win' },
+                            { key: 'showRepertoire', label: t('Repertoire'), dot: 'bg-win/60' },
+                            { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]' },
+                          ] as const).map((item) => {
+                            const active = arrowOptions[item.key];
+                            return (
+                              <button
+                                key={item.key}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => toggleArrowOption(item.key)}
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                                  active
+                                    ? 'border-line-strong bg-surface text-fg'
+                                    : 'border-transparent bg-sunken/70 text-fg-3 hover:text-fg-2'
+                                }`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${active ? item.dot : 'bg-fg-3/50'}`} />
+                                <span>{item.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {isMobile && !liveEngine.settings.enabled && (
+                          <button
+                            type="button"
+                            onClick={() => liveEngine.updateSettings({ enabled: true })}
+                            className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-0.5 text-2xs font-medium text-fg-2 hover:text-ink cursor-pointer"
+                          >
+                            <span>{t('Mobile lite · Enable engine')}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   {/* Center-Bottom Docked Reading | Graph + Next line to prepare */}
+                  {!isMobile && (
                   <div className="hidden md:block">
                     <InlineStudyDock
                       dag={dag}
@@ -1983,6 +2098,7 @@ export default function StudyWorkspace() {
                       onHoverMove={setHoverPreviewUci}
                     />
                   </div>
+                  )}
                 </div>
 
                 {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}

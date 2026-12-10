@@ -14,7 +14,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { boardSize, BOARD_DEFAULT_MAX, parseStoredSize } from '@/lib/chess/boardSize';
 import { playMoveSound, playCaptureSound, playErrorSound, soundForChange } from '@/lib/chess/audio';
 
-const NO_ARROWS: Array<{ from: string; to: string; color: string }> = [];
+import type { BoardArrowBadgeTone } from '@/lib/chess/builderArrows';
+
+const NO_ARROWS: Array<{
+  from: string;
+  to: string;
+  color: string;
+  badge?: string;
+  badgeTone?: BoardArrowBadgeTone;
+  label?: string;
+}> = [];
 const NO_CIRCLES: string[] = [];
 
 export interface ClassificationBadge {
@@ -37,7 +46,14 @@ interface ChessBoardProps {
   orientation?: 'white' | 'black';
   interactive?: boolean;
   lastMove?: { from: string; to: string } | null;
-  arrows?: Array<{ from: string; to: string; color: string }>;
+  arrows?: Array<{
+    from: string;
+    to: string;
+    color: string;
+    badge?: string;
+    badgeTone?: BoardArrowBadgeTone;
+    label?: string;
+  }>;
   /** Squares circled on the board (lessons). */
   circles?: string[];
   showCoordinates?: boolean;
@@ -230,7 +246,7 @@ export default function ChessBoard({
       let brush = 'green';
       if (a.color === 'red' || a.color.includes('red') || a.color.includes('EF4444')) brush = 'red';
       else if (a.color === 'blue' || a.color.includes('blue') || a.color.includes('3B82F6')) brush = 'blue';
-      else if (a.color === 'yellow' || a.color.includes('yellow') || a.color.includes('EAB308')) brush = 'yellow';
+      else if (a.color === 'yellow' || a.color.includes('yellow') || a.color.includes('EAB308') || a.color.includes('F59E0B')) brush = 'yellow';
       else if (a.color === 'grey' || a.color === 'paleGrey') brush = 'paleGrey';
       return {
         orig: a.from as Key,
@@ -398,6 +414,24 @@ export default function ChessBoard({
     [classificationBadge, getSquareStyle]
   );
 
+  const getArrowBadgeStyle = useCallback(
+    (from: string, to: string) => {
+      const p1 = getSquareStyle(from);
+      const p2 = getSquareStyle(to);
+      if (!p1 || !p2) return null;
+      const x1 = parseFloat(p1.left) + 6.25;
+      const y1 = parseFloat(p1.top) + 6.25;
+      const x2 = parseFloat(p2.left) + 6.25;
+      const y2 = parseFloat(p2.top) + 6.25;
+      const tPos = 0.62;
+      return {
+        left: `${x1 + (x2 - x1) * tPos}%`,
+        top: `${y1 + (y2 - y1) * tPos}%`,
+      };
+    },
+    [getSquareStyle]
+  );
+
   // Clean up
   useEffect(() => {
     return () => {
@@ -514,6 +548,32 @@ export default function ChessBoard({
               style={{ backgroundColor: tag.color }}
             >
               {tag.label}
+            </span>
+          </div>
+        );
+      })}
+
+      {/* On-arrow recommendation % badges */}
+      {arrows.map((a, idx) => {
+        if (!a.badge) return null;
+        const pos = getArrowBadgeStyle(a.from, a.to);
+        if (!pos) return null;
+        const toneClass =
+          a.badgeTone === 'popular'
+            ? 'bg-warn text-stone-950 border-stone-950/25'
+            : a.badgeTone === 'win' || a.badgeTone === 'both'
+            ? 'bg-win text-on-ink border-black/25'
+            : 'bg-surface text-fg border-line-strong';
+        return (
+          <div
+            key={`arrow-badge-${a.from}-${a.to}-${idx}`}
+            className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+            style={pos}
+          >
+            <span
+              className={`inline-block whitespace-nowrap rounded-full border px-1.5 py-[1px] text-2xs font-bold leading-tight tabular-nums shadow-sm ${toneClass}`}
+            >
+              {a.badge}
             </span>
           </div>
         );

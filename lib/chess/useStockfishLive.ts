@@ -166,7 +166,12 @@ function readStoredSettings(): LiveEngineSettings {
   if (typeof window === 'undefined') return DEFAULT_LIVE_ENGINE_SETTINGS;
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return DEFAULT_LIVE_ENGINE_SETTINGS;
+    if (!raw) {
+      const isMobileViewport = typeof window.innerWidth === 'number' && window.innerWidth < 768;
+      return isMobileViewport
+        ? { ...DEFAULT_LIVE_ENGINE_SETTINGS, enabled: false }
+        : DEFAULT_LIVE_ENGINE_SETTINGS;
+    }
     const parsed = JSON.parse(raw) as Partial<LiveEngineSettings>;
     return {
       enabled:

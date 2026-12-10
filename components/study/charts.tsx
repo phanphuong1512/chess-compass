@@ -2,6 +2,7 @@
 import { useI18n } from '@/components/i18n/I18nProvider';
 
 import React from 'react';
+import { formatChessScore } from '@/lib/chess/scoreFormat';
 
 /*
  * Small chart primitives shared by the study views. Plain HTML boxes, so they inherit
@@ -145,13 +146,12 @@ export function ResultBar({
   perspective?: 'their' | 'your';
 }) {
   const { t } = useI18n();
-  const n = wins + draws + losses;
-  const score = n > 0 ? Math.round(((wins + draws / 2) / n) * 100) : 0;
+  const { pointsText, total: n, scorePct: score } = formatChessScore(wins, draws, losses);
   return (
     <div className="w-full">
       <StackedBar
         height={height}
-        label={t(perspective === 'their' ? 'Their results: {w} wins, {d} draws, {l} losses, score {score}%' : 'Your results: {w} wins, {d} draws, {l} losses, score {score}%', { w: wins, d: draws, l: losses, score })}
+        label={t(perspective === 'their' ? 'Their results: {w} wins, {d} draws, {l} losses, {pts}/{n} pts ({score}% score)' : 'Your results: {w} wins, {d} draws, {l} losses, {pts}/{n} pts ({score}% score)', { w: wins, d: draws, l: losses, pts: pointsText, n, score })}
         segments={[
           { value: wins, className: 'bg-win', label: t('Wins') },
           { value: draws, className: 'bg-draw', label: t('Draws') },
@@ -159,7 +159,7 @@ export function ResultBar({
         ]}
       />
       {showCounts && (
-        <div className="mt-1 flex items-center justify-between text-xs tabular-nums text-fg-3">
+        <div className="mt-1 flex items-center justify-between text-xs tabular-nums text-fg-2">
           <span>
             <span className="text-win">1</span>&nbsp;×{wins}
             <span className="mx-1.5 text-fg-3/60">/</span>
@@ -167,7 +167,9 @@ export function ResultBar({
             <span className="mx-1.5 text-fg-3/60">/</span>
             <span className="text-loss">0</span>&nbsp;×{losses}
           </span>
-          <span className="font-semibold text-fg">{score}%</span>
+          <span className="font-semibold text-fg">
+            {t('{pts}/{n} pts ({score}% score)', { pts: pointsText, n, score })}
+          </span>
         </div>
       )}
     </div>
