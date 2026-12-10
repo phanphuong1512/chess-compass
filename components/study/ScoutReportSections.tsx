@@ -23,7 +23,7 @@ import {
   type RepertoireTarget,
 } from '@/components/study/OpponentDossierModal';
 import type { OpponentDossier, Tally, TargetLine } from '@/lib/chess/dossier';
-import type { DossierReading, Perspective } from '@/lib/chess/dossier/insights';
+import type { DossierReading } from '@/lib/chess/dossier/insights';
 import {
   ago,
   endgameTable,
@@ -42,7 +42,6 @@ import { timeClassOf, TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilt
 
 type Side = 'w' | 'b';
 type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
-type Words = { sub: string; Sub: string; pos: string; Pos: string; obj: string };
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -223,9 +222,8 @@ function Radar({ dims }: { dims: PsychDim[] }) {
   );
 }
 
-export function PsychologyPanel({ d, reading, w }: { d: OpponentDossier; reading: DossierReading; w: Words }) {
+export function PsychologyPanel({ d, reading }: { d: OpponentDossier; reading: DossierReading }) {
   const { t } = useI18n();
-  const self = w.sub === 'you';
   const dims = useMemo(() => psychologyRadar(d), [d]);
   const [open, setOpen] = useState(false);
   const p = d.psychology;
@@ -278,8 +276,8 @@ export function PsychologyPanel({ d, reading, w }: { d: OpponentDossier; reading
               />
             </div>
             <div className="space-y-4">
-              <TerminationBar title={self ? t('How your losses end') : t('How their losses end')} map={p.terminations.losses} />
-              <TerminationBar title={self ? t('How your wins end') : t('How their wins end')} map={p.terminations.wins} />
+              <TerminationBar title={t('How their losses end')} map={p.terminations.losses} />
+              <TerminationBar title={t('How their wins end')} map={p.terminations.wins} />
             </div>
           </div>
         </div>
@@ -346,9 +344,8 @@ export function RecentPanel({ games }: { games: OpponentGameSummary[] }) {
 
 // ── Time management ─────────────────────────────────────────────────────────
 
-export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
+export function TimePanel({ facts }: { facts: GameFacts[] }) {
   const { t, tp } = useI18n();
-  const self = w.sub === 'you';
   const classes = useMemo(() => {
     const counts = new Map<TimeClass, number>();
     for (const f of facts) if (f.clock) counts.set(timeClassOf(f.game.timeControl), (counts.get(timeClassOf(f.game.timeControl)) ?? 0) + 1);
@@ -424,7 +421,7 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
                 )}
                 {quickest && shallow && quickest !== shallow && (
                   <p className="mt-2 text-xs text-fg-2">
-                    {(self ? t('In the {deep} the book runs until move {a}. In the {shallow} you are on your own from move {b}, the least prepared ground.', { deep: quickest.name, a: quickest.exitMove, shallow: shallow.name, b: shallow.exitMove }) : t('In the {deep} the book runs until move {a}. In the {shallow} they are on their own from move {b}, the least prepared ground.', { deep: quickest.name, a: quickest.exitMove, shallow: shallow.name, b: shallow.exitMove }))}
+                    {(t('In the {deep} the book runs until move {a}. In the {shallow} they are on their own from move {b}, the least prepared ground.', { deep: quickest.name, a: quickest.exitMove, shallow: shallow.name, b: shallow.exitMove }))}
                   </p>
                 )}
               </div>
@@ -449,9 +446,7 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
                       <p className="mt-2 text-xs text-fg-2">
                         {r.endgameClock === null
                           ? t('{n}% of the clock goes in the middlegame.', { n: r.phaseShare.middlegame })
-                          : self
-                            ? t('{n}% of the clock goes in the middlegame, and you reach the endgame with about {s}s left.', { n: r.phaseShare.middlegame, s: r.endgameClock })
-                            : t('{n}% of the clock goes in the middlegame, and they reach the endgame with about {s}s left.', { n: r.phaseShare.middlegame, s: r.endgameClock })}
+                          : t('{n}% of the clock goes in the middlegame, and they reach the endgame with about {s}s left.', { n: r.phaseShare.middlegame, s: r.endgameClock })}
                       </p>
                     </>
                   ) : (
@@ -472,12 +467,8 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
                   {r.troubleErrorFactor !== null && (
                     <p className="mt-1 text-xs text-fg-2">
                       {r.troubleErrorFactor >= 1.5
-                        ? self
-                          ? t('The clock breaks you: errors come {n}× as often in time trouble.', { n: r.troubleErrorFactor })
-                          : t('The clock breaks them: errors come {n}× as often in time trouble.', { n: r.troubleErrorFactor })
-                        : self
-                          ? t('You handle pressure well: the error rate barely changes in time trouble (×{n}).', { n: r.troubleErrorFactor })
-                          : t('They handle pressure well: the error rate barely changes in time trouble (×{n}).', { n: r.troubleErrorFactor })}
+                        ? t('The clock breaks them: errors come {n}× as often in time trouble.', { n: r.troubleErrorFactor })
+                        : t('They handle pressure well: the error rate barely changes in time trouble (×{n}).', { n: r.troubleErrorFactor })}
                     </p>
                   )}
                 </div>
@@ -507,18 +498,15 @@ export function TimePanel({ facts, w }: { facts: GameFacts[]; w: Words }) {
 export function MistakesPanel({
   d,
   reading,
-  w,
   onEngineScan,
   scanProgress,
 }: {
   d: OpponentDossier;
   reading: DossierReading;
-  w: Words;
   onEngineScan: () => void;
   scanProgress: { done: number; total: number } | null;
 }) {
   const { t } = useI18n();
-  const self = w.sub === 'you';
   const m = d.mistakes;
   return (
     <Panel
@@ -569,7 +557,7 @@ export function MistakesPanel({
           </div>
           <div className="space-y-4">
             <div>
-              <SubHead>{self ? t('How often you err, by position') : t('How often they err, by position')}</SubHead>
+              <SubHead>{t('How often they err, by position')}</SubHead>
               <ul className="space-y-2">
                 {[
                   { label: t('When winning'), v: m.clutch.winning },
@@ -649,16 +637,15 @@ function GambitTable({ rows, empty }: { rows: GambitRow[]; empty: string }) {
   );
 }
 
-export function GambitsPanels({ facts, w }: { facts: GameFacts[]; w: Words }) {
+export function GambitsPanels({ facts }: { facts: GameFacts[] }) {
   const { t } = useI18n();
-  const self = w.sub === 'you';
   const { theirs, faced } = useMemo(() => gambitsAndTraps(facts), [facts]);
   return (
     <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-      <Panel id="gambits" title={self ? t('Your gambits & traps') : t('Their gambits & traps')}>
-        <GambitTable rows={theirs} empty={self ? t('No gambit or known trap played by you in this sample.') : t('No gambit or known trap played by them in this sample.')} />
+      <Panel id="gambits" title={t('Their gambits & traps')}>
+        <GambitTable rows={theirs} empty={t('No gambit or known trap played by them in this sample.')} />
       </Panel>
-      <Panel id="gambits-faced" title={self ? t('Gambits & traps you face') : t('Gambits & traps they face')}>
+      <Panel id="gambits-faced" title={t('Gambits & traps they face')}>
         <GambitTable rows={faced} empty={t('No gambits or traps faced.')} />
       </Panel>
     </div>
@@ -683,9 +670,8 @@ function Pieces({ mine, theirs, side }: { mine: string; theirs: string; side: Si
   );
 }
 
-export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d: OpponentDossier; w: Words; minGames: number }) {
+export function EndgamesPanel({ facts, d, minGames }: { facts: GameFacts[]; d: OpponentDossier; minGames: number }) {
   const { t } = useI18n();
-  const self = w.sub === 'you';
   const { rows, reached, total } = useMemo(() => endgameTable(facts), [facts]);
   const [all, setAll] = useState(false);
   const eligible = rows.filter((r) => r.games >= minGames);
@@ -694,7 +680,7 @@ export function EndgamesPanel({ facts, d, w, minGames }: { facts: GameFacts[]; d
   const side: Side = d.sides.w.games >= d.sides.b.games ? 'w' : 'b';
   const shown = all ? rows : rows.slice(0, 6);
   return (
-    <Panel id="endgames" title={t('Endgames')} hint={self ? t('All your endgames: where you hold and where you crack.') : t('All their endgames: where they hold and where they crack.')}>
+    <Panel id="endgames" title={t('Endgames')} hint={t('All their endgames: where they hold and where they crack.')}>
       <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
         <Figure
           label={t('Strongest')}
@@ -772,21 +758,16 @@ export function RepertoirePanel({
   games,
   d,
   reading,
-  w,
-  perspective,
   repertoireTargets,
   onAddLine,
 }: {
   games: OpponentGameSummary[];
   d: OpponentDossier;
   reading: DossierReading;
-  w: Words;
-  perspective: Perspective;
   repertoireTargets: RepertoireTarget[];
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
 }) {
   const { t } = useI18n();
-  const self = perspective === 'self';
   const [tab, setTab] = useState<RepTab>('openings');
   const [side, setSide] = useState<Side>(d.sides.w.games >= d.sides.b.games ? 'w' : 'b');
   const [path, setPath] = useState<string[]>([]);
@@ -826,7 +807,7 @@ export function RepertoirePanel({
   const tabs: Array<{ id: RepTab; label: string }> = [
     { id: 'openings', label: t('Openings') },
     { id: 'structures', label: t('Structures') },
-    { id: 'lines', label: self ? t('Replies that hurt') : t('Prep lines') },
+    { id: 'lines', label: t('Prep lines') },
     { id: 'errors', label: t('Opening errors') },
   ];
 
@@ -859,8 +840,8 @@ export function RepertoirePanel({
           <SegToggle
             value={side}
             options={[
-              { id: 'w', label: self ? t('You play White') : t('They play White') },
-              { id: 'b', label: self ? t('You play Black') : t('They play Black') },
+              { id: 'w', label: t('They play White') },
+              { id: 'b', label: t('They play Black') },
             ]}
             onChange={switchSide}
             label={t('Colour')}
@@ -960,7 +941,7 @@ export function RepertoirePanel({
         <div>
           <Takeaways items={reading.sections.structures} />
           <p className="mb-3 text-xs text-fg-3">
-            {self ? t('Identified in {n} of {total} games. “With” means you own the structure.', { n: d.structures.classified, total: d.overall.games }) : t('Identified in {n} of {total} games. “With” means they own the structure.', { n: d.structures.classified, total: d.overall.games })}
+            {t('Identified in {n} of {total} games. “With” means they own the structure.', { n: d.structures.classified, total: d.overall.games })}
           </p>
           {d.structures.list.length === 0 ? (
             <Empty>{t('No recognisable structure yet.')}</Empty>
@@ -999,7 +980,7 @@ export function RepertoirePanel({
         </div>
       )}
 
-      {tab === 'lines' && <PrepLines d={d} w={w} self={self} repertoireTargets={repertoireTargets} onAddLine={onAddLine} />}
+      {tab === 'lines' && <PrepLines d={d} repertoireTargets={repertoireTargets} onAddLine={onAddLine} />}
 
       {tab === 'errors' && (
         <div>
@@ -1015,7 +996,7 @@ export function RepertoirePanel({
                     <MoveSheet sans={[...e.line.slice(start), e.san]} startPly={start} markPly={e.line.length} />
                     <p className="mt-1 text-xs tabular-nums text-fg-3">
                       {t('As {colour}, {count} of {reached} times.', { colour: t(sideName(e.side)), count: e.count, reached: e.reached })}{' '}
-                      {e.kind === 'eval' ? t('Loses {n}% win chance on average.', { n: e.avgLoss ?? 0 }) : <>{self ? t('Your score afterwards:') : t('Their score afterwards:')} <ScoreText score={e.score} /></>}
+                      {e.kind === 'eval' ? t('Loses {n}% win chance on average.', { n: e.avgLoss ?? 0 }) : <>{t('Their score afterwards:')} <ScoreText score={e.score} /></>}
                     </p>
                   </li>
                 );
@@ -1030,14 +1011,10 @@ export function RepertoirePanel({
 
 function PrepLines({
   d,
-  w,
-  self,
   repertoireTargets,
   onAddLine,
 }: {
   d: OpponentDossier;
-  w: Words;
-  self: boolean;
   repertoireTargets: RepertoireTarget[];
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
 }) {
@@ -1065,7 +1042,7 @@ function PrepLines({
   return (
     <>
       <p className="mb-3 text-xs text-fg-3">
-        {self ? t('Your most frequent moves, then the reply that scored best against you (highlighted).') : t('Their most frequent moves, then the reply that scored best against them (highlighted).')}
+        {t('Their most frequent moves, then the reply that scored best against them (highlighted).')}
       </p>
       <ul className="divide-y divide-line">
         {lines.map((line, idx) => {
@@ -1078,18 +1055,17 @@ function PrepLines({
             <li key={key} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs text-fg-3">
-                  <span className="font-semibold text-fg-2">{self ? (yourSide === 'w' ? t('Opponent has White') : t('Opponent has Black')) : yourSide === 'w' ? t('You have White') : t('You have Black')}</span>
+                  <span className="font-semibold text-fg-2">{yourSide === 'w' ? t('You have White') : t('You have Black')}</span>
                   <span>{line.note}</span>
                   {line.score !== null && (
                     <span className="tabular-nums">
-                      {self ? t('Full line: {n} games, your score', { n: line.games }) : t('Full line: {n} games, their score', { n: line.games })} <ScoreText score={line.score} />
+                      {t('Full line: {n} games, their score', { n: line.games })} <ScoreText score={line.score} />
                     </span>
                   )}
                 </p>
                 <MoveSheet sans={line.moves.map((x) => x.san)} markPly={line.moves.length - 1} />
               </div>
-              {!self && (
-                <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                   {targets.length > 1 && (
                     <select
                       value={targetId}
@@ -1120,7 +1096,6 @@ function PrepLines({
                     {added[key] ? t('Added to {name}', { name: added[key] }) : !canAdd ? (yourSide === 'w' ? t('No White repertoire') : t('No Black repertoire')) : targets.length === 1 ? t('Add to {name}', { name: targets[0].name }) : t('Add to repertoire')}
                   </button>
                 </div>
-              )}
             </li>
           );
         })}

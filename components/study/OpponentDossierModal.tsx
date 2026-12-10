@@ -8,7 +8,7 @@ import { CheckCircle2, ExternalLink, Loader2, Plus, X, Zap } from 'lucide-react'
 import { ColumnChart, LegendDot, Meter, StackedBar } from './charts';
 import type { ChessColor } from '@/types/chess';
 import { formatLine } from '@/lib/chess/dossier';
-import { readDossier, type Insight, type Perspective, type ProfileDimension } from '@/lib/chess/dossier/insights';
+import { readDossier, type Insight, type ProfileDimension } from '@/lib/chess/dossier/insights';
 import type {
   BucketStat,
   OpponentDossier,
@@ -35,8 +35,6 @@ export interface DossierBodyProps {
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
   onEngineScan: () => Promise<void>;
   scanProgress: { done: number; total: number } | null;
-  /** Hunter: preparing to play them. Self: the scouted player is you. */
-  perspective?: Perspective;
 }
 
 interface Props extends DossierBodyProps {
@@ -280,9 +278,7 @@ const TONE_STYLE: Record<PlanItem['tone'], { label: string; dot: string; text: s
   info: { label: tk('Note'), dot: 'bg-ink', text: 'text-ink' },
 };
 
-const SELF_TONE_LABEL: Record<PlanItem['tone'], string> = { exploit: tk('Fix'), avoid: tk('Keep'), warn: tk('Watch'), info: tk('Note') };
-
-export function PlanList({ items, perspective = 'hunter' }: { items: PlanItem[]; perspective?: Perspective }) {
+export function PlanList({ items }: { items: PlanItem[] }) {
   const { t } = useI18n();
   return (
     <ol className="divide-y divide-line">
@@ -295,7 +291,7 @@ export function PlanList({ items, perspective = 'hunter' }: { items: PlanItem[];
               <p className="text-sm font-semibold text-fg">
                 <span className={`mr-2 inline-flex items-center gap-1 text-xs font-semibold ${tone.text}`}>
                   <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
-                  {t(perspective === 'self' ? SELF_TONE_LABEL[item.tone] : tone.label)}
+                  {t(tone.label)}
                 </span>
                 {item.title}
               </p>
@@ -400,9 +396,7 @@ export function CompareRows({ rows }: { rows: Array<{ label: string; t: Tally }>
   );
 }
 
-const SELF_NAV_LABEL: Record<string, string> = { plan: tk('Improvement plan'), lines: tk('Replies that hurt') };
-
-export function DossierNav({ className = '', perspective = 'hunter' }: { className?: string; perspective?: Perspective }) {
+export function DossierNav({ className = '' }: { className?: string }) {
   const { t } = useI18n();
   return (
     <nav className={`flex gap-0.5 overflow-x-auto overscroll-x-contain ${className}`} aria-label={t('Dossier sections')}>
@@ -412,18 +406,18 @@ export function DossierNav({ className = '', perspective = 'hunter' }: { classNa
           href={`#dossier-${n.id}`}
           className="shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg"
         >
-          {t((perspective === 'self' && SELF_NAV_LABEL[n.id]) || n.label)}
+          {t(n.label)}
         </a>
       ))}
     </nav>
   );
 }
 
-export function DossierLegend({ minGames, self = false }: { minGames: number; self?: boolean }) {
+export function DossierLegend({ minGames }: { minGames: number }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-3">
-      <span>{self ? t('Bars show your results:') : t('Bars show their results:')}</span>
+      <span>{t('Bars show their results:')}</span>
       <LegendDot className="bg-win">{t('won')}</LegendDot>
       <LegendDot className="bg-draw">{t('drawn')}</LegendDot>
       <LegendDot className="bg-loss">{t('lost')}</LegendDot>
@@ -432,15 +426,15 @@ export function DossierLegend({ minGames, self = false }: { minGames: number; se
   );
 }
 
-const VERDICT_STYLE: Record<ProfileDimension['verdict'], { bar: string; text: string; self: string; hunter: string }> = {
-  strength: { bar: 'bg-win', text: 'text-win', self: tk('Strength'), hunter: tk('Strong') },
-  average: { bar: 'bg-draw', text: 'text-fg-2', self: tk('Average'), hunter: tk('Average') },
-  leak: { bar: 'bg-loss', text: 'text-loss', self: tk('Leak'), hunter: tk('Weak spot') },
-  unknown: { bar: 'bg-line-strong', text: 'text-fg-3', self: tk('No data'), hunter: tk('No data') },
+const VERDICT_STYLE: Record<ProfileDimension['verdict'], { bar: string; text: string; label: string }> = {
+  strength: { bar: 'bg-win', text: 'text-win', label: tk('Strong') },
+  average: { bar: 'bg-draw', text: 'text-fg-2', label: tk('Average') },
+  leak: { bar: 'bg-loss', text: 'text-loss', label: tk('Weak spot') },
+  unknown: { bar: 'bg-line-strong', text: 'text-fg-3', label: tk('No data') },
 };
 
 /** Five verdicts the whole dossier boils down to, readable in two seconds. */
-export function ProfileStrip({ profile, perspective }: { profile: ProfileDimension[]; perspective: Perspective }) {
+export function ProfileStrip({ profile }: { profile: ProfileDimension[] }) {
   const { t } = useI18n();
   return (
     <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
@@ -450,7 +444,7 @@ export function ProfileStrip({ profile, perspective }: { profile: ProfileDimensi
           <li key={dim.id} className="relative bg-surface p-3 pl-4 last:col-span-2 lg:last:col-span-1">
             <span aria-hidden="true" className={`absolute inset-y-3 left-0 w-1 rounded-r ${v.bar}`} />
             <p className="text-xs text-fg-3">{dim.label}</p>
-            <p className={`font-narrow text-lg font-bold leading-tight ${v.text}`}>{t(perspective === 'self' ? v.self : v.hunter)}</p>
+            <p className={`font-narrow text-lg font-bold leading-tight ${v.text}`}>{t(v.label)}</p>
             <p className="mt-0.5 text-xs text-fg-2">{dim.reason}</p>
             {dim.metric && <p className="mt-0.5 text-2xs tabular-nums text-fg-3">{dim.metric}</p>}
           </li>
@@ -492,11 +486,9 @@ export function DossierBody({
   onAddLine,
   onEngineScan,
   scanProgress,
-  perspective = 'hunter',
 }: DossierBodyProps) {
   const { t, tp } = useI18n();
-  const reading = useMemo(() => readDossier(d, perspective, t), [d, perspective, t]);
-  const self = perspective === 'self';
+  const reading = useMemo(() => readDossier(d, t), [d, t]);
   const plan = reading.plan;
   const [showAllPlan, setShowAllPlan] = useState(false);
   const [addingLine, setAddingLine] = useState<string | null>(null);
@@ -530,13 +522,13 @@ export function DossierBody({
         <h2 id="dossier-glance-h" className="font-narrow text-xl font-bold text-fg text-balance">
           {reading.headline}
         </h2>
-        <ProfileStrip profile={reading.profile} perspective={perspective} />
+        <ProfileStrip profile={reading.profile} />
       </section>
 
       {/* PLAN */}
       <Section
         id="plan"
-        title={self ? t('Improvement plan') : t('How to beat them')}
+        title={t('How to beat them')}
         hint={t('Ranked from everything below.')}
         action={
           d.predictability.score !== null ? (
@@ -551,13 +543,11 @@ export function DossierBody({
       >
         {plan.length === 0 ? (
           <Empty>
-            {self
-              ? t('No clear leak in this sample. Load a bigger sample or run the engine scan for more detail.')
-              : t('Not enough games for confident advice yet. Load a bigger sample.')}
+            {t('Not enough games for confident advice yet. Load a bigger sample.')}
           </Empty>
         ) : (
           <>
-            <PlanList items={showAllPlan ? plan : plan.slice(0, 6)} perspective={perspective} />
+            <PlanList items={showAllPlan ? plan : plan.slice(0, 6)} />
             {plan.length > 6 && (
               <button
                 type="button"
@@ -587,7 +577,7 @@ export function DossierBody({
       </Section>
 
       {/* OPENINGS */}
-      <Section id="openings" title={t('Openings')} hint={self ? t('Bar length is how often you play it; the number is the score.') : t('Bar length is how often they play it; the number is the score.')}>
+      <Section id="openings" title={t('Openings')} hint={t('Bar length is how often they play it; the number is the score.')}>
         <Takeaways items={reading.sections.openings} />
         <div className="grid gap-6 lg:grid-cols-2">
           {(['w', 'b'] as const).map((side) => {
@@ -598,7 +588,7 @@ export function DossierBody({
             return (
               <div key={side}>
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <SubHead>{self ? t('When you have {colour}', { colour: t(sideName(side)) }) : t('When they have {colour}', { colour: t(sideName(side)) })}</SubHead>
+                  <SubHead>{t('When they have {colour}', { colour: t(sideName(side)) })}</SubHead>
                   <TallyText t={d.sides[side]} />
                 </div>
                 {list.length === 0 ? (
@@ -630,7 +620,7 @@ export function DossierBody({
 
         <div className="mt-6 grid gap-6 border-t border-line pt-5 lg:grid-cols-2">
           <div>
-            <SubHead>{self ? t('Your first move as White') : t('Their first move as White')}</SubHead>
+            <SubHead>{t('Their first move as White')}</SubHead>
             {d.openings.asWhiteFirstMoves.length === 0 ? (
               <Empty>{t('No games as White.')}</Empty>
             ) : (
@@ -651,7 +641,7 @@ export function DossierBody({
             )}
           </div>
           <div>
-            <SubHead>{self ? t('Your reply as Black') : t('Their reply as Black')}</SubHead>
+            <SubHead>{t('Their reply as Black')}</SubHead>
             {d.openings.asBlackReplies.length === 0 ? (
               <Empty>{t('No games as Black.')}</Empty>
             ) : (
@@ -694,7 +684,7 @@ export function DossierBody({
           <Figure label={t('Book depth as White')} value={d.openings.avgBookDepth.w === null ? '–' : `${(d.openings.avgBookDepth.w / 2).toFixed(1)}`} sub={t('moves')} />
           <Figure label={t('Book depth as Black')} value={d.openings.avgBookDepth.b === null ? '–' : `${(d.openings.avgBookDepth.b / 2).toFixed(1)}`} sub={t('moves')} />
           <Figure
-            label={self ? t('Score when you leave book first') : t('Score when they leave book first')}
+            label={t('Score when they leave book first')}
             value={fmtPct(d.openings.leftBookByThem.games ? d.openings.leftBookByThem.score : null)}
             tone={scoreTone(d.openings.leftBookByThem.games ? d.openings.leftBookByThem.score : null)}
           />
@@ -709,8 +699,8 @@ export function DossierBody({
       {/* TARGET LINES */}
       <Section
         id="lines"
-        title={self ? t('Replies that hurt you') : t('Prep lines')}
-        hint={self ? t('Your most frequent moves, then the reply that scored best against you (highlighted).') : t('Their most frequent moves, then the reply that scored best against them (highlighted).')}
+        title={t('Prep lines')}
+        hint={t('Their most frequent moves, then the reply that scored best against them (highlighted).')}
       >
         {allLines.length === 0 ? (
           <Empty>{t('Not enough repeated games to suggest a line.')}</Empty>
@@ -727,18 +717,17 @@ export function DossierBody({
                   <div className="min-w-0">
                     <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs text-fg-3">
                       <span className="font-semibold text-fg-2">
-                        {self ? (yourSide === 'w' ? t('Opponent has White') : t('Opponent has Black')) : yourSide === 'w' ? t('You have White') : t('You have Black')}
+                        {yourSide === 'w' ? t('You have White') : t('You have Black')}
                       </span>
                       <span>{line.note}</span>
                       {line.score !== null && (
                         <span className="tabular-nums">
-                          {self ? t('Full line: {n} games, your score', { n: line.games }) : t('Full line: {n} games, their score', { n: line.games })} <ScoreText score={line.score} />
+                          {t('Full line: {n} games, their score', { n: line.games })} <ScoreText score={line.score} />
                         </span>
                       )}
                     </p>
                     <MoveSheet sans={line.moves.map((x) => x.san)} markPly={line.moves.length - 1} />
                   </div>
-                  {!self && (
                   <div className="flex shrink-0 items-center gap-2">
                     {targets.length > 1 && (
                       <select
@@ -777,7 +766,6 @@ export function DossierBody({
                         : t('Add to repertoire')}
                     </button>
                   </div>
-                  )}
                 </li>
               );
             })}
@@ -807,7 +795,7 @@ export function DossierBody({
                     <div className="mt-1">
                       <p className="text-xs tabular-nums text-fg-3">
                         {t('As {colour}, {count} of {reached} times.', { colour: t(sideName(e.side)), count: e.count, reached: e.reached })}{' '}
-                        {e.kind === 'eval' ? t('Loses {n}% win chance on average.', { n: e.avgLoss ?? 0 }) : <>{self ? t('Your score afterwards:') : t('Their score afterwards:')} <ScoreText score={e.score} /></>}
+                        {e.kind === 'eval' ? t('Loses {n}% win chance on average.', { n: e.avgLoss ?? 0 }) : <>{t('Their score afterwards:')} <ScoreText score={e.score} /></>}
                       </p>
                     </div>
                   </li>
@@ -821,7 +809,7 @@ export function DossierBody({
         <Section
           id="structures"
           title={t('Pawn structures')}
-          hint={self ? t('Identified in {n} of {total} games. “With” means you own the structure.', { n: d.structures.classified, total: d.overall.games }) : t('Identified in {n} of {total} games. “With” means they own the structure.', { n: d.structures.classified, total: d.overall.games })}
+          hint={t('Identified in {n} of {total} games. “With” means they own the structure.', { n: d.structures.classified, total: d.overall.games })}
         >
           <Takeaways items={reading.sections.structures} />
           {d.structures.list.length === 0 ? (
@@ -914,7 +902,7 @@ export function DossierBody({
                 />
               </div>
               <div>
-                <SubHead>{self ? t('How often you err, by position') : t('How often they err, by position')}</SubHead>
+                <SubHead>{t('How often they err, by position')}</SubHead>
                 <ul className="space-y-2">
                   {[
                     { label: t('When winning'), v: m.clutch.winning },
@@ -971,7 +959,7 @@ export function DossierBody({
           ) : (
             <div className="space-y-5">
               <div className="grid grid-cols-3 gap-4">
-                <Figure label={self ? t('You get into time trouble') : t('They get into time trouble')} value={`${d.time.timeTroubleRate}%`} tone={d.time.timeTroubleRate >= 30 ? 'text-loss' : undefined} />
+                <Figure label={t('They get into time trouble')} value={`${d.time.timeTroubleRate}%`} tone={d.time.timeTroubleRate >= 30 ? 'text-loss' : undefined} />
                 <Figure label={t('Trouble starts around')} value={d.time.avgTimeTroubleMove === null ? '–' : t('move {n}', { n: d.time.avgTimeTroubleMove })} />
                 <Figure label={t('Clock used by move 10')} value={fmtPct(d.time.avgOpeningTimeShare)} />
               </div>
@@ -989,7 +977,7 @@ export function DossierBody({
                 />
               </div>
               <div>
-                <SubHead>{self ? t('Your results with and without time trouble') : t('Their results with and without time trouble')}</SubHead>
+                <SubHead>{t('Their results with and without time trouble')}</SubHead>
                 <CompareRows
                   rows={[
                     { label: t('In time trouble'), t: d.time.timeTroubleScore },
@@ -1000,9 +988,7 @@ export function DossierBody({
               <p className="text-xs text-fg-3">
                 {d.time.errorsInTimeTroubleShare === null
                   ? t('Based on {n} games with clock data.', { n: d.time.games })
-                  : self
-                    ? t('{share}% of your mistakes happen in time trouble ({n} games with clocks).', { share: d.time.errorsInTimeTroubleShare, n: d.time.games })
-                    : t('{share}% of their mistakes happen in time trouble ({n} games with clocks).', { share: d.time.errorsInTimeTroubleShare, n: d.time.games })}
+                  : t('{share}% of their mistakes happen in time trouble ({n} games with clocks).', { share: d.time.errorsInTimeTroubleShare, n: d.time.games })}
               </p>
             </div>
           )}
@@ -1039,8 +1025,8 @@ export function DossierBody({
             />
           </div>
           <div className="space-y-4">
-            <TerminationBar title={self ? t('How your losses end') : t('How their losses end')} map={p.terminations.losses} />
-            <TerminationBar title={self ? t('How your wins end') : t('How their wins end')} map={p.terminations.wins} />
+            <TerminationBar title={t('How their losses end')} map={p.terminations.losses} />
+            <TerminationBar title={t('How their wins end')} map={p.terminations.wins} />
           </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-5 border-t border-line pt-5 sm:grid-cols-4">
@@ -1085,7 +1071,7 @@ export function DossierBody({
           <Takeaways items={reading.sections.traps} />
           <div className="space-y-4">
             {d.traps.fallen.length === 0 ? (
-              <Empty>{self ? t('You did not fall for a known trap in this sample.') : t('They did not fall for a known trap in this sample.')}</Empty>
+              <Empty>{t('They did not fall for a known trap in this sample.')}</Empty>
             ) : (
               <ul className="divide-y divide-line">
                 {d.traps.fallen.map((tr) => (
@@ -1098,7 +1084,7 @@ export function DossierBody({
             )}
             {d.traps.set.length > 0 && (
               <p className="text-xs text-warn">
-                {self ? t('You set traps too: {list}.', { list: d.traps.set.map((tr) => `${t(tr.name)} ${tr.count}×`).join(', ') }) : t('They set traps too: {list}.', { list: d.traps.set.map((tr) => `${t(tr.name)} ${tr.count}×`).join(', ') })}
+                {t('They set traps too: {list}.', { list: d.traps.set.map((tr) => `${t(tr.name)} ${tr.count}×`).join(', ') })}
               </p>
             )}
             {d.traps.earlyLosses.length > 0 && (
@@ -1125,7 +1111,7 @@ export function DossierBody({
       </div>
 
       {/* RIVALS */}
-      <Section id="rivals" title={t('Rivals and head-to-head')} hint={self ? t('Players you met at least 3 times.') : t('Players they met at least 3 times.')}>
+      <Section id="rivals" title={t('Rivals and head-to-head')} hint={t('Players they met at least 3 times.')}>
         <div className="space-y-5">
           <label className="flex flex-col gap-1.5 text-xs text-fg-2 sm:flex-row sm:items-center">
             <span className="shrink-0">{t('Your {platform} username', { platform: d.platform === 'chesscom' ? 'Chess.com' : 'Lichess' })}</span>
@@ -1147,7 +1133,7 @@ export function DossierBody({
             ))}
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <SubHead>{self ? t('Players who beat you') : t('Players who beat them')}</SubHead>
+              <SubHead>{t('Players who beat them')}</SubHead>
               {d.rivals.nemesis.length === 0 ? (
                 <p className="text-xs text-fg-3">{t('None.')}</p>
               ) : (
@@ -1155,7 +1141,7 @@ export function DossierBody({
               )}
             </div>
             <div>
-              <SubHead>{self ? t('Players you beat') : t('Players they beat')}</SubHead>
+              <SubHead>{t('Players they beat')}</SubHead>
               {d.rivals.prey.length === 0 ? (
                 <p className="text-xs text-fg-3">{t('None.')}</p>
               ) : (

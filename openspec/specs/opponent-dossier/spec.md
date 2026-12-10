@@ -18,14 +18,14 @@ The system SHALL build an opponent dossier in the browser from the games loaded 
 - **THEN** all of its figures are shown in full, without blur, lock or plan requirement
 
 ### Requirement: Opponent Scout is reachable from the main sidebar
-The system SHALL offer a "Scout" entry in the main sidebar that opens a page where the user enters a Chess.com or Lichess username and optional filters, and then sees the full report without opening a repertoire.
+The system SHALL offer a "Scout" entry in the main sidebar (Vietnamese: "Phân tích đối thủ") that opens a page where the user enters a Chess.com or Lichess username and optional filters, and then sees the full report without opening a repertoire.
 
 #### Scenario: Scout from the sidebar
 - **WHEN** the user clicks "Scout" in the sidebar and scouts a username
 - **THEN** the page shows the player card and predictability followed by every report section
 
 #### Scenario: Add a prep line to a chosen repertoire
-- **WHEN** the user adds a prep line from the scout page in Hunter mode
+- **WHEN** the user adds a prep line from the scout page
 - **THEN** the line is added to the repertoire they picked among those of the matching colour
 
 ### Requirement: Opening exploit and avoid lists
@@ -77,23 +77,8 @@ The system SHALL compute a predictability score from 0 to 100, propose up to 3 t
 - **WHEN** the user adds a target line from the dossier
 - **THEN** its moves are added to the current repertoire through the existing add-line path
 
-### Requirement: Hunter mode and Self-analysis
-The system SHALL let the user read the same report in Hunter mode (preparing against the scouted player) or Self-analysis (the scouted player is the user) through vertical tabs beside the report, shown only once games are loaded. It SHALL remember the last choice, and SHALL switch to Self-analysis when the scouted username equals the user's own username on that platform.
-
-#### Scenario: Choice comes after the name
-- **WHEN** the user opens Scout before loading any games
-- **THEN** the search form has no mode choice, and the mode tabs appear beside the report after the games load
-
-#### Scenario: Scouting yourself
-- **WHEN** the user's own username is set and they scout that same username
-- **THEN** the report opens in Self-analysis, worded in the second person, with an improvement plan instead of a game plan
-
-#### Scenario: Switching mode
-- **WHEN** the user switches from Hunter mode to Self-analysis on a loaded report
-- **THEN** the wording, plan and section labels change and every figure stays the same
-
 ### Requirement: Results are coloured from the scouted player's side
-The system SHALL colour the scouted player's wins green, draws grey and losses red in every result bar, score and verdict, in both modes.
+The system SHALL colour the scouted player's wins green, draws grey and losses red in every result bar, score and verdict.
 
 #### Scenario: Opponent who wins a lot
 - **WHEN** the scouted player scores 70% in an opening
@@ -145,3 +130,10 @@ The system SHALL group the scouted player's endgames by the material once the ex
 #### Scenario: Opposite-colour bishops
 - **WHEN** an endgame has one bishop each on different square colours and nothing else but pawns
 - **THEN** it is counted under opposite-colour bishops
+
+### Requirement: One report about the scouted player
+The system SHALL show a single report for any scouted account, the user's own included, worded in the third person about the scouted player, with a game plan for playing against them. It SHALL NOT offer a choice of reading mode.
+
+#### Scenario: Scouting your own account
+- **WHEN** the user scouts their own username
+- **THEN** the same report is shown, worded about that account in the third person, with no mode tabs

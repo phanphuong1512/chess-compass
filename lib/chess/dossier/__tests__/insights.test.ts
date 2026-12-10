@@ -28,38 +28,34 @@ test('openingCalls flags openings at least 10 points off the colour average', ()
   assert.ok(worst[0].delta < -10);
 });
 
-test('self perspective speaks to the player, hunter about them', () => {
+test('the report speaks about the scouted player in the third person', () => {
   const d = base();
   d.openings.all.b = [opening('Sicilian Defence', 'b', T(20, 5, 2, 13))];
-  const self = readDossier(d, 'self');
-  const hunter = readDossier(d, 'hunter');
-  const s = self.sections.openings.find((i) => i.id === 'opening-worst-b');
-  const h = hunter.sections.openings.find((i) => i.id === 'opening-worst-b');
-  assert.ok(s && /your weakest/.test(s.text));
+  const r = readDossier(d);
+  const h = r.sections.openings.find((i) => i.id === 'opening-worst-b');
   assert.ok(h && /they struggle/.test(h.text));
-  assert.equal(s.tone, 'bad');
-  assert.equal(h.tone, 'bad', 'tone stays from the scouted player view in both modes');
-  assert.equal(self.profile.find((x) => x.id === 'openings')?.verdict, 'leak');
-  assert.ok(self.plan.some((p) => p.id === 'fix-opening-b'));
+  assert.equal(h.tone, 'bad', 'tone is from the scouted player view');
+  assert.equal(r.profile.find((x) => x.id === 'openings')?.verdict, 'leak');
+  const all = Object.values(r.sections).flat().map((i) => i.text).join(' ');
+  assert.doesNotMatch(all, /\byou(r)?\b/i, 'no second-person sentences about the scouted player');
 });
 
-test('tilt after a loss becomes a leak and an action in self mode', () => {
+test('tilt after a loss becomes a leak', () => {
   const d = base();
   d.psychology = { ...d.psychology, tilt: { postLoss: T(30, 9, 0, 21), postWin: T(30, 18, 0, 12), tiltScore: 60 } };
-  const r = readDossier(d, 'self');
+  const r = readDossier(d);
   assert.equal(r.profile.find((x) => x.id === 'nerves')?.verdict, 'leak');
   assert.ok(r.sections.psychology.some((i) => i.id === 'tilt' && i.tone === 'bad'));
-  assert.ok(r.plan.some((p) => p.id === 'fix-tilt'));
   assert.match(r.headline, /handling losses/);
 });
 
 test('missing data is reported as unknown, never as a verdict', () => {
   const d = base();
-  const r = readDossier(d, 'hunter');
+  const r = readDossier(d);
   assert.equal(r.profile.find((x) => x.id === 'accuracy')?.verdict, 'unknown');
   assert.equal(r.profile.find((x) => x.id === 'clock')?.verdict, 'unknown');
   assert.equal(r.profile.find((x) => x.id === 'endgame')?.verdict, 'unknown');
-  assert.equal(r.plan, d.plan, 'hunter mode keeps the game plan');
+  assert.equal(r.plan, d.plan, 'the report keeps the game plan');
 });
 
 test('time trouble that costs points is a clock leak', () => {
@@ -74,7 +70,7 @@ test('time trouble that costs points is a clock leak', () => {
     avgMoveSeconds: { opening: 3, middlegame: 9, endgame: 4 },
     errorsInTimeTroubleShare: null,
   };
-  const r = readDossier(d, 'self');
+  const r = readDossier(d);
   const clock = r.profile.find((x) => x.id === 'clock');
   assert.equal(clock?.verdict, 'leak');
   assert.equal(clock?.metric, '35% in time trouble');

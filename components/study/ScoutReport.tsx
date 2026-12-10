@@ -3,10 +3,10 @@
 import { plural, tk, type Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
-import { Brain, ChevronDown, ChevronRight, Crosshair, Search, Shield, Stethoscope, Swords, Timer } from 'lucide-react';
+import { Brain, ChevronDown, ChevronRight, Search, Shield, Swords, Timer } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
-import { readDossier, wordsFor, type Perspective } from '@/lib/chess/dossier/insights';
+import { readDossier } from '@/lib/chess/dossier/insights';
 import {
   ago,
   translateTimeControl,
@@ -44,8 +44,6 @@ export interface ScoutReportProps {
   sample: IndexedOpponentSample;
   games: OpponentGameSummary[];
   dossier: OpponentDossier;
-  perspective: Perspective;
-  onPerspective: (p: Perspective) => void;
   /** e.g. "Last 6 months"; the card's filter button shows it. */
   periodLabel: string;
   filtersOpen: boolean;
@@ -114,7 +112,6 @@ function PlayerCardPanel({
   sample,
   games,
   d,
-  perspective,
   periodLabel,
   filtersOpen,
   onToggleFilters,
@@ -122,7 +119,6 @@ function PlayerCardPanel({
   sample: IndexedOpponentSample;
   games: OpponentGameSummary[];
   d: OpponentDossier;
-  perspective: Perspective;
   periodLabel: string;
   filtersOpen: boolean;
   onToggleFilters: () => void;
@@ -174,7 +170,7 @@ function PlayerCardPanel({
         <p className="text-sm text-fg-2">
           {t('Archetype')} <span className="ml-1 font-semibold text-fg">{t(card.archetype.name)}</span>
         </p>
-        <p className="mt-0.5 text-sm text-fg-2">{t(perspective === 'self' ? card.archetype.self : card.archetype.hunter)}</p>
+        <p className="mt-0.5 text-sm text-fg-2">{t(card.archetype.note)}</p>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
@@ -195,7 +191,7 @@ function PlayerCardPanel({
   );
 }
 
-function PredictabilityPanel({ d, self }: { d: OpponentDossier; self: boolean }) {
+function PredictabilityPanel({ d }: { d: OpponentDossier }) {
   const { t } = useI18n();
   const score = d.predictability.score;
   const level = score === null ? null : score >= 65 ? t('High') : score >= 40 ? t('Medium') : t('Low');
@@ -208,7 +204,7 @@ function PredictabilityPanel({ d, self }: { d: OpponentDossier; self: boolean })
         {level && <span className="text-xs font-semibold text-fg-2">{level}</span>}
       </div>
       <p className="mt-1 text-sm text-fg-2">
-        {self ? t('How exploitable you are, from four signals across {n} games. A low score means a hard target.', { n: d.overall.games }) : t('How exploitable they are, from four signals across {n} games. A low score means a hard target.', { n: d.overall.games })}
+        {t('How exploitable they are, from four signals across {n} games. A low score means a hard target.', { n: d.overall.games })}
       </p>
       <p className="mt-3 font-narrow text-5xl font-bold tabular-nums text-fg">
         {score ?? '–'}
@@ -249,40 +245,7 @@ function PredictabilityPanel({ d, self }: { d: OpponentDossier; self: boolean })
   );
 }
 
-// ── Mode rail ───────────────────────────────────────────────────────────────
-
-const MODES: Array<{ id: Perspective; label: string; Icon: typeof Crosshair }> = [
-  { id: 'hunter', label: tk('Hunter mode'), Icon: Crosshair },
-  { id: 'self', label: tk('Self-analysis'), Icon: Stethoscope },
-];
-
-function ModeRail({ value, onChange }: { value: Perspective; onChange: (p: Perspective) => void }) {
-  const { t } = useI18n();
-  return (
-    <div role="tablist" aria-orientation="vertical" aria-label={t('Scout mode')} className="sticky top-16 flex flex-col gap-1.5">
-      {MODES.map((m) => {
-        const on = value === m.id;
-        return (
-          <button
-            key={m.id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => onChange(m.id)}
-            className={`flex w-9 flex-col items-center gap-2 rounded-l-lg border border-r-0 py-3 transition-colors ${
-              on ? 'border-line bg-surface text-fg' : 'border-transparent bg-sunken text-fg-3 hover:text-fg'
-            }`}
-          >
-            <m.Icon className={`h-3.5 w-3.5 ${on ? 'text-ink' : ''}`} aria-hidden="true" />
-            <span className="whitespace-nowrap text-xs font-semibold [writing-mode:vertical-rl] rotate-180">{t(m.label)}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ── Mode section: leaks, strengths, families ───────────────────────────────
+// ── Openings: leaks, strengths, families ───────────────────────────────
 
 function lineText(sans: string[]): string {
   return sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}.${s}` : s)).join(' ');
@@ -417,19 +380,16 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
   );
 }
 
-function ModeSection({
+function OpeningsSection({
   d,
-  perspective,
   headline,
   families,
 }: {
   d: OpponentDossier;
-  perspective: Perspective;
   headline: string;
   families: Record<Side, FamilyRow[]>;
 }) {
   const { t } = useI18n();
-  const self = perspective === 'self';
   const [side, setSide] = useState<Side>(d.sides.w.games >= d.sides.b.games ? 'w' : 'b');
   const rows = families[side];
   const eligible = rows.filter((r) => r.games >= d.minGames);
@@ -440,14 +400,14 @@ function ModeSection({
   return (
     <Panel
       id="mode"
-      title={self ? t('Self-analysis') : t('Hunter mode')}
-      hint={self ? t('Your openings, your leaks') : t('Their openings, where to aim')}
+      title={t('Openings')}
+      hint={t('Their openings, where to aim')}
       action={
         <SegToggle
           value={side}
           options={[
-            { id: 'w', label: self ? t('You play White') : t('They play White') },
-            { id: 'b', label: self ? t('You play Black') : t('They play Black') },
+            { id: 'w', label: t('They play White') },
+            { id: 'b', label: t('They play Black') },
           ]}
           onChange={setSide}
           label={t('Colour')}
@@ -458,8 +418,8 @@ function ModeSection({
       <div className="grid gap-6 border-b border-line pb-5 lg:grid-cols-2">
         <div>
           <h3 className="text-base font-bold text-fg">
-            {self ? t('Where you lose rating') : t('Their weak openings')}{' '}
-            <span className="text-xs font-normal text-fg-3">{self ? t('your openings as {colour}', { colour }) : t('their openings as {colour}', { colour })}</span>
+            {t('Their weak openings')}{' '}
+            <span className="text-xs font-normal text-fg-3">{t('their openings as {colour}', { colour })}</span>
           </h3>
           {leaks.length === 0 ? (
             <p className="mt-3 text-sm text-fg-2">{t('No major leaks.')}</p>
@@ -469,8 +429,8 @@ function ModeSection({
         </div>
         <div>
           <h3 className="text-base font-bold text-fg">
-            {self ? t('Your strengths') : t('Their best ground')}{' '}
-            <span className="text-xs font-normal text-fg-3">{self ? t('your best openings as {colour}', { colour }) : t('steer away from these as {colour}', { colour: other })}</span>
+            {t('Their best ground')}{' '}
+            <span className="text-xs font-normal text-fg-3">{t('steer away from these as {colour}', { colour: other })}</span>
           </h3>
           {strengths.length === 0 ? (
             <p className="mt-3 text-sm text-fg-2">{t('Nothing stands out.')}</p>
@@ -488,14 +448,14 @@ function ModeSection({
 
 // ── Plan ────────────────────────────────────────────────────────────────────
 
-function PlanPanel({ items, self }: { items: ReturnType<typeof readDossier>['plan']; self: boolean }) {
+function PlanPanel({ items }: { items: ReturnType<typeof readDossier>['plan'] }) {
   const { t } = useI18n();
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, 6);
   return (
-    <Panel id="plan" title={self ? t('Improvement plan') : t('How to beat them')}>
+    <Panel id="plan" title={t('How to beat them')}>
       {items.length === 0 ? (
-        <Empty>{self ? t('No clear leak in this sample. Load more games or run the engine scan.') : t('Not enough games for confident advice yet.')}</Empty>
+        <Empty>{t('Not enough games for confident advice yet.')}</Empty>
       ) : (
         <>
           <ul className="grid gap-x-8 border-t border-line lg:grid-cols-2">
@@ -665,14 +625,12 @@ function HeadToHeadPanel({
   rows,
   d,
   games,
-  self,
   userName,
   onUserNameChange,
 }: {
   rows: RivalRow[];
   d: OpponentDossier;
   games: OpponentGameSummary[];
-  self: boolean;
   userName: string;
   onUserNameChange: (v: string) => void;
 }) {
@@ -689,7 +647,7 @@ function HeadToHeadPanel({
       title={t('Head to head')}
       hint={
         <span className="tabular-nums">
-          {self ? t('{n} rivals met twice or more, {k} have your number', { n: rows.length, k: haveNumber }) : t('{n} rivals met twice or more, {k} have their number', { n: rows.length, k: haveNumber })}
+          {t('{n} rivals met twice or more, {k} have their number', { n: rows.length, k: haveNumber })}
         </span>
       }
       action={
@@ -705,8 +663,7 @@ function HeadToHeadPanel({
         </label>
       }
     >
-      {!self && (
-        <label className="mb-3 flex flex-col gap-1.5 text-xs text-fg-2 sm:flex-row sm:items-center">
+      <label className="mb-3 flex flex-col gap-1.5 text-xs text-fg-2 sm:flex-row sm:items-center">
           <span className="shrink-0">{t('Your {platform} username', { platform: d.platform === 'chesscom' ? 'Chess.com' : 'Lichess' })}</span>
           <input
             value={userName}
@@ -722,7 +679,6 @@ function HeadToHeadPanel({
             </span>
           )}
         </label>
-      )}
       {rows.length === 0 ? (
         <Empty>{t('No opponent was met twice in this sample.')}</Empty>
       ) : (
@@ -792,11 +748,9 @@ function HeadToHeadPanel({
 // ── Page ────────────────────────────────────────────────────────────────────
 
 export default function ScoutReport(props: ScoutReportProps) {
-  const { sample, games, dossier: d, perspective, onPerspective } = props;
+  const { sample, games, dossier: d } = props;
   const { t } = useI18n();
-  const self = perspective === 'self';
-  const w = wordsFor(perspective);
-  const reading = useMemo(() => readDossier(d, perspective, t), [d, perspective, t]);
+  const reading = useMemo(() => readDossier(d, t), [d, t]);
   const facts = useMemo(() => factsFor(games), [games]);
   const families = useMemo(() => ({ w: familyTable(facts, 'w'), b: familyTable(facts, 'b') }), [facts]);
   const rivals = useMemo(() => rivalTable(facts), [facts]);
@@ -809,13 +763,12 @@ export default function ScoutReport(props: ScoutReportProps) {
           sample={sample}
           games={games}
           d={d}
-          perspective={perspective}
           periodLabel={props.periodLabel}
           filtersOpen={props.filtersOpen}
           onToggleFilters={props.onToggleFilters}
         />
         <div className="border-t border-line lg:border-t-0">
-          <PredictabilityPanel d={d} self={self} />
+          <PredictabilityPanel d={d} />
         </div>
       </div>
 
@@ -829,42 +782,37 @@ export default function ScoutReport(props: ScoutReportProps) {
         ))}
       </nav>
 
-      <div className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start">
-        <ModeRail value={perspective} onChange={onPerspective} />
-        <div className="min-w-0 divide-y divide-line overflow-hidden rounded-xl rounded-tl-none border border-line bg-surface">
-          <ModeSection d={d} perspective={perspective} headline={reading.headline} families={families} />
-          <PlanPanel items={reading.plan} self={self} />
-          <section id="scout-rivals" aria-labelledby="scout-rivals-h" className="scroll-mt-24">
-            <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-              <h2 id="scout-rivals-h" className="font-narrow text-xl font-bold text-fg">
-                {t('Frequent rivals')} <span className="ml-1 text-xs font-normal text-fg-3">{self ? t('your nemesis, and your prey') : t('their nemesis, and their prey')}</span>
-              </h2>
-            </div>
-            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              <RivalCard kind="nemesis" row={nemesis} d={d} />
-              <RivalCard kind="prey" row={prey} d={d} />
-            </div>
-          </section>
-          <HeadToHeadPanel rows={rivals} d={d} games={games} self={self} userName={props.userName} onUserNameChange={props.onUserNameChange} />
-          <div className="grid divide-y divide-line lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-            <PsychologyPanel d={d} reading={reading} w={w} />
-            <RecentPanel games={games} />
+      <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        <OpeningsSection d={d} headline={reading.headline} families={families} />
+        <PlanPanel items={reading.plan} />
+        <section id="scout-rivals" aria-labelledby="scout-rivals-h" className="scroll-mt-24">
+          <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+            <h2 id="scout-rivals-h" className="font-narrow text-xl font-bold text-fg">
+              {t('Frequent rivals')} <span className="ml-1 text-xs font-normal text-fg-3">{t('their nemesis, and their prey')}</span>
+            </h2>
           </div>
-          <TimePanel facts={facts} w={w} />
-          <MistakesPanel d={d} reading={reading} w={w} onEngineScan={props.onEngineScan} scanProgress={props.scanProgress} />
-          {props.scanError && <p className="px-5 py-2 text-xs text-loss">{props.scanError}</p>}
-          <GambitsPanels facts={facts} w={w} />
-          <EndgamesPanel facts={facts} d={d} w={w} minGames={d.minGames} />
-          <RepertoirePanel
-            games={games}
-            d={d}
-            reading={reading}
-            w={w}
-            perspective={perspective}
-            repertoireTargets={props.repertoireTargets}
-            onAddLine={props.onAddLine}
-          />
+          <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <RivalCard kind="nemesis" row={nemesis} d={d} />
+            <RivalCard kind="prey" row={prey} d={d} />
+          </div>
+        </section>
+        <HeadToHeadPanel rows={rivals} d={d} games={games} userName={props.userName} onUserNameChange={props.onUserNameChange} />
+        <div className="grid divide-y divide-line lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
+          <PsychologyPanel d={d} reading={reading} />
+          <RecentPanel games={games} />
         </div>
+        <TimePanel facts={facts} />
+        <MistakesPanel d={d} reading={reading} onEngineScan={props.onEngineScan} scanProgress={props.scanProgress} />
+        {props.scanError && <p className="px-5 py-2 text-xs text-loss">{props.scanError}</p>}
+        <GambitsPanels facts={facts} />
+        <EndgamesPanel facts={facts} d={d} minGames={d.minGames} />
+        <RepertoirePanel
+          games={games}
+          d={d}
+          reading={reading}
+          repertoireTargets={props.repertoireTargets}
+          onAddLine={props.onAddLine}
+        />
       </div>
     </div>
   );

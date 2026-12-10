@@ -45,9 +45,8 @@ export interface CardDim {
 export interface Archetype {
   id: string;
   name: string;
-  /** One line for each perspective. */
-  hunter: string;
-  self: string;
+  /** What the style means when you play them. */
+  note: string;
 }
 
 export interface PlayerCard {
@@ -137,44 +136,37 @@ const ARCHETYPES: Record<string, Archetype> = {
   attacker: {
     id: 'attacker',
     name: tk('The Attacker'),
-    hunter: tk('Wins by force but leaks when pushed back. Stay solid and let them overreach.'),
-    self: tk('Your attacks land; your defence is where the points go. Practise holding worse positions.'),
+    note: tk('Wins by force but leaks when pushed back. Stay solid and let them overreach.'),
   },
   wall: {
     id: 'wall',
     name: tk('The Wall'),
-    hunter: tk('Hard to break, slow to strike. Take the initiative early and keep it.'),
-    self: tk('You defend well but rarely force matters. Look for active plans when you are better.'),
+    note: tk('Hard to break, slow to strike. Take the initiative early and keep it.'),
   },
   scrambler: {
     id: 'scrambler',
     name: tk('The Time Scrambler'),
-    hunter: tk('Burns the clock and decides games in a scramble. Keep it complicated and play fast.'),
-    self: tk('The clock costs you points. Decide faster in the opening and middlegame.'),
+    note: tk('Burns the clock and decides games in a scramble. Keep it complicated and play fast.'),
   },
   tilter: {
     id: 'tilter',
     name: tk('The Streak Player'),
-    hunter: tk('Results swing with mood. A quick early win can snowball into a session.'),
-    self: tk('Losses come in runs. Stop after two defeats and come back fresh.'),
+    note: tk('Results swing with mood. A quick early win can snowball into a session.'),
   },
   clockwork: {
     id: 'clockwork',
     name: tk('The Clockwork'),
-    hunter: tk('Steady and practical, rarely beats themselves. Prepare a concrete opening edge.'),
-    self: tk('Practical and steady. Gains now come from opening depth and calculation.'),
+    note: tk('Steady and practical, rarely beats themselves. Prepare a concrete opening edge.'),
   },
   allrounder: {
     id: 'allrounder',
     name: tk('The All-rounder'),
-    hunter: tk('No single weakness stands out. Look at the openings and the plan below.'),
-    self: tk('No single weakness stands out. The opening table and plan show where to start.'),
+    note: tk('No single weakness stands out. Look at the openings and the plan below.'),
   },
   unknown: {
     id: 'unknown',
     name: tk('Not enough games'),
-    hunter: tk('Load a bigger sample for a style read.'),
-    self: tk('Load a bigger sample for a style read.'),
+    note: tk('Load a bigger sample for a style read.'),
   },
 };
 

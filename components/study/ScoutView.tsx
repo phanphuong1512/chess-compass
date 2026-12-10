@@ -4,7 +4,6 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
-import type { Perspective } from '@/lib/chess/dossier/insights';
 import type { Repertoire } from '@/types/chess';
 import {
   fetchAndIndexOpponent,
@@ -40,7 +39,6 @@ interface ScoutViewProps {
   onAddLine: (moves: MoveInput, repertoireId: string) => Promise<void>;
 }
 
-const MODE_KEY = 'cc_scout_mode';
 const FILTERS_KEY = 'cc_scout_filters';
 const SIZE_KEY = 'cc_scout_size';
 
@@ -87,7 +85,6 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
   const [saved, setSaved] = useState<SavedOpponent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setModeState] = useState<Perspective>('hunter');
   const [filters, setFiltersState] = useState<ScoutFilters>(DEFAULT_SCOUT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -98,8 +95,6 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     const storedSize = localStorage.getItem(SIZE_KEY);
     const parsedSize = storedSize === 'all' ? 'all' : Number(storedSize);
     if (SAMPLE_SIZES.includes(parsedSize as SampleSize)) setSizeState(parsedSize as SampleSize);
-    const stored = localStorage.getItem(MODE_KEY);
-    if (stored === 'self' || stored === 'hunter') setModeState(stored);
     try {
       setFiltersState(normalizeFilters(JSON.parse(localStorage.getItem(FILTERS_KEY) || 'null')));
     } catch {}
@@ -118,19 +113,6 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       localStorage.setItem(SIZE_KEY, String(n));
     } catch {}
   };
-
-  const setMode = (m: Perspective) => {
-    setModeState(m);
-    localStorage.setItem(MODE_KEY, m);
-    // Self-analysis of a sample means the scouted account is yours.
-    if (m === 'self' && sample && !myName.trim()) setMyName(sample.opponent.username);
-  };
-
-  // Scouting your own account means self-analysis.
-  const scoutedName = sample?.opponent.username ?? '';
-  useEffect(() => {
-    if (scoutedName && myName && scoutedName.toLowerCase() === myName.trim().toLowerCase()) setModeState('self');
-  }, [scoutedName, myName]);
 
   const run = async (p: OpponentPlatform, name: string, f: ScoutFilters = filters) => {
     const clean = name.trim();
@@ -280,7 +262,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           <div className="space-y-2">
             <h1 className="font-narrow text-3xl font-bold text-fg">{t('Scout a player')}</h1>
             <p className="max-w-xl text-sm text-fg-2">
-              {t('Enter any Chess.com or Lichess username: an opponent to prepare for, or your own to find your leaks. You choose Hunter mode or Self-analysis once the games are in.')}
+              {t('Enter any Chess.com or Lichess username: an opponent you are about to play, or your own account.')}
             </p>
           </div>
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -350,8 +332,6 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             sample={sample}
             games={games}
             dossier={dossier}
-            perspective={mode}
-            onPerspective={setMode}
             periodLabel={shortFilterLabel(appliedFilters ?? DEFAULT_SCOUT_FILTERS, t, tag)}
             filtersOpen={filtersOpen}
             onToggleFilters={() => setFiltersOpen((v) => !v)}
