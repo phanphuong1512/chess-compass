@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { Brain, ChevronDown, ChevronRight, Search, Shield, Swords, Timer } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
-import { readDossier } from '@/lib/chess/dossier/insights';
+import { openingCalls, openingGapTone, readDossier } from '@/lib/chess/dossier/insights';
 import {
   ago,
   translateTimeControl,
@@ -390,11 +390,19 @@ function OpeningsSection({
   families: Record<Side, FamilyRow[]>;
 }) {
   const { t } = useI18n();
-  const [side, setSide] = useState<Side>(d.sides.w.games >= d.sides.b.games ? 'w' : 'b');
+  const calls = useMemo(() => openingCalls(d), [d]);
+  // Open on the colour the headline talks about, so the list backs it up.
+  const [side, setSide] = useState<Side>(
+    calls.worst[0]?.side ?? calls.best[0]?.side ?? (d.sides.w.games >= d.sides.b.games ? 'w' : 'b')
+  );
   const rows = families[side];
-  const eligible = rows.filter((r) => r.games >= d.minGames);
-  const leaks = eligible.filter((r) => r.delta <= -8).sort((a, b) => a.delta - b.delta).slice(0, 3);
-  const strengths = eligible.filter((r) => r.delta >= 8).sort((a, b) => b.delta - a.delta).slice(0, 3);
+  const pick = (tone: 'leak' | 'strength', s: Side) => families[s].filter((r) => openingGapTone(r, d.minGames) === tone);
+  const leaks = pick('leak', side).sort((a, b) => a.delta - b.delta).slice(0, 3);
+  const strengths = pick('strength', side).sort((a, b) => b.delta - a.delta).slice(0, 3);
+  const otherSide: Side = side === 'w' ? 'b' : 'w';
+  const otherLeaks = pick('leak', otherSide).length;
+  const otherStrengths = pick('strength', otherSide).length;
+  const repeated = d.openingErrors.length;
   const colour = side === 'w' ? t('White') : t('Black');
   const other = side === 'w' ? t('Black') : t('White');
   return (
@@ -422,7 +430,16 @@ function OpeningsSection({
             <span className="text-xs font-normal text-fg-3">{t('their openings as {colour}', { colour })}</span>
           </h3>
           {leaks.length === 0 ? (
-            <p className="mt-3 text-sm text-fg-2">{t('No major leaks.')}</p>
+            <div className="mt-3 text-sm text-fg-2">
+              <p>{otherLeaks > 0 ? t('None as {colour}.', { colour }) : t('No major leaks.')}</p>
+              {otherLeaks > 0 ? (
+                <button type="button" onClick={() => setSide(otherSide)} className="mt-1 font-semibold text-ink hover:underline">
+                  {t('Their weak openings are as {colour}: show them', { colour: other })}
+                </button>
+              ) : (
+                repeated >= 2 && <p className="mt-1">{t('But they repeat {n} opening mistakes: see Opening errors below.', { n: repeated })}</p>
+              )}
+            </div>
           ) : (
             <ul className="divide-y divide-line">{leaks.map((r) => <OpeningCallRow key={r.name} row={r} tone="leak" />)}</ul>
           )}
@@ -433,7 +450,14 @@ function OpeningsSection({
             <span className="text-xs font-normal text-fg-3">{t('steer away from these as {colour}', { colour: other })}</span>
           </h3>
           {strengths.length === 0 ? (
-            <p className="mt-3 text-sm text-fg-2">{t('Nothing stands out.')}</p>
+            <div className="mt-3 text-sm text-fg-2">
+              <p>{otherStrengths > 0 ? t('None as {colour}.', { colour }) : t('Nothing stands out.')}</p>
+              {otherStrengths > 0 && (
+                <button type="button" onClick={() => setSide(otherSide)} className="mt-1 font-semibold text-ink hover:underline">
+                  {t('Their best openings are as {colour}: show them', { colour: other })}
+                </button>
+              )}
+            </div>
           ) : (
             <ul className="divide-y divide-line">{strengths.map((r) => <OpeningCallRow key={r.name} row={r} tone="strength" />)}</ul>
           )}
@@ -783,7 +807,7 @@ export default function ScoutReport(props: ScoutReportProps) {
       </nav>
 
       <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-        <OpeningsSection d={d} headline={reading.headline} families={families} />
+        <OpeningsSection key={`${d.platform}:${d.username}`} d={d} headline={reading.headline} families={families} />
         <PlanPanel items={reading.plan} />
         <section id="scout-rivals" aria-labelledby="scout-rivals-h" className="scroll-mt-24">
           <div className="px-4 pt-4 sm:px-5 sm:pt-5">

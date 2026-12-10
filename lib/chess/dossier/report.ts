@@ -4,6 +4,7 @@ import { timeClassOf, TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilt
 import { buildGameFacts, type GameFacts, type Phase } from './facts';
 import { isAnonymous, tally, type OpponentDossier, type Tally } from './index';
 import { matchTrap } from './traps';
+import { LONG_LOSS_STREAK, MIN_CHANCES, reliableFlagRate, TILT_MIN_GAMES, TILT_SCORE_HIGH, TILT_SCORE_MODERATE, fades, sessionFade, shakesOffLosses, tilts } from './rules';
 import { phaseOfPly } from '@/lib/chess/lichessModel';
 
 /**
@@ -69,7 +70,7 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   const quickWins = facts.filter((f) => f.score === 1 && f.fullMoves <= 30).length;
   const wins = facts.filter((f) => f.score === 1).length;
   const atk =
-    m && m.conversion.chances >= 3 && m.conversion.rate !== null
+    m && m.conversion.chances >= MIN_CHANCES && m.conversion.rate !== null
       ? { v: m.conversion.rate, basis: t('Converts {a} of {b} winning positions', { a: m.conversion.converted, b: m.conversion.chances }) }
       : wins >= 5
       ? { v: clamp(30 + (quickWins / wins) * 100), basis: t('{a} of {b} wins inside 30 moves', { a: quickWins, b: wins }) }
@@ -78,19 +79,20 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   // Defence: saving bad positions, else results against stronger players.
   const stronger = p.byRatingGap[0]; // 'Vs 100+ higher'
   const def =
-    m && m.comeback.chances >= 3 && m.comeback.rate !== null
+    m && m.comeback.chances >= MIN_CHANCES && m.comeback.rate !== null
       ? { v: clamp(m.comeback.rate * 2), basis: t('Saves {a} of {b} lost positions', { a: m.comeback.saved, b: m.comeback.chances }) }
       : stronger && stronger.games >= 5
       ? { v: clamp(stronger.score * 1.6), basis: t('Scores {n}% against higher-rated players', { n: stronger.score }) }
       : null;
 
   // Time: staying out of time trouble and not losing on the clock.
-  const time = d.time
+  const flagRate = reliableFlagRate(p);
+  const time = d.time && d.time.games >= 5
     ? {
-        v: clamp(100 - d.time.timeTroubleRate - (p.flagRate ?? 0) / 2),
+        v: clamp(100 - d.time.timeTroubleRate - (flagRate ?? 0) / 2),
         basis:
-          p.flagRate !== null
-            ? t('Time trouble in {n}% of games, {k}% of losses on time', { n: d.time.timeTroubleRate, k: p.flagRate })
+          flagRate !== null
+            ? t('Time trouble in {n}% of games, {k}% of losses on time', { n: d.time.timeTroubleRate, k: flagRate })
             : t('Time trouble in {n}% of games', { n: d.time.timeTroubleRate }),
       }
     : null;
@@ -472,9 +474,13 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
   const dims: PsychDim[] = [];
 
   const { early, late } = p.session;
-  if (early.games >= 5 && late.games >= 5) {
+  const fade = sessionFade(p);
+  if (fade !== null) {
     const r = clamp(100 - Math.abs(early.score - late.score) * 2);
-    dims.push({ id: 'stability', label: tk('Stability'), resilience: round(r), value: `${round(r)}/100`, verdict: r >= 75 ? tk('Steady') : r >= 55 ? tk('Average') : tk('Swings'), tone: r >= 75 ? 'good' : r >= 55 ? 'neutral' : 'bad' });
+    // Same cut-off as the "fades in long sessions" conclusion: a drop of 12 points or more.
+    // Same cut-offs as the nerves verdict: a drop of 12 points fades, under 5 either way is steady.
+    const tone: PsychTone = fades(fade) ? 'bad' : Math.abs(fade) < 5 ? 'good' : 'neutral';
+    dims.push({ id: 'stability', label: tk('Stability'), resilience: round(r), value: `${round(r)}/100`, verdict: tone === 'bad' ? tk('Swings') : tone === 'good' ? tk('Steady') : tk('Average'), tone });
   } else {
     dims.push({ id: 'stability', label: tk('Stability'), resilience: null, value: '–', verdict: tk('Few sessions'), tone: 'neutral' });
   }
@@ -483,13 +489,14 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
   dims.push(
     tilt === null
       ? { id: 'tilt', label: tk('Tilt'), resilience: null, value: '–', verdict: tk('Too few games'), tone: 'neutral' }
-      : { id: 'tilt', label: tk('Tilt'), resilience: round(clamp(100 - tilt)), value: `${tilt}%`, verdict: tilt >= 60 ? tk('High') : tilt >= 35 ? tk('Moderate') : tk('Low'), tone: tilt >= 60 ? 'bad' : tilt >= 35 ? 'neutral' : 'good' }
+      : { id: 'tilt', label: tk('Tilt'), resilience: round(clamp(100 - tilt)), value: `${tilt}/100`, verdict: tilt >= TILT_SCORE_HIGH ? tk('High') : tilt > TILT_SCORE_MODERATE ? tk('Moderate') : tk('Low'), tone: tilt >= TILT_SCORE_HIGH ? 'bad' : tilt > TILT_SCORE_MODERATE ? 'neutral' : 'good' }
   );
 
   const after = p.tilt.postLoss;
-  if (after.games >= 5) {
+  if (after.games >= TILT_MIN_GAMES) {
     const gap = after.score - d.overall.score;
-    dims.push({ id: 'recovery', label: tk('Recovery'), resilience: round(clamp(50 + gap * 2.5)), value: `${after.score}%`, verdict: gap >= 3 ? tk('Bounces back') : gap <= -5 ? tk('Slow') : tk('Average'), tone: gap >= 3 ? 'good' : gap <= -5 ? 'bad' : 'neutral' });
+    const tone: PsychTone = shakesOffLosses(gap) ? 'good' : tilts(gap) ? 'bad' : 'neutral';
+    dims.push({ id: 'recovery', label: tk('Recovery'), resilience: round(clamp(50 + gap * 2.5)), value: `${after.score}%`, verdict: tone === 'good' ? tk('Bounces back') : tone === 'bad' ? tk('Slow') : tk('Average'), tone });
   } else {
     dims.push({ id: 'recovery', label: tk('Recovery'), resilience: null, value: '–', verdict: tk('Too few losses'), tone: 'neutral' });
   }
@@ -502,7 +509,7 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
   );
 
   const streak = p.maxLossStreak;
-  dims.push({ id: 'streak', label: tk('Loss streak'), resilience: round(clamp(100 - Math.max(0, streak - 2) * 10)), value: `${streak}`, verdict: streak <= 4 ? tk('Short') : streak <= 6 ? tk('Normal') : tk('Long streaks'), tone: streak <= 4 ? 'good' : streak <= 6 ? 'neutral' : 'bad' });
+  dims.push({ id: 'streak', label: tk('Loss streak'), resilience: round(clamp(100 - Math.max(0, streak - 2) * 10)), value: `${streak}`, verdict: streak <= 4 ? tk('Short') : streak < LONG_LOSS_STREAK ? tk('Normal') : tk('Long streaks'), tone: streak <= 4 ? 'good' : streak < LONG_LOSS_STREAK ? 'neutral' : 'bad' });
 
   const res = p.resignationRate;
   dims.push(

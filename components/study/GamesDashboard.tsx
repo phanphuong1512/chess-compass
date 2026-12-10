@@ -664,7 +664,7 @@ export default function GamesDashboard({
                     <div className="text-center w-14 shrink-0">
                       <Zap className="h-3 w-3 text-ink mx-auto mb-0.5" />
                       <span className="block text-2xs font-bold text-fg">
-                        {game.timeControl || '5 min'}
+                        {game.timeControl || '–'}
                       </span>
                       <span className="inline-flex items-center justify-center gap-1 text-2xs text-fg-3">
                         <PlatformLogo platform={game.platform} size={11} />

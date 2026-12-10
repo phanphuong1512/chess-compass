@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Opening exploit and avoid lists
-The system SHALL list, per colour of the opponent, the openings where the opponent scores worst (exploit) and best (avoid), using score = (wins + ½ draws) / games, only for openings with at least the minimum number of games, and SHALL flag entries with fewer than 6 games as low sample. The lists SHALL be ordered by the score shrunk toward the opponent's average score with that colour by 4 imaginary games, and SHALL show the raw score.
+The system SHALL list, per colour of the opponent, the opening families that are a weak spot (exploit) and a strength (avoid) under the shared opening rule, using score = (wins + ½ draws) / games, only for openings with at least the minimum number of games, and SHALL flag entries with fewer than 6 games as low sample. The lists SHALL be ordered by the score shrunk toward the opponent's average score with that colour by 4 imaginary games, and SHALL show the raw score.
 
 #### Scenario: Weak opening found
 - **WHEN** the opponent played an opening at least 3 times as Black and scored 20 %
@@ -10,6 +10,10 @@ The system SHALL list, per colour of the opponent, the openings where the oppone
 #### Scenario: Small sample does not jump the queue
 - **WHEN** one opening scored 0 % in 2 games and another 20 % in 12 games, with a minimum of 2 games
 - **THEN** the 12-game opening is listed first
+
+#### Scenario: Strong player with no outlier
+- **WHEN** the opponent scores 95% as White and every White opening is within 10 points of it
+- **THEN** the White avoid list is empty
 
 ### Requirement: Repeated opening errors
 The system SHALL report opening positions (first 24 plies) where the opponent repeatedly played a move judged a mistake or blunder on the Lichess scale (a loss of at least 10 win% points, or Lichess's own judgement), or, without evaluations, a move after which they scored at most 30 % over at least 3 games.

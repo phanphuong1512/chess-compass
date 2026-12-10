@@ -5,6 +5,7 @@ import type { OpponentGameSummary, PlyEval } from '../../opponentScout';
 import { classifyPawnStructure, classifyGameStructure } from '../pawnStructure';
 import { normalizeTermination, parseClockComments, parsePgnExtras } from '../pgnExtras';
 import { buildGameFacts, classifyEndgame, whiteWinPercent } from '../facts';
+import { readDossier } from '../insights';
 import { buildDossier } from '../index';
 import { matchTrap } from '../traps';
 import { evalsFromPositions, planEngineScan } from '../engineScan';
@@ -208,7 +209,8 @@ test('dossier finds exploitable opening, trap, flagging and target lines', () =>
   assert.equal(d.overall.games, 13);
   assert.equal(d.sides.b.games, 8);
   assert.match(d.openings.exploit.b[0].name, /Sicilian/);
-  assert.ok(d.openings.avoid.w[0].score >= 55);
+  // Their only White opening is their White average: not a strength to steer away from.
+  assert.equal(d.openings.avoid.w.length, 0);
   assert.equal(d.openings.asWhiteFirstMoves[0].san, 'd4');
 
   assert.equal(d.traps.fallen[0].id, 'fried-liver');
@@ -234,7 +236,7 @@ test('dossier finds exploitable opening, trap, flagging and target lines', () =>
   const ids = d.plan.map((p) => p.id);
   assert.ok(ids.includes('opening-exploit-b'));
   assert.ok(ids.includes('traps'));
-  assert.ok(ids.includes('flag'));
+  assert.ok(ids.includes('flag'), 'losses on time: 3 of 7 losses');
   // Plan is sorted by priority.
   for (let i = 1; i < d.plan.length; i++) assert.ok(d.plan[i - 1].priority >= d.plan[i].priority);
 
@@ -245,14 +247,14 @@ test('dossier finds exploitable opening, trap, flagging and target lines', () =>
 test('tilt score needs games right after losses', () => {
   const games: OpponentGameSummary[] = [];
   let t = Date.UTC(2026, 0, 1, 12);
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 18; i++) {
     t += 10 * 60 * 1000;
     // pattern: win, loss, loss, win, loss, loss … → after a loss they often lose again.
     const result = i % 3 === 0 ? 'win' : 'loss';
     games.push(makeGame({ id: `t${i}`, sans: ITALIAN, side: 'w', result, startedAt: t }));
   }
   const d = buildDossier(games, { username: 'x', platform: 'lichess' });
-  assert.ok(d.psychology.tilt.postLoss.games >= 5);
+  assert.ok(d.psychology.tilt.postLoss.games >= 8);
   assert.ok(d.psychology.tilt.tiltScore !== null);
 });
 
@@ -307,4 +309,26 @@ test('the platform judgement is used as given, including "no error"', () => {
   assert.equal(buildGameFacts(makeGame({ id: 'j2', sans, side: 'b', result: 'loss', evals })).evals!.errors[0].severity, 'blunder');
   evals[3] = { cp: 180, mate: null };
   assert.equal(buildGameFacts(makeGame({ id: 'j3', sans, side: 'b', result: 'loss', evals })).evals!.errors[0].severity, 'mistake');
+});
+
+test('the plan never contradicts the verdicts', () => {
+  const d = buildDossier(sampleGames(), { username: 'villain', platform: 'lichess' });
+  const verdict = Object.fromEntries(readDossier(d).profile.map((x) => [x.id, x.verdict]));
+  const ids = new Set(d.plan.map((p) => p.id));
+  // Each plan item that exploits a weakness must sit on a dimension the report calls a leak.
+  const needs: Record<string, [string, string]> = {
+    'opening-exploit-w': ['openings', 'leak'],
+    'opening-exploit-b': ['openings', 'leak'],
+    flag: ['clock', 'leak'],
+    'time-trouble': ['clock', 'leak'],
+    'trouble-drop': ['clock', 'leak'],
+    tilt: ['nerves', 'leak'],
+    fatigue: ['nerves', 'leak'],
+    'endgames-weak': ['endgame', 'leak'],
+    'endgames-strong': ['endgame', 'strength'],
+  };
+  assert.ok(ids.has('opening-exploit-b') && ids.has('flag'), 'the sample exercises the check');
+  for (const [id, [dim, want]] of Object.entries(needs)) {
+    if (ids.has(id)) assert.equal(verdict[dim], want, `${id} needs ${dim} = ${want}`);
+  }
 });

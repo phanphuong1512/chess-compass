@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDossier, type OpeningStat, type OpponentDossier, type Tally } from '../index';
-import { openingCalls, readDossier } from '../insights';
+import { OPENING_GAP, openingCalls, openingGapTone, readDossier } from '../insights';
 
 const T = (games: number, wins: number, draws: number, losses: number): Tally => ({
   games,
@@ -75,4 +75,19 @@ test('time trouble that costs points is a clock leak', () => {
   assert.equal(clock?.verdict, 'leak');
   assert.equal(clock?.metric, '35% in time trouble');
   assert.ok(r.sections.time.some((i) => i.id === 'trouble-drop'));
+});
+
+test('the openings verdict and the openings list share one rule', () => {
+  assert.equal(openingGapTone({ games: 4, score: 60, delta: -OPENING_GAP }, 3), 'leak');
+  assert.equal(openingGapTone({ games: 4, score: 60, delta: -9.9 }, 3), null, 'a smaller gap is not a weak spot');
+  assert.equal(openingGapTone({ games: 4, score: 30, delta: 2 }, 3), 'leak', 'losing clearly is a weak spot whatever their average');
+  assert.equal(openingGapTone({ games: 2, score: 10, delta: -40 }, 3), null, 'too few games');
+  assert.equal(openingGapTone({ games: 5, score: 80, delta: OPENING_GAP }, 3), 'strength');
+
+  const d = base();
+  d.openings.all.b = [opening("Queen's Pawn Game", 'b', T(4, 0, 1, 3))];
+  const { worst } = openingCalls(d);
+  assert.equal(worst.length, 1);
+  assert.equal(worst[0].side, 'b', 'the weak opening is reported with its colour, so the list can open on it');
+  assert.equal(openingGapTone({ ...worst[0].stat, delta: worst[0].delta }, d.minGames), 'leak');
 });

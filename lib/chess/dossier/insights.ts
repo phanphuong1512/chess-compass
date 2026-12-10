@@ -8,6 +8,31 @@
  */
 import type { OpeningStat, OpponentDossier, PlanItem, Tally } from './index';
 import { formatLine } from './index';
+import {
+  ENDGAME_TYPE_STRONG,
+  ENDGAME_TYPE_WEAK,
+  LONG_LOSS_STREAK,
+  TIME_TROUBLE_OFTEN,
+  TIME_TROUBLE_RARE,
+  MIN_CHANCES as MIN_CHANCES_METRIC,
+  collapsesWhenWorse,
+  convertsPoorly,
+  convertsWell,
+  defendsStubbornly,
+  endgameGap,
+  endgameStrong,
+  endgameWeak,
+  fades,
+  losesOnTime,
+  openingGapTone,
+  resignsEarly,
+  sessionFade,
+  shakesOffLosses,
+  tiltGap,
+  tilts,
+} from './rules';
+
+export { OPENING_GAP, OPENING_LOSING, openingGapTone } from './rules';
 import { englishT, plural, tk, type Translator } from '@/lib/i18n';
 
 export type InsightTone = 'good' | 'bad' | 'neutral';
@@ -76,12 +101,13 @@ export function openingCalls(d: OpponentDossier): { worst: OpeningCall[]; best: 
   const best: OpeningCall[] = [];
   for (const side of ['w', 'b'] as const) {
     const avg = d.sides[side].score;
-    const list = d.openings.all[side].filter((o) => o.games >= d.minGames);
-    const sorted = [...list].sort((a, b) => a.score - b.score);
-    const lo = sorted[0];
-    const hi = sorted[sorted.length - 1];
-    if (lo && lo.score <= avg - 10) worst.push({ side, stat: lo, delta: lo.score - avg });
-    if (hi && hi !== lo && hi.score >= avg + 10) best.push({ side, stat: hi, delta: hi.score - avg });
+    const rows = d.openings.all[side].map((stat) => ({ side, stat, delta: Math.round((stat.score - avg) * 10) / 10 }));
+    const leaks = rows.filter((r) => openingGapTone({ ...r.stat, delta: r.delta }, d.minGames) === 'leak');
+    const strengths = rows.filter((r) => openingGapTone({ ...r.stat, delta: r.delta }, d.minGames) === 'strength');
+    const lo = leaks.sort((a, b) => a.delta - b.delta)[0];
+    const hi = strengths.sort((a, b) => b.delta - a.delta)[0];
+    if (lo) worst.push(lo);
+    if (hi) best.push(hi);
   }
   worst.sort((a, b) => a.delta - b.delta);
   best.sort((a, b) => b.delta - a.delta);
@@ -239,15 +265,15 @@ function readMistakes(d: OpponentDossier, t: Translator): { insights: Insight[];
   }
   const conv = m.conversion;
   const convEvidence = () => t('Converted {converted} of {chances} winning positions ({rate}%)', { converted: conv.converted, chances: conv.chances, rate: conv.rate ?? 0 });
-  if (conv.rate !== null && conv.chances >= 5) {
-    if (conv.rate < 60)
+  if (conv.rate !== null) {
+    if (convertsPoorly(conv.rate, conv.chances))
       out.push({
         id: 'conversion',
         tone: 'bad',
         text: t('They let winning positions slip.'),
         evidence: convEvidence(),
       });
-    else if (conv.rate >= 80)
+    else if (convertsWell(conv.rate, conv.chances))
       out.push({
         id: 'conversion',
         tone: 'good',
@@ -257,15 +283,15 @@ function readMistakes(d: OpponentDossier, t: Translator): { insights: Insight[];
   }
   const cb = m.comeback;
   const cbEvidence = () => t('Saved {saved} of {chances} losing positions ({rate}%)', { saved: cb.saved, chances: cb.chances, rate: cb.rate ?? 0 });
-  if (cb.rate !== null && cb.chances >= 5) {
-    if (cb.rate >= 30)
+  if (cb.rate !== null) {
+    if (defendsStubbornly(cb.rate, cb.chances))
       out.push({
         id: 'comeback',
         tone: 'good',
         text: t('They fight back from worse positions: a good position is not a won game.'),
         evidence: cbEvidence(),
       });
-    else if (cb.rate <= 10)
+    else if (collapsesWhenWorse(cb.rate, cb.chances))
       out.push({
         id: 'comeback',
         tone: 'bad',
@@ -282,18 +308,18 @@ function readMistakes(d: OpponentDossier, t: Translator): { insights: Insight[];
   }
 
   let verdict: Verdict = 'average';
-  if (conv.rate !== null && conv.chances >= 5 && conv.rate < 60) verdict = 'leak';
-  else if (cb.rate !== null && cb.chances >= 5 && cb.rate <= 10) verdict = 'leak';
-  else if (conv.rate !== null && conv.chances >= 5 && conv.rate >= 80) verdict = 'strength';
+  const slips = convertsPoorly(conv.rate, conv.chances);
+  if (slips || collapsesWhenWorse(cb.rate, cb.chances)) verdict = 'leak';
+  else if (convertsWell(conv.rate, conv.chances)) verdict = 'strength';
   const metric =
-    conv.rate !== null && conv.chances >= 5
+    conv.rate !== null && conv.chances >= MIN_CHANCES_METRIC
       ? t('{n}% converted', { n: conv.rate })
       : m.avgAccuracy !== null
         ? t('{n}% accuracy', { n: m.avgAccuracy })
         : null;
   const reason =
     verdict === 'leak'
-      ? conv.rate !== null && conv.rate < 60
+      ? slips
         ? t('Winning positions slip away')
         : t('Rarely recovers once worse')
       : verdict === 'strength'
@@ -307,6 +333,25 @@ function readMistakes(d: OpponentDossier, t: Translator): { insights: Insight[];
 function readTime(d: OpponentDossier, t: Translator): { insights: Insight[]; dim: ProfileDimension } {
   const tm = d.time;
   if (!tm || tm.games < 5) {
+    // Losses on time are known from how games ended, even without clock data.
+    if (losesOnTime(d.psychology))
+      return {
+        insights: [
+          {
+            id: 'flag-clock',
+            tone: 'bad',
+            text: t('Many of their losses are on time.'),
+            evidence: t('{n}% of losses', { n: d.psychology.flagRate ?? 0 }),
+          },
+        ],
+        dim: {
+          id: 'clock',
+          label: t('Clock'),
+          verdict: 'leak',
+          metric: null,
+          reason: t('{n}% of losses on time', { n: d.psychology.flagRate ?? 0 }),
+        },
+      };
     return {
       insights: [{ id: 'no-clock', tone: 'neutral', text: t('Not enough games with clock data to judge time use.') }],
       dim: { id: 'clock', label: t('Clock'), verdict: 'unknown', metric: null, reason: t('No clock data') },
@@ -314,7 +359,8 @@ function readTime(d: OpponentDossier, t: Translator): { insights: Insight[]; dim
   }
   const out: Insight[] = [];
   const drop = tm.timeTroubleScore.games >= 5 ? tm.timeTroubleScore.score - tm.noTimeTroubleScore.score : null;
-  if (tm.timeTroubleRate >= 25)
+  const flags = losesOnTime(d.psychology);
+  if (tm.timeTroubleRate >= TIME_TROUBLE_OFTEN)
     out.push({
       id: 'trouble-often',
       tone: 'bad',
@@ -323,7 +369,7 @@ function readTime(d: OpponentDossier, t: Translator): { insights: Insight[]; dim
         ? t('{n}% of games, from about move {move}', { n: tm.timeTroubleRate, move: tm.avgTimeTroubleMove })
         : t('{n}% of games', { n: tm.timeTroubleRate }),
     });
-  else if (tm.timeTroubleRate <= 10)
+  else if (tm.timeTroubleRate <= TIME_TROUBLE_RARE && !flags)
     out.push({
       id: 'trouble-rare',
       tone: 'good',
@@ -344,6 +390,13 @@ function readTime(d: OpponentDossier, t: Translator): { insights: Insight[]; dim
       text: t('They hold up under time pressure.'),
       evidence: t('{a}% in time trouble vs {b}% otherwise', { a: tm.timeTroubleScore.score, b: tm.noTimeTroubleScore.score }),
     });
+  if (flags)
+    out.push({
+      id: 'flag-clock',
+      tone: 'bad',
+      text: t('Many of their losses are on time.'),
+      evidence: t('{n}% of losses', { n: d.psychology.flagRate ?? 0 }),
+    });
   if (tm.avgOpeningTimeShare !== null && tm.avgOpeningTimeShare >= 25)
     out.push({
       id: 'slow-opening',
@@ -360,8 +413,8 @@ function readTime(d: OpponentDossier, t: Translator): { insights: Insight[]; dim
     });
 
   let verdict: Verdict = 'average';
-  if (tm.timeTroubleRate >= 25 || (drop !== null && drop <= -10)) verdict = 'leak';
-  else if (tm.timeTroubleRate <= 10) verdict = 'strength';
+  if (tm.timeTroubleRate >= TIME_TROUBLE_OFTEN || (drop !== null && drop <= -10) || flags) verdict = 'leak';
+  else if (tm.timeTroubleRate <= TIME_TROUBLE_RARE) verdict = 'strength';
   return {
     insights: out,
     dim: {
@@ -373,7 +426,9 @@ function readTime(d: OpponentDossier, t: Translator): { insights: Insight[]; dim
         verdict === 'leak'
           ? drop !== null && drop <= -10
             ? t('Score drops to {n}% in time trouble', { n: tm.timeTroubleScore.score })
-            : t('Often short of time')
+            : tm.timeTroubleRate >= TIME_TROUBLE_OFTEN
+              ? t('Often short of time')
+              : t('{n}% of losses on time', { n: d.psychology.flagRate ?? 0 })
           : verdict === 'strength'
             ? t('Rarely short of time')
             : t('Ordinary time use'),
@@ -386,15 +441,15 @@ function readPsychology(d: OpponentDossier, t: Translator): { insights: Insight[
   const out: Insight[] = [];
   const O = d.overall.score;
   const post = ps.tilt.postLoss;
-  const tiltDiff = post.games >= 8 ? post.score - O : null;
-  if (tiltDiff !== null && tiltDiff <= -8)
+  const tiltDiff = tiltGap(d);
+  if (tilts(tiltDiff))
     out.push({
       id: 'tilt',
       tone: 'bad',
       text: t('A loss carries over into their next game: the game after you beat them is your best chance.'),
       evidence: t('{a}% in the game after a loss vs {b}% overall ({n} games)', { a: post.score, b: O, n: post.games }),
     });
-  else if (tiltDiff !== null && tiltDiff >= -2)
+  else if (shakesOffLosses(tiltDiff))
     out.push({
       id: 'no-tilt',
       tone: 'good',
@@ -402,36 +457,36 @@ function readPsychology(d: OpponentDossier, t: Translator): { insights: Insight[
       evidence: t('{a}% in the game after a loss vs {b}% overall', { a: post.score, b: O }),
     });
   const { early, late } = ps.session;
-  const fade = early.games >= 5 && late.games >= 5 ? late.score - early.score : null;
-  if (fade !== null && fade <= -12)
+  const fade = sessionFade(ps);
+  if (fades(fade))
     out.push({
       id: 'fade',
       tone: 'bad',
       text: t('They fade in long sessions.'),
       evidence: t('Games 1-3 of a session: {a}%, game 4 and later: {b}%', { a: early.score, b: late.score }),
     });
-  if (ps.maxLossStreak >= 6)
+  if (ps.maxLossStreak >= LONG_LOSS_STREAK)
     out.push({
       id: 'streak',
       tone: 'bad',
       text: t('They keep playing through losing streaks.'),
       evidence: t('Longest run of losses: {n}', { n: ps.maxLossStreak }),
     });
-  if (ps.flagRate !== null && ps.flagRate > 15)
+  if (losesOnTime(ps))
     out.push({
       id: 'flag',
       tone: 'bad',
       text: t('Many of their losses are on time.'),
       evidence: ps.lostOnTimeNotWorse
-        ? t('{n}% of losses, {k} of them in positions that were not worse', { n: ps.flagRate, k: ps.lostOnTimeNotWorse })
-        : t('{n}% of losses', { n: ps.flagRate }),
+        ? t('{n}% of losses, {k} of them in positions that were not worse', { n: ps.flagRate ?? 0, k: ps.lostOnTimeNotWorse })
+        : t('{n}% of losses', { n: ps.flagRate ?? 0 }),
     });
-  if (ps.avgResignMove !== null && ps.avgResignMove <= 30 && (ps.resignationRate ?? 0) > 30)
+  if (resignsEarly(ps))
     out.push({
       id: 'resign-early',
       tone: 'bad',
       text: t('They resign early.'),
-      evidence: t('{n}% of losses by resignation, at move {move} on average', { n: ps.resignationRate ?? 0, move: ps.avgResignMove }),
+      evidence: t('{n}% of losses by resignation, at move {move} on average', { n: ps.resignationRate ?? 0, move: ps.avgResignMove ?? 0 }),
     });
   const [vsHigher, , vsLower] = ps.byRatingGap;
   if (vsHigher && vsHigher.games >= 5 && vsHigher.score >= 50)
@@ -457,8 +512,8 @@ function readPsychology(d: OpponentDossier, t: Translator): { insights: Insight[
 
   let verdict: Verdict = 'unknown';
   if (tiltDiff !== null || fade !== null) {
-    if ((tiltDiff !== null && tiltDiff <= -8) || (fade !== null && fade <= -12)) verdict = 'leak';
-    else if (tiltDiff !== null && tiltDiff >= -2 && (fade === null || fade > -5)) verdict = 'strength';
+    if (tilts(tiltDiff) || fades(fade)) verdict = 'leak';
+    else if (shakesOffLosses(tiltDiff) && (fade === null || fade > -5)) verdict = 'strength';
     else verdict = 'average';
   }
   return {
@@ -472,12 +527,16 @@ function readPsychology(d: OpponentDossier, t: Translator): { insights: Insight[
         verdict === 'unknown'
           ? t('Too few games in a row')
           : verdict === 'leak'
-            ? tiltDiff !== null && tiltDiff <= -8
+            ? tilts(tiltDiff)
               ? t('Tilts after a loss')
               : t('Fades in long sessions')
             : verdict === 'strength'
               ? t('Shakes off losses')
-              : t('Small dip after a loss'),
+              : tiltDiff !== null && !shakesOffLosses(tiltDiff)
+                ? t('Small dip after a loss')
+                : fade !== null && fade <= -5
+                  ? t('Slightly weaker late in a session')
+                  : t('No clear pattern'),
     },
   };
 }
@@ -492,16 +551,16 @@ function readEndgames(d: OpponentDossier, t: Translator): { insights: Insight[];
       dim: { id: 'endgame', label: t('Endgames'), verdict: 'unknown', metric: null, reason: t('Few endgames') },
     };
   }
-  const diff = e.reached.score - O;
+  const diff = endgameGap(d) ?? 0;
   const reachedEvidence = t('{a}% in games that reach an endgame vs {b}% overall', { a: e.reached.score, b: O });
-  if (diff >= 5)
+  if (endgameStrong(diff))
     out.push({
       id: 'endgame-strong',
       tone: 'good',
       text: t('They get stronger as pieces come off.'),
       evidence: reachedEvidence,
     });
-  else if (diff <= -8)
+  else if (endgameWeak(diff))
     out.push({
       id: 'endgame-weak',
       tone: 'bad',
@@ -510,7 +569,7 @@ function readEndgames(d: OpponentDossier, t: Translator): { insights: Insight[];
     });
   const types = e.byType.filter((x) => x.games >= d.minGames).sort((a, b) => a.score - b.score);
   const worst = types[0];
-  if (worst && worst.score <= 40)
+  if (worst && worst.score <= ENDGAME_TYPE_WEAK)
     out.push({
       id: `type-${worst.type}`,
       tone: 'bad',
@@ -518,7 +577,7 @@ function readEndgames(d: OpponentDossier, t: Translator): { insights: Insight[];
       evidence: t('{score}% over {record}', { score: worst.score, record: record(t, worst) }),
     });
   const best = types[types.length - 1];
-  if (best && best !== worst && best.score >= 65)
+  if (best && best !== worst && best.score >= ENDGAME_TYPE_STRONG)
     out.push({
       id: `type-${best.type}`,
       tone: 'good',
@@ -547,7 +606,7 @@ function readEndgames(d: OpponentDossier, t: Translator): { insights: Insight[];
       evidence: t('{a}% vs {b}%', { a: e.reached.score, b: O }),
     });
 
-  const verdict: Verdict = diff >= 5 ? 'strength' : diff <= -8 ? 'leak' : 'average';
+  const verdict: Verdict = endgameStrong(diff) ? 'strength' : endgameWeak(diff) ? 'leak' : 'average';
   return {
     insights: out,
     dim: {

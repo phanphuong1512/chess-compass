@@ -8,6 +8,7 @@ import { CheckCircle2, ExternalLink, Loader2, Plus, X, Zap } from 'lucide-react'
 import { ColumnChart, LegendDot, Meter, StackedBar } from './charts';
 import type { ChessColor } from '@/types/chess';
 import { formatLine } from '@/lib/chess/dossier';
+import { STRUCTURE_STRONG, STRUCTURE_WEAK, TILT_SCORE_HIGH, TIME_TROUBLE_OFTEN, convertsPoorly } from '@/lib/chess/dossier/rules';
 import { readDossier, type Insight, type ProfileDimension } from '@/lib/chess/dossier/insights';
 import type {
   BucketStat,
@@ -830,7 +831,7 @@ export function DossierBody({
                         }
                         t={st}
                         maxGames={max}
-                        flag={st.lowSample ? null : st.score <= 40 ? 'weak' : st.score >= 60 ? 'strong' : null}
+                        flag={st.lowSample ? null : st.score <= STRUCTURE_WEAK ? 'weak' : st.score >= STRUCTURE_STRONG ? 'strong' : null}
                       />
                     </ul>
                     {st.plan && <p className="mt-0.5 text-xs text-fg-2">{t('Your plan: {plan}', { plan: t(st.plan) })}</p>}
@@ -921,7 +922,7 @@ export function DossierBody({
                 <Figure
                   label={t('Converts winning positions')}
                   value={m.conversion.chances ? `${m.conversion.converted}/${m.conversion.chances}` : '–'}
-                  tone={m.conversion.rate !== null && m.conversion.rate < 60 ? 'text-loss' : undefined}
+                  tone={convertsPoorly(m.conversion.rate, m.conversion.chances) ? 'text-loss' : undefined}
                 />
                 <Figure label={t('Saves lost positions')} value={m.comeback.chances ? `${m.comeback.saved}/${m.comeback.chances}` : '–'} />
               </div>
@@ -959,7 +960,7 @@ export function DossierBody({
           ) : (
             <div className="space-y-5">
               <div className="grid grid-cols-3 gap-4">
-                <Figure label={t('They get into time trouble')} value={`${d.time.timeTroubleRate}%`} tone={d.time.timeTroubleRate >= 30 ? 'text-loss' : undefined} />
+                <Figure label={t('They get into time trouble')} value={`${d.time.timeTroubleRate}%`} tone={d.time.timeTroubleRate >= TIME_TROUBLE_OFTEN ? 'text-loss' : undefined} />
                 <Figure label={t('Trouble starts around')} value={d.time.avgTimeTroubleMove === null ? '–' : t('move {n}', { n: d.time.avgTimeTroubleMove })} />
                 <Figure label={t('Clock used by move 10')} value={fmtPct(d.time.avgOpeningTimeShare)} />
               </div>
@@ -1030,7 +1031,7 @@ export function DossierBody({
           </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-5 border-t border-line pt-5 sm:grid-cols-4">
-          <Figure label={t('Tilt score')} value={p.tilt.tiltScore === null ? '–' : `${p.tilt.tiltScore}`} sub={t('out of 100')} tone={(p.tilt.tiltScore ?? 0) > 50 ? 'text-loss' : undefined} />
+          <Figure label={t('Tilt score')} value={p.tilt.tiltScore === null ? '–' : `${p.tilt.tiltScore}`} sub={t('out of 100')} tone={(p.tilt.tiltScore ?? 0) >= TILT_SCORE_HIGH ? 'text-loss' : undefined} />
           <Figure label={t('Longest losing run')} value={p.maxLossStreak} />
           <Figure label={t('Longest winning run')} value={p.maxWinStreak} />
           <Figure label={t('Draw rate')} value={`${p.drawRate}%`} sub={p.shortDraws ? t('{n} short draws', { n: p.shortDraws }) : undefined} />

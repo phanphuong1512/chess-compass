@@ -33,7 +33,7 @@ interface OpeningSeedLine {
   moves: string[];
 }
 
-const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
+export const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   // ======================== 1. e4 OPEN GAMES ========================
   {
     eco: 'C65',
@@ -107,7 +107,7 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   },
   {
     eco: 'C29',
-    name: 'Vienna Gambit: Main Line',
+    name: 'Vienna Game: Vienna Gambit, Main Line',
     moves: ['e4', 'e5', 'Nc3', 'Nf6', 'f4', 'd5', 'fxe5', 'Nxe4', 'Nf3', 'Be7', 'd4', 'O-O'],
   },
   {
@@ -144,12 +144,12 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   },
   {
     eco: 'B96',
-    name: 'Sicilian Najdorf: 6.Bg5',
+    name: 'Sicilian Defense: Najdorf Variation, 6.Bg5',
     moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Bg5', 'e6', 'f4', 'Be7', 'Qf3'],
   },
   {
     eco: 'B92',
-    name: 'Sicilian Najdorf: 6.Be2',
+    name: 'Sicilian Defense: Najdorf Variation, 6.Be2',
     moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be2', 'e5', 'Nb3', 'Be7'],
   },
   {
@@ -199,12 +199,12 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   },
   {
     eco: 'B22',
-    name: 'Sicilian Alapin: 2...d5',
+    name: 'Sicilian Defense: Alapin Variation, 2...d5',
     moves: ['e4', 'c5', 'c3', 'd5', 'exd5', 'Qxd5', 'd4', 'Nf6', 'Nf3', 'e6'],
   },
   {
     eco: 'B25',
-    name: 'Closed Sicilian: Main Line',
+    name: 'Sicilian Defense: Closed, Main Line',
     moves: ['e4', 'c5', 'Nc3', 'Nc6', 'g3', 'g6', 'Bg2', 'Bg7', 'd3', 'd6', 'Be3', 'e5'],
   },
   {
@@ -243,42 +243,42 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   // ======================== 1. e4 c6 CARO-KANN ========================
   {
     eco: 'B12',
-    name: 'Caro-Kann: Advance Variation (3...Bf5)',
+    name: 'Caro-Kann Defense: Advance Variation (3...Bf5)',
     moves: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'Nf3', 'e6', 'Be2', 'c5', 'Be3', 'Qb6'],
   },
   {
     eco: 'B12',
-    name: 'Caro-Kann: Advance Short Variation',
+    name: 'Caro-Kann Defense: Advance Short Variation',
     moves: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'h4', 'h5', 'c4', 'e6', 'Nc3'],
   },
   {
     eco: 'B12',
-    name: 'Caro-Kann: Advance Tal/Botvinnik 3...c5',
+    name: 'Caro-Kann Defense: Advance Tal/Botvinnik 3...c5',
     moves: ['e4', 'c6', 'd4', 'd5', 'e5', 'c5', 'dxc5', 'Nc6', 'Bb5', 'e6'],
   },
   {
     eco: 'B18',
-    name: 'Caro-Kann: Classical Main Line',
+    name: 'Caro-Kann Defense: Classical Main Line',
     moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3', 'Bg6', 'h4', 'h6', 'Nf3', 'Nd7'],
   },
   {
     eco: 'B15',
-    name: 'Caro-Kann: Tartakower Variation',
+    name: 'Caro-Kann Defense: Tartakower Variation',
     moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Nf6', 'Nxf6+', 'exf6', 'c3', 'Bd6'],
   },
   {
     eco: 'B13',
-    name: 'Caro-Kann: Panov Attack',
+    name: 'Caro-Kann Defense: Panov Attack',
     moves: ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'c4', 'Nf6', 'Nc3', 'Nc6', 'Nf3', 'Bg4'],
   },
   {
     eco: 'B13',
-    name: 'Caro-Kann: Exchange Variation',
+    name: 'Caro-Kann Defense: Exchange Variation',
     moves: ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nc6', 'c3', 'Nf6', 'Bf4'],
   },
   {
     eco: 'B11',
-    name: 'Caro-Kann: Two Knights Attack',
+    name: 'Caro-Kann Defense: Two Knights Attack',
     moves: ['e4', 'c6', 'Nc3', 'd5', 'Nf3', 'Bg4', 'h3', 'Bxf3', 'Qxf3', 'e6'],
   },
 
@@ -305,7 +305,7 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   },
   {
     eco: 'B04',
-    name: "Alekhine's Defense: Modern Variation",
+    name: 'Alekhine Defense: Modern Variation',
     moves: ['e4', 'Nf6', 'e5', 'Nd5', 'd4', 'd6', 'Nf3', 'Bg4', 'Be2', 'e6'],
   },
 
@@ -409,12 +409,12 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   },
   {
     eco: 'A46',
-    name: 'London System vs 1...Nf6',
+    name: 'Indian Defense: London System vs 1...Nf6',
     moves: ['d4', 'Nf6', 'Bf4', 'e6', 'e3', 'c5', 'c3', 'Nc6', 'Nd2', 'd5'],
   },
   {
     eco: 'D00',
-    name: 'Jobava London System',
+    name: 'Rapport-Jobava System: Main Line',
     moves: ['d4', 'd5', 'Nc3', 'Nf6', 'Bf4', 'c5', 'e3', 'a6', 'Nf3'],
   },
   {
@@ -471,7 +471,7 @@ const CANONICAL_OPENING_LINES: OpeningSeedLine[] = [
   },
   {
     eco: 'A00',
-    name: 'Giuoco / Fianchetto Opening',
+    name: 'King\'s Indian Attack: Yugoslav Variation, Main Line',
     moves: ['g3', 'd5', 'Bg2', 'Nf6', 'Nf3', 'c6', 'O-O', 'Bg4'],
   },
 ];

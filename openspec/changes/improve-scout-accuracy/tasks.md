@@ -30,3 +30,4 @@
 
 ## Notes
 - 2026-12-09 claude: all tasks done (import filter, Lichess model, rankings, Statistics page); next: review, merge, archive; open: GamesDashboard still has its own time-class matching (not audited)
+- 2026-12-10 claude: synced the "Opening exploit and avoid lists" delta with the archived fix-scout-consistency (shared opening rule, "Strong player with no outlier" scenario) so archiving this change does not undo it; open: none

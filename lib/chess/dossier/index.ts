@@ -10,6 +10,26 @@ import type { Termination } from './pgnExtras';
 import { KNOWN_TRAPS, matchTrap } from './traps';
 
 export { buildGameFacts } from './facts';
+import {
+  ENDGAME_TYPE_WEAK,
+  LONG_LOSS_STREAK,
+  STRUCTURE_STRONG,
+  STRUCTURE_WEAK,
+  TILT_MIN_GAMES,
+  TIME_TROUBLE_OFTEN,
+  convertsPoorly,
+  defendsStubbornly,
+  endgameGap,
+  endgameStrong,
+  endgameWeak,
+  fades,
+  losesOnTime,
+  openingGapTone,
+  resignsEarly,
+  sessionFade,
+  tiltGap,
+  tilts,
+} from './rules';
 export { classifyPawnStructure, classifyGameStructure, STRUCTURES } from './pawnStructure';
 
 type Side = 'w' | 'b';
@@ -280,12 +300,13 @@ function openingSection(facts: GameFacts[], minGames: number): OpponentDossier['
     const eligible = all[side].filter((o) => o.games >= minGames);
     const prior = tally(facts.filter((f) => f.side === side)).score;
     const sh = (o: OpeningStat) => shrunkScore(o, prior);
+    const tone = (o: OpeningStat) => openingGapTone({ games: o.games, score: o.score, delta: Math.round((o.score - prior) * 10) / 10 }, minGames);
     exploit[side] = eligible
-      .filter((o) => o.score < 50)
+      .filter((o) => tone(o) === 'leak')
       .sort((a, b) => sh(a) - sh(b) || b.games - a.games)
       .slice(0, 5);
     avoid[side] = eligible
-      .filter((o) => o.score >= 55)
+      .filter((o) => tone(o) === 'strength')
       .sort((a, b) => sh(b) - sh(a) || b.games - a.games)
       .slice(0, 5);
   }
@@ -409,8 +430,8 @@ function structureSection(facts: GameFacts[], minGames: number): OpponentDossier
   const sh = (x: StructureStat) => shrunkScore(x, prior);
   return {
     list,
-    weakest: eligible.filter((s) => s.score <= 45).sort((a, b) => sh(a) - sh(b)).slice(0, 4),
-    strongest: eligible.filter((s) => s.score >= 60).sort((a, b) => sh(b) - sh(a)).slice(0, 4),
+    weakest: eligible.filter((s) => s.score <= STRUCTURE_WEAK).sort((a, b) => sh(a) - sh(b)).slice(0, 4),
+    strongest: eligible.filter((s) => s.score >= STRUCTURE_STRONG).sort((a, b) => sh(b) - sh(a)).slice(0, 4),
     classified: classified.length,
   };
 }
@@ -466,7 +487,7 @@ function psychologySection(facts: GameFacts[]): PsychologyStats {
   const overall = tally(facts);
   const postLossTally = tally(postLoss);
   const tiltScore =
-    postLossTally.games >= 5
+    postLossTally.games >= TILT_MIN_GAMES
       ? Math.max(0, Math.min(100, Math.round(50 + 2 * (overall.score - postLossTally.score))))
       : null;
 
@@ -956,7 +977,7 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
   }
 
   const p = d.psychology;
-  if (p.flagRate !== null && p.flagRate > 15) {
+  if (losesOnTime(p)) {
     add({
       id: 'flag',
       priority: 76,
@@ -964,11 +985,11 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
       title: t('Play on the clock: they lose on time'),
       detail: t('Keep the position complex and move quickly in the late middlegame and endgame.'),
       evidence: p.lostOnTimeNotWorse
-        ? t('{n}% of their losses are on time, {k} while not worse', { n: p.flagRate, k: p.lostOnTimeNotWorse })
-        : t('{n}% of their losses are on time', { n: p.flagRate }),
+        ? t('{n}% of their losses are on time, {k} while not worse', { n: p.flagRate ?? 0, k: p.lostOnTimeNotWorse })
+        : t('{n}% of their losses are on time', { n: p.flagRate ?? 0 }),
     });
   }
-  if (d.time && d.time.timeTroubleRate >= 30) {
+  if (d.time && d.time.games >= 5 && d.time.timeTroubleRate >= TIME_TROUBLE_OFTEN) {
     add({
       id: 'time-trouble',
       priority: 70,
@@ -981,14 +1002,31 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
       evidence: t('{n}% of games, score {a}% in them vs {b}% otherwise', { n: d.time.timeTroubleRate, a: d.time.timeTroubleScore.score, b: d.time.noTimeTroubleScore.score }),
     });
   }
-  if (p.avgResignMove !== null && p.avgResignMove >= 1 && p.avgResignMove <= 34 && (p.resignationRate ?? 0) > 30) {
+  const tt = d.time;
+  if (
+    tt &&
+    tt.games >= 5 &&
+    tt.timeTroubleRate < TIME_TROUBLE_OFTEN &&
+    tt.timeTroubleScore.games >= 5 &&
+    tt.timeTroubleScore.score - tt.noTimeTroubleScore.score <= -10
+  ) {
+    add({
+      id: 'trouble-drop',
+      priority: 66,
+      tone: 'exploit',
+      title: t('Time trouble costs them points'),
+      detail: t('Keep the position complex so their clock runs down.'),
+      evidence: t('{a}% with under 10% of the clock vs {b}% otherwise', { a: tt.timeTroubleScore.score, b: tt.noTimeTroubleScore.score }),
+    });
+  }
+  if (resignsEarly(p)) {
     add({
       id: 'early-resign',
       priority: 58,
       tone: 'exploit',
       title: t('They give up early'),
       detail: t('A clear advantage in the middlegame is often enough; keep pressing.'),
-      evidence: t('{n}% of losses by resignation, at move {move} on average', { n: p.resignationRate ?? 0, move: p.avgResignMove }),
+      evidence: t('{n}% of losses by resignation, at move {move} on average', { n: p.resignationRate ?? 0, move: p.avgResignMove ?? 0 }),
     });
   }
   if ((p.mateLossRate ?? 0) >= 40) {
@@ -1001,7 +1039,7 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
       evidence: t('{n}% of losses end in checkmate', { n: p.mateLossRate ?? 0 }),
     });
   }
-  if (p.tilt.tiltScore !== null && p.tilt.tiltScore > 50) {
+  if (tilts(tiltGap(d))) {
     add({
       id: 'tilt',
       priority: 72,
@@ -1011,7 +1049,7 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
       evidence: t('{a}% in the game after a loss vs {b}% overall ({n} games)', { a: p.tilt.postLoss.score, b: d.overall.score, n: p.tilt.postLoss.games }),
     });
   }
-  if (p.maxLossStreak > 6) {
+  if (p.maxLossStreak >= LONG_LOSS_STREAK) {
     add({
       id: 'loss-streak',
       priority: 48,
@@ -1021,7 +1059,7 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
       evidence: t('Longest run of losses: {n}', { n: p.maxLossStreak }),
     });
   }
-  if (p.session.late.games >= 5 && p.session.early.games >= 5 && p.session.late.score <= p.session.early.score - 12) {
+  if (fades(sessionFade(p))) {
     add({
       id: 'fatigue',
       priority: 50,
@@ -1088,28 +1126,29 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
   }
 
   const e = d.endgames;
-  if (e.reached.games >= 5) {
-    if (e.reached.score <= 42) {
+  const eGap = endgameGap(d);
+  if (eGap !== null) {
+    if (endgameWeak(eGap)) {
       add({
         id: 'endgames-weak',
         priority: 68,
         tone: 'exploit',
         title: t('Trade into an endgame'),
         detail: t('Their endgame results are poor; simplify when level.'),
-        evidence: t('Endgames: {record}', { record: n(e.reached) }),
+        evidence: t('{a}% in games that reach an endgame vs {b}% overall', { a: e.reached.score, b: d.overall.score }),
       });
-    } else if (e.reached.score >= 62) {
+    } else if (endgameStrong(eGap)) {
       add({
         id: 'endgames-strong',
         priority: 52,
         tone: 'avoid',
         title: t('Keep pieces on'),
         detail: t('They are strong in endgames.'),
-        evidence: t('Endgames: {record}', { record: n(e.reached) }),
+        evidence: t('{a}% in games that reach an endgame vs {b}% overall', { a: e.reached.score, b: d.overall.score }),
       });
     }
-    const worstType = e.byType.filter((x) => x.games >= 3).sort((a, b) => a.score - b.score)[0];
-    if (worstType && worstType.score <= 40) {
+    const worstType = e.byType.filter((x) => x.games >= d.minGames).sort((a, b) => a.score - b.score)[0];
+    if (worstType && worstType.score <= ENDGAME_TYPE_WEAK) {
       add({
         id: `endgame-type-${worstType.type}`,
         priority: 55,
@@ -1144,17 +1183,17 @@ function gamePlan(d: Omit<OpponentDossier, 'plan'>, t: Translator): PlanItem[] {
         evidence: t('Median move of first mistake over {n} analysed games', { n: m.games }),
       });
     }
-    if (m.conversion.rate !== null && m.conversion.chances >= 4 && m.conversion.rate < 65) {
+    if (convertsPoorly(m.conversion.rate, m.conversion.chances)) {
       add({
         id: 'conversion',
         priority: 63,
         tone: 'exploit',
         title: t('Never give up when worse'),
         detail: t('They often fail to convert winning positions.'),
-        evidence: t('Won {a} of {b} clearly winning games ({rate}%)', { a: m.conversion.converted, b: m.conversion.chances, rate: m.conversion.rate }),
+        evidence: t('Won {a} of {b} clearly winning games ({rate}%)', { a: m.conversion.converted, b: m.conversion.chances, rate: m.conversion.rate ?? 0 }),
       });
     }
-    if (m.comeback.rate !== null && m.comeback.chances >= 4 && m.comeback.rate >= 40) {
+    if (defendsStubbornly(m.comeback.rate, m.comeback.chances)) {
       add({
         id: 'comeback',
         priority: 56,
