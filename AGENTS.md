@@ -154,7 +154,7 @@ task, write a note and ask the owner. Do not pick one side silently.
 
 ## 8. Agents must not
 
-- Deploy, run `wrangler d1 execute --remote` / `migrations apply --remote`, or touch production data.
+- Deploy, run `wrangler d1 execute --remote` / `migrations apply --remote`, or touch production data unless the repo owner explicitly asks for it in the session.
 - Push to `main` unless the repo owner asks for it in the session; even then only a fast-forward
   of a branch that passes `npm run check` (`.claude/settings.json` allows exactly these pushes).
 - Force-push a shared branch, or rewrite someone else's commits.
