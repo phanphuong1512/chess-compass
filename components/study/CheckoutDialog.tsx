@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, Check, CheckCircle2, Clock, Copy, Loader2, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clock, Copy, Loader2, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { formatVnd } from '@/lib/billing/format';
 import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
@@ -27,7 +27,18 @@ type Phase =
 const POLL_VISIBLE_MS = 3000;
 const POLL_HIDDEN_MS = 15000;
 
-function CopyRow({ label, value, copyValue, strong = false }: { label: string; value: string; copyValue?: string; strong?: boolean }) {
+/** One line of the transfer details: label left, value right, a quiet copy button. */
+function DetailRow({
+  label,
+  value,
+  copyValue,
+  note = false,
+}: {
+  label: string;
+  value: string;
+  copyValue?: string;
+  note?: boolean;
+}) {
   const { t } = useI18n();
   const [copied, setCopied] = React.useState(false);
   const copy = async () => {
@@ -40,34 +51,52 @@ function CopyRow({ label, value, copyValue, strong = false }: { label: string; v
     }
   };
   return (
-    <div className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${strong ? 'border-ink/50 bg-ink/10' : 'border-line'}`}>
-      <div className="min-w-0 flex-1">
-        <p className="text-2xs text-fg-3">{label}</p>
-        <p className={`select-all truncate tabular-nums ${strong ? 'text-base font-bold tracking-wide text-fg' : 'text-sm font-semibold text-fg'}`}>{value}</p>
-      </div>
+    <div className={`flex items-center gap-3 px-3.5 ${note ? 'flex-wrap gap-y-1 bg-ink/[0.08] py-3 sm:flex-nowrap' : 'py-2.5'}`}>
+      <dt className={`shrink-0 whitespace-nowrap text-xs ${note ? 'w-full font-semibold text-ink sm:w-auto' : 'text-fg-3'}`}>{label}</dt>
+      <dd
+        className={`min-w-0 flex-1 select-all tabular-nums ${
+          note ? 'break-all font-mono text-lg font-bold tracking-wider text-fg sm:text-right sm:text-base' : 'truncate text-right text-sm font-semibold text-fg'
+        }`}
+      >
+        {value}
+      </dd>
       <button
         type="button"
         onClick={copy}
         aria-label={`${t('Copy')} ${label}`}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg"
+        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
+          note ? 'bg-ink text-on-ink hover:bg-ink-strong' : 'text-fg-3 hover:bg-fg/[0.06] hover:text-fg'
+        }`}
       >
         {/* Same box for both icons, so the row never shifts when "copied" shows. */}
-        {copied ? <Check size={15} className="text-win" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+        {copied ? <Check size={14} className={note ? '' : 'text-win'} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       </button>
     </div>
   );
 }
 
-function useCountdown(until: string | null): string {
+function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+  return (
+    <li className="relative pl-9">
+      <span className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full border border-line-strong text-xs font-bold tabular-nums text-fg-2">
+        {n}
+      </span>
+      <p className="pt-0.5 text-sm font-semibold text-fg">{title}</p>
+      {children && <div className="mt-2.5">{children}</div>}
+    </li>
+  );
+}
+
+function useCountdown(until: string | null): { text: string; left: number } {
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
     if (!until) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [until]);
-  if (!until) return '';
+  if (!until) return { text: '', left: 0 };
   const left = Math.max(0, Math.floor((Date.parse(until) - now) / 1000));
-  return `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  return { text: `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`, left };
 }
 
 /** Bank-transfer checkout: VietQR code, the transfer details, and live status until paid. */
@@ -150,29 +179,33 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-scrim p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto sm:items-center bg-scrim p-4 backdrop-blur-sm"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby="checkout-title" className="relative w-full max-w-2xl rounded-2xl border border-line bg-surface text-fg shadow-2xl">
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 rounded-lg p-1.5 text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg"
-          aria-label={t('Close')}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-
-        <div className="border-b border-line px-6 pb-4 pt-5">
-          <h2 id="checkout-title" className="text-lg font-bold">{t('Pay by bank transfer')}</h2>
-          <p className="mt-0.5 text-sm text-fg-2">
-            {'order' in phase ? `${t(phase.order.planName)} · ${formatVnd(locale, phase.order.amount)}` : t('Scan the QR code with your banking app.')}
-          </p>
+      <div role="dialog" aria-modal="true" aria-labelledby="checkout-title" className="relative w-full max-w-[46rem] overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-2xl">
+        <div className="flex items-start gap-3 border-b border-line px-5 py-4 sm:gap-4 sm:px-6">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{t('Pay by bank transfer')}</p>
+            <h2 id="checkout-title" className="mt-0.5 font-narrow text-lg font-bold text-fg sm:text-xl">
+              {'order' in phase ? t(phase.order.planName) : t('Premium')}
+            </h2>
+          </div>
+          {'order' in phase && (
+            <p className="shrink-0 pt-3.5 font-narrow text-xl font-bold leading-none text-ink tabular-nums sm:text-2xl">{formatVnd(locale, phase.order.amount)}</p>
+          )}
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            className="-mr-2 shrink-0 rounded-lg p-1.5 text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg"
+            aria-label={t('Close')}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
 
         {/* A fixed minimum height keeps the dialog from jumping between loading, open and done. */}
-        <div className="min-h-[22rem] px-6 py-5">
+        <div className="min-h-[22rem] px-5 py-6 sm:px-6">
           {phase.kind === 'loading' && (
             <div className="flex h-[20rem] items-center justify-center text-fg-2" role="status">
               <Loader2 size={22} className="animate-spin" aria-hidden="true" />
@@ -188,30 +221,51 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
           )}
 
           {phase.kind === 'open' && (
-            <div className="grid gap-5 sm:grid-cols-[13.5rem_minmax(0,1fr)]">
-              <div className="flex flex-col items-center gap-3">
+            <div className="grid gap-6 sm:grid-cols-[15rem_minmax(0,1fr)]">
+              <div className="flex flex-col items-center">
                 {/* QR codes need a light, quiet background to scan in both themes. */}
-                <div className="rounded-xl bg-white p-2">
+                <div className="rounded-2xl bg-white p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={196} height={196} className="block h-[196px] w-[196px]" />
+                  <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={216} height={216} className="block h-[216px] w-[216px]" />
                 </div>
-                <p className="flex items-center gap-1.5 text-xs text-fg-2 tabular-nums" aria-live="off">
+                <p
+                  className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                    countdown.left < 300 ? 'bg-warn/15 text-warn' : 'bg-fg/[0.06] text-fg-2'
+                  }`}
+                  aria-live="off"
+                >
                   <Clock size={13} aria-hidden="true" />
-                  {t('Code valid for {time}', { time: countdown })}
+                  {t('Code valid for {time}', { time: countdown.text })}
                 </p>
               </div>
-              <div className="space-y-2">
-                <CopyRow label={t('Bank')} value={phase.order.bankInfo.bankName} />
-                <CopyRow label={t('Account number')} value={phase.order.bankInfo.accountNo} />
-                <CopyRow label={t('Account holder')} value={phase.order.bankInfo.accountName} />
-                <CopyRow label={t('Amount')} value={formatVnd(locale, phase.order.bankInfo.amount)} copyValue={String(phase.order.bankInfo.amount)} />
-                <CopyRow label={t('Transfer note')} value={phase.order.bankInfo.content} strong />
-                <p className="pt-1 text-xs text-fg-2">{t('Keep the transfer note exactly as shown so Premium turns on by itself.')}</p>
-                <p className="flex items-center gap-2 text-xs text-fg-3" role="status">
-                  <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                  {t('Waiting for your transfer…')}
-                </p>
-              </div>
+
+              <ol className="min-w-0 space-y-5">
+                <Step n={1} title={t('Scan the QR code with your banking app')}>
+                  <p className="flex items-center gap-1.5 text-xs text-fg-2">
+                    <ScanLine size={13} aria-hidden="true" />
+                    {t('The amount and transfer note fill in by themselves.')}
+                  </p>
+                </Step>
+                <Step n={2} title={t('Or transfer by hand with these details')}>
+                  <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+                    <DetailRow label={t('Bank')} value={phase.order.bankInfo.bankName} />
+                    <DetailRow label={t('Account number')} value={phase.order.bankInfo.accountNo} />
+                    <DetailRow label={t('Account holder')} value={phase.order.bankInfo.accountName} />
+                    <DetailRow label={t('Amount')} value={formatVnd(locale, phase.order.bankInfo.amount)} copyValue={String(phase.order.bankInfo.amount)} />
+                    <DetailRow label={t('Transfer note')} value={phase.order.bankInfo.content} note />
+                  </dl>
+                  <p className="mt-2 text-xs text-fg-2">{t('Keep the transfer note exactly as shown so Premium turns on by itself.')}</p>
+                </Step>
+                <Step n={3} title={t('Premium turns on by itself')}>
+                  <p className="flex items-center gap-2 text-xs text-fg-2" role="status">
+                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ink opacity-60" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-ink" />
+                    </span>
+                    {t('Waiting for your transfer…')}
+                  </p>
+                </Step>
+              </ol>
             </div>
           )}
 
@@ -246,6 +300,10 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
             </div>
           )}
         </div>
+        <p className="flex items-center justify-center gap-1.5 border-t border-line bg-sunken/40 px-6 py-2.5 text-2xs text-fg-3">
+          <ShieldCheck size={12} aria-hidden="true" />
+          {t('Confirmed by SePay from the bank statement · no automatic renewal')}
+        </p>
       </div>
     </div>
   );
