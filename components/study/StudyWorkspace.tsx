@@ -1774,8 +1774,13 @@ export default function StudyWorkspace() {
 
       {/* 3. Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Top Header Bar */}
-        <header className="shrink-0 h-14 border-b border-line bg-canvas px-3 sm:px-5 flex items-center justify-between gap-3 z-20">
+        {/* Top bar: only a toolbar inside a repertoire or a drill. Elsewhere it would just repeat the page
+            title, so it is gone on desktop and keeps only the menu button on phones. */}
+        <header
+          className={`shrink-0 h-14 border-b border-line bg-canvas px-3 sm:px-5 items-center justify-between gap-3 z-20 ${
+            isTraining || (authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire') ? 'flex' : 'flex md:hidden'
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             {/* Mobile Hamburger toggle */}
             <button
@@ -1947,24 +1952,6 @@ export default function StudyWorkspace() {
                   title={t('Flip board (F)')}
                 >
                   <RotateCcw className="h-4 w-4" />
-                </button>
-              </div>
-            ) : authUser && studyNavTab === 'repertoire' && screenMode === 'dashboard' ? (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowBuildFromGamesModal(true)}
-                  className="hidden sm:flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:bg-sunken transition-colors"
-                >
-                  <span>{t('Build from games')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowNewRepertoireModal(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink hover:bg-ink-strong transition-colors"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('New repertoire')}</span>
                 </button>
               </div>
             ) : null}

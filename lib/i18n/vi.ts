@@ -2729,6 +2729,8 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Opponent or yourself: add every account of the player and their games are analysed together.": "Đối thủ hay chính bạn: thêm mọi tài khoản của kỳ thủ để phân tích chung tất cả ván của họ.",
+  "Replay the positions where your accounts lost the most and find the move you missed.": "Ôn lại những thế cờ bạn mất nhiều nhất và tìm nước đi đã bỏ lỡ.",
   "Games loaded": "Đã tải ván",
   "Broadcast": "Giải đấu",
   "Remove the broadcast": "Bỏ giải đấu",

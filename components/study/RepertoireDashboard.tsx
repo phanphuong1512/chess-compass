@@ -399,7 +399,7 @@ export default function RepertoireDashboard({
               <LegendDot className="bg-warn">{t('Learning')}</LegendDot>
             </div>
           </div>
-          <div className="flex gap-2 sm:hidden">
+          <div className="flex gap-2">
             {onOpenBuildFromGames && (
               <button
                 type="button"
@@ -410,6 +410,14 @@ export default function RepertoireDashboard({
                 {t('Build from games')}
               </button>
             )}
+            <button
+              type="button"
+              onClick={onOpenCreateModal}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('New repertoire')}
+            </button>
           </div>
         </div>
         {duplicateGroups.length > 0 && onMergeRepertoires && (

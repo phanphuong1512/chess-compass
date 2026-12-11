@@ -305,11 +305,9 @@ export default function MistakeReviewView() {
     <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 text-fg sm:px-6 sm:py-6">
       {!sample && (
         <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
-          <header className="space-y-2">
-            <h1 className="font-narrow text-3xl font-bold text-fg">{t('Mistake review')}</h1>
-            <p className="max-w-xl text-sm text-fg-2">
-              {t('Replay the positions where an account lost the most and find the move it missed. Only moves played by that account are reviewed, never its opponents’.')}
-            </p>
+          <header>
+            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Mistake review')}</h1>
+            <p className="text-sm text-fg-2">{t('Replay the positions where your accounts lost the most and find the move you missed.')}</p>
           </header>
           <form
             onSubmit={(e) => {

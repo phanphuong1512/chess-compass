@@ -1,8 +1,8 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
-import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, History, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { Repertoire } from '@/types/chess';
 import {
@@ -231,51 +231,29 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
       {!showReport && (
         <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
-          <div className="space-y-2">
-            <h1 className="font-narrow text-3xl font-bold text-fg">{t('Scout a player')}</h1>
-            <p className="max-w-xl text-sm text-fg-2">
-              {t('Enter any Chess.com or Lichess username: an opponent you are about to play, or your own account. Add more accounts of the same player to analyse all their games together.')}
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-narrow text-2xl font-bold text-fg">{t('Scout a player')}</h1>
+              <p className="text-sm text-fg-2">{t('Opponent or yourself: add every account of the player and their games are analysed together.')}</p>
+            </div>
+            {saved.length > 0 && (
+              <RecentSearches
+                saved={saved}
+                disabled={loading}
+                onPick={(o) => run([{ platform: o.platform, username: o.username }])}
+                onRemove={(o) => {
+                  let next = saved;
+                  for (const x of saved.filter((x) => accountKey(x) === accountKey(o))) next = removeSavedOpponent(x);
+                  setSaved(next);
+                }}
+              />
+            )}
           </div>
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
             {searchForm}
             {progressLine}
             {errorBox}
           </div>
-
-          {saved.length > 0 && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-fg-2">{t('Recent searches')}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {saved.filter((o, i) => saved.findIndex((x) => accountKey(x) === accountKey(o)) === i).map((o) => (
-                  <span key={opponentKey(o)} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface py-1 pl-2.5 pr-1 text-xs">
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => run([{ platform: o.platform, username: o.username }])}
-                      className="inline-flex items-center gap-1.5 font-semibold text-fg hover:text-ink"
-                    >
-                      <PlatformLogo platform={o.platform} size={13} />
-                      <span>{o.username}</span>
-                      <span className="font-normal text-fg-3">{platformLabel(o.platform)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        let next = saved;
-                        for (const x of saved.filter((x) => accountKey(x) === accountKey(o))) next = removeSavedOpponent(x);
-                        setSaved(next);
-                      }}
-                      className="rounded p-0.5 text-fg-3 hover:bg-loss/20 hover:text-loss"
-                      aria-label={t('Remove {name}', { name: o.username })}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -340,6 +318,85 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             onSignIn={loginWithGoogle}
           />
         </>
+      )}
+    </div>
+  );
+}
+
+/** Recent searches behind a small button, so they never push the form off the screen. */
+function RecentSearches({
+  saved,
+  disabled,
+  onPick,
+  onRemove,
+}: {
+  saved: SavedOpponent[];
+  disabled?: boolean;
+  onPick: (o: SavedOpponent) => void;
+  onRemove: (o: SavedOpponent) => void;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  const unique = saved.filter((o, i) => saved.findIndex((x) => accountKey(x) === accountKey(o)) === i);
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className={`inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-semibold text-fg transition-colors hover:bg-sunken ${open ? 'bg-sunken' : ''}`}
+      >
+        <History className="h-3.5 w-3.5" aria-hidden="true" />
+        {t('Recent')}
+        <span className="rounded bg-fg/10 px-1 text-2xs tabular-nums">{unique.length}</span>
+      </button>
+      {open && (
+        <div role="dialog" aria-label={t('Recent searches')} className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-2 shadow-2xl">
+          <p className="px-2 pb-1.5 pt-1 text-2xs font-bold text-fg-2">{t('Recent searches').toUpperCase()}</p>
+          <ul className="max-h-72 space-y-0.5 overflow-y-auto">
+            {unique.map((o) => (
+              <li key={accountKey(o)} className="flex items-center gap-1 rounded-xl hover:bg-fg/5">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    setOpen(false);
+                    onPick(o);
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-2 text-left"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken">
+                    <PlatformLogo platform={o.platform} size={14} />
+                  </span>
+                  <span className="min-w-0 truncate text-xs font-semibold text-fg" translate="no">{o.username}</span>
+                  <span className="shrink-0 text-2xs text-fg-3">{platformLabel(o.platform)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemove(o)}
+                  className="mr-1 shrink-0 rounded p-1 text-fg-3 hover:bg-loss/20 hover:text-loss"
+                  aria-label={t('Remove {name}', { name: o.username })}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
