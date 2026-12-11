@@ -254,7 +254,7 @@ export default function OnboardingView({
                     title={LOCALE_NAMES[l]}
                     aria-pressed={active}
                     onClick={() => setLocale(l)}
-                    className={`h-full rounded-md px-2 text-2xs font-bold uppercase tracking-wide transition-colors cursor-pointer ${
+                    className={`h-full rounded-md px-2 text-2xs font-bold transition-colors cursor-pointer ${
                       active ? 'bg-raised text-fg ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
                     }`}
                   >

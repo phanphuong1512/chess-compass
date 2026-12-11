@@ -38,7 +38,7 @@ export function AuthRequiredCard({
           <ul className="mx-auto mt-5 max-w-md space-y-1.5 rounded-lg border border-line bg-canvas/60 px-4 py-3 text-left text-xs text-fg-2">
             {benefits.map((b) => (
               <li key={b} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-win" aria-hidden="true" />
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-fg-3" aria-hidden="true" />
                 <span>{b}</span>
               </li>
             ))}
@@ -89,7 +89,7 @@ export function BlurredAuthGate({
         {children}
       </div>
       <div className="absolute inset-0 z-10 flex items-center justify-center bg-canvas/35 p-4">
-        <div className="w-full max-w-sm rounded-xl border border-line-strong bg-raised/95 px-5 py-4 text-center backdrop-blur-sm">
+        <div className="w-full max-w-sm rounded-xl border border-line-strong bg-raised px-5 py-4 text-center shadow-2xl">
           <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-fg-2">
             <Lock className="h-4 w-4" aria-hidden="true" />
           </div>
