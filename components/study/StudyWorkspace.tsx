@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
+import ActionToast, { type ActionToastData } from '@/components/study/ActionToast';
 import { buildRepertoireSearch, parseRepertoireSearch, replayUciLine } from '@/lib/chess/repertoireUrl';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -266,6 +267,9 @@ export default function StudyWorkspace() {
   // Signed-out visitors who try to save something get a small sign-in dialog, not a redirect.
   const [signInPromptOpen, setSignInPromptOpen] = useState(false);
   const closeSignInPrompt = useCallback(() => setSignInPromptOpen(false), []);
+  // Notices for work that finishes in the background (e.g. a Library course being added).
+  const [actionToast, setActionToast] = useState<ActionToastData | null>(null);
+  const closeActionToast = useCallback(() => setActionToast(null), []);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
   const [newRepertoireInitialMode, setNewRepertoireInitialMode] = useState<'scratch' | 'pgn'>('scratch');
@@ -1143,23 +1147,38 @@ export default function StudyWorkspace() {
         }
 
         await refreshDatabase();
-        setActiveRepertoireId(targetRep.id);
-        setOrientation(course.color);
-        setCurrentFen(STARTING_FEN);
-        setMoveHistory([]);
-        setCurrentMoveIndex(-1);
-        navigateToTab('repertoire');
-        setScreenMode('repertoire');
-        setViewMode('board');
+        const open = () => {
+          setActiveRepertoireId(targetRep.id);
+          setOrientation(course.color);
+          setCurrentFen(STARTING_FEN);
+          setMoveHistory([]);
+          setCurrentMoveIndex(-1);
+          setIsTraining(false);
+          setScreenMode('repertoire');
+          setViewMode('board');
+          if (window.location.pathname !== '/repertoire') router.push('/repertoire');
+        };
+        // Only a user still waiting on the Library is taken to the result; anyone who moved on
+        // gets a notice instead of being pulled away from what they are doing now.
+        if (window.location.pathname === '/library') open();
+        else
+          setActionToast({
+            tone: 'success',
+            message: t('{name} was added to your repertoires.', { name: course.title }),
+            actionLabel: t('Open repertoire'),
+            onAction: open,
+          });
       } catch (err) {
         if (err instanceof SignInRequiredError) {
           setSignInPromptOpen(true);
           return false;
         }
         console.error('Add library course error:', err);
+        setActionToast({ tone: 'error', message: t('{name} could not be added. Try again.', { name: course.title }) });
+        return false;
       }
     },
-    [authUser, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
+    [authUser, repertoires, allNodes, allEdges, allCards, refreshDatabase, router, t]
   );
 
   // Merge duplicate same-family repertoires into chapters of a single root repertoire
@@ -2523,6 +2542,8 @@ export default function StudyWorkspace() {
           ) : null}
         </div>
       </div>
+
+      <ActionToast toast={actionToast} onClose={closeActionToast} />
 
       <SignInDialog
         open={signInPromptOpen}
