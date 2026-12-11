@@ -1,6 +1,5 @@
 'use client';
 
-import GoogleIcon from '@/components/icons/GoogleIcon';
 import React from 'react';
 import Link from 'next/link';
 import {
@@ -22,6 +21,7 @@ import {
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import SettingsMenu from './SettingsMenu';
+import { GoogleSignInButton } from './AuthGate';
 import FeedbackMenu from './FeedbackMenu';
 import { usePopover } from './usePopover';
 import LeaderboardNameEditor from './LeaderboardNameEditor';
@@ -149,15 +149,7 @@ export default function StudySidebar({
 
         {/* Account */}
         {!user ? (
-          <button
-            type="button"
-            onClick={loginWithGoogle}
-            disabled={isLoading}
-            className="flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-rail-fg px-2.5 text-xs font-semibold text-rail transition-colors duration-150 hover:bg-rail-fg/90 disabled:opacity-60"
-          >
-            <GoogleIcon />
-            <span>{t('Sign in with Google')}</span>
-          </button>
+          <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} size="sm" fullWidth />
         ) : (
           <div ref={userMenuRef} className="relative">
             <button

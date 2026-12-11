@@ -1,6 +1,6 @@
 'use client';
 
-import GoogleIcon from '@/components/icons/GoogleIcon';
+import { GoogleSignInButton } from '@/components/study/AuthGate';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
 import { errorText, LOCALES, LOCALE_NAMES } from '@/lib/i18n';
@@ -14,7 +14,6 @@ import {
   Crosshair,
   MagnifyingGlass,
   Moon,
-  SignIn,
   Sparkle,
   Sun,
   UploadSimple,
@@ -276,14 +275,7 @@ export default function OnboardingView({
             </button>
 
             {!user ? (
-              <button
-                type="button"
-                onClick={onLogin}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-fg transition-colors hover:border-ink hover:bg-raised hover:text-ink cursor-pointer"
-              >
-                <SignIn size={15} weight="bold" className="text-ink" aria-hidden="true" />
-                <span>{t('I already have an account')}</span>
-              </button>
+              <GoogleSignInButton onClick={onLogin} size="sm" label={t('I already have an account')} />
             ) : (
               <button
                 type="button"
@@ -403,14 +395,7 @@ export default function OnboardingView({
                 </button>
 
                 {!user && (
-                  <button
-                    type="button"
-                    onClick={onLogin}
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-raised px-5 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-ink hover:bg-surface cursor-pointer"
-                  >
-                    <GoogleIcon />
-                    <span>{t('Sign in with Google')}</span>
-                  </button>
+                  <GoogleSignInButton onClick={onLogin} fullWidth />
                 )}
               </div>
 

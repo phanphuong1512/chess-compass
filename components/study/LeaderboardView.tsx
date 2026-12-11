@@ -1,8 +1,9 @@
 'use client';
 
+import { GoogleSignInButton } from '@/components/study/AuthGate';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Flame, Loader2, LogIn, Trophy } from 'lucide-react';
+import { Flame, Loader2, Trophy } from 'lucide-react';
 import { useAuth } from '@/lib/auth/useAuth';
 import { MAX_COUNTED_PER_CARD_DAY, XP_PER_LEVEL, XP_PER_REVIEW } from '@/lib/progress/xp';
 import type { LeaderboardData } from '@/lib/db/leaderboardRepository';
@@ -69,14 +70,7 @@ export default function LeaderboardView() {
         <p className="mx-auto mt-2 max-w-md text-sm text-fg-2">
           {t('Sign in to see the weekly standings. XP comes from your drill reviews, which are stored with your account.')}
         </p>
-        <button
-          type="button"
-          onClick={loginWithGoogle}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink hover:bg-ink-strong"
-        >
-          <LogIn className="h-4 w-4" aria-hidden="true" />
-          {t('Sign in with Google')}
-        </button>
+        <GoogleSignInButton onClick={loginWithGoogle} className="mt-4" />
       </div>
     );
   }

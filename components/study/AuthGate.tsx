@@ -14,11 +14,18 @@ export function GoogleSignInButton({
   size = 'md',
   className = '',
   autoFocus,
+  fullWidth,
+  disabled,
+  label,
 }: {
   onClick: () => void;
   size?: 'sm' | 'md';
   className?: string;
   autoFocus?: boolean;
+  fullWidth?: boolean;
+  disabled?: boolean;
+  /** Overrides "Sign in with Google" (already translated). */
+  label?: string;
 }) {
   const { t } = useI18n();
   const sm = size === 'sm';
@@ -27,14 +34,15 @@ export function GoogleSignInButton({
       type="button"
       onClick={onClick}
       autoFocus={autoFocus}
-      className={`inline-flex cursor-pointer items-center rounded-lg bg-ink font-semibold text-on-ink transition-colors duration-150 hover:bg-ink-strong ${
+      disabled={disabled}
+      className={`inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg bg-ink font-semibold text-on-ink transition-colors duration-150 hover:bg-ink-strong disabled:cursor-wait disabled:opacity-60 ${
         sm ? 'h-9 gap-2 py-1 pl-1 pr-3.5 text-xs' : 'h-11 gap-2.5 py-1 pl-1 pr-4 text-sm'
-      } ${className}`}
+      } ${fullWidth ? 'w-full' : ''} ${className}`}
     >
       <span className={`flex items-center justify-center rounded-md bg-white ${sm ? 'h-7 w-7' : 'h-9 w-9'}`}>
         <GoogleIcon className={sm ? 'h-4 w-4' : 'h-[18px] w-[18px]'} />
       </span>
-      <span>{t('Sign in with Google')}</span>
+      <span className={fullWidth ? 'flex-1 text-center' : ''}>{label ?? t('Sign in with Google')}</span>
     </button>
   );
 }
