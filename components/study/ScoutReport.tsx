@@ -3,10 +3,12 @@
 import { plural, tk, type Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
-import { Brain, ChevronDown, ChevronRight, Search, Shield, Swords, Timer } from 'lucide-react';
+import { AlertTriangle, Brain, ChevronDown, ChevronRight, Search, Shield, Swords, Timer } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
+import { InfoTip } from '@/components/study/InfoTip';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
 import { openingCalls, openingGapTone, readDossier } from '@/lib/chess/dossier/insights';
+import { assessSampleReliability } from '@/lib/chess/dossier/sampleReliability';
 import {
   ago,
   translateTimeControl,
@@ -155,7 +157,14 @@ function PlayerCardPanel({
               <span className="ml-0.5 text-lg font-medium text-fg-2">/100</span>
             )}
           </p>
-          <p className="mt-1 text-xs font-semibold text-fg-2">{t('Overall (0–100)')}</p>
+          <div className="mt-1 flex items-center gap-1">
+            <p className="text-xs font-semibold text-fg-2">{t('Overall (0–100)')}</p>
+            <InfoTip
+              label={t('Explain overall rating')}
+              title={t('Overall (0–100)')}
+              content={t('Composite 0–100 rating averaged from their Attack, Defense, Time management, and Resilience scores in this sample.')}
+            />
+          </div>
         </div>
         <ul className="grid flex-1 grid-cols-4 gap-2">
           {card.dims.map((dim) => {
@@ -262,7 +271,82 @@ function lineText(sans: string[]): string {
   return sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}.${s}` : s)).join(' ');
 }
 
-function OpeningCallRow({ row, tone }: { row: FamilyRow; tone: 'leak' | 'strength' }) {
+function SampleWarning({
+  games,
+  last,
+  compact = false,
+}: {
+  games: number;
+  last: string | null;
+  compact?: boolean;
+}) {
+  const { t } = useI18n();
+  const rel = assessSampleReliability(games, last);
+  if (!rel.kind) return null;
+
+  const lastText = agoText(last, t);
+  let badgeText: string;
+  let title: string;
+  let body: string;
+
+  if (rel.kind === 'small-and-stale') {
+    badgeText = t('Small & old sample');
+    title = t('Low reliability · small & outdated sample');
+    body = t(
+      'Only {n} games and last played {time}. They may no longer play this line, and one result swings the score sharply — reference only.',
+      { n: games, time: lastText },
+    );
+  } else if (rel.kind === 'small') {
+    badgeText = t('Low sample');
+    title = t('Low reliability · small sample');
+    body = t(
+      'Only {n} games — a single win or loss shifts this score sharply. Treat as a rough reference.',
+      { n: games },
+    );
+  } else {
+    badgeText = t('Old data');
+    title = t('Low reliability · outdated games');
+    body = t(
+      'Last played {time} — they may have changed their repertoire since then. Treat as a rough reference.',
+      { time: lastText },
+    );
+  }
+
+  return (
+    <InfoTip
+      label={t('Sample reliability warning')}
+      title={title}
+      content={body}
+      triggerClassName={
+        compact
+          ? 'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-warn transition-colors hover:bg-warn/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warn'
+          : 'inline-flex shrink-0 items-center gap-1 rounded-full border border-warn/30 bg-warn/10 px-1.5 py-0.5 text-2xs font-medium text-warn transition-colors hover:bg-warn/15 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-warn'
+      }
+      trigger={
+        compact ? (
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <>
+            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{badgeText}</span>
+          </>
+        )
+      }
+    />
+  );
+}
+
+function OpeningCallRow({
+  row,
+  tone,
+  sideAvg,
+  colour,
+}: {
+  row: FamilyRow;
+  tone: 'leak' | 'strength';
+  sideAvg: number;
+  colour: string;
+}) {
   const { t, tp } = useI18n();
   const f = formatChessScore(row.wins, row.draws, row.losses);
   return (
@@ -270,19 +354,38 @@ function OpeningCallRow({ row, tone }: { row: FamilyRow; tone: 'leak' | 'strengt
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-fg">{row.name}</p>
         {row.line.length > 0 && <p className="truncate text-sm tabular-nums text-fg-2">{lineText(row.line)}</p>}
-        <p className="text-2xs tabular-nums text-fg-3">
-          {row.eco ? `${row.eco} · ` : ''}
-          {tp(row.games, '{n} game', '{n} games')} · {agoText(row.last, t)}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs tabular-nums text-fg-3">
+          <span>
+            {row.eco ? `${row.eco} · ` : ''}
+            {tp(row.games, '{n} game', '{n} games')} · {agoText(row.last, t)}
+          </span>
+          <SampleWarning games={row.games} last={row.last} />
+        </div>
       </div>
       <div className="shrink-0 text-right">
-        <p className={`text-sm font-semibold tabular-nums ${tone === 'leak' ? 'text-loss' : 'text-win'}`}>
-          {t('{pts}/{n} pts', { pts: f.pointsText, n: row.games })}{' '}
-          <span className="text-xs font-medium text-fg-2">({row.score}%)</span>
-        </p>
+        <div className="inline-flex items-center justify-end gap-1">
+          <p className={`text-sm font-semibold tabular-nums ${tone === 'leak' ? 'text-loss' : 'text-win'}`}>
+            {t('{pts}/{n} pts', { pts: f.pointsText, n: row.games })}{' '}
+            <span className="text-xs font-medium text-fg-2">({row.score}%)</span>
+          </p>
+          <InfoTip
+            label={t('Explain score')}
+            title={t('Chess score (Win = 1, Draw = ½)')}
+            content={t('{w}W · {d}D · {l}L → {pts}/{n} pts ({score}%). Compared against their {avg}% average as {colour}.', {
+              w: row.wins,
+              d: row.draws,
+              l: row.losses,
+              pts: f.pointsText,
+              n: row.games,
+              score: row.score,
+              avg: sideAvg,
+              colour,
+            })}
+          />
+        </div>
         <p className="text-2xs tabular-nums text-fg-2">
           {row.delta > 0 ? '+' : row.delta < 0 ? '−' : '±'}
-          {Math.abs(row.delta)}% {t('vs avg')}
+          {Math.abs(row.delta)}% {t('vs {n}% avg', { n: sideAvg })}
         </p>
       </div>
     </li>
@@ -349,9 +452,36 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
               <th className="py-1.5 font-semibold">ECO</th>
               <th className="py-1.5 text-right font-semibold">{t('Games')}</th>
               <th className="py-1.5 pl-3 font-semibold">{t('Last')}</th>
-              <th className="w-[32%] py-1.5 pl-2 font-semibold">{t('W · D · L (%)')}</th>
-              <th className="py-1.5 text-right font-semibold">{t('Score (pts / %)')}</th>
-              <th className="py-1.5 text-right font-semibold">{t('vs {n}% avg', { n: sideTally.score })}</th>
+              <th className="w-[32%] py-1.5 pl-2 font-semibold">
+                <span className="inline-flex items-center gap-1">
+                  {t('W · D · L (%)')}
+                  <InfoTip
+                    label={t('Explain W · D · L')}
+                    title={t('W · D · L (%)')}
+                    content={t('Share of wins, draws, and losses in this line from their perspective (green = win, grey = draw, red = loss).')}
+                  />
+                </span>
+              </th>
+              <th className="py-1.5 text-right font-semibold">
+                <span className="inline-flex items-center justify-end gap-1">
+                  {t('Score (pts / %)')}
+                  <InfoTip
+                    label={t('Explain score')}
+                    title={t('Chess score (Win = 1, Draw = ½)')}
+                    content={t('Points earned out of total games: Win = 1 pt, Draw = 0.5 pt, Loss = 0 pt. Percent = Points ÷ Games × 100.')}
+                  />
+                </span>
+              </th>
+              <th className="py-1.5 text-right font-semibold">
+                <span className="inline-flex items-center justify-end gap-1">
+                  {t('vs {n}% avg', { n: sideTally.score })}
+                  <InfoTip
+                    label={t('Explain average comparison')}
+                    title={t('vs {n}% avg', { n: sideTally.score })}
+                    content={t('Difference between this opening score and their {n}% overall baseline with this colour.', { n: sideTally.score })}
+                  />
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -362,15 +492,18 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
                 <React.Fragment key={r.name}>
                   <tr className="border-b border-line">
                     <td className="py-2 pr-2">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => toggle(r.name)}
-                        className="flex items-center gap-1 text-left font-semibold text-fg hover:text-ink"
-                      >
-                        <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
-                        {r.name}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() => toggle(r.name)}
+                          className="flex items-center gap-1 text-left font-semibold text-fg hover:text-ink"
+                        >
+                          <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
+                          <span>{r.name}</span>
+                        </button>
+                        <SampleWarning games={r.games} last={r.last} compact />
+                      </div>
                     </td>
                     <td className="py-2 pr-2 text-xs tabular-nums text-fg-3">{r.eco ?? '–'}</td>
                     <td className="py-2 text-right tabular-nums text-fg">{r.games}</td>
@@ -478,7 +611,11 @@ function OpeningsSection({
               )}
             </div>
           ) : (
-            <ul className="divide-y divide-line">{leaks.map((r) => <OpeningCallRow key={r.name} row={r} tone="leak" />)}</ul>
+            <ul className="divide-y divide-line">
+              {leaks.map((r) => (
+                <OpeningCallRow key={r.name} row={r} tone="leak" sideAvg={d.sides[side].score} colour={colour} />
+              ))}
+            </ul>
           )}
         </div>
         <div>
@@ -496,7 +633,11 @@ function OpeningsSection({
               )}
             </div>
           ) : (
-            <ul className="divide-y divide-line">{strengths.map((r) => <OpeningCallRow key={r.name} row={r} tone="strength" />)}</ul>
+            <ul className="divide-y divide-line">
+              {strengths.map((r) => (
+                <OpeningCallRow key={r.name} row={r} tone="strength" sideAvg={d.sides[side].score} colour={colour} />
+              ))}
+            </ul>
           )}
         </div>
       </div>
