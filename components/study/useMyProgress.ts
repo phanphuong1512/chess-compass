@@ -30,6 +30,13 @@ function parse(d: unknown): MyProgress | null {
 /** Fetches /api/leaderboard?me=1 whenever `key` changes (pass null when signed out). */
 export function useMyProgress(key: unknown): MyProgress | null {
   const [me, setMe] = useState<MyProgress | null>(null);
+  // A rename in Settings refetches, so the account card shows the new name at once.
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    const onRename = () => setBump((n) => n + 1);
+    window.addEventListener('cc:leaderboard-name', onRename);
+    return () => window.removeEventListener('cc:leaderboard-name', onRename);
+  }, []);
   useEffect(() => {
     if (key === null || key === undefined || key === false) {
       setMe(null);
@@ -46,6 +53,6 @@ export function useMyProgress(key: unknown): MyProgress | null {
     return () => {
       alive = false;
     };
-  }, [key]);
+  }, [key, bump]);
   return me;
 }

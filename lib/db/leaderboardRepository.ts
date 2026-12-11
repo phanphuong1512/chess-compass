@@ -3,6 +3,8 @@ import type { D1DatabaseLike } from './d1';
 import {
   MAX_COUNTED_PER_CARD_DAY,
   levelFor,
+  periodStart,
+  type LeaderboardPeriod,
   randomLeaderboardName,
   validLeaderboardName,
   streakFor,
@@ -66,17 +68,24 @@ export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw
 export interface LeaderboardEntry {
   rank: number;
   name: string;
+  /** XP in the chosen period (the ranking key). */
+  xp: number;
   weeklyXp: number;
+  totalXp: number;
   level: number;
   streak: number;
   isMe: boolean;
 }
 
 export interface LeaderboardData {
+  period: LeaderboardPeriod;
+  /** Start of the ranking window (0 for all time). */
+  periodStart: number;
   weekStart: number;
   entries: LeaderboardEntry[];
   me: {
     name: string;
+    xp: number;
     weeklyXp: number;
     totalXp: number;
     level: number;
@@ -107,8 +116,14 @@ async function countedByUser(db: D1DatabaseLike, me: string, from: number, to: n
   return new Map(results.map((r) => [r.user_id, Number(r.counted) || 0]));
 }
 
-export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: number): Promise<LeaderboardData> {
+export async function getLeaderboard(
+  db: D1DatabaseLike,
+  userId: string,
+  now: number,
+  period: LeaderboardPeriod = 'week'
+): Promise<LeaderboardData> {
   const start = weekStart(now);
+  const from = periodStart(period, now);
   const to = now + CLOCK_SLACK_MS;
 
   const { results: users } = await db
@@ -120,10 +135,12 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     if (!u.leaderboard_name) u.leaderboard_name = await ensureLeaderboardName(db, u.id);
   }
 
-  const [weekly, allTime] = await Promise.all([
+  const [weekly, allTime, inPeriod] = await Promise.all([
     countedByUser(db, userId, start, to),
     countedByUser(db, userId, 0, to),
+    period === 'week' ? null : period === 'all' ? null : countedByUser(db, userId, from, to),
   ]);
+  const periodCounts = period === 'week' ? weekly : period === 'all' ? allTime : inPeriod!;
 
   const { results: dayRows } = await db
     .prepare(
@@ -141,6 +158,7 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     return {
       id: u.id,
       name: u.leaderboard_name ?? 'Player',
+      xp: xpFor(periodCounts.get(u.id) ?? 0),
       weeklyXp: xpFor(weekly.get(u.id) ?? 0),
       totalXp,
       level: levelFor(totalXp),
@@ -148,12 +166,14 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
     };
   });
 
-  const ranked = [...rows].sort((a, b) => b.weeklyXp - a.weeklyXp || b.totalXp - a.totalXp || a.name.localeCompare(b.name));
+  const ranked = [...rows].sort((a, b) => b.xp - a.xp || b.totalXp - a.totalXp || a.name.localeCompare(b.name));
 
   const entries: LeaderboardEntry[] = ranked.slice(0, MAX_ENTRIES).map((r, i) => ({
     rank: i + 1,
     name: r.name,
+    xp: r.xp,
     weeklyXp: r.weeklyXp,
+    totalXp: r.totalXp,
     level: r.level,
     streak: r.streak,
     isMe: r.id === userId,
@@ -162,10 +182,13 @@ export async function getLeaderboard(db: D1DatabaseLike, userId: string, now: nu
   const mine = rows.find((r) => r.id === userId);
   const myIndex = ranked.findIndex((r) => r.id === userId);
   return {
+    period,
+    periodStart: from,
     weekStart: start,
     entries,
     me: {
       name: mine?.name ?? 'Player',
+      xp: mine?.xp ?? 0,
       weeklyXp: mine?.weeklyXp ?? 0,
       totalXp: mine?.totalXp ?? 0,
       level: mine?.level ?? 1,

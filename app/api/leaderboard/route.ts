@@ -7,10 +7,11 @@ import {
   LeaderboardNameError,
   setLeaderboardName,
 } from '@/lib/db/leaderboardRepository';
+import { parseLeaderboardPeriod } from '@/lib/progress/xp';
 
 export const dynamic = 'force-dynamic';
 
-/** ?me=1 returns only the caller's own row: name, XP, level, streak and weekly rank (account card, profile). */
+/** ?period=week|month|all picks the ranking window (default week). ?me=1 returns only the caller's own row: name, XP, level, streak and weekly rank (account card, profile). */
 export async function GET(request: NextRequest) {
   return withStudyUser('leaderboard GET', async ({ db, userId }) => {
     if (request.nextUrl.searchParams.get('me')) {
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
       const { me } = await getLeaderboard(db, userId, Date.now());
       return NextResponse.json({ success: true, data: { ...me, name } });
     }
-    return NextResponse.json({ success: true, data: await getLeaderboard(db, userId, Date.now()) });
+    return NextResponse.json({ success: true, data: await getLeaderboard(db, userId, Date.now(), parseLeaderboardPeriod(request.nextUrl.searchParams.get('period'))) });
   });
 }
 

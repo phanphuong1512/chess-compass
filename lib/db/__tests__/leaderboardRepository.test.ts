@@ -118,3 +118,18 @@ describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavail
     assert.equal(await setLeaderboardName(db, 'alice', 'KNIGHT'), 'KNIGHT', 'own name in new case is fine');
   });
 });
+
+describe('leaderboard periods', { skip: !DatabaseSync }, () => {
+  test('all-time ranks by total XP and month by this month', async () => {
+    const db = freshDb();
+    await seed(db);
+    const all = await getLeaderboard(db, 'alice', NOW, 'all');
+    assert.equal(all.period, 'all');
+    assert.equal(all.periodStart, 0);
+    assert.deepEqual(all.entries.map((e) => e.xp), all.entries.map((e) => e.totalXp));
+    assert.ok(all.entries.every((e, i, xs) => i === 0 || xs[i - 1].xp >= e.xp));
+    const month = await getLeaderboard(db, 'alice', NOW, 'month');
+    assert.equal(month.periodStart, Date.UTC(2026, 11, 1));
+    for (const e of month.entries) assert.ok(e.xp >= e.weeklyXp && e.xp <= e.totalXp);
+  });
+});

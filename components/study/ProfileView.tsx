@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import Link from 'next/link';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Flame, Hash, Medal, Sparkles, Trophy } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -166,9 +165,6 @@ export default function ProfileView() {
                 {unlocked} / {achievements.length}
               </span>
             </h2>
-            <Link href="/achievements" className="text-xs font-semibold text-ink hover:underline">
-              {t('View all')}
-            </Link>
           </div>
           <AchievementGrid achievements={achievements} />
         </section>

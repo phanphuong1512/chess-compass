@@ -51,3 +51,14 @@ test('bestStreakFor finds the longest run of days', async () => {
   assert.equal(bestStreakFor([9, 1, 2, 3, 3, 7, 8]), 3);
   assert.equal(bestStreakFor([10, 11, 12, 13, 1, 2]), 4);
 });
+
+test('period windows: week, month, all time', async () => {
+  const { periodStart, monthStart, parseLeaderboardPeriod } = await import('../xp');
+  const t = Date.UTC(2026, 11, 9, 15);
+  assert.equal(monthStart(t), Date.UTC(2026, 11, 1));
+  assert.equal(periodStart('week', t), Date.UTC(2026, 11, 7));
+  assert.equal(periodStart('month', t), Date.UTC(2026, 11, 1));
+  assert.equal(periodStart('all', t), 0);
+  assert.equal(parseLeaderboardPeriod('month'), 'month');
+  assert.equal(parseLeaderboardPeriod('bogus'), 'week');
+});

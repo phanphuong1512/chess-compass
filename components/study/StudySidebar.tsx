@@ -10,7 +10,6 @@ import {
   ChartBar,
   Books,
   Trophy,
-  Medal,
   Fire,
   CaretUp,
   UserCircle,
@@ -25,7 +24,6 @@ import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import SettingsMenu, { LanguageRow, ThemeSwitchRow } from './SettingsMenu';
 import { GoogleSignInButton } from './AuthGate';
 import { usePopover } from './usePopover';
-import LeaderboardNameEditor from './LeaderboardNameEditor';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
 import { XP_PER_LEVEL } from '@/lib/progress/xp';
@@ -88,7 +86,6 @@ export default function StudySidebar({
       label: tk('Community'),
       items: [
         { id: 'leaderboard', label: tk('Leaderboard'), Icon: Trophy },
-        { id: 'achievements', label: tk('Achievements'), Icon: Medal },
       ],
     },
   ];
@@ -185,7 +182,6 @@ export default function StudySidebar({
                   <GearSix size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
                   {t('Settings')}
                 </Link>
-                <LeaderboardNameEditor />
                 <ThemeSwitchRow />
                 <LanguageRow />
                 <div className="my-1 border-t border-line" />

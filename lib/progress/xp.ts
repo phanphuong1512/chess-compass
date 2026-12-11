@@ -24,6 +24,23 @@ export function weekStart(now: number): number {
   return (day - ((day + 3) % 7)) * DAY_MS;
 }
 
+/** 1st of the month 00:00 UTC for the month holding `now`. */
+export function monthStart(now: number): number {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+}
+
+export type LeaderboardPeriod = 'week' | 'month' | 'all';
+
+export function parseLeaderboardPeriod(raw: unknown): LeaderboardPeriod {
+  return raw === 'month' || raw === 'all' ? raw : 'week';
+}
+
+/** Start of the ranking window; 0 for all time. */
+export function periodStart(period: LeaderboardPeriod, now: number): number {
+  return period === 'week' ? weekStart(now) : period === 'month' ? monthStart(now) : 0;
+}
+
 export interface ReviewEvent {
   cardId: string;
   reviewedAt: number;
