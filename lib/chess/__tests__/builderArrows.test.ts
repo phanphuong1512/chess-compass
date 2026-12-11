@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeBuilderArrows } from '../builderArrows';
+import { computeBuilderArrows, computeRepertoireFocusArrows } from '../builderArrows';
 import type { CandidateMoveRecommendation } from '../chessbookBuilder';
 
 function makeCandidate(
@@ -77,5 +77,100 @@ describe('builderArrows', () => {
       options: { showMostPopular: false, showBestWinRate: false },
     });
     assert.deepEqual(arrows, []);
+  });
+
+  it('shows only the repertoire move with opening name at start position on your turn', () => {
+    const candidates = [
+      makeCandidate('e4', 'e2e4', 1000, 48, 32, 23),
+      makeCandidate('Nf3', 'g1f3', 200, 10, 33, 22),
+      makeCandidate('c4', 'c2c4', 150, 8, 31, 23),
+    ];
+
+    const arrows = computeRepertoireFocusArrows({
+      repertoireEdges: [{ uci: 'c2c4', san: 'c4' }],
+      candidates,
+      sideToMove: 'white',
+      repertoireColor: 'white',
+      repertoireName: 'English Opening',
+      isStartingPosition: true,
+    });
+
+    assert.equal(arrows.length, 1);
+    assert.equal(arrows[0].from, 'c2');
+    assert.equal(arrows[0].to, 'c4');
+    assert.equal(arrows[0].badge, 'English Opening');
+    assert.equal(arrows[0].badgeTone, 'repertoire');
+  });
+
+  it('shows 100% badge on your turn with a single move past move 0', () => {
+    const arrows = computeRepertoireFocusArrows({
+      repertoireEdges: [{ uci: 'g1f3', san: 'Nf3' }],
+      candidates: [makeCandidate('Nf3', 'g1f3', 300, 40, 34, 20)],
+      sideToMove: 'white',
+      repertoireColor: 'white',
+      repertoireName: 'English Opening',
+      isStartingPosition: false,
+    });
+
+    assert.equal(arrows.length, 1);
+    assert.equal(arrows[0].badge, '100%');
+    assert.equal(arrows[0].badgeTone, 'repertoire');
+  });
+
+  it('shows top 3 opponent replies sorted by % play rate when opponent has multiple replies', () => {
+    const candidates = [
+      makeCandidate('e5', 'e7e5', 460, 46, 30, 28),
+      makeCandidate('Nf6', 'g8f6', 250, 25, 31, 25),
+      makeCandidate('c5', 'c7c5', 190, 19, 33, 27),
+      makeCandidate('g6', 'g7g6', 50, 5, 35, 22),
+    ];
+
+    const arrows = computeRepertoireFocusArrows({
+      repertoireEdges: [
+        { uci: 'g7g6', san: 'g6' },
+        { uci: 'e7e5', san: 'e5' },
+        { uci: 'c7c5', san: 'c5' },
+        { uci: 'g8f6', san: 'Nf6' },
+      ],
+      candidates,
+      sideToMove: 'black',
+      repertoireColor: 'white',
+    });
+
+    assert.equal(arrows.length, 3);
+    assert.deepEqual(
+      arrows.map((a) => ({ to: a.to, badge: a.badge, tone: a.badgeTone })),
+      [
+        { to: 'e5', badge: '46%', tone: 'popular' },
+        { to: 'f6', badge: '25%', tone: 'popular' },
+        { to: 'c5', badge: '19%', tone: 'popular' },
+      ]
+    );
+  });
+
+  it('shows up to 3 common opponent candidate replies at a repertoire leaf', () => {
+    const candidates = [
+      makeCandidate('d5', 'd7d5', 400, 42, 30, 29),
+      makeCandidate('e6', 'e7e6', 300, 31, 31, 26),
+      makeCandidate('c6', 'c7c6', 150, 16, 33, 25),
+      makeCandidate('a6', 'a7a6', 50, 5, 40, 20),
+    ];
+
+    const arrows = computeRepertoireFocusArrows({
+      repertoireEdges: [],
+      candidates,
+      sideToMove: 'black',
+      repertoireColor: 'white',
+    });
+
+    assert.equal(arrows.length, 3);
+    assert.deepEqual(
+      arrows.map((a) => ({ to: a.to, badge: a.badge })),
+      [
+        { to: 'd5', badge: '42%' },
+        { to: 'e6', badge: '31%' },
+        { to: 'c6', badge: '16%' },
+      ]
+    );
   });
 });

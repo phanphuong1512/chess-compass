@@ -22,7 +22,7 @@ export interface LiveEngineSettings {
 }
 
 export const DEFAULT_LIVE_ENGINE_SETTINGS: LiveEngineSettings = {
-  enabled: true,
+  enabled: false,
   depth: 22,
   multiPv: 3,
   showArrows: true,
@@ -167,10 +167,7 @@ function readStoredSettings(): LiveEngineSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) {
-      const isMobileViewport = typeof window.innerWidth === 'number' && window.innerWidth < 768;
-      return isMobileViewport
-        ? { ...DEFAULT_LIVE_ENGINE_SETTINGS, enabled: false }
-        : DEFAULT_LIVE_ENGINE_SETTINGS;
+      return DEFAULT_LIVE_ENGINE_SETTINGS;
     }
     const parsed = JSON.parse(raw) as Partial<LiveEngineSettings>;
     return {

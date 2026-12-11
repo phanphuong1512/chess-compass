@@ -117,6 +117,7 @@ import { rankPositionMoves } from '@/lib/chess/chessbookBuilder';
 import {
   BUILDER_ARROW_OPTIONS_KEY,
   computeBuilderArrows,
+  computeRepertoireFocusArrows,
   DEFAULT_BUILDER_ARROW_OPTIONS,
   type BoardArrow,
   type BuilderArrowOptions,
@@ -424,9 +425,13 @@ export default function StudyWorkspace() {
     }
   }, [currentFen]);
 
-  // Dynamic suggested arrows: hover preview + builder (popular & highest win%) + repertoire + engine
+  // Dynamic suggested arrows:
+  // - Engine OFF: focused repertoire moves (opening name / 100% on your turn; top 3 opponent replies with % on theirs).
+  // - Engine ON: also overlays community database Most Popular / Highest Win% and Engine best moves.
   const boardArrows = useMemo(() => {
     const arrows: BoardArrow[] = [];
+    const engineOn = liveEngineActive && liveEngine.settings.enabled;
+
     if (hoverPreviewUci && hoverPreviewUci.length >= 4) {
       arrows.push({
         from: hoverPreviewUci.slice(0, 2),
@@ -435,37 +440,41 @@ export default function StudyWorkspace() {
       });
     }
 
-    const builderArrows = computeBuilderArrows({
-      candidates: dockCandidateMoves,
-      sideToMove,
-      options: arrowOptions,
-    });
-    for (const bArrow of builderArrows) {
-      if (!arrows.some((a) => a.from === bArrow.from && a.to === bArrow.to)) {
-        arrows.push(bArrow);
-      }
-    }
-
-    if (arrowOptions.showRepertoire) {
+    if (arrowOptions.showRepertoire && activeRepertoire) {
       const currentNodeEdges = allEdges.filter(
         (e) => e.fromNodeId === currentNodeId && e.repertoireId === activeRepertoireId
       );
-      if (currentNodeEdges.length > 0) {
-        const topEdge = currentNodeEdges[0];
-        if (!arrows.some((a) => a.from === topEdge.uci.slice(0, 2) && a.to === topEdge.uci.slice(2, 4))) {
-          arrows.push({
-            from: topEdge.uci.slice(0, 2),
-            to: topEdge.uci.slice(2, 4),
-            color: '#10B981',
-          });
+      const repArrows = computeRepertoireFocusArrows({
+        repertoireEdges: currentNodeEdges,
+        candidates: dockCandidateMoves,
+        sideToMove,
+        repertoireColor: activeRepertoire.color,
+        repertoireName: activeRepertoire.name,
+        isStartingPosition: currentFen === STARTING_FEN,
+      });
+      for (const rArrow of repArrows) {
+        if (!arrows.some((a) => a.from === rArrow.from && a.to === rArrow.to)) {
+          arrows.push(rArrow);
+        }
+      }
+    }
+
+    if (engineOn) {
+      const builderArrows = computeBuilderArrows({
+        candidates: dockCandidateMoves,
+        sideToMove,
+        options: arrowOptions,
+      });
+      for (const bArrow of builderArrows) {
+        if (!arrows.some((a) => a.from === bArrow.from && a.to === bArrow.to)) {
+          arrows.push(bArrow);
         }
       }
     }
 
     if (
+      engineOn &&
       arrowOptions.showEngine &&
-      liveEngineActive &&
-      liveEngine.settings.enabled &&
       liveEngine.settings.showArrows
     ) {
       for (const engArrow of liveEngine.bestMoveArrows) {
@@ -483,6 +492,8 @@ export default function StudyWorkspace() {
     allEdges,
     currentNodeId,
     activeRepertoireId,
+    activeRepertoire,
+    currentFen,
     liveEngineActive,
     liveEngine.settings.enabled,
     liveEngine.settings.showArrows,
@@ -2033,23 +2044,29 @@ export default function StudyWorkspace() {
                         <div className="flex flex-wrap items-center gap-1">
                           <span className="text-fg-3 mr-1">{t('Arrows:')}</span>
                           {([
-                            { key: 'showMostPopular', label: t('Most popular'), dot: 'bg-warn' },
-                            { key: 'showBestWinRate', label: t('Highest win%'), dot: 'bg-win' },
-                            { key: 'showRepertoire', label: t('Repertoire'), dot: 'bg-win/60' },
-                            { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]' },
+                            { key: 'showRepertoire', label: t('Repertoire'), dot: 'bg-win', needsEngine: false },
+                            { key: 'showMostPopular', label: t('Most popular'), dot: 'bg-warn', needsEngine: true },
+                            { key: 'showBestWinRate', label: t('Highest win%'), dot: 'bg-win', needsEngine: true },
+                            { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]', needsEngine: true },
                           ] as const).map((item) => {
                             const active = arrowOptions[item.key];
+                            const gatedOff = item.needsEngine && !liveEngine.settings.enabled;
                             return (
                               <button
                                 key={item.key}
                                 type="button"
                                 aria-pressed={active}
+                                title={
+                                  gatedOff
+                                    ? t('Turn on Engine to show community database and engine arrows')
+                                    : undefined
+                                }
                                 onClick={() => toggleArrowOption(item.key)}
                                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition-colors cursor-pointer ${
                                   active
                                     ? 'border-line-strong bg-surface text-fg'
                                     : 'border-transparent bg-sunken/70 text-fg-3 hover:text-fg-2'
-                                }`}
+                                } ${gatedOff ? 'opacity-50' : ''}`}
                               >
                                 <span className={`h-1.5 w-1.5 rounded-full ${active ? item.dot : 'bg-fg-3/50'}`} />
                                 <span>{item.label}</span>

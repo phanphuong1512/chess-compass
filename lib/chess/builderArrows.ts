@@ -113,3 +113,142 @@ export function computeBuilderArrows(params: {
 
   return arrows;
 }
+
+/**
+ * Focused repertoire-first arrows used when Engine is off (and as the base layer when on):
+ * - Your turn: shows your repertoire move(s) (100% or opening name on move 0) — never unchosen global moves.
+ * - Opponent's turn: shows up to 3 common opponent responses with their frequency %.
+ */
+export function computeRepertoireFocusArrows(params: {
+  repertoireEdges: Array<{ uci: string; san: string }>;
+  candidates: CandidateMoveRecommendation[];
+  sideToMove: 'white' | 'black';
+  repertoireColor: 'white' | 'black';
+  repertoireName?: string;
+  isStartingPosition?: boolean;
+  maxOpponentArrows?: number;
+}): BoardArrow[] {
+  const {
+    repertoireEdges,
+    candidates,
+    sideToMove,
+    repertoireColor,
+    repertoireName,
+    isStartingPosition = false,
+    maxOpponentArrows = 3,
+  } = params;
+
+  const byUci = new Map(candidates.map((c) => [c.uci, c]));
+  const validEdges = repertoireEdges.filter((e) => e.uci.length >= 4);
+
+  if (sideToMove === repertoireColor) {
+    if (validEdges.length === 0) return [];
+
+    if (validEdges.length === 1) {
+      const edge = validEdges[0];
+      const trimmedName = repertoireName?.trim() ?? '';
+      const badge =
+        isStartingPosition && trimmedName.length > 0 && trimmedName.length <= 20
+          ? trimmedName
+          : '100%';
+      return [
+        {
+          from: edge.uci.slice(0, 2),
+          to: edge.uci.slice(2, 4),
+          color: '#10B981',
+          badge,
+          badgeTone: 'repertoire',
+          label: `${edge.san} · ${badge}`,
+        },
+      ];
+    }
+
+    const totalRate = validEdges.reduce(
+      (sum, edge) => sum + (byUci.get(edge.uci)?.playRatePct ?? 0),
+      0
+    );
+    const ranked = validEdges
+      .map((edge, idx) => ({
+        edge,
+        idx,
+        rate: byUci.get(edge.uci)?.playRatePct ?? 0,
+      }))
+      .sort((a, b) => (b.rate !== a.rate ? b.rate - a.rate : a.idx - b.idx))
+      .slice(0, 3);
+
+    return ranked.map(({ edge, rate }) => {
+      const pct =
+        totalRate > 0
+          ? Math.round((rate / totalRate) * 100)
+          : Math.round(100 / validEdges.length);
+      const badge = `${pct}%`;
+      return {
+        from: edge.uci.slice(0, 2),
+        to: edge.uci.slice(2, 4),
+        color: '#10B981',
+        badge,
+        badgeTone: 'repertoire',
+        label: `${edge.san} · ${badge}`,
+      };
+    });
+  }
+
+  // Opponent's turn: highlight up to 3 common replies with their frequency %.
+  const limit = Math.max(1, maxOpponentArrows);
+
+  if (validEdges.length > 0) {
+    const ranked = validEdges
+      .map((edge, idx) => {
+        const cand = byUci.get(edge.uci);
+        return {
+          edge,
+          idx,
+          playRatePct: cand?.playRatePct ?? 0,
+          totalGames: cand?.totalGames ?? 0,
+        };
+      })
+      .sort((a, b) => {
+        if (b.playRatePct !== a.playRatePct) return b.playRatePct - a.playRatePct;
+        if (b.totalGames !== a.totalGames) return b.totalGames - a.totalGames;
+        return a.idx - b.idx;
+      })
+      .slice(0, limit);
+
+    const hasStats = ranked.some((r) => r.playRatePct > 0);
+    return ranked.map((item) => {
+      const pct = hasStats
+        ? Math.round(item.playRatePct)
+        : Math.round(100 / ranked.length);
+      const badge = `${pct}%`;
+      return {
+        from: item.edge.uci.slice(0, 2),
+        to: item.edge.uci.slice(2, 4),
+        color: '#F59E0B',
+        badge,
+        badgeTone: 'popular',
+        label: `${item.edge.san} · ${badge}`,
+      };
+    });
+  }
+
+  const topCandidates = candidates
+    .filter((c) => c.uci.length >= 4 && c.totalGames > 0)
+    .sort((a, b) => {
+      if (b.playRatePct !== a.playRatePct) return b.playRatePct - a.playRatePct;
+      return b.totalGames - a.totalGames;
+    })
+    .slice(0, limit);
+
+  return topCandidates.map((c) => {
+    const pct = Math.round(c.playRatePct);
+    const badge = `${pct}%`;
+    return {
+      from: c.uci.slice(0, 2),
+      to: c.uci.slice(2, 4),
+      color: '#F59E0B',
+      badge,
+      badgeTone: 'popular',
+      label: `${c.san} · ${badge}`,
+    };
+  });
+}
