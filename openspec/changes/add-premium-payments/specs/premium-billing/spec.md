@@ -1,13 +1,13 @@
 ## ADDED Requirements
 
 ### Requirement: Premium plans priced on the server
-The system SHALL offer Premium for 30 days at 19.000đ, 180 days at 100.000đ, 365 days at
-200.000đ and for life at 300.000đ, from one server-side table that the pricing page reads. An
+The system SHALL offer Premium for 30 days at 18.000đ, 180 days at 99.000đ, 365 days at
+199.000đ and for life at 299.000đ, from one server-side table that the pricing page reads. An
 order SHALL be priced from that table only; any amount sent by the client SHALL be ignored.
 
 #### Scenario: Client sends its own amount
 - **WHEN** a signed-in user creates an order with plan `premium_1m` and amount 1
-- **THEN** the order's amount is 19.000đ
+- **THEN** the order's amount is 18.000đ
 
 #### Scenario: Same plan twice
 - **WHEN** a user presses Pay twice for the same plan while the first order is still open

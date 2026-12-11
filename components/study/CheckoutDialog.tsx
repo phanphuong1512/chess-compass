@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, Check, CheckCircle2, Clock, Copy, Loader2, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Loader2, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { formatVnd } from '@/lib/billing/format';
 import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
@@ -270,12 +270,56 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
           )}
 
           {phase.kind === 'paid' && (
-            <div className="flex h-[20rem] flex-col items-center justify-center gap-3 text-center" role="status">
-              <CheckCircle2 size={36} className="text-win" aria-hidden="true" />
-              <p className="text-base font-bold">{t('Payment received. Premium is on.')}</p>
-              <button type="button" onClick={onClose} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong">
-                {t('Done')}
-              </button>
+            <div className="mx-auto flex max-w-md flex-col items-center py-2 text-center" role="status">
+              <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-win/12 ring-1 ring-win/40" aria-hidden="true">
+                <Crown size={28} className="text-win" />
+                <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-win text-surface ring-4 ring-surface">
+                  <Check size={14} strokeWidth={3} />
+                </span>
+              </span>
+              <h3 className="mt-4 font-narrow text-2xl font-bold text-fg">{t('Premium is on')}</h3>
+              <p className="mt-1 text-sm text-fg-2">{t('Payment received. Thank you for supporting Chess Compass.')}</p>
+
+              <dl className="mt-5 w-full divide-y divide-line overflow-hidden rounded-xl border border-line text-sm">
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <dt className="text-fg-3">{t('Package')}</dt>
+                  <dd className="font-semibold text-fg">{t(phase.order.planName)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <dt className="text-fg-3">{t('Amount')}</dt>
+                  <dd className="font-semibold text-fg tabular-nums">{formatVnd(locale, phase.order.amount)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <dt className="text-fg-3">{t('Order code')}</dt>
+                  <dd className="font-mono text-xs font-semibold tracking-wide text-fg">{phase.order.orderCode}</dd>
+                </div>
+              </dl>
+
+              <ul className="mt-4 grid w-full grid-cols-1 gap-2 text-left text-xs text-fg-2 sm:grid-cols-2">
+                {[t('Unlimited repertoire lines'), t('Every library chapter'), t('Unlimited scouting'), t('Stockfish review for every game')].map((perk) => (
+                  <li key={perk} className="flex items-center gap-2 rounded-lg bg-fg/[0.04] px-3 py-2">
+                    <Check size={13} className="shrink-0 text-win" aria-hidden="true" />
+                    {perk}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-6 flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg border border-line-strong px-5 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-ink"
+                >
+                  {t('Close')}
+                </button>
+                <a
+                  href="/library"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong"
+                >
+                  {t('Open every chapter')}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </a>
+              </div>
             </div>
           )}
 

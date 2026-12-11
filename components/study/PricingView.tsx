@@ -166,7 +166,7 @@ export default function PricingView() {
     setCheckout(id);
   };
 
-  const RowBuy = ({ plan, className }: { plan: Plan; className: string }) => (
+  const RowBuy = ({ plan, className, label }: { plan: Plan; className: string; label?: string }) => (
     <button
       type="button"
       onClick={() => buy(plan.id)}
@@ -182,7 +182,7 @@ export default function PricingView() {
         t('Sign in')
       ) : (
         <>
-          {t('Buy now')}
+          {label ?? t('Buy now')}
           <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </>
       )}
@@ -225,10 +225,12 @@ export default function PricingView() {
       )}
 
       {/* Plans on the left as rows, Free vs Premium on the right; both reach into the page gutter at xl. */}
-      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:-mx-16 2xl:mx-auto">
+      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-start gap-6 xl:-mx-16 xl:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] 2xl:mx-auto">
         <div className="min-w-0 space-y-2.5" aria-label={t('Plans')}>
           {ROWS.map(({ id, Icon, title, eyebrow, tone, featured }) => {
             const plan = id === 'free' ? null : planOf(id);
+            // The row of the plan the account is on now: Free, or the Premium plan it last bought.
+            const current = Boolean(user) && (user?.isPremium ? (user.isLifetime ? 'premium_lifetime' : user.plan) === id : id === 'free');
             const price = plan ? priceOf(plan) : 0;
             const pm = plan && plan.months && plan.months > 1 ? perMonth({ amount: price, months: plan.months }) : null;
             const gift = plan ? freeMonths(plan) : 0;
@@ -243,17 +245,23 @@ export default function PricingView() {
             return (
               <article
                 key={id}
-                className={`relative flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 sm:flex-nowrap ${
-                  featured ? 'border-2 border-ink' : id === 'premium_lifetime' ? 'border border-warn/50' : 'border border-line'
+                className={`relative flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-3.5 py-3 sm:flex-nowrap ${
+                  current ? 'border-2 border-win' : featured ? 'border-2 border-ink' : id === 'premium_lifetime' ? 'border border-warn/50' : 'border border-line'
                 }`}
+                aria-current={current ? 'true' : undefined}
               >
-                {featured && (
+                {current ? (
+                  <span className="absolute -top-2.5 right-4 inline-flex items-center gap-1 rounded-full bg-win px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-surface">
+                    <Check size={11} strokeWidth={3} aria-hidden="true" />
+                    {t('Current plan')}
+                  </span>
+                ) : featured && (
                   <span className="absolute -top-2.5 right-4 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-ink">
                     {t('Best value')}
                   </span>
                 )}
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone.tile}`}>
-                  <Icon size={19} aria-hidden="true" />
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone.tile}`}>
+                  <Icon size={17} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className={`text-[10px] font-bold uppercase leading-4 tracking-wide ${tone.eyebrow}`}>{t(eyebrow)}</p>
@@ -274,12 +282,12 @@ export default function PricingView() {
                     )}
                   </p>
                 </div>
-                <div className="w-full shrink-0 sm:w-[6.5rem]">
+                <div className="w-full shrink-0 sm:w-[5.75rem]">
                   {plan ? (
-                    <RowBuy plan={plan} className={tone.button} />
+                    <RowBuy plan={plan} className={tone.button} label={current ? t('Extend') : undefined} />
                   ) : (
                     <span className="flex h-9 items-center justify-center rounded-full bg-fg/[0.06] px-2 text-center text-xs font-bold text-fg-3">
-                      {user && !user.isPremium ? t('Your plan') : t('Free')}
+                      {current ? t('Your plan') : t('Free')}
                     </span>
                   )}
                 </div>
@@ -298,19 +306,23 @@ export default function PricingView() {
           </p>
         </div>
 
-        <section aria-labelledby="compare-heading" className="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:sticky lg:top-6">
+        <section aria-labelledby="compare-heading" className="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-6 xl:sticky xl:top-6">
           <h2 id="compare-heading" className="sr-only">{t('Compare in detail')}</h2>
-          <table className="w-full table-fixed text-[13px]">
+          <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
             <thead>
-              <tr className="border-b border-line">
-                <th scope="col" className="w-[46%] pb-3 text-left text-xs font-semibold text-fg-2">{t('Feature')}</th>
-                <th scope="col" className="pb-3 text-center align-bottom">
+              <tr>
+                <th scope="col" className="w-[42%] border-b border-line pb-4 text-left align-bottom text-xs font-semibold uppercase tracking-wide text-fg-3">{t('Feature')}</th>
+                <th scope="col" className="border-b border-line px-2 pb-4 pt-3 text-center align-bottom">
                   <span className="block text-sm font-bold text-fg">{t('Free')}</span>
+                  <span className="mt-0.5 block text-xs font-medium text-fg-3 tabular-nums">{formatVnd(locale, 0)}</span>
                 </th>
-                <th scope="col" className="pb-3 text-center align-bottom">
+                <th scope="col" className="rounded-t-xl border-b border-ink/30 bg-ink/[0.07] px-2 pb-4 pt-3 text-center align-bottom">
                   <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ink">
                     <Crown size={14} aria-hidden="true" />
                     {t('Premium')}
+                  </span>
+                  <span className="mt-0.5 block text-xs font-medium text-fg-2 tabular-nums">
+                    {t('from {price}', { price: shortVnd(locale, priceOf(planOf('premium_1m'))) })}
                   </span>
                 </th>
               </tr>
@@ -319,15 +331,17 @@ export default function PricingView() {
               {(data?.features ?? FEATURES).map((f) => {
                 const Icon = FEATURE_ICON[f.id] ?? Check;
                 return (
-                  <tr key={f.id} className="border-b border-line last:border-0">
-                    <th scope="row" className="py-2.5 pr-2 text-left font-medium text-fg">
+                  <tr key={f.id} className="group/row [&:last-child>*]:border-b-0">
+                    <th scope="row" className="border-b border-line py-3 pr-2 text-left font-medium text-fg">
                       <span className="flex items-center gap-2.5">
-                        <Icon size={15} className="shrink-0 text-fg-2" aria-hidden="true" />
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sunken">
+                          <Icon size={14} className="text-fg-2" aria-hidden="true" />
+                        </span>
                         {t(f.label)}
                       </span>
                     </th>
-                    <td className="py-2.5 text-center text-fg-2 tabular-nums"><Cell value={f.free} /></td>
-                    <td className="py-2.5 text-center font-semibold text-fg tabular-nums"><Cell value={f.premium} premium /></td>
+                    <td className="border-b border-line px-2 py-3 text-center text-fg-2 tabular-nums"><Cell value={f.free} /></td>
+                    <td className="border-b border-ink/15 bg-ink/[0.07] px-2 py-3 text-center font-semibold text-fg tabular-nums group-last/row:rounded-b-xl"><Cell value={f.premium} premium /></td>
                   </tr>
                 );
               })}

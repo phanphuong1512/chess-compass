@@ -1,14 +1,37 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Chess } from 'chess.js';
-import { Plus, Check, Search } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Layers,
+  ListTree,
+  Lock,
+  Plus,
+  Search,
+  Send,
+  Trophy,
+} from 'lucide-react';
 import MiniBoard from './MiniBoard';
+import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
+import {
+  FREE_CHAPTERS,
+  chapterAccess,
+  filterPgnByChapters,
+  freeChapterNames,
+  freeLineCount,
+  librarySections,
+  type LibrarySectionId,
+} from '@/lib/chess/library/access';
 import { OTHER_LINES } from '@/lib/chess/chapterTree';
-
+import { useAuth } from '@/lib/auth/useAuth';
 
 interface LibraryViewProps {
   /** Resolves false when nothing was saved (for example, the visitor is signed out). */
@@ -29,33 +52,44 @@ function diagram(course: LibraryCourse): { fen: string; lastMove?: [string, stri
   return { fen: chess.fen(), lastMove };
 }
 
+function courseFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const id = new URLSearchParams(window.location.search).get('course');
+  return id && MASTER_COURSES.some((c) => c.id === id) ? id : null;
+}
+
 export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProps) {
-  const { t, tp, num, locale } = useI18n();
-  const COLOR_LABEL = { all: t('All'), white: t('White'), black: t('Black') } as const;
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterColor, setFilterColor] = useState<'all' | 'white' | 'black'>('all');
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const limited = user?.limited === true;
+  const [courseId, setCourseId] = useState<string | null>(null);
   const [cloningId, setCloningId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
-
   const [error, setError] = useState<string | null>(null);
 
-  const q = searchTerm.toLowerCase();
-  const filteredCourses = MASTER_COURSES.filter((c) => {
-    const matchesSearch =
-      c.title.toLowerCase().includes(q) ||
-      courseText(c, locale).description.toLowerCase().includes(q) ||
-      c.moves.toLowerCase().includes(q) ||
-      c.chapters.some((ch) => ch.name.toLowerCase().includes(q));
-    const matchesColor = filterColor === 'all' || c.color === filterColor;
-    return matchesSearch && matchesColor;
-  });
+  // The open course lives in the URL (?course=…), so the back button returns to the list.
+  useEffect(() => {
+    setCourseId(courseFromUrl());
+    const sync = () => setCourseId(courseFromUrl());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+
+  const openCourse = useCallback((id: string | null) => {
+    const url = id ? `/library?course=${encodeURIComponent(id)}` : '/library';
+    window.history.pushState(null, '', url);
+    setCourseId(id);
+    setError(null);
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const handleClone = async (course: LibraryCourse) => {
     setCloningId(course.id);
     setError(null);
     try {
-      const pgn = await loadCoursePgn(course.id);
-      // The copy is the user's own repertoire, so its notes are written in the language in use.
+      let pgn = await loadCoursePgn(course.id);
+      // Free accounts copy the open chapters only; the locked ones stay in the library.
+      if (limited) pgn = filterPgnByChapters(pgn, freeChapterNames(course));
       const saved = await onAddCourseToRepertoire({ ...course, ...courseText(course, locale), pgn: localizeCoursePgn(pgn, locale) });
       if (saved !== false) setAddedIds((prev) => new Set(prev).add(course.id));
     } catch {
@@ -65,164 +99,500 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
     }
   };
 
+  const course = courseId ? MASTER_COURSES.find((c) => c.id === courseId) : undefined;
+
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-narrow text-3xl font-bold text-fg">{t('Opening library')}</h1>
-            <p className="mt-1 max-w-xl text-sm text-fg-2">
-              {t('Master-level repertoires built from the Lichess Masters database: every reply masters play often enough is covered, each of your moves is checked by engine, and the key positions explain the plan. Copy one, then edit and train it like your own.')}
-            </p>
-            <p className="mt-2 text-xs tabular-nums text-fg-3">
-              {tp(MASTER_COURSES.length, '{n} course', '{n} courses')} · {tp(MASTER_COURSES.reduce((s, c) => s + c.lines, 0), '{n} line', '{n} lines')}
-            </p>
+      <div className="mx-auto max-w-6xl">
+        {course ? (
+          <CourseDetail
+            course={course}
+            limited={limited}
+            added={addedIds.has(course.id)}
+            cloning={cloningId === course.id}
+            error={error}
+            onBack={() => openCourse(null)}
+            onAdd={() => handleClone(course)}
+          />
+        ) : (
+          <CourseBrowser onOpen={openCourse} limited={limited} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Browse                                                                                     */
+/* ------------------------------------------------------------------------------------------ */
+
+function CourseBrowser({ onOpen, limited }: { onOpen: (id: string) => void; limited: boolean }) {
+  const { t, tp, locale } = useI18n();
+  const [searchTerm, setSearchTerm] = useState('');
+  const q = searchTerm.trim().toLowerCase();
+
+  const SECTION_TITLE: Record<LibrarySectionId, string> = {
+    popular: t('Most popular'),
+    'white-e4': t('White · 1.e4'),
+    'white-other': t('White · 1.d4 and others'),
+    'black-e4': t('Black · against 1.e4'),
+    'black-other': t('Black · against 1.d4 and others'),
+  };
+
+  const matches = useMemo(
+    () =>
+      MASTER_COURSES.filter(
+        (c) =>
+          !q ||
+          c.title.toLowerCase().includes(q) ||
+          courseText(c, locale).description.toLowerCase().includes(q) ||
+          c.moves.toLowerCase().includes(q) ||
+          c.chapters.some((ch) => ch.name.toLowerCase().includes(q))
+      ),
+    [q, locale]
+  );
+  const sections = useMemo(() => librarySections(MASTER_COURSES), []);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-narrow text-3xl font-bold text-fg">{t('Opening library')}</h1>
+          <p className="mt-1 max-w-xl text-sm text-fg-2">
+            {t('Master-level repertoires built from the Lichess Masters database. Open a course to see its chapters, then copy it into your repertoire and train it like your own.')}
+          </p>
+          <p className="mt-2 text-xs tabular-nums text-fg-3">
+            {tp(MASTER_COURSES.length, '{n} course', '{n} courses')} · {tp(MASTER_COURSES.reduce((s, c) => s + c.lines, 0), '{n} line', '{n} lines')}
+          </p>
+        </div>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={t('Search openings…')}
+            aria-label={t('Search openings')}
+            name="library-search"
+            autoComplete="off"
+            className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink sm:w-64"
+          />
+        </div>
+      </div>
+
+      {q ? (
+        matches.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {matches.map((c) => (
+              <CourseTile key={c.id} course={c} limited={limited} onOpen={onOpen} />
+            ))}
           </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={t('Search openings…')}
-                aria-label={t('Search openings')}
-                name="library-search"
-                autoComplete="off"
-                className="w-48 rounded-lg border border-line-strong bg-surface py-1.5 pl-8 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
-              />
-            </div>
-            <div className="flex rounded-lg bg-sunken p-0.5 text-xs" role="group" aria-label={t('Colour')}>
-              {(['all', 'white', 'black'] as const).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={filterColor === c}
-                  onClick={() => setFilterColor(c)}
-                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                    filterColor === c ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-                  }`}
-                >
-                  {COLOR_LABEL[c]}
-                </button>
-              ))}
-            </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-fg-2">
+            {t('No course matches “{q}”.', { q: searchTerm.trim() })}
+          </p>
+        )
+      ) : (
+        sections.map((s) => (
+          <CourseRow key={s.id} title={SECTION_TITLE[s.id]} courses={s.courses} limited={limited} onOpen={onOpen} />
+        ))
+      )}
+    </div>
+  );
+}
+
+function CourseRow({
+  title,
+  courses,
+  limited,
+  onOpen,
+}: {
+  title: string;
+  courses: LibraryCourse[];
+  limited: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+
+  const measure = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    setEdges({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
+
+  const page = (dir: 1 | -1) => {
+    const el = scroller.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
+  };
+
+  const arrow = 'flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface text-fg-2 transition-colors hover:border-ink hover:text-fg disabled:opacity-35 disabled:hover:border-line-strong disabled:hover:text-fg-2';
+
+  return (
+    <section aria-label={title}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-fg">{title}</h2>
+        {!(edges.start && edges.end) && (
+          <div className="flex gap-1.5">
+            <button type="button" className={arrow} disabled={edges.start} onClick={() => page(-1)} aria-label={t('Previous')}>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button type="button" className={arrow} disabled={edges.end} onClick={() => page(1)} aria-label={t('Next')}>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
+        )}
+      </div>
+      <div
+        ref={scroller}
+        onScroll={measure}
+        className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {courses.map((c) => (
+          <div key={c.id} className="w-[168px] shrink-0 snap-start sm:w-[196px]">
+            <CourseTile course={c} limited={limited} onOpen={onOpen} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SideBadge({ color }: { color: 'white' | 'black' }) {
+  const { t } = useI18n();
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-1.5 py-0.5 text-2xs font-semibold text-fg-2">
+      <ChessKingIcon color={color} size={12} />
+      {color === 'white' ? t('White') : t('Black')}
+    </span>
+  );
+}
+
+function CourseTile({ course, limited, onOpen }: { course: LibraryCourse; limited: boolean; onOpen: (id: string) => void }) {
+  const { t, tp } = useI18n();
+  const { fen, lastMove } = useMemo(() => diagram(course), [course]);
+  const locked = course.chapters.length - FREE_CHAPTERS;
+
+  return (
+    <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-ink/50">
+      <div className="pointer-events-none overflow-hidden rounded-lg bg-sunken [&>*]:!h-auto [&>*]:!w-full [&>*]:aspect-square">
+        <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
+      </div>
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <SideBadge color={course.color} />
+        {locked > 0 && (
+          <span className="inline-flex items-center gap-1 text-2xs font-semibold text-warn" title={t('Some chapters need Premium')}>
+            {limited ? <Lock className="h-3 w-3" aria-hidden="true" /> : <Crown className="h-3 w-3" aria-hidden="true" />}
+            {t('Premium')}
+          </span>
+        )}
+      </div>
+      <h3 className="mt-1.5 text-sm font-semibold leading-snug text-fg">
+        <button
+          type="button"
+          onClick={() => onOpen(course.id)}
+          className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none group-focus-within:underline"
+        >
+          {course.title}
+        </button>
+      </h3>
+      <p className="mt-0.5 truncate text-xs tabular-nums text-fg-3">{course.moves}</p>
+      <p className="mt-auto pt-2 text-xs tabular-nums text-fg-2">
+        {tp(course.chapters.length, '{n} chapter', '{n} chapters')} · {tp(course.lines, '{n} line', '{n} lines')}
+      </p>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Detail                                                                                     */
+/* ------------------------------------------------------------------------------------------ */
+
+type Tab = 'about' | 'chapters' | 'feedback';
+
+function CourseDetail({
+  course,
+  limited,
+  added,
+  cloning,
+  error,
+  onBack,
+  onAdd,
+}: {
+  course: LibraryCourse;
+  limited: boolean;
+  added: boolean;
+  cloning: boolean;
+  error: string | null;
+  onBack: () => void;
+  onAdd: () => void;
+}) {
+  const { t, tp, num, locale } = useI18n();
+  const [tab, setTab] = useState<Tab>('chapters');
+  const { fen, lastMove } = useMemo(() => diagram(course), [course]);
+  const text = courseText(course, locale);
+  const chapters = chapterAccess(course);
+  const lockedCount = chapters.filter((c) => !c.free).length;
+  const copyLines = limited ? freeLineCount(course) : course.lines;
+
+  const stats = [
+    { Icon: Layers, label: t('Chapters'), value: num(course.chapters.length) },
+    { Icon: ListTree, label: t('Variations'), value: num(course.lines) },
+    { Icon: Trophy, label: t('Master games'), value: num(course.masterGames) },
+  ];
+
+  const TABS: Array<{ id: Tab; label: string }> = [
+    { id: 'about', label: t('About') },
+    { id: 'chapters', label: t('Chapters') },
+    { id: 'feedback', label: t('Feedback') },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <nav aria-label={t('Breadcrumb')} className="flex items-center gap-1.5 text-sm">
+        <button type="button" onClick={onBack} className="text-fg-2 transition-colors hover:text-fg">
+          {t('Library')}
+        </button>
+        <ChevronRight className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
+        <span className="truncate font-semibold text-fg">{course.title}</span>
+      </nav>
+
+      <header className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:p-6">
+        <div className="mx-auto w-full max-w-[240px] shrink-0 overflow-hidden rounded-xl bg-sunken sm:mx-0 [&>*]:!h-auto [&>*]:!w-full [&>*]:aspect-square">
+          <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={240} label={t('Position after {moves}', { moves: course.moves })} />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            <SideBadge color={course.color} />
+            <span className="text-xs tabular-nums text-fg-3">{course.moves}</span>
+          </div>
+          <h1 className="mt-2 font-narrow text-3xl font-bold leading-tight text-fg">{course.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">{text.description}</p>
+
+          <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+            {stats.map(({ Icon, label, value }) => (
+              <div key={label} className="flex items-center gap-2">
+                <Icon className="h-4 w-4 text-fg-3" aria-hidden="true" />
+                <dd className="text-sm font-semibold tabular-nums text-fg">{value}</dd>
+                <dt className="text-sm text-fg-3">{label}</dt>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+            <button
+              type="button"
+              disabled={added || cloning}
+              onClick={onAdd}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                added ? 'bg-win/10 text-win' : 'bg-ink text-on-ink hover:bg-ink-strong disabled:opacity-60'
+              }`}
+            >
+              {added ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {t('Added to your repertoires')}
+                </>
+              ) : cloning ? (
+                <span className="tabular-nums">{tp(copyLines, 'Adding {n} line…', 'Adding {n} lines…')}</span>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {t('Add to my repertoires')}
+                </>
+              )}
+            </button>
+            {limited && lockedCount > 0 && (
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-ink"
+              >
+                <Crown className="h-4 w-4 text-warn" aria-hidden="true" />
+                {t('Unlock all chapters')}
+              </Link>
+            )}
+          </div>
+          {limited && lockedCount > 0 && !added && (
+            <p className="mt-2 text-xs text-fg-3 tabular-nums">
+              {t('Free plan: you copy the first {free} chapters ({lines} lines). The other {locked} open with Premium.', {
+                free: Math.min(FREE_CHAPTERS, chapters.length),
+                lines: copyLines,
+                locked: lockedCount,
+              })}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-2 rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
+              {error}
+            </p>
+          )}
+        </div>
+      </header>
+
+      <div>
+        <div role="tablist" aria-label={course.title} className="flex gap-1 border-b border-line">
+          {TABS.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.id}
+              onClick={() => setTab(x.id)}
+              className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                tab === x.id ? 'border-ink text-fg' : 'border-transparent text-fg-3 hover:text-fg'
+              }`}
+            >
+              {x.label}
+            </button>
+          ))}
         </div>
 
-        {error && (
-          <p role="alert" className="rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
-            {error}
-          </p>
-        )}
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredCourses.map((course) => {
-            const isAdded = addedIds.has(course.id);
-            const isCloning = cloningId === course.id;
-            const { fen, lastMove } = diagram(course);
-            const text = courseText(course, locale);
-            const stats = [
-              { label: t('Lines'), value: num(course.lines) },
-              { label: t('Moves to learn'), value: num(course.positions) },
-              { label: t('Up to move'), value: String(course.maxDepth) },
-              { label: t('Master coverage'), value: `${num(course.coverage)}%` },
-            ];
-            const shownChapters = course.chapters.slice(0, 5);
-            const moreChapters = course.chapters.slice(5);
-
-            return (
-              <article
-                key={course.id}
-                className="flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-ink/50"
-              >
-                <div className="flex gap-4">
-                  <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={104} label={t('Position after {moves}', { moves: course.moves })} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-fg-3">{course.color === 'white' ? t('For White') : t('For Black')}</p>
-                    <h3 className="mt-0.5 text-base font-semibold leading-snug text-fg">{course.title}</h3>
-                    <p className="mt-1 text-sm tabular-nums text-fg-2">{course.moves}</p>
-                    <p className="mt-1 text-xs text-fg-3 tabular-nums">
-                      {tp(course.masterGames, '{n} master game', '{n} master games')} · {tp(course.ideas, '{n} annotated idea', '{n} annotated ideas')}
-                    </p>
+        <div role="tabpanel" className="pt-5">
+          {tab === 'about' && (
+            <div className="max-w-3xl space-y-4 text-sm leading-relaxed text-fg-2">
+              <section>
+                <h2 className="mb-1 text-sm font-semibold text-fg">{t('What this repertoire aims for')}</h2>
+                <p>{text.summary}</p>
+              </section>
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line text-center sm:grid-cols-4">
+                {[
+                  { label: t('Lines'), value: num(course.lines) },
+                  { label: t('Moves to learn'), value: num(course.positions) },
+                  { label: t('Up to move'), value: String(course.maxDepth) },
+                  { label: t('Master coverage'), value: `${num(course.coverage)}%` },
+                ].map((st) => (
+                  <div key={st.label} className="bg-surface px-2 py-3">
+                    <dd className="font-narrow text-xl font-bold text-fg tabular-nums">{st.value}</dd>
+                    <dt className="text-xs text-fg-3">{st.label}</dt>
                   </div>
-                </div>
+                ))}
+              </dl>
+              <p className="text-xs text-fg-3 tabular-nums">
+                {tp(course.ideas, '{n} annotated idea', '{n} annotated ideas')} · {tp(course.masterGames, '{n} master game', '{n} master games')}
+              </p>
+            </div>
+          )}
 
-                <dl className="mt-3 grid grid-cols-4 gap-px overflow-hidden rounded-lg border border-line bg-line text-center">
-                  {stats.map((st) => (
-                    <div key={st.label} className="bg-sunken px-1 py-1.5">
-                      <dd className="font-narrow text-base font-bold leading-tight text-fg tabular-nums">{st.value}</dd>
-                      <dt className="text-2xs leading-tight text-fg-3">{st.label}</dt>
+          {tab === 'chapters' && (
+            <ol className="overflow-hidden rounded-xl border border-line bg-surface">
+              {chapters.map((ch) => {
+                const locked = !ch.free && limited;
+                return (
+                  <li key={ch.name} className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
+                        locked ? 'bg-sunken text-fg-3' : 'bg-ink/10 text-ink'
+                      }`}
+                    >
+                      {ch.index}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={`truncate text-sm font-semibold ${locked ? 'text-fg-3' : 'text-fg'}`}>
+                        {ch.name === OTHER_LINES ? t(ch.name) : ch.name}
+                      </p>
+                      <p className="text-xs text-fg-3 tabular-nums">{tp(ch.lines, '{n} variation', '{n} variations')}</p>
                     </div>
-                  ))}
-                </dl>
-
-                <p className="mt-3 text-xs leading-relaxed text-fg-2">{text.description}</p>
-
-                <div className="mt-3 flex-1">
-                  <p className="text-2xs font-semibold uppercase tracking-wide text-fg-3">
-                    {tp(course.chapters.length, '{n} chapter', '{n} chapters')}
-                  </p>
-                  <ul className="mt-1 space-y-0.5 text-xs">
-                    {shownChapters.map((ch) => (
-                      <li key={ch.name} className="flex justify-between gap-2">
-                        <span className="truncate text-fg-2">{ch.name === OTHER_LINES ? t(ch.name) : ch.name}</span>
-                        <span className="shrink-0 tabular-nums text-fg-3">{ch.lines}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {moreChapters.length > 0 && (
-                    <details className="mt-0.5 text-xs">
-                      <summary className="cursor-pointer text-ink hover:text-ink-strong">
-                        {tp(moreChapters.length, '{n} more chapter', '{n} more chapters')}
-                      </summary>
-                      <ul className="mt-1 space-y-0.5">
-                        {moreChapters.map((ch) => (
-                          <li key={ch.name} className="flex justify-between gap-2">
-                            <span className="truncate text-fg-2">{ch.name === OTHER_LINES ? t(ch.name) : ch.name}</span>
-                            <span className="shrink-0 tabular-nums text-fg-3">{ch.lines}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  <details className="mt-2 text-xs">
-                    <summary className="cursor-pointer text-ink hover:text-ink-strong">{t('What this repertoire aims for')}</summary>
-                    <p className="mt-1 leading-relaxed text-fg-2">{text.summary}</p>
-                  </details>
-                </div>
-
-                <div className="mt-4">
-                  <button
-                    type="button"
-                    disabled={isAdded || isCloning}
-                    onClick={() => handleClone(course)}
-                    className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
-                      isAdded
-                        ? 'bg-win/10 text-win'
-                        : 'border border-line text-fg hover:border-ink hover:bg-ink hover:text-on-ink disabled:opacity-60'
-                    }`}
-                  >
-                    {isAdded ? (
-                      <>
-                        <Check className="h-4 w-4" aria-hidden="true" />
-                        <span>{t('Added to your repertoires')}</span>
-                      </>
-                    ) : isCloning ? (
-                      <span className="tabular-nums">{tp(course.lines, 'Adding {n} line…', 'Adding {n} lines…')}</span>
+                    {ch.free ? (
+                      <span className="rounded-md bg-win/10 px-2 py-0.5 text-xs font-semibold text-win">{t('Free')}</span>
+                    ) : locked ? (
+                      <Link
+                        href="/pricing"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-0.5 text-xs font-semibold text-fg-2 transition-colors hover:border-ink hover:text-fg"
+                      >
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        {t('Premium')}
+                      </Link>
                     ) : (
-                      <>
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                        <span>{t('Add to my repertoires')}</span>
-                      </>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn">
+                        <Crown className="h-3 w-3" aria-hidden="true" />
+                        {t('Premium')}
+                      </span>
                     )}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          {tab === 'feedback' && <CourseFeedback courseId={course.id} title={course.title} />}
         </div>
       </div>
     </div>
+  );
+}
+
+function CourseFeedback({ courseId, title }: { courseId: string; title: string }) {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const [message, setMessage] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = message.trim();
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (trimmed.length < 10) return;
+    setState('sending');
+    setError(null);
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: 'other', message: `[${title}] ${trimmed}`, page: `/library?course=${courseId}` }),
+      });
+      const body = (await res.json().catch(() => null)) as { success?: boolean; error?: string } | null;
+      if (!res.ok || !body?.success) throw new Error(body?.error || 'Could not send feedback.');
+      setState('sent');
+      setMessage('');
+    } catch (err) {
+      setError(t(err instanceof Error ? err.message : 'Could not send feedback.'));
+      setState('idle');
+    }
+  };
+
+  if (state === 'sent') {
+    return (
+      <p className="flex max-w-2xl items-center gap-2 rounded-xl border border-win/30 bg-win/10 px-4 py-3 text-sm text-win">
+        <Check className="h-4 w-4" aria-hidden="true" />
+        {t('Thanks, your feedback on this course was sent.')}
+      </p>
+    );
+  }
+
+  return (
+    <form onSubmit={send} className="max-w-2xl space-y-3">
+      <h2 className="text-sm font-semibold text-fg">{t('How can we make this course better?')}</h2>
+      <p className="text-sm text-fg-2">{t('A missing line, a move you disagree with, a chapter you want: tell us.')}</p>
+      <textarea
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        rows={4}
+        maxLength={2000}
+        disabled={!user}
+        placeholder={user ? t('Your feedback on {name}…', { name: title }) : t('Sign in to send feedback.')}
+        aria-label={t('Your feedback')}
+        className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-3 focus:border-ink disabled:opacity-60"
+      />
+      {error && (
+        <p role="alert" className="text-xs text-loss">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={!user || trimmed.length < 10 || state === 'sending'}
+        className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-50"
+      >
+        <Send className="h-4 w-4" aria-hidden="true" />
+        {state === 'sending' ? t('Sending…') : t('Send feedback')}
+      </button>
+    </form>
   );
 }

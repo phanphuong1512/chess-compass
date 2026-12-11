@@ -3,17 +3,24 @@
 import type { Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
-import { ArrowRight, RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
+import { ArrowRight, RotateCcw, Sparkles, Target, Check, X, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
-import { cardMix, drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
+import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
 import { InfoTip } from './InfoTip';
+import RepertoireCard from './RepertoireCard';
+import PremiumBanner from './PremiumBanner';
+import { useAuth } from '@/lib/auth/useAuth';
+import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
 import { findDuplicateFamilyGroups } from '@/lib/chess/openingFamily';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
 import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
 
 /** Set once the getting-started card is closed, so it stays closed. */
 const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
+/** Card order chosen by dragging, per user. */
+const ORDER_KEY = 'cc_repertoire_order';
+const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 
 /** Lv1 to Lv5: one hue, stronger as the interval grows. */
 const LEVEL_COLORS = ['bg-win/25', 'bg-win/45', 'bg-win/65', 'bg-win/85', 'bg-win'];
@@ -60,9 +67,33 @@ export default function RepertoireDashboard({
 
   const duplicateGroups = useMemo(() => findDuplicateFamilyGroups(repertoires), [repertoires]);
 
+  // Order set by dragging the cards; kept on this device.
+  const { user } = useAuth();
+  const orderKey = `${ORDER_KEY}:${user?.id ?? 'guest'}`;
+  const [order, setOrder] = useState<string[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  React.useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(orderKey) || '[]');
+      setOrder(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+    } catch {
+      setOrder([]);
+    }
+  }, [orderKey]);
+  const saveOrder = (next: string[]) => {
+    setOrder(next);
+    try {
+      localStorage.setItem(orderKey, JSON.stringify(next));
+    } catch {
+      // storage blocked: the order holds until reload
+    }
+  };
+
   // Group repertoires by White and Black
-  const whiteReps = useMemo(() => repertoires.filter((r) => r.color === 'white'), [repertoires]);
-  const blackReps = useMemo(() => repertoires.filter((r) => r.color === 'black'), [repertoires]);
+  const ordered = useMemo(() => applyOrder(repertoires, order), [repertoires, order]);
+  const whiteReps = useMemo(() => ordered.filter((r) => r.color === 'white'), [ordered]);
+  const blackReps = useMemo(() => ordered.filter((r) => r.color === 'black'), [ordered]);
 
   // Only positions the user is drilled on count: cards also exist for opponent moves.
   const targets = useMemo(() => drillTargets(repertoires, allEdges), [repertoires, allEdges]);
@@ -149,107 +180,88 @@ export default function RepertoireDashboard({
   ];
   const stepsDone = steps.filter((x) => x.done).length;
 
-  const renderCard = (rep: Repertoire) => {
-    const stats = getRepTelemetry(rep);
-    const mix = cardMix(stats.repCards, stats.totalLines);
+  const thumbnails = useMemo(() => {
+    const byRep = new Map<string, RepertoireEdge[]>();
+    for (const e of allEdges) {
+      const list = byRep.get(e.repertoireId);
+      if (list) list.push(e);
+      else byRep.set(e.repertoireId, [e]);
+    }
+    return new Map(repertoires.map((r) => [r.id, repertoireThumbnail(byRep.get(r.id) ?? [])]));
+  }, [repertoires, allEdges]);
 
-    return (
-      <article
-        key={rep.id}
-        className="group relative flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors duration-150 hover:border-ink/50"
-      >
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sunken" aria-hidden="true">
-            <ChessKingIcon color={rep.color} size={22} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-base font-semibold text-fg">
-              <button
-                type="button"
-                onClick={() => onSelectRepertoire(rep.id)}
-                className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none group-focus-within:underline"
-              >
-                {rep.name}
-              </button>
-            </h3>
-            <p className="mt-0.5 text-xs text-fg-3 tabular-nums">
-              {tp(stats.chaptersCount, '{n} chapter', '{n} chapters')}, {tp(stats.totalLines, '{n} position', '{n} positions')}
-            </p>
-          </div>
-          {stats.dueCount > 0 && (
-            <span className="shrink-0 rounded-md bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
-              {t('{n} due', { n: stats.dueCount })}
-            </span>
-          )}
-        </div>
-
-        <div className="mt-4">
-          <StackedBar
-            height={6}
-            segments={[
-              { value: mix.solid, className: 'bg-win', label: t('Solid') },
-              { value: mix.due, className: 'bg-ink', label: t('Due') },
-              { value: mix.learning, className: 'bg-warn', label: t('Learning') },
-              // Unstudied positions take their share of the bar, so 6 of 72 fills 6/72 of it.
-              { value: mix.unseen, className: 'bg-transparent', label: t('Not studied') },
-            ]}
-            label={t('{name}: {solid} solid, {due} due, {learning} learning, {unseen} not studied', { name: rep.name, solid: mix.solid, due: mix.due, learning: mix.learning, unseen: mix.unseen })}
-          />
-          <div className="mt-2 flex items-center justify-between text-xs">
-            <span className="text-fg-2 tabular-nums">
-              {t('{learned} of {total} learned', { learned: stats.learnedCount, total: stats.totalLines })}
-              {stats.mistakesCount > 0 && <span className="text-loss">{t(', {n} missed', { n: stats.mistakesCount })}</span>}
-            </span>
-            {onOpenPgnModal && (
-              <span className="relative z-10 flex items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenPgnModal(rep.id, 'import')}
-                  className="rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
-                  aria-label={t('Import PGN into {name}', { name: rep.name })}
-                  title={t('Import PGN')}
-                >
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenPgnModal(rep.id, 'export')}
-                  className="rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
-                  aria-label={t('Export {name} as PGN', { name: rep.name })}
-                  title={t('Export PGN')}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            )}
-          </div>
-        </div>
-      </article>
-    );
+  const reorder = (ids: string[]) => {
+    // Keep the other colour's ids in place so one saved list covers both groups.
+    const others = order.filter((id) => !ids.includes(id));
+    saveOrder([...ids, ...others]);
   };
 
-  const renderGroup = (title: string, color: 'white' | 'black', reps: Repertoire[]) => (
-    <section aria-labelledby={`reps-${color}`}>
-      <div className="mb-3 flex items-center gap-2">
-        <ChessKingIcon color={color} size={18} />
-        <h3 id={`reps-${color}`} className="text-sm font-semibold text-fg">
-          {title}
-        </h3>
-        <span className="text-xs text-fg-3 tabular-nums">{reps.length}</span>
-      </div>
-      {reps.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{reps.map((rep) => renderCard(rep))}</div>
-      ) : (
-        <button
-          type="button"
-          onClick={onOpenCreateModal}
-          className="w-full rounded-xl border border-dashed border-line-strong p-5 text-left text-sm text-fg-2 transition-colors hover:border-ink hover:text-fg"
-        >
-          {color === 'white' ? t('No White repertoire yet.') : t('No Black repertoire yet.')} <span className="font-semibold text-ink">{t('Create one')}</span>
-        </button>
-      )}
-    </section>
-  );
+  const renderGroup = (title: string, color: 'white' | 'black', reps: Repertoire[]) => {
+    const ids = reps.map((r) => r.id);
+    return (
+      <section aria-labelledby={`reps-${color}`}>
+        <div className="mb-3 flex items-center gap-2">
+          <ChessKingIcon color={color} size={18} />
+          <h3 id={`reps-${color}`} className="text-sm font-semibold text-fg">
+            {title}
+          </h3>
+          <span className="rounded-md bg-sunken px-1.5 text-xs text-fg-3 tabular-nums">{reps.length}</span>
+        </div>
+        {reps.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {reps.map((rep) => {
+              const stats = getRepTelemetry(rep);
+              return (
+                <RepertoireCard
+                  key={rep.id}
+                  rep={rep}
+                  stats={stats}
+                  thumbnail={thumbnails.get(rep.id) ?? { fen: STARTING_POSITION }}
+                  dragging={dragId === rep.id}
+                  dropTarget={overId === rep.id && dragId !== null && dragId !== rep.id}
+                  onOpen={() => onSelectRepertoire(rep.id)}
+                  onOpenPgnModal={onOpenPgnModal}
+                  onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
+                  dragHandlers={{
+                    onDragStart: (e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', rep.id);
+                      setDragId(rep.id);
+                    },
+                    onDragEnd: () => {
+                      setDragId(null);
+                      setOverId(null);
+                    },
+                    onDragOver: (e) => {
+                      // Only reorder inside one colour group.
+                      if (!dragId || !ids.includes(dragId)) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (overId !== rep.id) setOverId(rep.id);
+                    },
+                    onDrop: (e) => {
+                      e.preventDefault();
+                      if (dragId && ids.includes(dragId)) reorder(moveBefore(ids, dragId, rep.id));
+                      setDragId(null);
+                      setOverId(null);
+                    },
+                  }}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenCreateModal}
+            className="w-full rounded-xl border border-dashed border-line-strong p-5 text-left text-sm text-fg-2 transition-colors hover:border-ink hover:text-fg"
+          >
+            {color === 'white' ? t('No White repertoire yet.') : t('No Black repertoire yet.')} <span className="font-semibold text-ink">{t('Create one')}</span>
+          </button>
+        )}
+      </section>
+    );
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-8">
@@ -495,11 +507,6 @@ export default function RepertoireDashboard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <h2 className="font-narrow text-xl font-bold text-fg">{t('Your repertoires')}</h2>
-            <div className="flex flex-wrap gap-x-3 gap-y-1">
-              <LegendDot className="bg-win">{t('Solid')}</LegendDot>
-              <LegendDot className="bg-ink">{t('Due')}</LegendDot>
-              <LegendDot className="bg-warn">{t('Learning')}</LegendDot>
-            </div>
           </div>
           <div className="flex gap-2">
             {onOpenBuildFromGames && (
@@ -610,10 +617,11 @@ export default function RepertoireDashboard({
           </section>
         ) : (
           <>
-            {renderGroup(t('White'), 'white', whiteReps)}
-            {renderGroup(t('Black'), 'black', blackReps)}
+            {whiteReps.length > 0 || blackReps.length === 0 ? renderGroup(t('White'), 'white', whiteReps) : null}
+            {blackReps.length > 0 || whiteReps.length === 0 ? renderGroup(t('Black'), 'black', blackReps) : null}
           </>
         )}
+        {user?.limited && <PremiumBanner />}
       </div>
     </div>
   );

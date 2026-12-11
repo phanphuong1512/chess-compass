@@ -4,9 +4,9 @@ import { FEATURES, FREE_LIMITS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isP
 import { MAX_ACCOUNTS } from '../../chess/playerAccounts';
 
 test('owner pricing: 20k a month, 6 months for 5, 12 months for 10', () => {
-  assert.equal(PLANS.premium_1m.amount, 19_000);
-  assert.equal(PLANS.premium_6m.amount, 100_000);
-  assert.equal(PLANS.premium_12m.amount, 200_000);
+  assert.equal(PLANS.premium_1m.amount, 18_000);
+  assert.equal(PLANS.premium_6m.amount, 99_000);
+  assert.equal(PLANS.premium_12m.amount, 199_000);
   assert.equal(freeMonths(PLANS.premium_6m), 1);
   assert.equal(freeMonths(PLANS.premium_12m), 2);
   assert.equal(freeMonths(PLANS.premium_1m), 0);
@@ -14,9 +14,9 @@ test('owner pricing: 20k a month, 6 months for 5, 12 months for 10', () => {
 
 test('saving and per-month price are computed, not stated', () => {
   assert.equal(savingPercent(PLANS.premium_1m), 0);
-  assert.equal(savingPercent(PLANS.premium_6m), 16);
-  assert.equal(savingPercent(PLANS.premium_12m), 16);
-  assert.equal(perMonth(PLANS.premium_12m), 16_700);
+  assert.equal(savingPercent(PLANS.premium_6m), 17);
+  assert.equal(savingPercent(PLANS.premium_12m), 17);
+  assert.equal(perMonth(PLANS.premium_12m), 16_600);
   assert.equal(savingPercent({ amount: 999_999, months: 6 }), 0);
 });
 
@@ -44,7 +44,7 @@ test('extending adds to time left, never resets it', () => {
 
 test('lifetime is 300k, never expires, and stays lifetime', () => {
   const now = 1_800_000_000_000;
-  assert.equal(PLANS.premium_lifetime.amount, 300_000);
+  assert.equal(PLANS.premium_lifetime.amount, 299_000);
   assert.equal(extendPremium(now + DAY, PLANS.premium_lifetime, now), LIFETIME_EXPIRES_AT);
   assert.equal(extendPremium(LIFETIME_EXPIRES_AT, PLANS.premium_1m, now), LIFETIME_EXPIRES_AT);
   assert.equal(savingPercent(PLANS.premium_lifetime), 0);
@@ -63,5 +63,5 @@ test('list prices sit above launch prices; the struck price is the charged one a
     assert.equal(priceFor(p, 1), p.amount);
     assert.equal(priceFor(p, 0), p.listAmount);
   }
-  assert.equal(launchDiscountPercent(PLANS.premium_1m), 67);
+  assert.equal(launchDiscountPercent(PLANS.premium_1m), 69);
 });

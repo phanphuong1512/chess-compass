@@ -77,10 +77,10 @@ async function count(db: D1DatabaseLike, sql: string): Promise<number> {
 test('1. price comes from the server; a bad plan is refused', { skip }, async () => {
   const db = await freshDb();
   const order = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW);
-  assert.equal(order.amount, 19_000);
+  assert.equal(order.amount, 18_000);
   assert.match(order.orderCode, /^CO[A-HJ-NP-Z2-9]{8}$/);
   assert.ok(order.qrUrl.startsWith('https://qr.sepay.vn/img?'));
-  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=19000'));
+  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=18000'));
   assert.equal(order.bankInfo.content, order.orderCode);
   await assert.rejects(() => createOrder(db, 'alice', 'premium_free_forever', CONFIG, NOW), InvalidPlanError);
   await assert.rejects(() => createOrder(db, 'alice', { plan: 'premium_1m', amount: 1 }, CONFIG, NOW), InvalidPlanError);
@@ -136,14 +136,14 @@ test('4–6. paid in full grants Premium once, however often SePay calls', { ski
 test('7. underpaid: no Premium', { skip }, async () => {
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_6m', CONFIG, NOW, fixedCode);
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 99_000, 7), NOW);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 98_000, 7), NOW);
   assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'underpaid');
   assert.equal((await getUserPlan(db, 'alice', NOW)).isPremium, false);
 });
 
 test("8–9. another project's transfer and outgoing money are ignored and not stored", { skip }, async () => {
   const db = await freshDb();
-  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook('ITV12P34567', 19_000, 8), NOW);
+  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook('ITV12P34567', 18_000, 8), NOW);
   assert.deepEqual([r.status, r.body], [200, { success: true }]);
   const out = await handleSepayWebhook(db, CONFIG, AUTH, hook('CO7K3QF9XA', 20_000, 9, { transferType: 'out' }), NOW);
   assert.equal(out.status, 200);
@@ -172,7 +172,7 @@ test('late payment in full is honoured; unknown code is logged', { skip }, async
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_lifetime', CONFIG, NOW, fixedCode);
   await getOrderStatus(db, 'alice', o.orderCode, NOW + 3600_000); // expires
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 300_000, 13), NOW + 3600_000);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 299_000, 13), NOW + 3600_000);
   const plan = await getUserPlan(db, 'alice', NOW);
   assert.ok(plan.isLifetime && plan.premiumExpiresAt === LIFETIME_EXPIRES_AT);
   await handleSepayWebhook(db, CONFIG, AUTH, hook('COZZZZZZZZ', 20_000, 14), NOW);

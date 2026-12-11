@@ -31,14 +31,15 @@ export const LIFETIME_EXPIRES_AT = Date.UTC(9999, 11, 31);
 /**
  * Owner's pricing (2026-12-11): 6 months cost 5 and 12 months cost 10 at 20k a month; lifetime 300k.
  * The 1-month plan itself is 19k (list 59k), set by the owner on 2026-12-12.
+ * Owner (2026-12-12): every price 1k lower (18k, 99k, 199k, 299k) so each reads as a step cheaper.
  */
 export const MONTHLY_PRICE = 20_000;
 
 export const PLANS: Readonly<Record<PlanId, Plan>> = {
-  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 19_000, listAmount: 59_000, durationDays: 30, months: 1 },
-  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: MONTHLY_PRICE * 5, listAmount: 999_000, durationDays: 180, months: 6 },
-  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: MONTHLY_PRICE * 10, listAmount: 1_999_000, durationDays: 365, months: 12 },
-  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 300_000, listAmount: 4_990_000, durationDays: null, months: null },
+  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 18_000, listAmount: 59_000, durationDays: 30, months: 1 },
+  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: MONTHLY_PRICE * 5 - 1_000, listAmount: 999_000, durationDays: 180, months: 6 },
+  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: MONTHLY_PRICE * 10 - 1_000, listAmount: 1_999_000, durationDays: 365, months: 12 },
+  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 299_000, listAmount: 4_990_000, durationDays: null, months: null },
 };
 
 /** Owner (2026-12-11): the launch price holds for the first 50 paying users, then the list price applies. */
@@ -132,7 +133,7 @@ export const FEATURES: readonly FeatureRow[] = [
   { id: 'scout', label: tk('Player scouting'), free: tk('5 players a month'), premium: tk('Unlimited') },
   { id: 'game-review', label: tk('Stockfish game review'), free: tk('10 games a month'), premium: tk('Unlimited') },
   { id: 'deviations', label: tk('Where you left your prep'), free: true, premium: true },
-  { id: 'library', label: tk('Opening courses'), free: true, premium: true },
+  { id: 'library', label: tk('Opening courses'), free: tk('First 3 chapters'), premium: tk('Every chapter') },
   { id: 'puzzles', label: tk('Puzzles and endgames'), free: true, premium: true },
 ];
 
@@ -142,4 +143,5 @@ export const PREMIUM_HIGHLIGHTS: readonly string[] = [
   tk('Up to 10 linked game accounts'),
   tk('Scout as many opponents as you like'),
   tk('Stockfish review for every game you play'),
+  tk('Every chapter of every library course'),
 ];
