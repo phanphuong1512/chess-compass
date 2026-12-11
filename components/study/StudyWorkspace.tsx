@@ -89,6 +89,7 @@ const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
 const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
+import WorkspaceFooter from '@/components/study/WorkspaceFooter';
 const ProfileView = dynamic(() => import('@/components/study/ProfileView'));
 const LessonSession = dynamic(() => import('@/components/study/LessonSession'));
 const ExplorerView = dynamic(() => import('@/components/study/ExplorerView'));
@@ -384,6 +385,8 @@ export default function StudyWorkspace() {
   const liveEngineActive =
     !isTraining &&
     studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board';
+  // Training and an open repertoire use the whole area; no gutters or footer there.
+  const fullBleed = Boolean(isTraining && authUser) || (studyNavTab === 'repertoire' && screenMode === 'repertoire');
   const liveEngine = useStockfishLive(currentFen, liveEngineActive);
 
   const effectiveEngineScore =
@@ -1964,8 +1967,11 @@ export default function StudyWorkspace() {
           </div>
         </header>
 
-        {/* Scrollable View Area */}
+        {/* Scrollable View Area: only this scrolls, the sidebar never moves. Board screens fill it;
+            other pages get side gutters, a max width and the footer at the end. */}
         <div className="flex-1 overflow-y-auto">
+          <div className={fullBleed ? 'h-full' : 'mx-auto flex min-h-full w-full max-w-[88rem] flex-col lg:px-6 xl:px-10'}>
+          <div className={fullBleed ? 'h-full' : 'flex-1'}>
           {/* Active Training Session */}
           {isTraining && authUser ? (
             <LessonSession
@@ -2544,6 +2550,9 @@ export default function StudyWorkspace() {
               <ProfileView />
             )
           ) : null}
+          </div>
+          {!fullBleed && <WorkspaceFooter />}
+          </div>
         </div>
       </div>
 
