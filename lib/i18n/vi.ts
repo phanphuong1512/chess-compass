@@ -2729,6 +2729,7 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Not affiliated with or endorsed by Chess.com or Lichess.": "Không liên kết và không được Chess.com hay Lichess bảo trợ.",
   "Select all accounts": "Chọn tất cả tài khoản",
   "{n} of {total} selected": "Đã chọn {n}/{total}",
   "Use {name}": "Dùng {name}",

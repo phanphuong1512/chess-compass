@@ -91,6 +91,9 @@ const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
 import WorkspaceFooter from '@/components/study/WorkspaceFooter';
+
+/** Side gutter and max width shared by page content and the footer text, so both line up. */
+const PAGE_GUTTER = 'mx-auto w-full max-w-[94rem] px-6 sm:px-[3rem] lg:px-[6.75rem] xl:px-[9rem]';
 const SettingsView = dynamic(() => import('@/components/study/SettingsView'));
 const ProfileView = dynamic(() => import('@/components/study/ProfileView'));
 const LessonSession = dynamic(() => import('@/components/study/LessonSession'));
@@ -1974,8 +1977,8 @@ export default function StudyWorkspace() {
             other pages get side gutters, a max width and the footer at the end. The gutter lives here
             only, so every page lines up; views add no horizontal or top padding of their own. */}
         <div className="flex-1 overflow-y-auto">
-          <div className={fullBleed ? 'h-full' : 'content-scale mx-auto flex min-h-full w-full max-w-[94rem] flex-col px-6 pt-6 sm:px-[3rem] lg:px-[6.75rem] lg:pt-[2rem] xl:px-[9rem]'}>
-          <div className={fullBleed ? 'h-full' : 'flex-1'}>
+          <div className={fullBleed ? 'h-full' : 'content-scale flex min-h-full flex-col'}>
+          <div className={fullBleed ? 'h-full' : `${PAGE_GUTTER} flex-1 pt-6 lg:pt-[2rem]`}>
           {/* Active Training Session */}
           {isTraining && authUser ? (
             <LessonSession
@@ -2566,7 +2569,7 @@ export default function StudyWorkspace() {
             )
           ) : null}
           </div>
-          {!fullBleed && <WorkspaceFooter />}
+          {!fullBleed && <WorkspaceFooter gutter={PAGE_GUTTER} />}
           </div>
         </div>
       </div>
