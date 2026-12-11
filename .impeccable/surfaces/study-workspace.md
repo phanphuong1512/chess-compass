@@ -11,7 +11,7 @@ Scope: the study app across `app/(workspace)/*` (`/onboarding`, `/repertoire`, `
 
 Audience and job: club and tournament players (1200–2400) preparing before a game, reviewing right after one, and drilling daily. They come to find what to study next and to read an opponent fast; numbers must be glanceable, lines must be playable.
 
-Constraints: no paywall or upsell surfaces (non-profit); sign-in prompts are allowed (saved study data and deeper Scout sections need a Google account); Google-only auth; chessground boards stay; every view usable at 390px.
+Constraints: commercial product, but no paid plan exists yet, so no paywall, price or upsell surfaces until a change adds one; sign-in prompts are allowed (saved study data and deeper Scout sections need a Google account); Google-only auth; chessground boards stay; every view usable at 390px.
 
 ## Direction contract
 
