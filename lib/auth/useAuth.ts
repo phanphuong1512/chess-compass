@@ -21,6 +21,8 @@ export interface MeUser extends AuthUser {
   premiumExpiresAt?: string | null;
   isPremium?: boolean;
   isLifetime?: boolean;
+  /** False while payments are not open (or for Premium): no free-plan limit applies. */
+  limited?: boolean;
 }
 
 export function useAuth() {

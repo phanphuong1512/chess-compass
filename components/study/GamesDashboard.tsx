@@ -332,7 +332,7 @@ export default function GamesDashboard({
   // Add Account handler
   const handleAddAccount = async () => {
     if (!newUsername.trim()) return;
-    const accountLimit = limitsFor(Boolean(authUser?.isPremium)).linkedAccounts;
+    const accountLimit = limitsFor(authUser?.limited !== true).linkedAccounts;
     if (accounts.length >= accountLimit) {
       notifyPremiumRequired({ limit: 'linked_accounts', max: accountLimit, used: accounts.length });
       return;

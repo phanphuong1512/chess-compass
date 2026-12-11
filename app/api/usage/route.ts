@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
-import { getUserPlan } from '@/lib/billing/paymentRepository';
+import { limitsApplyTo } from '@/lib/billing/paymentRepository';
+import { getPaymentConfig } from '@/lib/billing/config';
 import { getLineCount, getUsage, isUsageKind, normaliseSubject, recordUsage } from '@/lib/billing/usageRepository';
 import { limitsFor } from '@/lib/billing/plans';
 import { StudyValidationError } from '@/lib/db/studyRepository';
@@ -10,11 +11,11 @@ export const dynamic = 'force-dynamic';
 /** This month's counted uses and limits, plus the repertoire line count against its cap. */
 export async function GET() {
   return withStudyUser('usage GET', async ({ db, userId }) => {
-    const plan = await getUserPlan(db, userId);
-    const [monthly, lines] = await Promise.all([getUsage(db, userId, plan.isPremium), getLineCount(db, userId)]);
+    const unlimited = !(await limitsApplyTo(db, userId, (await getPaymentConfig()).ok));
+    const [monthly, lines] = await Promise.all([getUsage(db, userId, unlimited), getLineCount(db, userId)]);
     return NextResponse.json({
       success: true,
-      data: { monthly, lines: { used: lines, limit: limitsFor(plan.isPremium).lines } },
+      data: { monthly, lines: { used: lines, limit: limitsFor(unlimited).lines } },
     });
   });
 }
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) ?? {};
     const subject = normaliseSubject(body.subject);
     if (!isUsageKind(body.kind) || !subject) throw new StudyValidationError('Invalid usage');
-    const plan = await getUserPlan(db, userId);
-    return NextResponse.json({ success: true, data: await recordUsage(db, userId, body.kind, subject, plan.isPremium) });
+    const unlimited = !(await limitsApplyTo(db, userId, (await getPaymentConfig()).ok));
+    return NextResponse.json({ success: true, data: await recordUsage(db, userId, body.kind, subject, unlimited) });
   });
 }

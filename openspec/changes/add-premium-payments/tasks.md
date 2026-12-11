@@ -27,3 +27,4 @@
 - 2026-12-11 claude: code done and checked end to end on local D1 (order → webhook → Premium,
   ITV ignored, wrong key 401). Next: owner tasks 3.1–3.2, then archive; open: none
 - 2026-12-11 claude: owner asked for the line cap and a plans button in the sidebar (SidebarPlan: lines used / cap, Go Premium or Premium card), and for "Continue as …" sign-in for the last account on the device (lib/auth/lastAccount.ts, login_hint). open: none
+- 2026-12-11 claude: owner found limits active while checkout is closed: free-plan limits now bind only once payments are configured (limitsApplyTo; /api/auth/me `limited`), and never when migration 0004 is missing. /pricing redesigned after the ChessAtlas and MockITV references (plan picker beside "what you get", detailed comparison, accordion FAQ); per-month price rounded to 100 VND. open: none

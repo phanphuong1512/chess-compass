@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getD1Database } from '@/lib/db/d1';
 import { getUserPlan } from '@/lib/billing/paymentRepository';
+import { getPaymentConfig } from '@/lib/billing/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,10 +20,12 @@ export async function GET() {
       }
     }
   }
+  // Free-plan limits only bind once payments are open; before that everyone is unlimited.
+  const limited = user ? (await getPaymentConfig()).ok && !plan.isPremium : false;
   return NextResponse.json(
     {
       success: true,
-      user: user ? { ...user, ...plan } : null,
+      user: user ? { ...user, ...plan, limited } : null,
     },
     { headers: { 'Cache-Control': 'no-store, private' } }
   );

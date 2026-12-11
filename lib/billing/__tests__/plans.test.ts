@@ -16,7 +16,7 @@ test('saving and per-month price are computed, not stated', () => {
   assert.equal(savingPercent(PLANS.premium_1m), 0);
   assert.equal(savingPercent(PLANS.premium_6m), 16);
   assert.equal(savingPercent(PLANS.premium_12m), 16);
-  assert.equal(perMonth(PLANS.premium_12m), 16_000);
+  assert.equal(perMonth(PLANS.premium_12m), 16_700);
   assert.equal(savingPercent({ amount: 999_999, months: 1 }), 0);
 });
 

@@ -25,6 +25,20 @@ export interface UserPlan {
   isLifetime: boolean;
 }
 
+/**
+ * Whether the free-plan limits bind this user: never while payments are not open (nothing could be
+ * bought, so nothing is capped), and not for Premium. Also never when the plan columns are missing
+ * (migration 0004 not applied), so a half-finished deploy cannot block anyone.
+ */
+export async function limitsApplyTo(db: D1DatabaseLike, userId: string, paymentsOpen: boolean): Promise<boolean> {
+  if (!paymentsOpen) return false;
+  try {
+    return !(await getUserPlan(db, userId)).isPremium;
+  } catch {
+    return false;
+  }
+}
+
 export async function getUserPlan(db: D1DatabaseLike, userId: string, now = Date.now()): Promise<UserPlan> {
   const row = await db
     .prepare('SELECT plan, premium_expires_at FROM users WHERE id = ?')

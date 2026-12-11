@@ -376,7 +376,7 @@ function writeAccounts(list: StoredAccount[]) {
 function ConnectionsTab() {
   const { t, tag } = useI18n();
   const { user } = useAuth();
-  const accountLimit = limitsFor(Boolean(user?.isPremium)).linkedAccounts;
+  const accountLimit = limitsFor(user?.limited !== true).linkedAccounts;
   const [accounts, setAccounts] = React.useState<StoredAccount[]>([]);
   const [platform, setPlatform] = React.useState<Platform>('lichess');
   const [username, setUsername] = React.useState('');

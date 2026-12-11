@@ -58,10 +58,10 @@ export function isPlanId(value: unknown): value is PlanId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PLANS, value);
 }
 
-/** Price per month, rounded down to the nearest 1,000 VND. */
+/** Price per month, rounded to the nearest 100 VND (shown as "≈"). */
 export function perMonth(plan: Pick<Plan, 'amount' | 'months'>): number | null {
   if (!plan.months) return null;
-  return Math.floor(plan.amount / plan.months / 1000) * 1000;
+  return Math.round(plan.amount / plan.months / 100) * 100;
 }
 
 /** Whole-percent saving against paying the monthly price for the same months (0 when none). */

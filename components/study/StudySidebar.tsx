@@ -117,7 +117,7 @@ export default function StudySidebar({
         <nav aria-label={t('Main navigation')} className="px-3 pb-2">
           {groups.map((group) => (
             <div key={group.label} className="mt-2.5 first:mt-0.5">
-              <p className="px-3 pb-0.5 text-xs font-semibold text-rail-fg-2">{t(group.label)}</p>
+              <p className="pb-0.5 pl-4 pr-3 text-xs font-semibold text-rail-fg-2">{t(group.label)}</p>
               <ul className="space-y-px">
                 {group.items.map(({ id, label, Icon }) => {
                   const isActive = activeTab === id;
@@ -131,7 +131,7 @@ export default function StudySidebar({
                           onSelectTab(id);
                           onCloseMobile?.();
                         }}
-                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
+                        className={`flex w-full items-center gap-3 rounded-lg py-[7px] pl-4 pr-3 text-[15px] font-medium transition-colors duration-150 ${
                           isActive
                             ? 'bg-rail-active text-rail-fg font-semibold'
                             : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
