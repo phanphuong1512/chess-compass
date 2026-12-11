@@ -17,6 +17,8 @@ import {
   RotateCcw,
   Search,
   XCircle,
+  RefreshCw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import ChessBoard from '@/components/study/ChessBoard';
 import LiveEngineBar from '@/components/study/LiveEngineBar';
@@ -35,21 +37,23 @@ import {
   samplePgnPlayer,
   type PlayerAccount,
 } from '@/lib/chess/playerAccounts';
-import AccountListInput, { AccountChips, useAccountList } from '@/components/study/AccountListInput';
+import AccountListInput, { AccountChips, useAccountList, type PgnSource } from '@/components/study/AccountListInput';
 import { pgnSample } from '@/lib/chess/pgnGames';
-import { DEFAULT_SCOUT_FILTERS, TIME_CLASSES, type PeriodFilter, type TimeClass } from '@/lib/chess/scoutFilters';
+import { DEFAULT_SCOUT_FILTERS, TIME_CLASSES, describeFilters, filtersProblem, normalizeFilters, type ScoutFilters, type TimeClass } from '@/lib/chess/scoutFilters';
+import ScoutFiltersInline, { RatedOnlyCheckbox } from '@/components/study/ScoutFiltersInline';
+import AccountsPopover from '@/components/study/AccountsPopover';
 
 const ACCOUNT_KEY = 'cc_mistake_account';
 const SOLVED_KEY = 'cc_mistakes_solved';
 const SCAN_GAMES = 10;
 const SCAN_PLIES = 80;
-const MAX_GAMES = 100;
-
-const PERIOD_OPTIONS: Array<{ id: Exclude<PeriodFilter, 'custom' | 'all'>; label: string }> = [
-  { id: '1m', label: tk('the last month') },
-  { id: '3m', label: tk('the last 3 months') },
-  { id: '6m', label: tk('the last 6 months') },
-];
+const FILTERS_KEY = 'cc_mistake_filters';
+const SIZE_KEY = 'cc_mistake_size';
+type MistakeSize = 100 | 250 | 500;
+const MISTAKE_SIZES: MistakeSize[] = [100, 250, 500];
+const MAX_GAMES: MistakeSize = 100;
+/** Same filters as Scout; three months of games by default. */
+const DEFAULT_MISTAKE_FILTERS: ScoutFilters = { ...DEFAULT_SCOUT_FILTERS, period: '3m' };
 
 type Phase = 'asking' | 'wrong' | 'hinted' | 'solved' | 'solution';
 type ClassFilter = 'all' | TimeClass;
@@ -82,7 +86,8 @@ function savedNames(): PlayerAccount[] {
 export default function MistakeReviewView() {
   const { t, tp, tag } = useI18n();
   const accountList = useAccountList(ACCOUNT_KEY, savedNames);
-  const [period, setPeriod] = useState<Exclude<PeriodFilter, 'custom' | 'all'>>('3m');
+  const [filters, setFiltersState] = useState<ScoutFilters>(DEFAULT_MISTAKE_FILTERS);
+  const [size, setSizeState] = useState<MistakeSize>(MAX_GAMES);
   const [sample, setSample] = useState<IndexedOpponentSample | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,11 +109,37 @@ export default function MistakeReviewView() {
     } catch {}
   }, []);
 
-  const load = async () => {
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(FILTERS_KEY);
+      if (stored) setFiltersState(normalizeFilters(JSON.parse(stored)));
+      const n = Number(localStorage.getItem(SIZE_KEY));
+      if (MISTAKE_SIZES.includes(n as MistakeSize)) setSizeState(n as MistakeSize);
+    } catch {}
+  }, []);
+
+  const setFilters = (f: ScoutFilters) => {
+    setFiltersState(f);
+    try {
+      localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
+    } catch {}
+  };
+
+  const setSize = (n: MistakeSize) => {
+    setSizeState(n);
+    try {
+      localStorage.setItem(SIZE_KEY, String(n));
+    } catch {}
+  };
+
+  const load = async (accounts: PlayerAccount[] = accountList.resolve(), pgn: PgnSource | null = accountList.pgn) => {
     if (loading) return;
-    const accounts = accountList.resolve();
-    const pgn = accountList.pgn;
     if (accounts.length === 0 && !pgn) return;
+    const problem = filtersProblem(filters);
+    if (problem) {
+      setError(t(problem));
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -116,7 +147,7 @@ export default function MistakeReviewView() {
         accounts,
         pgn ? [pgnSample(pgn.games, pgn.player)] : [],
         'all',
-        { filters: { ...DEFAULT_SCOUT_FILTERS, period }, maxGames: MAX_GAMES }
+        { filters, maxGames: size }
       );
       const failed = failures.map((f) =>
         t('{name} on {platform} could not be loaded: {reason}', {
@@ -127,7 +158,7 @@ export default function MistakeReviewView() {
       );
       if (result.games.length === 0) {
         setSample(null);
-        setError([t('No games found for {name} in {period}.', { name: accountsLabel(pgn ? [...accounts, { platform: 'lichess', username: pgn.player }] : accounts), period: t(PERIOD_OPTIONS.find((p) => p.id === period)?.label ?? '') }), ...failed].join(' '));
+        setError([t('No games found for {name} with these filters ({filters}).', { name: accountsLabel(pgn ? [...accounts, { platform: 'lichess', username: pgn.player }] : accounts), filters: describeFilters(filters, t, tag) }), ...failed].join(' '));
         return;
       }
       if (failed.length > 0) setError(failed.join(' '));
@@ -263,64 +294,83 @@ export default function MistakeReviewView() {
       ? [{ from: active.playedUci.slice(0, 2), to: active.playedUci.slice(2, 4), color: 'red' }]
       : [];
 
+  const errorBox = error && (
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-xs text-loss">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{error}</span>
+    </div>
+  );
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 text-fg sm:px-6 sm:py-6">
-      <header className="space-y-1">
-        <h2 className="font-narrow text-2xl font-bold text-fg">{t('Mistake review')}</h2>
-        <p className="max-w-2xl text-sm text-fg-2">
-          {t('Replay the positions where an account lost the most and find the move it missed. Only moves played by that account are reviewed, never its opponents’.')}
-        </p>
-      </header>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          load();
-        }}
-        className="max-w-2xl space-y-4 rounded-xl border border-line bg-surface p-3 sm:p-4"
-        aria-label={t('Account to review')}
-      >
-        <AccountListInput list={accountList} disabled={loading} allowPgn />
-        <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-end sm:justify-between">
-          <label className="space-y-1">
-            <span className="block text-xs font-medium text-fg-2">{t('Games from')}</span>
-            <select
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as typeof period)}
-              className="w-full rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-sm text-fg focus:border-ink sm:w-36"
-            >
-              {PERIOD_OPTIONS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {t(p.label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            disabled={loading || !accountList.ready}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
+      {!sample && (
+        <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
+          <header className="space-y-2">
+            <h1 className="font-narrow text-3xl font-bold text-fg">{t('Mistake review')}</h1>
+            <p className="max-w-xl text-sm text-fg-2">
+              {t('Replay the positions where an account lost the most and find the move it missed. Only moves played by that account are reviewed, never its opponents’.')}
+            </p>
+          </header>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              load();
+            }}
+            className="space-y-4 rounded-xl border border-line bg-surface p-3 sm:p-5"
+            aria-label={t('Account to review')}
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
-            {loading ? t('Loading games…') : sample ? t('Reload') : t('Load games')}
-          </button>
-        </div>
-      </form>
-
-      {error && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-xs text-loss">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
+            <AccountListInput list={accountList} disabled={loading} allowPgn />
+            <ScoutFiltersInline value={filters} onChange={setFilters} size={size} sizes={MISTAKE_SIZES} onSizeChange={setSize} disabled={loading} showRated={false} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <RatedOnlyCheckbox value={filters} onChange={setFilters} disabled={loading} />
+              <button
+                type="submit"
+                disabled={loading || !accountList.ready || !!filtersProblem(filters)}
+                className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-5 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
+                {loading ? t('Loading games…') : t('Load games')}
+              </button>
+            </div>
+          </form>
+          {errorBox}
         </div>
       )}
 
-      {!sample && !loading && !error && (
-        <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center">
-          <p className="text-sm font-semibold text-fg">{t('Enter the accounts to review')}</p>
-          <p className="mx-auto mt-1 max-w-md text-xs text-fg-2">
-            {t('Add one or more of your accounts (Chess.com, Lichess, or both). Their games are downloaded and reviewed together, so every position you see comes from your own games.')}
-          </p>
-        </div>
+      {sample && (
+        <>
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-2.5 lg:flex-row lg:items-center">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setSample(null);
+                setError(null);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('Change accounts or filters')}
+            </button>
+            <p className="min-w-0 flex-1 truncate px-1 text-xs text-fg-3">{describeFilters(filters, t, tag)}</p>
+            <AccountsPopover
+              accounts={sampleAccounts(sample)}
+              pgnPlayer={samplePgnPlayer(sample) && accountList.pgn ? samplePgnPlayer(sample) : null}
+              disabled={loading}
+              onApply={(accounts, keepPgn) => load(accounts, keepPgn ? accountList.pgn : null)}
+            />
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => load(sampleAccounts(sample), samplePgnPlayer(sample) ? accountList.pgn : null)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {t('Reload')}
+            </button>
+          </div>
+          {errorBox}
+        </>
       )}
 
       {sample && (

@@ -264,7 +264,7 @@ export default function AccountListInput({
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   const tileClass = (selected: boolean) =>
-    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center transition-colors disabled:opacity-60 sm:aspect-[8/5] ${
+    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-24 ${
       selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
     }`;
   const tileName = (name: string, more: number) => (

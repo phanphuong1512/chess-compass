@@ -39,7 +39,7 @@ import {
   type PlayerAccount,
 } from '@/lib/chess/playerAccounts';
 import { pgnSample } from '@/lib/chess/pgnGames';
-import ScoutFiltersInline from '@/components/study/ScoutFiltersInline';
+import ScoutFiltersInline, { RatedOnlyCheckbox } from '@/components/study/ScoutFiltersInline';
 import type { PgnSource } from '@/components/study/AccountListInput';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
 import { useAuth } from '@/lib/auth/useAuth';
@@ -196,8 +196,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       aria-label={t('Scout a player')}
     >
       <AccountListInput list={accountList} disabled={loading} allowPgn />
-      <ScoutFiltersInline value={filters} onChange={setFilters} size={size} sizes={SAMPLE_SIZES} onSizeChange={setSize} disabled={loading} />
-      <div className="flex justify-end">
+      <ScoutFiltersInline value={filters} onChange={setFilters} size={size} sizes={SAMPLE_SIZES} onSizeChange={setSize} disabled={loading} showRated={false} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <RatedOnlyCheckbox value={filters} onChange={setFilters} disabled={loading} />
         <button
           type="submit"
           disabled={loading || !accountList.ready || !!filtersProblem(filters)}
@@ -229,7 +230,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
       {!showReport && (
-        <div className="mx-auto max-w-2xl space-y-5 pt-2 sm:pt-10">
+        <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
           <div className="space-y-2">
             <h1 className="font-narrow text-3xl font-bold text-fg">{t('Scout a player')}</h1>
             <p className="max-w-xl text-sm text-fg-2">

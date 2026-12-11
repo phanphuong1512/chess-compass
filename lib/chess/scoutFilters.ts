@@ -225,3 +225,17 @@ export function describeFilters(f: ScoutFilters, t: Translator = englishT, tag =
   const p = filterParts(f, t, tag);
   return `${p.timeControls} · ${p.gameType} · ${p.period}`;
 }
+
+/**
+ * A clock as players write it: "600" → "10+0", "180+2" → "3+2", "30+0" → "½+0".
+ * Null when the platform gave only a class name ("rapid") or a daily game.
+ */
+export function clockLabel(timeControl: string | undefined): string | null {
+  const s = (timeControl || '').trim();
+  if (!/^\d+(\+\d+)?$/.test(s)) return null;
+  const [baseStr, incStr = '0'] = s.split('+');
+  const base = Number(baseStr);
+  if (base <= 0) return null;
+  const minutes = base % 60 === 0 ? String(base / 60) : base === 30 ? '½' : base === 15 ? '¼' : base === 45 ? '¾' : (base / 60).toFixed(1);
+  return `${minutes}+${Number(incStr)}`;
+}

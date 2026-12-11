@@ -5,7 +5,7 @@ import { Check, Hourglass, Mail, Rocket, Timer, Zap, type LucideIcon } from 'luc
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PERIODS, TIME_CLASSES, filtersProblem, type ScoutFilters, type TimeClass } from '@/lib/chess/scoutFilters';
 
-const CLASS_ICONS: Record<TimeClass, LucideIcon> = {
+export const TIME_CLASS_ICONS: Record<TimeClass, LucideIcon> = {
   bullet: Rocket,
   blitz: Zap,
   rapid: Timer,
@@ -24,6 +24,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
   sizes,
   onSizeChange,
   disabled,
+  showRated = true,
 }: {
   value: ScoutFilters;
   onChange: (next: ScoutFilters) => void;
@@ -31,6 +32,8 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
   sizes: Size[];
   onSizeChange: (n: Size) => void;
   disabled?: boolean;
+  /** False when the form shows RatedOnlyCheckbox itself, next to its submit button. */
+  showRated?: boolean;
 }) {
   const { t, num } = useI18n();
   const problem = filtersProblem(value);
@@ -49,20 +52,20 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-line bg-sunken/40 p-3 sm:p-4" role="group" aria-label={t('Filters')}>
+    <div className="space-y-3 rounded-xl border border-line bg-sunken/40 p-3 sm:p-4" role="group" aria-label={t('Filters')}>
       <fieldset disabled={disabled}>
         <legend className={label}>{t('Time control')}</legend>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
           {TIME_CLASSES.map((tc) => {
             const on = value.timeClasses.includes(tc.id);
-            const Icon = CLASS_ICONS[tc.id];
+            const Icon = TIME_CLASS_ICONS[tc.id];
             return (
               <button
                 key={tc.id}
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleClass(tc.id)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2.5 text-center transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center transition-colors ${
                   on ? 'border-ink bg-ink/[0.06] text-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong hover:text-fg'
                 }`}
               >
@@ -99,24 +102,40 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
         </fieldset>
       </div>
 
-      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-fg">
-        <input
-          type="checkbox"
-          disabled={disabled}
-          checked={value.gameType === 'rated'}
-          onChange={(e) => onChange({ ...value, gameType: e.target.checked ? 'rated' : 'all' })}
-          className="peer sr-only"
-        />
-        <span
-          aria-hidden="true"
-          className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ink ${
-            value.gameType === 'rated' ? 'border-ink bg-ink text-on-ink' : 'border-line-strong bg-surface'
-          }`}
-        >
-          {value.gameType === 'rated' && <Check className="h-3 w-3" strokeWidth={3} />}
-        </span>
-        {t('Rated games only')}
-      </label>
+      {showRated && <RatedOnlyCheckbox value={value} onChange={onChange} disabled={disabled} />}
     </div>
+  );
+}
+
+/** "Rated games only", on its own so a form can put it next to its submit button. */
+export function RatedOnlyCheckbox({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: ScoutFilters;
+  onChange: (next: ScoutFilters) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-fg">
+      <input
+        type="checkbox"
+        disabled={disabled}
+        checked={value.gameType === 'rated'}
+        onChange={(e) => onChange({ ...value, gameType: e.target.checked ? 'rated' : 'all' })}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ink ${
+          value.gameType === 'rated' ? 'border-ink bg-ink text-on-ink' : 'border-line-strong bg-surface'
+        }`}
+      >
+        {value.gameType === 'rated' && <Check className="h-3 w-3" strokeWidth={3} />}
+      </span>
+      {t('Rated games only')}
+    </label>
   );
 }

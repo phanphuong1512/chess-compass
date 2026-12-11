@@ -15,9 +15,9 @@ import {
   X,
   Trash2,
   Plus,
+  Minus,
+  Equal,
   Loader2,
-  AlertTriangle,
-  Lightbulb,
   CheckCircle2,
   Eye,
   BarChart3,
@@ -30,7 +30,6 @@ import {
   ChevronRight,
   ChevronsRight,
   BookOpen,
-  Zap,
 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import type { Repertoire, ImportedGame, DeviationReport, FSRSCard } from '@/types/chess';
@@ -39,11 +38,26 @@ import { fetchChessComGames } from '@/lib/api/chesscom';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { createCard } from '@/lib/fsrs/scheduler';
-import { TIME_CLASSES, timeClassOf } from '@/lib/chess/scoutFilters';
+import { TIME_CLASSES, clockLabel, timeClassOf } from '@/lib/chess/scoutFilters';
+import { TIME_CLASS_ICONS } from '@/components/study/ScoutFiltersInline';
+import { platformLabel } from '@/lib/chess/playerAccounts';
+
 import { db } from '@/lib/db';
 import { getGameReviewKey } from '@/lib/chess/gameReview';
 import ChessBoard from './ChessBoard';
 import GameReviewModal from './GameReviewModal';
+import CursorTip from './CursorTip';
+import { formatRatingDiff, ratingDiffOf, sideScore } from '@/lib/chess/gameResult';
+
+/** "12. Nf3" or "12...Nf6" for the 1-based half-move `ply`; "?" when unknown. */
+function moveLabel(ply: number | undefined, san: string | undefined): string {
+  if (!ply || !san) return san ?? '?';
+  const n = Math.ceil(ply / 2);
+  return ply % 2 === 1 ? `${n}. ${san}` : `${n}...${san}`;
+}
+
+/** Columns of the games table: clock, players, result, repertoire, date, action. */
+const GAME_ROW_GRID = 'grid grid-cols-[8.5rem_minmax(0,1.5fr)_7rem_minmax(0,1.7fr)_6rem_9rem] items-center gap-4';
 
 interface ConnectedAccount {
   id: string;
@@ -69,6 +83,8 @@ interface AnalyzedGame extends ImportedGame {
     playedMove?: string;
     preparedMove?: string;
     isTrained?: boolean;
+    /** Half-moves the game stayed in the repertoire. */
+    bookPlies?: number;
   };
 }
 
@@ -238,7 +254,7 @@ export default function GamesDashboard({
             repMatch = { repertoireName: name, status: 'opp-off-book', deviationPly: walk.ply + 1, playedMove: walk.playedSan };
           } else {
             // The game followed the repertoire until it ran out of prepared moves.
-            repMatch = { repertoireName: name, status: 'in-book' };
+            repMatch = { repertoireName: name, status: 'in-book', bookPlies: walk.inBookPlies };
           }
         }
       }
@@ -636,102 +652,68 @@ export default function GamesDashboard({
         </section>
       )}
 
-      <div className={`flex items-center gap-2 overflow-x-auto pb-1 ${needsAccount ? 'hidden' : ''}`}>
+      <div className={`flex flex-wrap items-center gap-2 ${needsAccount ? 'hidden' : ''}`}>
         {/* Filter: Repertoire */}
-        <select
-          aria-label={t('Filter by repertoire')}
-
-          value={filterRepertoire}
-          onChange={(e) => setFilterRepertoire(e.target.value)}
-          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
-        >
+        <FilterSelect label={t('Filter by repertoire')} value={filterRepertoire} onChange={setFilterRepertoire}>
           <option value="all">{t('Repertoire')}</option>
           {repertoires.map((r) => (
             <option key={r.id} value={r.name}>{r.name}</option>
           ))}
-        </select>
+        </FilterSelect>
 
         {/* Filter: Color */}
-        <select
-          aria-label={t('Filter by colour')}
-
-          value={filterColor}
-          onChange={(e) => setFilterColor(e.target.value)}
-          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
-        >
+        <FilterSelect label={t('Filter by colour')} value={filterColor} onChange={setFilterColor}>
           <option value="all">{t('Color')}</option>
           <option value="white">{t('White')}</option>
           <option value="black">{t('Black')}</option>
-        </select>
+        </FilterSelect>
 
         {/* Filter: Result */}
-        <select
-          aria-label={t('Filter by result')}
-
-          value={filterResult}
-          onChange={(e) => setFilterResult(e.target.value)}
-          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
-        >
+        <FilterSelect label={t('Filter by result')} value={filterResult} onChange={setFilterResult}>
           <option value="all">{t('Result')}</option>
           <option value="win">{t('Wins')}</option>
           <option value="loss">{t('Losses')}</option>
           <option value="draw">{t('Draws')}</option>
-        </select>
+        </FilterSelect>
 
         {/* Filter: Platform */}
-        <select
-          aria-label={t('Filter by platform')}
-
-          value={filterPlatform}
-          onChange={(e) => setFilterPlatform(e.target.value)}
-          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
-        >
+        <FilterSelect label={t('Filter by platform')} value={filterPlatform} onChange={setFilterPlatform}>
           <option value="all">{t('Platform')}</option>
           <option value="chesscom">Chess.com</option>
           <option value="lichess">Lichess</option>
-        </select>
+        </FilterSelect>
 
         {/* Filter: Time Control */}
-        <select
-          aria-label={t('Filter by time control')}
-
-          value={filterTimeControl}
-          onChange={(e) => setFilterTimeControl(e.target.value)}
-          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
-        >
+        <FilterSelect label={t('Filter by time control')} value={filterTimeControl} onChange={setFilterTimeControl}>
           <option value="all">{t('Time control')}</option>
           {TIME_CLASSES.map((tc) => (
             <option key={tc.id} value={tc.id}>
               {t(tc.label)}
             </option>
           ))}
-        </select>
+        </FilterSelect>
 
         {/* Filter: Period */}
-        <select
-          aria-label={t('Filter by period')}
-
-          value={filterPeriod}
-          onChange={(e) => setFilterPeriod(e.target.value)}
-          className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
-        >
+        <FilterSelect label={t('Filter by period')} value={filterPeriod} onChange={setFilterPeriod}>
           <option value="all">{t('Period')}</option>
           <option value="7d">{t('Last 7 days')}</option>
           <option value="30d">{t('Last 30 days')}</option>
-        </select>
+        </FilterSelect>
       </div>
 
       {/* ========================================================================= */}
       {/* GAMES TABLE LIST (SCREENSHOT 3) */}
       {/* ========================================================================= */}
-      <div className={`rounded-2xl border border-fg/[0.08] bg-surface overflow-hidden ${needsAccount ? 'hidden' : ''}`}>
+      <div className={`overflow-x-auto rounded-2xl border border-fg/[0.08] bg-surface ${needsAccount ? 'hidden' : ''}`}>
+        <div className="min-w-[56rem]">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-3 px-5 py-3 text-2xs font-bold text-fg-3 border-b border-fg/[0.06]">
-          <span className="col-span-4">{t('Players')}</span>
-          <span className="col-span-2 text-center">{t('Result')}</span>
-          <span className="col-span-3">{t('Repertoire')}</span>
-          <span className="col-span-1">{t('Date')}</span>
-          <span className="col-span-2 text-right"><span className="sr-only">{t('Action')}</span></span>
+        <div className={`${GAME_ROW_GRID} border-b border-fg/[0.06] px-5 py-3 text-2xs font-bold text-fg-3`}>
+          <span>{t('Time control')}</span>
+          <span>{t('Players')}</span>
+          <span>{t('Result')}</span>
+          <span>{t('Repertoire')}</span>
+          <span className="text-right">{t('Date')}</span>
+          <span className="sr-only">{t('Action')}</span>
         </div>
 
         {/* Table Rows */}
@@ -760,124 +742,167 @@ export default function GamesDashboard({
               return (
                 <div
                   key={game.id}
-                  className="grid grid-cols-12 gap-3 px-5 py-3.5 items-center hover:bg-fg/[0.03] transition-colors"
+                  className={`${GAME_ROW_GRID} px-5 py-3 transition-colors hover:bg-fg/[0.03]`}
                 >
-                  {/* Column 1: Time control & Players */}
-                  <div className="col-span-4 flex items-center gap-3">
-                    {/* Time control & Platform badge */}
-                    <div className="text-center w-14 shrink-0">
-                      <Zap className="h-3 w-3 text-ink mx-auto mb-0.5" />
-                      <span className="block text-2xs font-bold text-fg">
-                        {game.timeControl || '–'}
-                      </span>
-                      <span className="inline-flex items-center justify-center gap-1 text-2xs text-fg-3">
-                        <PlatformLogo platform={game.platform} size={11} />
-                        <span>{game.platform === 'chesscom' ? 'Chess.com' : 'Lichess'}</span>
-                      </span>
-                    </div>
-
-                    {/* Players */}
-                    <div className="min-w-0">
-                      {/* White player */}
-                      <div className="flex items-center gap-1.5 text-xs truncate">
-                        <span className="h-2 w-2 rounded-full border border-line-strong bg-raised shrink-0" />
-                        <span className={`font-semibold truncate ${game.userColor === 'white' ? 'text-fg' : 'text-fg'}`}>
-                          {game.white}
-                        </span>
-                        {game.whiteRating ? (
-                          <span className="text-2xs text-fg-3">({game.whiteRating})</span>
-                        ) : null}
-                      </div>
-
-                      {/* Black player */}
-                      <div className="flex items-center gap-1.5 text-xs truncate mt-0.5">
-                        <span className="h-2 w-2 rounded-full border border-line-strong bg-transparent shrink-0" />
-                        <span className={`font-semibold truncate ${game.userColor === 'black' ? 'text-fg' : 'text-fg'}`}>
-                          {game.black}
-                        </span>
-                        {game.blackRating ? (
-                          <span className="text-2xs text-fg-3">({game.blackRating})</span>
-                        ) : null}
-                      </div>
-                    </div>
+                  {/* Time control & platform */}
+                  <div className="flex min-w-0 items-center gap-2">
+                    {(() => {
+                      const tc = timeClassOf(game.timeControl);
+                      const Icon = TIME_CLASS_ICONS[tc];
+                      const tcName = t(TIME_CLASSES.find((c) => c.id === tc)?.label ?? '');
+                      return (
+                        <>
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-sunken" title={platformLabel(game.platform)}>
+                            <PlatformLogo platform={game.platform} size={14} />
+                          </span>
+                          <span className="min-w-0 leading-tight">
+                            <span className="flex items-center gap-1 text-xs font-semibold text-fg">
+                              <Icon className="h-3 w-3 shrink-0 text-fg-2" aria-hidden="true" />
+                              <span className="truncate">{tcName}</span>
+                            </span>
+                            {clockLabel(game.timeControl) && (
+                              <span className="block text-2xs tabular-nums text-fg-3">{clockLabel(game.timeControl)}</span>
+                            )}
+                          </span>
+                        </>
+                      );
+                    })()}
                   </div>
 
-                  {/* Column 2: Result */}
-                  <div className="col-span-2 flex items-center justify-center gap-2">
-                    <div
-                      className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                        isWin
-                          ? 'bg-win/20 text-win border border-win/30'
-                          : isDraw
-                            ? 'bg-fg-3/20 text-fg border border-line-strong/30'
-                            : 'bg-loss/20 text-loss border border-loss/30'
-                      }`}
+                  {/* Players: white on top, black below; the user's own name stands out */}
+                  <div className="min-w-0 space-y-1">
+                    {(['white', 'black'] as const).map((side) => {
+                      const name = side === 'white' ? game.white : game.black;
+                      const rating = side === 'white' ? game.whiteRating : game.blackRating;
+                      const mine = game.userColor === side;
+                      return (
+                        <div key={side} className="flex min-w-0 items-center gap-2 text-xs">
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full border ${
+                              side === 'white' ? 'border-side-b/40 bg-side-w' : 'border-side-w/50 bg-side-b'
+                            }`}
+                            title={side === 'white' ? t('White') : t('Black')}
+                          />
+                          <span className={`truncate ${mine ? 'font-semibold text-fg' : 'text-fg-2'}`} translate="no">
+                            {name}
+                          </span>
+                          {rating ? <span className="shrink-0 text-2xs tabular-nums text-fg-3">{rating}</span> : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Result: each side's score beside its name, then the outcome for the user and the Elo change */}
+                  <div className="flex items-center gap-2.5">
+                    <div className={`w-3 space-y-1 text-center text-xs font-bold leading-4 tabular-nums ${isWin ? 'text-win' : isDraw ? 'text-fg-2' : 'text-loss'}`} aria-hidden="true">
+                      <div>{sideScore(game.result, 'white') ?? '–'}</div>
+                      <div>{sideScore(game.result, 'black') ?? '–'}</div>
+                    </div>
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${isWin ? 'bg-win text-canvas' : isDraw ? 'bg-draw text-canvas' : 'bg-loss text-canvas'}`}
+                      role="img"
+                      aria-label={isWin ? t('Win') : isDraw ? t('Draw') : t('Loss')}
+                      title={isWin ? t('Win') : isDraw ? t('Draw') : t('Loss')}
                     >
-                      {isWin ? '+' : isDraw ? '=' : '−'}
-                    </div>
-                    <span className="text-xs font-mono font-bold text-fg">
-                      {game.result}
+                      {isWin ? <Plus className="h-4 w-4" strokeWidth={3} /> : isDraw ? <Equal className="h-4 w-4" strokeWidth={3} /> : <Minus className="h-4 w-4" strokeWidth={3} />}
                     </span>
+                    {(() => {
+                      const diff = game.userColor ? ratingDiffOf(game.pgn, game.userColor) : null;
+                      if (diff === null) return null;
+                      return (
+                        <CursorTip content={t('Your rating change from this game on {platform}.', { platform: platformLabel(game.platform) })}>
+                          <span className={`text-xs font-semibold tabular-nums ${diff > 0 ? 'text-win' : diff < 0 ? 'text-loss' : 'text-fg-3'}`}>{formatRatingDiff(diff)}</span>
+                        </CursorTip>
+                      );
+                    })()}
                   </div>
 
-                  {/* Column 3: Repertoire & Deviation Badges */}
-                  <div className="col-span-3 flex flex-wrap items-center gap-1.5 min-w-0">
+                  {/* Repertoire: its name, then how the game went against it */}
+                  <div className="min-w-0 space-y-1">
+                    {(() => {
+                      const m = game.repertoireMatch;
+                      if (!m || m.status === 'off-book') {
+                        return (
+                          <CursorTip
+                            title={t('Off-book')}
+                            content={
+                              game.userColor
+                                ? t('None of your {color} repertoires starts the way this game did, so it could not be checked against your preparation.', { color: game.userColor === 'white' ? t('White') : t('Black') })
+                                : t('None of your accounts played this game, so it is not checked against your repertoire.')
+                            }
+                            className="inline-flex"
+                          >
+                            <span className="flex items-center gap-1.5 text-xs text-fg-3">
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg-3" aria-hidden="true" />
+                              {t('Off-book')}
+                            </span>
+                          </CursorTip>
+                        );
+                      }
+                      const move = moveLabel(m.deviationPly, m.playedMove);
+                      const status =
+                        m.status === 'in-book'
+                          ? {
+                              tone: 'win',
+                              label: t('In book'),
+                              detail: m.bookPlies ? tp(Math.ceil(m.bookPlies / 2), '{n} move', '{n} moves') : '',
+                              title: t('In book'),
+                              tip: t('The game followed this repertoire until your prepared moves ran out.'),
+                            }
+                          : m.status === 'opp-off-book'
+                            ? {
+                                tone: 'warn',
+                                label: t('Opp. off-book'),
+                                detail: m.deviationPly ? t('move {n}', { n: Math.ceil(m.deviationPly / 2) }) : '',
+                                title: t('Opp. off-book'),
+                                tip: t('Your opponent played {move}, a move your repertoire has no answer for. Up to there you were still in your preparation. Open the game to add a reply.', { move }),
+                              }
+                            : {
+                                tone: 'loss',
+                                label: t('You left the book'),
+                                detail: m.deviationPly ? t('move {n}', { n: Math.ceil(m.deviationPly / 2) }) : '',
+                                title: t('You left the book'),
+                                tip: m.preparedMove
+                                  ? t('You played {move}, but your repertoire prepares {prepared} here. This position is worth drilling again.', { move, prepared: m.preparedMove })
+                                  : t('The game left your repertoire at this point.'),
+                              };
+                      const tone = status.tone === 'win' ? 'text-win' : status.tone === 'warn' ? 'text-warn' : 'text-loss';
+                      const dot = status.tone === 'win' ? 'bg-win' : status.tone === 'warn' ? 'bg-warn' : 'bg-loss';
+                      return (
+                        <>
+                          <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg">
+                            <BookOpen className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
+                            <span className="truncate">{m.repertoireName}</span>
+                          </p>
+                          <CursorTip title={status.title} content={status.tip} className="inline-flex max-w-full">
+                            <span className="flex min-w-0 items-center gap-1.5 text-2xs">
+                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+                              <span className={`font-semibold ${tone}`}>{status.label}</span>
+                              {status.detail && <span className="text-fg-3">{status.detail}</span>}
+                            </span>
+                          </CursorTip>
+                        </>
+                      );
+                    })()}
                     {isReviewed && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-win/15 px-1.5 py-0.5 text-2xs font-bold text-win border border-win/30">
-                        <CheckCircle2 className="h-3 w-3 text-win shrink-0" />
-                        <span>{t('Reviewed ({white}% / {black}%)', { white: reviewMeta?.whiteAccuracy ?? 0, black: reviewMeta?.blackAccuracy ?? 0 })}</span>
-                      </span>
-                    )}
-
-                    {game.repertoireMatch?.status === 'off-book' ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-fg/5 px-2 py-0.5 text-2xs font-semibold text-fg-2 border border-fg/5">
-                        ⊘ {t('Off-book')}
-                      </span>
-                    ) : (
-                      <>
-                        <span className="text-xs font-bold text-fg truncate max-w-[140px] flex items-center" title={game.repertoireMatch?.repertoireName}>
-                          <BookOpen className="h-3 w-3 text-ink shrink-0 inline mr-1" />
-                          <span className="truncate">{game.repertoireMatch?.repertoireName}</span>
+                      <CursorTip
+                        title={t('Reviewed')}
+                        content={t('The engine has reviewed this game. Accuracy: White {white}%, Black {black}%. Open it to see every move graded.', { white: reviewMeta?.whiteAccuracy ?? 0, black: reviewMeta?.blackAccuracy ?? 0 })}
+                        className="inline-flex"
+                      >
+                        <span className="flex items-center gap-1 text-2xs text-fg-3">
+                          <CheckCircle2 className="h-3 w-3 shrink-0 text-win" aria-hidden="true" />
+                          {t('Reviewed ({white}% / {black}%)', { white: reviewMeta?.whiteAccuracy ?? 0, black: reviewMeta?.blackAccuracy ?? 0 })}
                         </span>
-
-                        {game.repertoireMatch?.status === 'opp-off-book' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-ink/15 px-1.5 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
-                            <Lightbulb className="h-3 w-3 text-ink shrink-0" />
-                            <span>{t('Opp. off-book')}</span>
-                          </span>
-                        )}
-
-                        {game.repertoireMatch?.status === 'mistake' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-loss/15 px-1.5 py-0.5 text-2xs font-semibold text-loss border border-loss/30">
-                            <AlertTriangle className="h-3 w-3 text-loss shrink-0" />
-                            <span>{t('Mistake')}</span>
-                          </span>
-                        )}
-
-                        {game.repertoireMatch?.status === 'deviated' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-ink/15 px-1.5 py-0.5 text-2xs font-semibold text-ink border border-ink/30">
-                            <AlertTriangle className="h-3 w-3 text-ink shrink-0" />
-                            <span>{t('Deviated')}</span>
-                          </span>
-                        )}
-
-                        {game.repertoireMatch?.isTrained && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-win/15 px-1.5 py-0.5 text-2xs font-semibold text-win border border-win/30">
-                            <CheckCircle2 className="h-3 w-3 text-win shrink-0" />
-                            <span>{t('Trained')}</span>
-                          </span>
-                        )}
-                      </>
+                      </CursorTip>
                     )}
                   </div>
 
                   {/* Column 4: Date */}
-                  <div className="col-span-1 text-xs text-fg-2 font-mono flex items-center gap-1">
-                    <span>{game.date}</span>
-                  </div>
+                  <div className="text-right text-xs tabular-nums text-fg-2">{game.date}</div>
 
                   {/* Column 5: Action Button */}
-                  <div className="col-span-2 flex items-center justify-end">
+                  <div className="flex items-center justify-end">
                     {isReviewed ? (
                       <button
                         type="button"
@@ -922,6 +947,7 @@ export default function GamesDashboard({
               );
             })
           )}
+        </div>
         </div>
       </div>
 
@@ -1082,6 +1108,36 @@ export default function GamesDashboard({
           />
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** A filter in the bar above the games: one look for every browser, highlighted while it filters. */
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  const active = value !== 'all';
+  return (
+    <div className="relative">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`h-8 cursor-pointer appearance-none rounded-lg border bg-surface pl-3 pr-8 font-sans text-xs font-medium leading-none transition-colors hover:border-line-strong focus-visible:border-ink ${
+          active ? 'border-ink/50 bg-ink/10 text-fg' : 'border-line text-fg-2'
+        }`}
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
     </div>
   );
 }

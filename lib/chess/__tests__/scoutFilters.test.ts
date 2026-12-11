@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { ImportedGame } from '@/types/chess';
 import {
   DEFAULT_SCOUT_FILTERS,
+  clockLabel,
   applyFilters,
   chessComMonthsFor,
   describeFilters,
@@ -100,4 +101,14 @@ test('6m period uses a fixed 180-day window', () => {
   ];
   const ids = applyFilters(games, { ...DEFAULT_SCOUT_FILTERS, period: '6m' }, NOW).map((g) => g.id);
   assert.deepEqual(ids, ['inside-179d']);
+});
+
+test('clockLabel writes clocks as minutes+increment', () => {
+  assert.equal(clockLabel('600'), '10+0');
+  assert.equal(clockLabel('180+2'), '3+2');
+  assert.equal(clockLabel('30'), '½+0');
+  assert.equal(clockLabel('90+1'), '1.5+1');
+  assert.equal(clockLabel('rapid'), null);
+  assert.equal(clockLabel('1/86400'), null);
+  assert.equal(clockLabel(undefined), null);
 });
