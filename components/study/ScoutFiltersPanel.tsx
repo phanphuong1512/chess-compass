@@ -40,7 +40,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
 
   return (
     <div className={`rounded-xl border border-line bg-surface p-4 ${className}`} role="group" aria-label={t('Filters')}>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-[minmax(145px,0.85fr)_minmax(125px,0.75fr)_minmax(280px,1.4fr)]">
         <fieldset>
           <legend className={label}>{t('Time control')}</legend>
           <div className="space-y-1.5">
@@ -93,9 +93,9 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset className="sm:col-span-2 md:col-span-1">
           <legend className={label}>{t('Period')}</legend>
-          <div className="grid grid-cols-6 rounded-lg bg-sunken p-0.5">
+          <div className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
             {PERIODS.map((p) => {
               const on = value.period === p.id;
               return (
@@ -107,7 +107,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
                     onChange({ ...value, period: p.id });
                     setCustomOpen(false);
                   }}
-                  className={`rounded-md py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                  className={`rounded-md px-2 py-1.5 text-xs font-semibold whitespace-nowrap tabular-nums transition-colors ${
                     on ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
                   }`}
                 >
@@ -136,8 +136,8 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${customOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {customOpen && (
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <label className="space-y-1">
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="min-w-0 space-y-1">
                 <span className="block text-2xs text-fg-3">{t('From')}</span>
                 <input
                   type="date"
@@ -147,7 +147,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
                   className="w-full rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs text-fg focus:border-ink"
                 />
               </label>
-              <label className="space-y-1">
+              <label className="min-w-0 space-y-1">
                 <span className="block text-2xs text-fg-3">{t('To')}</span>
                 <input
                   type="date"
