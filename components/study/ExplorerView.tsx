@@ -1,10 +1,10 @@
 'use client';
 
+import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
-  ArrowUpDown,
   BookOpen,
   ChevronDown,
   ChevronFirst,
@@ -407,7 +407,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 <ChevronLast className="h-4 w-4" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => setFlipped((f) => !f)} aria-label={t('Flip board')}>
-                <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
+                <FlipBoardIcon className="h-4 w-4" />
               </button>
             </div>
             <button

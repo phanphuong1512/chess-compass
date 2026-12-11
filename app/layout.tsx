@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
+import IconButtonTips from '@/components/ui/IconButtonTips';
 import { LOCALE_COOKIE, parseLocale, translate } from '@/lib/i18n';
 import '@fontsource-variable/archivo/wdth.css';
 // Roboto 500: the font Google's "Sign in with Google" button template requires.
@@ -42,7 +43,10 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: boardThemeScript() }} />
       </head>
       <body className="antialiased bg-canvas text-fg">
-        <I18nProvider initialLocale={locale}>{children}</I18nProvider>
+        <I18nProvider initialLocale={locale}>
+          {children}
+          <IconButtonTips />
+        </I18nProvider>
       </body>
     </html>
   );

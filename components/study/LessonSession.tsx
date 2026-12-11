@@ -1,9 +1,10 @@
 'use client';
 
+import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import { ArrowDownUp, Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
+import { Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
 import ChessBoard from './ChessBoard';
 import { tk, type Translator } from '@/lib/i18n';
 import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
@@ -444,7 +445,7 @@ export default function LessonSession({
                 </span>
               )}
               <button type="button" onClick={() => setFlipped((f) => !f)} aria-label={t('Flip board')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-2 hover:bg-sunken hover:text-fg">
-                <ArrowDownUp className="h-4 w-4" />
+                <FlipBoardIcon className="h-4 w-4" />
               </button>
               <button type="button" onClick={onComplete} aria-label={t('Close')} className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 hover:text-fg">
                 <X className="h-4 w-4" />

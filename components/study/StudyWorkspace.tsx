@@ -1,5 +1,6 @@
 'use client';
 
+import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
@@ -1968,15 +1969,6 @@ export default function StudyWorkspace() {
                   <span>{t('Chapters')}</span>
                 </button>
 
-                {/* Flip Board */}
-                <button
-                  type="button"
-                  onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-fg/5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
-                  title={t('Flip board (F)')}
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </button>
               </div>
             ) : null}
           </div>
@@ -2206,8 +2198,9 @@ export default function StudyWorkspace() {
                             onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
                             className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
                             title={t('Flip Board (F)')}
+                            aria-label={t('Flip Board (F)')}
                           >
-                            <RotateCcw className="h-4 w-4" />
+                            <FlipBoardIcon className="h-4 w-4" />
                           </button>
                           <button
                             type="button"

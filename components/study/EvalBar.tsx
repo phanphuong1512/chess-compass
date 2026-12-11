@@ -33,7 +33,8 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
     const cp = score.value;
     const sigmoid = 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
     const clamped = Math.max(3, Math.min(97, sigmoid));
-    const formatted = (Math.abs(cp) / 100).toFixed(1);
+    // One decimal under 10 pawns, whole pawns above, so the label fits the narrow bar.
+    const formatted = (Math.abs(cp) / 100).toFixed(Math.abs(cp) >= 1000 ? 0 : 1);
     const sign = cp > 0 ? '+' : cp < 0 ? '-' : '';
 
     return {
@@ -76,7 +77,7 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
           }`}
         >
           <span
-            className={`text-2xs font-mono font-extrabold tracking-tight leading-none ${
+            className={`max-w-full text-[0.5625rem] font-bold tabular-nums tracking-tighter leading-none ${
               whiteFavored ? 'text-side-b' : 'text-side-w'
             }`}
           >
