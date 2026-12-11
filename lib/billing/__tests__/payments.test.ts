@@ -5,7 +5,7 @@ import path from 'node:path';
 import { wrapNodeSqlite } from '../../db/sqliteAdapter';
 import type { D1DatabaseLike } from '../../db/d1';
 import type { PaymentConfig } from '../config';
-import { createOrder, getOrderStatus, getUserPlan, grantPremium, handleSepayWebhook, InvalidPlanError } from '../paymentRepository';
+import { createOrder, getOrderStatus, getUserPlan, grantPremium, handleSepayWebhook, hmacSha256Hex, InvalidPlanError } from '../paymentRepository';
 import { recordUsage } from '../usageRepository';
 import { PremiumRequiredError } from '../errors';
 import { recordMoves, upsertRepertoire } from '../../db/studyRepository';
@@ -221,4 +221,40 @@ test('12. line cap is enforced on the server for free users', { skip }, async ()
   await recordMoves(db, 'alice', 'r1', [{ fromFen: e4, san: 'e5', toFen: e4e5 }], { lineLimit: 2 });
   // Premium (no limit)
   await recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'c4', toFen: c4 }], { lineLimit: null });
+});
+
+test('13. SePay HMAC-SHA256 signature verification (valid, tampered, expired)', { skip }, async () => {
+  const db = await freshDb();
+  const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
+  const bodyObj = hook(o.orderCode, 20_000, 999100);
+  const rawBody = JSON.stringify(bodyObj);
+  const ts = String(Math.floor(NOW / 1000));
+  const sigHex = await hmacSha256Hex(KEY, `${ts}.${rawBody}`);
+
+  // Tampered body -> 401
+  const tampered = await handleSepayWebhook(db, CONFIG, null, bodyObj, NOW, {
+    signature: `sha256=${sigHex}`,
+    timestamp: ts,
+    rawBody: rawBody.replace('20000', '99999'),
+  });
+  assert.equal(tampered.status, 401);
+
+  // Expired timestamp (> 300s skew) -> 401
+  const expired = await handleSepayWebhook(db, CONFIG, null, bodyObj, NOW + 301_000, {
+    signature: `sha256=${sigHex}`,
+    timestamp: ts,
+    rawBody,
+  });
+  assert.equal(expired.status, 401);
+
+  // Valid HMAC -> 200 and grants Premium
+  const ok = await handleSepayWebhook(db, CONFIG, null, bodyObj, NOW + 5_000, {
+    signature: `sha256=${sigHex}`,
+    timestamp: ts,
+    rawBody,
+  });
+  assert.equal(ok.status, 200);
+  const plan = await getUserPlan(db, 'alice', NOW + 5_000);
+  assert.equal(plan.isPremium, true);
+  assert.equal(plan.plan, 'premium_1m');
 });

@@ -18,8 +18,8 @@ Checkout dialog               VietQR image (qr.sepay.vn) + bank details + transf
 User scans and pays in their banking app
         │
         ▼
-Bank ──► SePay ──► POST /api/payments/sepay-webhook   (header Authorization: Apikey <key>)
-                         │ 1. key checked in constant time      → 401 if wrong, 503 if not configured
+Bank ──► SePay ──► POST /api/payments/sepay-webhook   (HMAC X-SePay-Signature or Authorization: Apikey <key>)
+                         │ 1. signature/key checked constant-time → 401 if wrong, 503 if not configured
                          │ 2. not incoming / other account      → 200, ignored
                          │ 3. no "CO" + 8 code in code/content/description → 200, ignored, NOT stored
                          │    (this is how ITV transfers are skipped)
@@ -93,8 +93,8 @@ which one once, `/api/payments/orders` and the webhook answer 503, and the prici
 1. On SePay (the same account the ITV project uses), **Webhooks → Add a NEW webhook**:
    - URL: `https://<chess-compass-domain>/api/payments/sepay-webhook` (public HTTPS, not localhost)
    - Event: incoming money only; pick the right bank account
-   - Authentication: **API Key** → set a new, long, random key, different from the ITV one →
-     put it in `SEPAY_WEBHOOK_API_KEY` on the server
+   - Authentication: **HMAC-SHA256** (recommended, via `X-SePay-Signature` + `X-SePay-Timestamp`)
+     or **API Key** (`Authorization: Apikey <key>`) → put the secret in `SEPAY_WEBHOOK_API_KEY` on the server
 2. (Recommended) In SePay's payment-code settings add the prefix `CO` (keep `ITV`) so the webhook's
    `code` field is filled in.
 3. Set every variable above on production (`npx wrangler secret put …`), apply the migration

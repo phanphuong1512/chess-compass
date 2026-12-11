@@ -218,12 +218,57 @@ export function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+export interface SepayHmacInput {
+  signature: string | null;
+  timestamp: string | null;
+  rawBody: string;
+}
+
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function verifySepayHmac(
+  secret: string,
+  hmac: SepayHmacInput,
+  now = Date.now(),
+  maxSkewSeconds = 300
+): Promise<boolean> {
+  const rawSig = hmac.signature?.trim() ?? '';
+  if (!rawSig) return false;
+  const rawTs = hmac.timestamp?.trim() ?? '';
+  let message = hmac.rawBody;
+  if (rawTs) {
+    const ts = Number(rawTs);
+    if (!Number.isFinite(ts)) return false;
+    if (Math.abs(Math.floor(now / 1000) - ts) > maxSkewSeconds) return false;
+    message = `${rawTs}.${hmac.rawBody}`;
+  }
+  const expectedHex = await hmacSha256Hex(secret, message);
+  const normalizedSig = rawSig.toLowerCase();
+  return (
+    constantTimeEqual(normalizedSig, `sha256=${expectedHex}`) ||
+    constantTimeEqual(normalizedSig, expectedHex)
+  );
+}
+
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : null);
 
 /**
  * Handles one SePay webhook call. Every authenticated call answers 200 {success: true}, also
- * when it is ignored, so SePay does not retry forever; only a bad key (401), missing config
- * (503) or a real failure (thrown, 500) make SePay send it again, and a retry is harmless
+ * when it is ignored, so SePay does not retry forever; only a bad key/signature (401), missing
+ * config (503) or a real failure (thrown, 500) make SePay send it again, and a retry is harmless
  * because a transaction id is never processed twice.
  */
 export async function handleSepayWebhook(
@@ -231,13 +276,19 @@ export async function handleSepayWebhook(
   config: PaymentConfig | null,
   authorization: string | null,
   payload: SepayPayload,
-  now = Date.now()
+  now = Date.now(),
+  hmac?: SepayHmacInput
 ): Promise<WebhookResult> {
   const ok = (log: string): WebhookResult => ({ status: 200, body: { success: true }, log });
   if (!config || !config.webhookApiKey) {
     return { status: 503, body: { success: false, error: 'payments_not_configured' }, log: 'sepay: not configured' };
   }
-  if (!authorization || !constantTimeEqual(authorization.trim(), `Apikey ${config.webhookApiKey}`)) {
+  if (hmac?.signature) {
+    const valid = await verifySepayHmac(config.webhookApiKey, hmac, now);
+    if (!valid) {
+      return { status: 401, body: { success: false, error: 'unauthorized' }, log: 'sepay: bad hmac signature' };
+    }
+  } else if (!authorization || !constantTimeEqual(authorization.trim(), `Apikey ${config.webhookApiKey}`)) {
     return { status: 401, body: { success: false, error: 'unauthorized' }, log: 'sepay: bad api key' };
   }
 
