@@ -107,58 +107,58 @@ function ProfileTab() {
 
   return (
     <div className="space-y-5">
-      <Section title={t('Avatar')}>
-        <div className="flex items-center gap-4">
-          {user.picture ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.picture} alt="" width={72} height={72} referrerPolicy="no-referrer" className="h-[72px] w-[72px] rounded-full object-cover ring-2 ring-line" />
-          ) : (
-            <span aria-hidden="true" className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-fg text-2xl font-bold text-canvas">
-              {(saved || user.email)[0].toUpperCase()}
-            </span>
-          )}
-          <p className="text-xs text-fg-2">{t('Your picture comes from your Google account. Change it there and it updates here at your next sign-in.')}</p>
-        </div>
-      </Section>
-
       <Section title={t('Public profile')}>
-        <form onSubmit={save} className="space-y-4">
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-fg">Email</span>
-            <input value={user.email} disabled className={INPUT} />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-fg">{t('Public name')}</span>
-            <input
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setStatus('idle');
-                setError(null);
-              }}
-              maxLength={20}
-              autoComplete="off"
-              spellCheck={false}
-              className={INPUT}
-              aria-invalid={Boolean(error)}
-            />
-            <span className={`block text-xs ${error ? 'text-loss' : 'text-fg-2'}`} role={error ? 'alert' : undefined}>
-              {error ?? t('Shown on the leaderboard. 3 to 20 letters, digits, _ or -.')}
-            </span>
-          </label>
-          <div className="flex items-center gap-3">
-            <button type="submit" disabled={status === 'saving' || !name.trim() || name.trim() === saved} className={PRIMARY}>
-              {status === 'saving' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {t('Save changes')}
-            </button>
-            {status === 'saved' && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-win" role="status">
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('Saved')}
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+          <div className="flex shrink-0 items-center gap-3 sm:w-24 sm:flex-col sm:gap-2 sm:text-center">
+            {user.picture ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.picture} alt="" width={72} height={72} referrerPolicy="no-referrer" className="h-[72px] w-[72px] rounded-full object-cover ring-2 ring-line" />
+            ) : (
+              <span aria-hidden="true" className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-fg text-2xl font-bold text-canvas">
+                {(saved || user.email)[0].toUpperCase()}
               </span>
             )}
+            <p className="text-2xs leading-4 text-fg-3" title={t('Your picture comes from your Google account. Change it there and it updates here at your next sign-in.')}>
+              {t('Picture from Google')}
+            </p>
           </div>
-        </form>
+
+          <form onSubmit={save} className="min-w-0 flex-1 space-y-4">
+            <div>
+              <p className="text-xs font-semibold text-fg-2">Email</p>
+              <p className="mt-1 truncate text-sm text-fg" translate="no">{user.email}</p>
+            </div>
+            <label className="block">
+              <span className="text-xs font-semibold text-fg-2">{t('Public name')}</span>
+              <span className="mt-1.5 flex gap-2">
+                <input
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setStatus('idle');
+                    setError(null);
+                  }}
+                  maxLength={20}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={`${INPUT} min-w-0 flex-1`}
+                  aria-invalid={Boolean(error)}
+                />
+                <button type="submit" disabled={status === 'saving' || !name.trim() || name.trim() === saved} className={`${PRIMARY} shrink-0`}>
+                  {status === 'saving' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : status === 'saved' ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : null}
+                  {status === 'saved' ? t('Saved') : t('Save')}
+                </button>
+              </span>
+              <span className={`mt-1.5 block text-xs ${error ? 'text-loss' : 'text-fg-3'}`} role={error ? 'alert' : status === 'saved' ? 'status' : undefined}>
+                {error ?? t('Shown on the leaderboard. 3 to 20 letters, digits, _ or -.')}
+              </span>
+            </label>
+          </form>
+        </div>
       </Section>
 
       <DangerZone email={user.email} />

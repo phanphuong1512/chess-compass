@@ -2729,6 +2729,8 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Picture from Google": "Ảnh từ Google",
+  "Save": "Lưu",
   "Scan the QR code with your banking app": "Quét mã QR bằng app ngân hàng",
   "The amount and transfer note fill in by themselves.": "Số tiền và nội dung chuyển khoản sẽ tự điền.",
   "Or transfer by hand with these details": "Hoặc tự chuyển khoản theo thông tin này",
