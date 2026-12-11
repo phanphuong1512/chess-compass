@@ -8,11 +8,14 @@ import {
 } from '@/components/study/charts';
 import type { AdminDashboardData, DailySeriesPoint } from '@/lib/admin/metrics';
 import UserDirectory from './UserDirectory';
+import FeedbackInbox from './FeedbackInbox';
+import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import { STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import { tk, type Translator } from '@/lib/i18n';
 
 const SECTIONS = [
   { id: 'overview', label: tk('Overview') },
+  { id: 'feedback', label: tk('Feedback') },
   { id: 'trends', label: tk('Trends') },
   { id: 'retention', label: tk('Retention') },
   { id: 'study', label: tk('Study') },
@@ -128,6 +131,10 @@ interface AdminDashboardProps {
   adminEmail: string;
   /** A translation key. */
   error?: string;
+  /** null when feedback could not be loaded; see feedbackError. */
+  feedback: AdminFeedbackItem[] | null;
+  /** A translation key. */
+  feedbackError?: string;
   t: Translator;
   /** BCP 47 tag for dates. */
   tag: string;
@@ -202,6 +209,8 @@ export default function AdminDashboard({
   data,
   adminEmail,
   error,
+  feedback,
+  feedbackError,
   t,
   tag,
 }: AdminDashboardProps) {
@@ -314,6 +323,16 @@ export default function AdminDashboard({
                   })}
                 </div>
               </div>
+            </section>
+
+            {/* Feedback */}
+            <section id="feedback" className="scroll-mt-28 rounded-xl border border-line bg-surface p-5 space-y-3">
+              <SectionHead title={t('User feedback')} desc={t('Messages sent from the Feedback button in the app, newest first.')} />
+              {feedback ? (
+                <FeedbackInbox items={feedback} />
+              ) : (
+                <p className="text-xs text-loss">{t(feedbackError ?? 'Could not load feedback.')}</p>
+              )}
             </section>
 
             {/* Trends */}

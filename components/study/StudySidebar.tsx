@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import SettingsMenu from './SettingsMenu';
+import FeedbackMenu from './FeedbackMenu';
 import { usePopover } from './usePopover';
 import LeaderboardNameEditor from './LeaderboardNameEditor';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -166,7 +167,7 @@ export default function StudySidebar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-1">
           <div className="min-w-0 flex-1">
         {/* User Auth Section */}
         {!user ? (
@@ -249,6 +250,7 @@ export default function StudySidebar({
           </div>
         )}
           </div>
+          {user && <FeedbackMenu />}
           <SettingsMenu />
         </div>
       </div>
