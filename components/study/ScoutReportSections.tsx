@@ -1,7 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { type Translator } from '@/lib/i18n';
+import { tk, type Translator } from '@/lib/i18n';
 import React, { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ExternalLink, Loader2, Plus, CheckCircle2, RotateCcw, Zap } from 'lucide-react';
@@ -84,9 +84,9 @@ export function WdlBar({ t: x, height = 20, className = '' }: { t: Tally; height
   const { t } = useI18n();
   if (x.games === 0) return <div className={`rounded bg-sunken ${className}`} style={{ height }} />;
   const seg = [
-    { n: x.wins, cls: 'bg-win text-on-ink', label: 'won' },
-    { n: x.draws, cls: 'bg-draw', label: 'drawn' },
-    { n: x.losses, cls: 'bg-loss text-on-ink', label: 'lost' },
+    { n: x.wins, cls: 'bg-win text-on-ink', label: tk('won'), shortKey: tk('W') },
+    { n: x.draws, cls: 'bg-draw', label: tk('drawn'), shortKey: tk('D') },
+    { n: x.losses, cls: 'bg-loss text-on-ink', label: tk('lost'), shortKey: tk('L') },
   ].filter((s) => s.n > 0);
   return (
     <div
@@ -97,14 +97,22 @@ export function WdlBar({ t: x, height = 20, className = '' }: { t: Tally; height
     >
       {seg.map((s) => {
         const pct = Math.round((s.n / x.games) * 100);
+        const text =
+          height >= 16 && s.label !== 'drawn'
+            ? pct >= 24
+              ? `${t(s.shortKey)} ${pct}%`
+              : pct >= 18
+                ? `${pct}%`
+                : ''
+            : '';
         return (
           <div
             key={s.label}
-            title={`${pct}% ${t(s.label)}`}
+            title={`${s.n} ${t(s.label)} (${pct}%)`}
             className={`flex min-w-[3px] items-center justify-center text-2xs font-semibold tabular-nums ${s.cls}`}
             style={{ width: `${(s.n / x.games) * 100}%` }}
           >
-            {pct >= 18 && s.label !== 'drawn' && height >= 16 ? `${pct}%` : ''}
+            {text}
           </div>
         );
       })}
@@ -732,7 +740,7 @@ export function EndgamesPanel({ facts, d, minGames }: { facts: GameFacts[]; d: O
                     <WdlBar t={r} height={18} className={r.games < minGames ? 'opacity-50' : ''} />
                   </td>
                   <td className="py-2 text-right">
-                    <ScoreText score={r.score} />
+                    <ScoreText score={r.score} tally={r} />
                   </td>
                   <td className="py-2 pl-3 text-right tabular-nums text-fg-3">{r.games}</td>
                 </tr>
@@ -924,7 +932,7 @@ export function RepertoirePanel({
                             <WdlBar t={m} height={18} />
                           </td>
                           <td className="py-1.5 text-right">
-                            <ScoreText score={m.score} />
+                            <ScoreText score={m.score} tally={m} />
                           </td>
                         </tr>
                       );
@@ -951,7 +959,7 @@ export function RepertoirePanel({
                 <tr className="border-b border-line text-left text-2xs font-semibold text-fg-3">
                   <th className="py-1.5 font-semibold">{t('Structure')}</th>
                   <th className="py-1.5 text-right font-semibold">{t('Games')}</th>
-                  <th className="w-[40%] py-1.5 pl-3 font-semibold">{t('W · D · L')}</th>
+                  <th className="w-[40%] py-1.5 pl-3 font-semibold">{t('W · D · L (%)')}</th>
                   <th className="py-1.5 text-right font-semibold">{t('Score')}</th>
                 </tr>
               </thead>
@@ -970,7 +978,7 @@ export function RepertoirePanel({
                       <WdlBar t={st} height={18} className={st.lowSample ? 'opacity-50' : ''} />
                     </td>
                     <td className="py-2 text-right">
-                      <ScoreText score={st.score} />
+                      <ScoreText score={st.score} tally={st} />
                     </td>
                   </tr>
                 ))}

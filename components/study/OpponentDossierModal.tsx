@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, ExternalLink, Loader2, Plus, X, Zap } from 'lucide-react';
 import { ColumnChart, LegendDot, Meter, StackedBar } from './charts';
+import { formatChessScore } from '@/lib/chess/scoreFormat';
 import type { ChessColor } from '@/types/chess';
 import { formatLine } from '@/lib/chess/dossier';
 import { STRUCTURE_STRONG, STRUCTURE_WEAK, TILT_SCORE_HIGH, TIME_TROUBLE_OFTEN, convertsPoorly } from '@/lib/chess/dossier/rules';
@@ -84,10 +85,51 @@ export function TallyText({ t: x }: { t: Tally }) {
   );
 }
 
-export function ScoreText({ score, className = '' }: { score: number | null | undefined; className?: string }) {
+export function ScoreText({
+  score,
+  tally,
+  inline = false,
+  className = '',
+}: {
+  score: number | null | undefined;
+  tally?: Pick<Tally, 'wins' | 'draws' | 'losses' | 'games'>;
+  inline?: boolean;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  if (score === null || score === undefined) {
+    return (
+      <span className={`font-semibold tabular-nums ${scoreTone(score)} ${className}`}>
+        –
+      </span>
+    );
+  }
+
+  if (tally && tally.games > 0) {
+    const f = formatChessScore(tally.wins, tally.draws, tally.losses);
+    if (inline) {
+      return (
+        <span className={`font-semibold tabular-nums ${scoreTone(score)} ${className}`}>
+          {t('{pts}/{n} pts', { pts: f.pointsText, n: tally.games })} ({score}%)
+        </span>
+      );
+    }
+    return (
+      <span
+        className={`inline-flex flex-col items-end leading-tight tabular-nums ${className}`}
+        title={t('{pts}/{n} pts ({score}% score)', { pts: f.pointsText, n: tally.games, score })}
+      >
+        <span className={`font-semibold ${scoreTone(score)}`}>{score}%</span>
+        <span className="text-2xs font-normal text-fg-2">
+          {t('{pts}/{n} pts', { pts: f.pointsText, n: tally.games })}
+        </span>
+      </span>
+    );
+  }
+
   return (
     <span className={`font-semibold tabular-nums ${scoreTone(score)} ${className}`}>
-      {score === null || score === undefined ? '–' : `${score}%`}
+      {score}%
     </span>
   );
 }

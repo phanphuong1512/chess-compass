@@ -2370,4 +2370,14 @@ export const vi: Record<string, string> = {
   "Maintain king safety and protect undefended central pawns.": "Giữ an toàn Vua và che chắn các Tốt trung tâm chưa có quân bảo vệ.",
   "Prepare a central pawn break to activate your pieces and create counterplay.": "Chuẩn bị một nước phá Tốt trung tâm để mở đường cho quân và tạo phản công.",
   "Keep the king sheltered and neutralize White’s most active minor piece.": "Giữ Vua an toàn và vô hiệu hóa quân nhẹ năng động nhất của Trắng.",
+
+  // Scout / Opponent Dossier score clarity
+  "{pts}/{n} pts": "{pts}/{n} đ",
+  "Win %": "Thắng %",
+  "Draw %": "Hòa %",
+  "Loss %": "Thua %",
+  "Score = (Win + ½ Draw) / Games": "Điểm = (Thắng + ½ Hòa) / Ván",
+  "W · D · L (%)": "T · H · B (%)",
+  "Score (pts / %)": "Điểm (số đ / %)",
+  "vs {n}% avg": "so với TB {n}%",
 };

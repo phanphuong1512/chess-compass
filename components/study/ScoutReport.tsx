@@ -20,6 +20,7 @@ import {
   type FormMark,
   type RivalRow,
 } from '@/lib/chess/dossier/report';
+import { formatChessScore } from '@/lib/chess/scoreFormat';
 import { normalizeFen4, type IndexedOpponentSample, type OpponentGameSummary } from '@/lib/chess/opponentScout';
 import { Empty, ScoreText, scoreTone, type RepertoireTarget } from '@/components/study/OpponentDossierModal';
 import {
@@ -263,6 +264,7 @@ function lineText(sans: string[]): string {
 
 function OpeningCallRow({ row, tone }: { row: FamilyRow; tone: 'leak' | 'strength' }) {
   const { t, tp } = useI18n();
+  const f = formatChessScore(row.wins, row.draws, row.losses);
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
       <div className="min-w-0">
@@ -274,10 +276,13 @@ function OpeningCallRow({ row, tone }: { row: FamilyRow; tone: 'leak' | 'strengt
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className={`font-semibold tabular-nums ${tone === 'leak' ? 'text-loss' : 'text-win'}`}>{row.score}%</p>
-        <p className="text-2xs tabular-nums text-fg-3">
+        <p className={`text-sm font-semibold tabular-nums ${tone === 'leak' ? 'text-loss' : 'text-win'}`}>
+          {t('{pts}/{n} pts', { pts: f.pointsText, n: row.games })}{' '}
+          <span className="text-xs font-medium text-fg-2">({row.score}%)</span>
+        </p>
+        <p className="text-2xs tabular-nums text-fg-2">
           {row.delta > 0 ? '+' : row.delta < 0 ? '−' : '±'}
-          {Math.abs(row.delta)} {t('vs avg')}
+          {Math.abs(row.delta)}% {t('vs avg')}
         </p>
       </div>
     </li>
@@ -288,6 +293,7 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
   const { t, tp } = useI18n();
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState(12);
+  const sideScore = formatChessScore(sideTally.wins, sideTally.draws, sideTally.losses);
   const allOpen = rows.length > 0 && rows.every((r) => open.has(r.name));
   const toggle = (name: string) =>
     setOpen((prev) => {
@@ -302,8 +308,13 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
       <div className="mb-2 flex items-end justify-between gap-2">
         <h3 className="text-base font-bold text-fg">
           {t('By family')}{' '}
-          <span className="text-xs font-normal tabular-nums text-fg-3">
-            {tp(sideTally.games, '{n} game', '{n} games')} · {t('scores {n}%', { n: sideTally.score })}
+          <span className="text-xs font-normal tabular-nums text-fg-2">
+            {tp(sideTally.games, '{n} game', '{n} games')} ·{' '}
+            {t('{pts}/{n} pts ({score}% score)', {
+              pts: sideScore.pointsText,
+              n: sideTally.games,
+              score: sideTally.score,
+            })}
           </span>
         </h3>
         <button
@@ -314,6 +325,22 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
           {allOpen ? t('Collapse all') : t('Expand all')}
         </button>
       </div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg-2">
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-sm bg-win" aria-hidden="true" />
+          {t('Win %')}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-sm bg-draw" aria-hidden="true" />
+          {t('Draw %')}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-sm bg-loss" aria-hidden="true" />
+          {t('Loss %')}
+        </span>
+        <span className="text-fg-3" aria-hidden="true">·</span>
+        <span>{t('Score = (Win + ½ Draw) / Games')}</span>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
@@ -322,9 +349,9 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
               <th className="py-1.5 font-semibold">ECO</th>
               <th className="py-1.5 text-right font-semibold">{t('Games')}</th>
               <th className="py-1.5 pl-3 font-semibold">{t('Last')}</th>
-              <th className="w-[32%] py-1.5 pl-2 font-semibold">{t('W · D · L')}</th>
-              <th className="py-1.5 text-right font-semibold">{t('Score')}</th>
-              <th className="py-1.5 text-right font-semibold">{t('vs {n}%', { n: sideTally.score })}</th>
+              <th className="w-[32%] py-1.5 pl-2 font-semibold">{t('W · D · L (%)')}</th>
+              <th className="py-1.5 text-right font-semibold">{t('Score (pts / %)')}</th>
+              <th className="py-1.5 text-right font-semibold">{t('vs {n}% avg', { n: sideTally.score })}</th>
             </tr>
           </thead>
           <tbody>
@@ -352,11 +379,11 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
                       <WdlBar t={r} height={18} className={thin ? 'opacity-50' : ''} />
                     </td>
                     <td className="py-2 text-right">
-                      <ScoreText score={r.score} />
+                      <ScoreText score={r.score} tally={r} />
                     </td>
                     <td className={`py-2 text-right text-xs font-semibold tabular-nums ${thin ? 'text-fg-3' : r.delta >= 5 ? 'text-win' : r.delta <= -5 ? 'text-loss' : 'text-fg-2'}`}>
                       {r.delta > 0 ? '+' : r.delta < 0 ? '−' : '±'}
-                      {Math.abs(r.delta)}
+                      {Math.abs(r.delta)}%
                     </td>
                   </tr>
                   {isOpen &&
@@ -370,7 +397,7 @@ function FamilyTable({ rows, sideTally, minGames }: { rows: FamilyRow[]; sideTal
                           <WdlBar t={v} height={12} />
                         </td>
                         <td className="py-1.5 text-right">
-                          <ScoreText score={v.score} />
+                          <ScoreText score={v.score} tally={v} />
                         </td>
                         <td />
                       </tr>
@@ -630,7 +657,7 @@ function RivalDetail({ row, d, games }: { row: RivalRow; d: OpponentDossier; gam
               <tr className="text-left text-2xs font-semibold text-fg-3">
                 <th className="py-1 font-semibold">{t('Move')}</th>
                 <th className="py-1 text-right font-semibold">{t('Games')}</th>
-                <th className="w-[55%] py-1 pl-3 font-semibold">{t('W · D · L')}</th>
+                <th className="w-[55%] py-1 pl-3 font-semibold">{t('W · D · L (%)')}</th>
                 <th className="py-1 text-right font-semibold">{t('Score')}</th>
               </tr>
             </thead>
@@ -643,7 +670,7 @@ function RivalDetail({ row, d, games }: { row: RivalRow; d: OpponentDossier; gam
                     <WdlBar t={m} height={16} />
                   </td>
                   <td className="py-1 text-right">
-                    <ScoreText score={m.score} />
+                    <ScoreText score={m.score} tally={m} />
                   </td>
                 </tr>
               ))}
@@ -724,7 +751,7 @@ function HeadToHeadPanel({
                 <th className="py-1.5 font-semibold">{t('Rival')}</th>
                 <th className="py-1.5 text-right font-semibold">{t('Games')}</th>
                 <th className="py-1.5 pl-3 font-semibold">{t('Main opening')}</th>
-                <th className="w-[28%] py-1.5 pl-2 font-semibold">{t('W · D · L')}</th>
+                <th className="w-[28%] py-1.5 pl-2 font-semibold">{t('W · D · L (%)')}</th>
                 <th className="py-1.5 text-right font-semibold">{t('Score')}</th>
                 <th className="w-6" />
               </tr>
@@ -750,7 +777,7 @@ function HeadToHeadPanel({
                         <WdlBar t={r} height={18} />
                       </td>
                       <td className="py-2 text-right">
-                        <ScoreText score={r.score} />
+                        <ScoreText score={r.score} tally={r} />
                       </td>
                       <td className="py-2 text-right">
                         <ChevronRight className={`ml-auto h-3.5 w-3.5 text-fg-3 transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
