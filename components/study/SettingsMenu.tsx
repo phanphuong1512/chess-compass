@@ -58,9 +58,10 @@ export function ThemeSwitchRow() {
       <span className="flex-1">{t('Dark mode')}</span>
       <span
         aria-hidden="true"
-        // Fixed pixel sizes: the page content scale must not shrink the track under the knob.
+        // Fixed pixel sizes (the page content scale must not shrink the track), and a 2px inset
+        // on every side so the knob sits dead centre at both ends.
         style={{ transitionDuration: `${KNOB_MS}ms`, transitionTimingFunction: KNOB_EASE }}
-        className={`relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full border transition-colors ${
+        className={`relative inline-block h-[24px] w-[44px] shrink-0 rounded-full border transition-colors ${
           dark ? 'border-ink/60 bg-ink/30' : 'border-line-strong bg-sunken'
         }`}
       >
@@ -70,19 +71,19 @@ export function ThemeSwitchRow() {
             transitionTimingFunction: KNOB_EASE,
             transitionProperty: 'transform, background-color, color',
           }}
-          className={`absolute left-0 flex h-[20px] w-[20px] items-center justify-center rounded-full will-change-transform ${
-            dark ? 'translate-x-[20px] bg-ink text-on-ink' : 'translate-x-[2px] bg-surface text-warn'
+          className={`absolute left-0 top-[2px] flex h-[18px] w-[18px] items-center justify-center rounded-full will-change-transform ${
+            dark ? 'translate-x-[22px] bg-ink text-on-ink' : 'translate-x-[2px] bg-surface text-warn'
           }`}
         >
           {/* Both icons stay mounted and cross-fade with a quarter turn, so nothing pops. */}
           <Sun
-            size={12}
+            size={11}
             weight="fill"
             style={{ transitionDuration: `${KNOB_MS}ms`, transitionTimingFunction: KNOB_EASE }}
             className={`absolute transition-[opacity,transform] ${dark ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}
           />
           <Moon
-            size={12}
+            size={11}
             weight="fill"
             style={{ transitionDuration: `${KNOB_MS}ms`, transitionTimingFunction: KNOB_EASE }}
             className={`absolute transition-[opacity,transform] ${dark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'}`}

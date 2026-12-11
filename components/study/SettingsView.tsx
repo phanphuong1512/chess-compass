@@ -4,7 +4,7 @@ import React from 'react';
 import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
-import { tk } from '@/lib/i18n';
+import { tk, LOCALES, LOCALE_NAMES } from '@/lib/i18n';
 import { BOARD_THEMES } from '@/lib/board/prefs';
 import { MAX_ACCOUNTS } from '@/lib/chess/playerAccounts';
 import { checkAccountExists } from '@/lib/api/accountExists';
@@ -50,11 +50,14 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (nex
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+      className={`relative inline-block h-[24px] w-[44px] shrink-0 rounded-full border transition-colors duration-[260ms] ${
         checked ? 'border-ink/60 bg-ink/30' : 'border-line-strong bg-sunken'
       }`}
     >
-      <span className={`absolute h-5 w-5 rounded-full transition-transform duration-200 ${checked ? 'translate-x-[21px] bg-ink' : 'translate-x-0.5 bg-fg-3'}`} />
+      <span
+        style={{ transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+        className={`absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full transition-[transform,background-color] duration-[260ms] ${checked ? 'translate-x-[22px] bg-ink' : 'translate-x-[2px] bg-fg-3'}`}
+      />
     </button>
   );
 }
@@ -242,16 +245,49 @@ function DangerZone({ email }: { email: string }) {
 
 /* ── Appearance ──────────────────────────────────────────────────────────── */
 
+function LanguagePicker() {
+  const { t, locale, setLocale } = useI18n();
+  return (
+    <div role="radiogroup" aria-label={t('Language')} className="grid grid-cols-2 gap-2">
+      {LOCALES.map((l) => {
+        const on = l === locale;
+        return (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            lang={l}
+            onClick={() => setLocale(l)}
+            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
+              on ? 'border-ink/60 bg-ink/10 text-fg' : 'border-line text-fg-2 hover:bg-fg/5 hover:text-fg'
+            }`}
+          >
+            <span className="flex-1 whitespace-nowrap">{LOCALE_NAMES[l]}</span>
+            {on && <Check size={14} className="shrink-0 text-ink" aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+
 function AppearanceTab() {
   const { t } = useI18n();
   const [prefs, setPrefs] = useBoardPrefs();
   return (
     <div className="space-y-5">
-      <Section title={t('Color theme')}>
-        <div className="-mx-2.5">
-          <ThemeSwitchRow />
-        </div>
-      </Section>
+      <div className="grid gap-5 md:grid-cols-2">
+        <Section title={t('Color theme')}>
+          <div className="-mx-2.5">
+            <ThemeSwitchRow />
+          </div>
+        </Section>
+        <Section title={t('Language')}>
+          <LanguagePicker />
+        </Section>
+      </div>
 
       <Section title={t('Board appearance')} description={t('Saved on this device only.')}>
         <div className="flex flex-col gap-6 md:flex-row">
