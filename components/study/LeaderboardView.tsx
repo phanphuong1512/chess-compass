@@ -141,7 +141,7 @@ export default function LeaderboardView() {
 
   const shell = (children: React.ReactNode) => (
     <div className="w-full bg-canvas">
-      <div className="mx-auto max-w-6xl space-y-6">{children}</div>
+      <div className="space-y-6">{children}</div>
     </div>
   );
 
@@ -200,7 +200,7 @@ export default function LeaderboardView() {
         </p>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
         <div className="overflow-hidden rounded-2xl border border-line bg-surface">
           {loading && !current ? (
             <div className="flex justify-center p-10">
@@ -250,7 +250,7 @@ export default function LeaderboardView() {
           <aside className="rounded-2xl border border-warn/40 bg-surface p-5">
             <p className="text-2xs font-bold uppercase tracking-widest text-fg-3">{t(periodInfo.rankLabel)}</p>
             <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="font-narrow text-2xl font-bold text-fg">{me.xp > 0 && me.rank ? `#${num(me.rank)}` : t('Not ranked yet')}</p>
+              <p className="font-narrow text-xl font-bold leading-tight text-fg xl:text-2xl">{me.xp > 0 && me.rank ? `#${num(me.rank)}` : t('Not ranked yet')}</p>
               <LevelRing totalXp={me.totalXp} level={me.level} />
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">

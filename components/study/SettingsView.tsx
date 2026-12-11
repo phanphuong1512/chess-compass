@@ -474,7 +474,7 @@ export default function SettingsView() {
 
   return (
     <div className="w-full">
-      <div className="mx-auto max-w-3xl">
+      <div className="w-full lg:w-[70%]">
         <h1 className="font-narrow text-3xl font-bold text-fg">{t('Settings')}</h1>
         <div role="tablist" aria-label={t('Settings')} className="mt-6 flex border-b border-line">
           {TABS.map((x) => (

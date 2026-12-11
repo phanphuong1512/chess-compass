@@ -224,7 +224,7 @@ export default function RepertoireDashboard({
         <span className="text-xs text-fg-3 tabular-nums">{reps.length}</span>
       </div>
       {reps.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{reps.map((rep) => renderCard(rep))}</div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{reps.map((rep) => renderCard(rep))}</div>
       ) : (
         <button
           type="button"
@@ -239,7 +239,7 @@ export default function RepertoireDashboard({
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-8">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)]">
         <section aria-labelledby="due-heading" className="rounded-xl border border-line bg-surface p-5">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
