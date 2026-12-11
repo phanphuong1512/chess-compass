@@ -96,26 +96,33 @@ export async function fetchRepertoiresFromD1(): Promise<Repertoire[]> {
     .sort((a, b) => a.createdAt - b.createdAt);
 }
 
+/** Thrown when the server refuses a write because the session is missing or expired. */
+export class SignInRequiredError extends Error {
+  constructor() {
+    super('Sign in required to save repertoires on the server.');
+    this.name = 'SignInRequiredError';
+  }
+}
+
+/**
+ * Saves a new repertoire on the server and in the local cache. A missing session throws
+ * SignInRequiredError and stores nothing. Any other failure (network, 5xx) still keeps the
+ * local copy, so a server hiccup never loses what the user just made.
+ */
 export async function createRepertoireInD1(repertoire: Repertoire): Promise<void> {
+  let res: Response | null = null;
   try {
-    const res = await fetch('/api/study/repertoires', {
+    res = await fetch('/api/study/repertoires', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(repertoire),
     });
-    if (res.status === 401) {
-      throw new Error('Sign in required to save repertoires on the server.');
-    }
-    if (res.ok) {
-      await dexieDb.repertoires.put(repertoire);
-    }
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith('Sign in required')) {
-      throw err;
-    }
     console.warn('Sync repertoire to D1 deferred:', err);
-    await dexieDb.repertoires.put(repertoire);
   }
+  if (res?.status === 401) throw new SignInRequiredError();
+  if (res && !res.ok) console.warn('Sync repertoire to D1 deferred: status', res.status);
+  await dexieDb.repertoires.put(repertoire);
 }
 
 export async function deleteRepertoireFromD1(id: string): Promise<void> {

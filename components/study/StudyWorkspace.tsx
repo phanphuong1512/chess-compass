@@ -133,6 +133,7 @@ import { db } from '@/lib/db/index';
 import {
   fetchRepertoiresFromD1,
   createRepertoireInD1,
+  SignInRequiredError,
   deleteRepertoireFromD1,
   fetchGraphFromD1,
   recordMoveInD1,
@@ -962,6 +963,10 @@ export default function StudyWorkspace() {
         setScreenMode('repertoire');
         setViewMode('board');
       } catch (err) {
+        if (err instanceof SignInRequiredError) {
+          loginWithGoogle();
+          return;
+        }
         console.error('Failed to create repertoire:', err);
       }
     },
@@ -1143,6 +1148,10 @@ export default function StudyWorkspace() {
         setScreenMode('repertoire');
         setViewMode('board');
       } catch (err) {
+        if (err instanceof SignInRequiredError) {
+          loginWithGoogle();
+          return;
+        }
         console.error('Add library course error:', err);
       }
     },
