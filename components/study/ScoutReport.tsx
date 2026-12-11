@@ -161,7 +161,8 @@ function PlayerCardPanel({
               ]
                 .filter(Boolean)
                 .join(' + ')}{' '}
-              · {periodLabel} · {tp(d.overall.games, '{n} game', '{n} games')}
+              {/* The period filters online accounts only; a file-only report has none. */}
+              {sampleAccounts(sample).length > 0 ? `· ${periodLabel} ` : ''}· {tp(d.overall.games, '{n} game', '{n} games')}
             </span>
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>

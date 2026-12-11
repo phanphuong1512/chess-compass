@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, FileUp, Loader2, Plus, X } from 'lucide-react';
+import { AlertCircle, Check, FileUp, Loader2, Plus, Radio, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { checkAccountExists, type AccountCheck } from '@/lib/api/accountExists';
@@ -22,9 +22,12 @@ import {
 const PLATFORMS: OpponentPlatform[] = ['chesscom', 'lichess'];
 type Drafts = Record<OpponentPlatform, string>;
 type Status = 'checking' | AccountCheck;
+type SourceTile = OpponentPlatform | 'pgn' | 'broadcast';
 
 /** A PGN file's games and the player whose games are used. */
 export interface PgnSource {
+  /** Where the games came from; a file when absent. */
+  kind?: 'file' | 'broadcast';
   fileName: string;
   games: ImportedGame[];
   players: Array<{ name: string; games: number }>;
@@ -41,7 +44,7 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
   const [drafts, setDrafts] = useState<Drafts>({ chesscom: '', lichess: '' });
   const [committed, setCommitted] = useState<Drafts>({ chesscom: '', lichess: '' });
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
-  const [tile, setTile] = useState<OpponentPlatform | 'pgn'>('chesscom');
+  const [tile, setTile] = useState<SourceTile>('chesscom');
   const [pgn, setPgnState] = useState<PgnSource | null>(null);
   const [status, setStatus] = useState<Record<string, Status>>({});
   const asked = useRef(new Set<string>());
@@ -131,9 +134,9 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
       setPlatform(p);
       setTile(p);
     },
-    selectPgn: () => {
+    selectPgn: (kind: 'pgn' | 'broadcast' = 'pgn') => {
       commit(platform);
-      setTile('pgn');
+      setTile(kind);
     },
     /** Games of a PGN file and the player picked in it; null until a file is read. */
     pgn,
@@ -264,19 +267,45 @@ export default function AccountListInput({
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   const tileClass = (selected: boolean) =>
-    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-24 ${
+    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[5.5rem] ${
       selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
     }`;
   const tileName = (name: string, more: number) => (
-    <span className="max-w-full truncate text-xs text-fg-2" translate="no">
+    <span className="max-w-full truncate text-2xs text-fg-2 sm:text-xs" translate="no">
       {name}
       {more > 0 && <span className="tabular-nums text-fg-3"> +{more}</span>}
     </span>
   );
+  const pgnTile = (kind: 'pgn' | 'broadcast') => {
+    const loaded = list.pgn && (list.pgn.kind ?? 'file') === (kind === 'pgn' ? 'file' : 'broadcast') ? list.pgn : null;
+    const Icon = kind === 'pgn' ? FileUp : Radio;
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => list.selectPgn(kind)}
+        aria-pressed={list.tile === kind}
+        className={tileClass(list.tile === kind)}
+      >
+        {loaded && <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-win" aria-label={t('Games loaded')} />}
+        <Icon className="h-[22px] w-[22px] text-fg-2" aria-hidden="true" />
+        <span className="max-w-full truncate text-xs font-semibold text-fg sm:text-sm">{kind === 'pgn' ? t('PGN file') : t('Broadcast')}</span>
+        {loaded ? tileName(loaded.player, 0) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
+      </button>
+    );
+  };
+
+  // Error text replaces the field's small label, so a message never adds a line.
+  const fieldNote =
+    draftStatus === 'missing'
+      ? t(p === 'chesscom' ? 'Chess.com player "{name}" was not found.' : 'Lichess user "{name}" was not found.', { name: draftName })
+      : invalid
+        ? t('Usernames use only letters, digits, - and _.')
+        : null;
 
   return (
     <div className="min-w-0 space-y-3">
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('Source')}>
+      <div className={`grid gap-2 ${allowPgn ? 'grid-cols-4' : 'grid-cols-2'}`} role="group" aria-label={t('Source')}>
         {PLATFORMS.map((tile) => {
           const names = [
             ...list.accounts.filter((a) => a.platform === tile),
@@ -296,105 +325,89 @@ export default function AccountListInput({
               aria-pressed={selected}
               className={tileClass(selected)}
             >
-              <StatusMark status={status} className="absolute right-2.5 top-2.5" />
-              <PlatformLogo platform={tile} size={26} />
-              <span className="text-sm font-semibold text-fg">{platformLabel(tile)}</span>
+              <StatusMark status={status} className="absolute right-2 top-2" />
+              <PlatformLogo platform={tile} size={22} />
+              <span className="max-w-full truncate text-xs font-semibold text-fg sm:text-sm">{platformLabel(tile)}</span>
               {names.length > 0 ? tileName(names[0].username, names.length - 1) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
             </button>
           );
         })}
-        {allowPgn && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={list.selectPgn}
-            aria-pressed={list.tile === 'pgn'}
-            className={tileClass(list.tile === 'pgn')}
-          >
-            {list.pgn && <Check className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-win" aria-label={t('PGN loaded')} />}
-            <FileUp className="h-[26px] w-[26px] text-fg-2" aria-hidden="true" />
-            <span className="text-sm font-semibold text-fg">{t('PGN file')}</span>
-            {list.pgn ? tileName(list.pgn.player, 0) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
-          </button>
-        )}
+        {allowPgn && pgnTile('pgn')}
+        {allowPgn && pgnTile('broadcast')}
       </div>
 
-      {list.tile === 'pgn' ? (
-        <PgnSourcePanel value={list.pgn} onChange={list.setPgn} disabled={disabled} />
-      ) : (
-        <>
-          <AccountChips accounts={chips} onRemove={list.remove} statusOf={list.statusOf} disabled={disabled} />
-
-          <label
-            className={`flex items-center gap-3 rounded-xl border bg-sunken px-3 py-2.5 transition-colors ${
-              draftStatus === 'missing' || invalid
-                ? 'border-loss/60'
-                : draftStatus === 'ok'
-                  ? 'border-win/40 focus-within:border-ink'
-                  : 'border-line focus-within:border-ink'
-            }`}
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
-              <PlatformLogo platform={p} size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-2xs font-semibold text-fg-2">{t(p === 'chesscom' ? 'Chess.com username' : 'Lichess username')}</span>
-              <input
-                ref={inputRef}
-                value={draft}
-                onChange={(e) => list.setDraft(p, e.target.value)}
-                onBlur={() => list.commit(p)}
-                onKeyDown={(e) => {
-                  // The first Enter checks the name; Enter on a checked name submits the form.
-                  if (e.key === 'Enter' && draftName !== list.committed[p]) {
-                    e.preventDefault();
-                    list.commit(p);
-                  }
-                }}
-                placeholder={full && !draft ? t('Up to {n} accounts', { n: MAX_ACCOUNTS }) : t(PLACEHOLDERS[p])}
-                disabled={disabled || (full && !draft)}
-                autoComplete="off"
-                spellCheck={false}
-                // The field's card shows focus (its border); the global focus ring would draw a second box.
-                style={{ outline: 'none' }}
-                className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-3 disabled:opacity-60"
-              />
-            </span>
-            {draftStatus && (
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
-                  draftStatus === 'ok' ? 'border-win/40 bg-win/10' : draftStatus === 'missing' ? 'border-loss/40 bg-loss/10' : 'border-line'
-                }`}
-              >
-                <StatusMark status={draftStatus} />
+      {/* Every source panel is exactly two rows high, so switching tiles never moves what is below. */}
+      <div className="h-[6.375rem]">
+        {list.tile === 'pgn' || list.tile === 'broadcast' ? (
+          <PgnSourcePanel mode={list.tile === 'pgn' ? 'file' : 'broadcast'} value={list.pgn} onChange={list.setPgn} disabled={disabled} />
+        ) : (
+          <div className="space-y-2">
+            <label
+              className={`flex h-[3.875rem] items-center gap-3 rounded-xl border bg-sunken px-3 transition-colors ${
+                fieldNote ? 'border-loss/60' : draftStatus === 'ok' ? 'border-win/40 focus-within:border-ink' : 'border-line focus-within:border-ink'
+              }`}
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
+                <PlatformLogo platform={p} size={18} />
               </span>
-            )}
-          </label>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-2xs font-semibold ${fieldNote ? 'text-loss' : 'text-fg-2'}`} role={fieldNote ? 'alert' : undefined}>
+                  {fieldNote ?? t(p === 'chesscom' ? 'Chess.com username' : 'Lichess username')}
+                </span>
+                <input
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(e) => list.setDraft(p, e.target.value)}
+                  onBlur={() => list.commit(p)}
+                  onKeyDown={(e) => {
+                    // The first Enter checks the name; Enter on a checked name submits the form.
+                    if (e.key === 'Enter' && draftName !== list.committed[p]) {
+                      e.preventDefault();
+                      list.commit(p);
+                    }
+                  }}
+                  placeholder={full && !draft ? t('Up to {n} accounts', { n: MAX_ACCOUNTS }) : t(PLACEHOLDERS[p])}
+                  disabled={disabled || (full && !draft)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  // The field's card shows focus (its border); the global focus ring would draw a second box.
+                  style={{ outline: 'none' }}
+                  className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-3 disabled:opacity-60"
+                />
+              </span>
+              {draftStatus && (
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+                    draftStatus === 'ok' ? 'border-win/40 bg-win/10' : draftStatus === 'missing' ? 'border-loss/40 bg-loss/10' : 'border-line'
+                  }`}
+                >
+                  <StatusMark status={draftStatus} />
+                </span>
+              )}
+            </label>
 
-          {draftStatus === 'missing' && (
-            <p className="text-xs text-loss" role="alert">
-              {t(p === 'chesscom' ? 'Chess.com player "{name}" was not found.' : 'Lichess user "{name}" was not found.', { name: draftName })}
-            </p>
-          )}
-          {invalid && (
-            <p className="text-xs text-loss" role="alert">
-              {t('Usernames use only letters, digits, - and _.')}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              if (list.addAnother(p)) inputRef.current?.focus();
-            }}
-            disabled={disabled || full || !isValidUsername(draft)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-1 text-sm font-semibold text-fg transition-colors hover:text-ink disabled:text-fg-3 disabled:hover:text-fg-3"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('Add another account')}
-          </button>
-        </>
-      )}
+            {/* "Add another account" and the accounts already added share one row; it scrolls sideways when long. */}
+            <div className="flex h-9 items-center gap-2 overflow-x-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  if (list.addAnother(p)) inputRef.current?.focus();
+                }}
+                disabled={disabled || full || !isValidUsername(draft)}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-1 text-sm font-semibold text-fg transition-colors hover:text-ink disabled:text-fg-3 disabled:hover:text-fg-3"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('Add another account')}
+              </button>
+              {chips.length > 0 && (
+                <div className="shrink-0 [&_ul]:flex-nowrap">
+                  <AccountChips accounts={chips} onRemove={list.remove} statusOf={list.statusOf} disabled={disabled} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
