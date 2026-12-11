@@ -38,6 +38,24 @@ import type {
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import { queryExplorer, getSavedLichessToken } from '@/lib/api/lichess';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
+import { fetchAccountRatings, pickMyRating, type AccountRating, type RatingPlatform } from '@/lib/api/accountRating';
+
+/** Where "My Elo" came from: a linked account's rating, or typed by hand. */
+const ELO_SOURCE_KEY = 'cc_user_elo_source';
+type EloSource = AccountRating | 'manual' | null;
+
+function linkedAccounts(): Array<{ platform: RatingPlatform; username: string }> {
+  try {
+    const list = JSON.parse(localStorage.getItem('cc_connected_accounts') || '[]') as unknown;
+    return Array.isArray(list)
+      ? list
+          .filter((a): a is { platform: RatingPlatform; username: string } => !!a && typeof a === 'object' && typeof (a as { username?: unknown }).username === 'string' && ['lichess', 'chesscom'].includes((a as { platform?: string }).platform ?? ''))
+          .slice(0, 5)
+      : [];
+  } catch {
+    return [];
+  }
+}
 import type { PositionEngineEval } from '@/lib/chess/stockfish';
 import LineConceptsCard from '@/components/study/LineConceptsCard';
 import {
@@ -164,6 +182,37 @@ export default function ChessbookBuilderPanel({
   const [copiedPgn, setCopiedPgn] = useState(false);
 
   const pickerRef = useRef<HTMLDivElement>(null);
+
+  const [eloSource, setEloSource] = useState<EloSource>(null);
+  const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
+
+  /** Takes "My Elo" from the linked accounts (Settings → accounts), unless the user typed one. */
+  const syncEloFromAccounts = React.useCallback(async (force: boolean) => {
+    const accounts = linkedAccounts();
+    setHasLinkedAccounts(accounts.length > 0);
+    let stored: EloSource = null;
+    try {
+      const raw = localStorage.getItem(ELO_SOURCE_KEY);
+      stored = raw === 'manual' ? 'manual' : raw ? (JSON.parse(raw) as AccountRating) : null;
+    } catch {}
+    setEloSource(stored);
+    if (accounts.length === 0 || (stored === 'manual' && !force)) return;
+    const ratings = (await Promise.all(accounts.map((a) => fetchAccountRatings(a.platform, a.username)))).flat();
+    const best = pickMyRating(ratings);
+    if (!best) return;
+    const elo = Math.min(3200, Math.max(400, best.rating));
+    setUserElo(elo);
+    setEloInputDraft(String(elo));
+    setEloSource(best);
+    try {
+      localStorage.setItem(USER_ELO_STORAGE_KEY, String(elo));
+      localStorage.setItem(ELO_SOURCE_KEY, JSON.stringify(best));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    syncEloFromAccounts(false);
+  }, [syncEloFromAccounts]);
 
   // Hydrate persisted user Elo
   useEffect(() => {
@@ -374,8 +423,10 @@ export default function ChessbookBuilderPanel({
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(USER_ELO_STORAGE_KEY, String(clamped));
+        localStorage.setItem(ELO_SOURCE_KEY, 'manual');
       } catch {}
     }
+    setEloSource('manual');
   };
 
   const handleJumpToGap = (gap: RepertoireGap) => {
@@ -718,6 +769,11 @@ export default function ChessbookBuilderPanel({
               <span className="block text-xs font-bold text-fg truncate tabular-nums">
                 {activePickerLabel}
               </span>
+              {!scoutedOpponent && !activeBucket && eloSource && eloSource !== 'manual' && (
+                <span className="block truncate text-2xs text-fg-3">
+                  {eloSource.platform === 'lichess' ? 'Lichess' : 'Chess.com'} · {eloSource.username}
+                </span>
+              )}
               {scoutedOpponent && (
                 <span className="block text-2xs text-ink/90 truncate">
                   {t('Scouting: {name}', { name: scoutedOpponent.opponent.username })}
@@ -774,6 +830,24 @@ export default function ChessbookBuilderPanel({
                     className="w-20 shrink-0 rounded-lg border border-fg/15 bg-canvas px-2 py-1.5 text-xs font-mono text-fg text-center outline-none focus:border-ink"
                   />
                 </div>
+                <p className="flex items-center justify-between gap-2 text-2xs text-fg-3">
+                  <span className="min-w-0 truncate">
+                    {eloSource && eloSource !== 'manual'
+                      ? t('From {platform} · {name} · {speed}', {
+                          platform: eloSource.platform === 'lichess' ? 'Lichess' : 'Chess.com',
+                          name: eloSource.username,
+                          speed: t(eloSource.speed === 'blitz' ? 'Blitz' : eloSource.speed === 'rapid' ? 'Rapid' : 'Bullet'),
+                        })
+                      : eloSource === 'manual'
+                        ? t('Set by hand')
+                        : t('Link an account in Settings to use its rating.')}
+                  </span>
+                  {eloSource === 'manual' && hasLinkedAccounts && (
+                    <button type="button" onClick={() => syncEloFromAccounts(true)} className="shrink-0 font-semibold text-ink hover:underline">
+                      {t('Use my account rating')}
+                    </button>
+                  )}
+                </p>
               </div>
 
               {/* 6 ChessFlare Elo Range Grid */}
