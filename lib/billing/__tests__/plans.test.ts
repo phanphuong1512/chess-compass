@@ -4,7 +4,7 @@ import { FEATURES, FREE_LIMITS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isP
 import { MAX_ACCOUNTS } from '../../chess/playerAccounts';
 
 test('owner pricing: 20k a month, 6 months for 5, 12 months for 10', () => {
-  assert.equal(PLANS.premium_1m.amount, 20_000);
+  assert.equal(PLANS.premium_1m.amount, 19_000);
   assert.equal(PLANS.premium_6m.amount, 100_000);
   assert.equal(PLANS.premium_12m.amount, 200_000);
   assert.equal(freeMonths(PLANS.premium_6m), 1);
@@ -17,7 +17,7 @@ test('saving and per-month price are computed, not stated', () => {
   assert.equal(savingPercent(PLANS.premium_6m), 16);
   assert.equal(savingPercent(PLANS.premium_12m), 16);
   assert.equal(perMonth(PLANS.premium_12m), 16_700);
-  assert.equal(savingPercent({ amount: 999_999, months: 1 }), 0);
+  assert.equal(savingPercent({ amount: 999_999, months: 6 }), 0);
 });
 
 test('plan ids are validated', () => {
@@ -63,5 +63,5 @@ test('list prices sit above launch prices; the struck price is the charged one a
     assert.equal(priceFor(p, 1), p.amount);
     assert.equal(priceFor(p, 0), p.listAmount);
   }
-  assert.equal(launchDiscountPercent(PLANS.premium_1m), 89);
+  assert.equal(launchDiscountPercent(PLANS.premium_1m), 67);
 });

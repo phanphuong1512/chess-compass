@@ -14,8 +14,8 @@ export interface Plan {
   /** Whole VND for the whole plan: the launch price, charged while launch slots are left. */
   amount: number;
   /**
-   * Whole VND list price, set from the market (Chessbook Pro, the closest repertoire trainer:
-   * $7.99 a month, $79.99 a year, about 26,000 VND per USD, rounded down to a 9-ending price).
+   * Whole VND list price. 1 month: 59k, set by the owner. The others follow the market (Chessbook
+   * Pro, the closest repertoire trainer: $79.99 a year at about 26,000 VND per USD).
    * Shown struck through during the launch and charged once LAUNCH_SLOTS buyers have paid.
    */
   listAmount: number;
@@ -28,11 +28,14 @@ export interface Plan {
 /** premium_expires_at stored for a lifetime plan: far enough to never pass. */
 export const LIFETIME_EXPIRES_AT = Date.UTC(9999, 11, 31);
 
-/** Owner's pricing (2026-12-11): 20k a month, 6 months cost 5, 12 months cost 10, lifetime 300k. */
+/**
+ * Owner's pricing (2026-12-11): 6 months cost 5 and 12 months cost 10 at 20k a month; lifetime 300k.
+ * The 1-month plan itself is 19k (list 59k), set by the owner on 2026-12-12.
+ */
 export const MONTHLY_PRICE = 20_000;
 
 export const PLANS: Readonly<Record<PlanId, Plan>> = {
-  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: MONTHLY_PRICE, listAmount: 199_000, durationDays: 30, months: 1 },
+  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 19_000, listAmount: 59_000, durationDays: 30, months: 1 },
   premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: MONTHLY_PRICE * 5, listAmount: 999_000, durationDays: 180, months: 6 },
   premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: MONTHLY_PRICE * 10, listAmount: 1_999_000, durationDays: 365, months: 12 },
   premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 300_000, listAmount: 4_990_000, durationDays: null, months: null },
@@ -86,7 +89,7 @@ export function perMonth(plan: Pick<Plan, 'amount' | 'months'>): number | null {
 
 /** Whole-percent saving against paying the monthly price for the same months (0 when none). */
 export function savingPercent(plan: Pick<Plan, 'amount' | 'months'>, monthly = MONTHLY_PRICE): number {
-  if (!plan.months) return 0;
+  if (!plan.months || plan.months <= 1) return 0;
   const full = monthly * plan.months;
   if (full <= 0 || plan.amount >= full) return 0;
   return Math.floor(((full - plan.amount) / full) * 100);

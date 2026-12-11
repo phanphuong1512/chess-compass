@@ -77,10 +77,10 @@ async function count(db: D1DatabaseLike, sql: string): Promise<number> {
 test('1. price comes from the server; a bad plan is refused', { skip }, async () => {
   const db = await freshDb();
   const order = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW);
-  assert.equal(order.amount, 20_000);
+  assert.equal(order.amount, 19_000);
   assert.match(order.orderCode, /^CO[A-HJ-NP-Z2-9]{8}$/);
   assert.ok(order.qrUrl.startsWith('https://qr.sepay.vn/img?'));
-  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=20000'));
+  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=19000'));
   assert.equal(order.bankInfo.content, order.orderCode);
   await assert.rejects(() => createOrder(db, 'alice', 'premium_free_forever', CONFIG, NOW), InvalidPlanError);
   await assert.rejects(() => createOrder(db, 'alice', { plan: 'premium_1m', amount: 1 }, CONFIG, NOW), InvalidPlanError);
