@@ -27,6 +27,8 @@ import type { ChessColor } from '@/types/chess';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { fetchAndIndexAccounts, sampleAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
 import AccountsPopover from '@/components/study/AccountsPopover';
+import { usePopover } from '@/components/study/usePopover';
+import { Check, ChevronDown, Hourglass, Rocket, Timer, User, Zap, type LucideIcon } from 'lucide-react';
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import {
   fetchAndIndexOpponent,
@@ -332,109 +334,62 @@ export default function OpponentScoutPanel({
       {(showSearchForm || !sample) && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-fg/10 bg-canvas/90 p-3.5 space-y-3"
+          className="space-y-3 rounded-xl border border-line bg-canvas p-3.5"
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <UserSearch className="h-4 w-4 text-ink shrink-0" />
-              <span className="text-xs font-extrabold text-ink">
-                {t('Prepare Against Opponent')}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink/15 text-ink" aria-hidden="true">
+                <UserSearch className="h-[18px] w-[18px]" />
               </span>
+              <span className="text-sm font-bold leading-tight text-fg">{t('Prepare against an opponent')}</span>
             </div>
             {sample && (
-              <button
-                type="button"
-                onClick={() => setShowSearchForm(false)}
-                className="text-2xs text-fg-2 hover:text-fg cursor-pointer"
-              >
+              <button type="button" onClick={() => setShowSearchForm(false)} className="text-2xs text-fg-2 hover:text-fg">
                 {t('Cancel')}
               </button>
             )}
           </div>
 
-          {/* Platform & Cadence */}
+          {/* Platform and time control: two dropdowns */}
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-2xs font-bold text-fg-2 mb-1">
-                {t('Platform')}
-              </label>
-              <div className="grid grid-cols-2 rounded-lg bg-surface border border-fg/10 p-0.5">
-                {(['chesscom', 'lichess'] as OpponentPlatform[]).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPlatform(p)}
-                    className={`inline-flex items-center justify-center gap-1 rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer ${
-                      platform === p
-                        ? 'bg-ink text-on-ink'
-                        : 'text-fg-2 hover:text-fg'
-                    }`}
-                  >
-                    <PlatformLogo platform={p} size={12} />
-                    <span>{p === 'chesscom' ? 'Chess.com' : 'Lichess'}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-2xs font-bold text-fg-2 mb-1">
-                {t('Time Control')}
-              </label>
-              <select
-                value={cadence}
-                onChange={(e) => setCadence(e.target.value as OpponentCadence)}
-                className="w-full rounded-lg border border-fg/10 bg-surface px-2 py-1.5 text-xs font-semibold text-fg outline-none focus:border-ink cursor-pointer"
-              >
-                {CADENCES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {t(c.label)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ScoutSelect
+              label={t('Platform')}
+              value={platform}
+              onChange={(v) => setPlatform(v)}
+              options={(['chesscom', 'lichess'] as OpponentPlatform[]).map((p) => ({
+                id: p,
+                label: p === 'chesscom' ? 'Chess.com' : 'Lichess',
+                icon: <PlatformLogo platform={p} size={15} />,
+              }))}
+            />
+            <ScoutSelect
+              label={t('Time Control')}
+              value={cadence}
+              onChange={(v) => setCadence(v)}
+              options={CADENCES.map((c) => {
+                const Icon = CADENCE_ICONS[c.id];
+                return { id: c.id, label: t(c.label), icon: Icon ? <Icon className="h-4 w-4 text-warn" aria-hidden="true" /> : null };
+              })}
+            />
           </div>
 
-          {/* Sample size */}
-          <div>
-            <label className="block text-2xs font-bold text-fg-2 mb-1">
-              {t('Sample size')}
-            </label>
-            <div className="grid grid-cols-3 rounded-lg bg-surface border border-fg/10 p-0.5">
-              {DEPTHS.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setDepth(d.id)}
-                  className={`rounded-md py-1 text-2xs font-bold transition-colors cursor-pointer tabular-nums ${
-                    depth === d.id ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
-                  }`}
-                  title={platform === 'lichess' ? t('{n} games', { n: d.lichess }) : t('{n} months of games', { n: d.chesscom })}
-                >
-                  {t(d.label)} · {platform === 'lichess' ? `${d.lichess}` : t('{n}mo', { n: d.chesscom })}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Username Input */}
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-fg-3 absolute left-3 top-1/2 -translate-y-1/2" />
+          {/* Username */}
+          <label className="relative block">
+            <span className="sr-only">{t('Opponent username')}</span>
+            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder={
-                platform === 'chesscom'
-                  ? t('Chess.com username (e.g. Hikaru)')
-                  : t('Lichess username (e.g. DrNykterstein)')
-              }
-              className="w-full rounded-lg border border-fg/10 bg-surface pl-8 pr-3 py-2 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink"
+              placeholder={t('Opponent username')}
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full rounded-lg border border-line-strong bg-surface py-2.5 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 outline-none focus:border-ink"
             />
-          </div>
+          </label>
 
-          {/* Side Selector */}
-          <div className="grid grid-cols-2 gap-2">
+          {/* Side */}
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('Your side')}>
             {[
               { side: 'w' as const, label: t('I play White'), color: 'white' as const },
               { side: 'b' as const, label: t('I play Black'), color: 'black' as const },
@@ -442,31 +397,52 @@ export default function OpponentScoutPanel({
               <button
                 key={opt.side}
                 type="button"
+                role="radio"
+                aria-checked={userSide === opt.side}
                 onClick={() => setUserSide(opt.side)}
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                  userSide === opt.side
-                    ? 'border-ink/60 bg-ink/15 text-ink'
-                    : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg'
+                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-bold transition-colors ${
+                  userSide === opt.side ? 'border-ink bg-ink/15 text-ink' : 'border-line-strong bg-surface text-fg-2 hover:text-fg'
                 }`}
               >
-                <ChessPawnIcon color={opt.color} size={14} />
+                <ChessPawnIcon color={opt.color} size={15} />
                 <span>{opt.label}</span>
               </button>
             ))}
+          </div>
+
+          {/* Sample size: how far back to read */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-2xs font-semibold text-fg-3">{t('Sample size')}</span>
+            <div className="flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label={t('Sample size')}>
+              {DEPTHS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={depth === d.id}
+                  onClick={() => setDepth(d.id)}
+                  className={`rounded-md px-2 py-1 text-2xs font-semibold tabular-nums transition-colors ${
+                    depth === d.id ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                  }`}
+                  title={platform === 'lichess' ? t('{n} games', { n: d.lichess }) : t('{n} months of games', { n: d.chesscom })}
+                >
+                  {platform === 'lichess' ? `${d.lichess}` : t('{n}mo', { n: d.chesscom })}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="submit"
               disabled={loading || !username.trim()}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-ink hover:bg-ink disabled:opacity-50 py-2 text-xs font-extrabold text-on-ink transition-colors cursor-pointer"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-ink py-2.5 text-sm font-bold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Search className="h-3.5 w-3.5" />
               )}
-              <span>{loading ? t('Indexing games…') : t('Scout opponent')}</span>
+              <span>{loading ? t('Indexing games…') : t('Search')}</span>
             </button>
 
             <button
@@ -853,6 +829,64 @@ export default function OpponentScoutPanel({
           onEngineScan={runEngineScan}
           scanProgress={scanProgress}
         />
+      )}
+    </div>
+  );
+}
+
+const CADENCE_ICONS: Partial<Record<OpponentCadence, LucideIcon>> = { bullet: Rocket, blitz: Zap, rapid: Timer, classical: Hourglass };
+
+/** Dropdown with an icon per option and a check on the chosen one. */
+function ScoutSelect<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: Array<{ id: T; label: string; icon: React.ReactNode }>;
+}) {
+  const { open, setOpen, rootRef } = usePopover();
+  const current = options.find((o) => o.id === value) ?? options[0];
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${current.label}`}
+        onClick={() => setOpen(!open)}
+        className={`flex w-full items-center gap-2 rounded-lg border bg-surface px-2.5 py-2 text-left text-xs font-bold text-fg transition-colors ${
+          open ? 'border-ink' : 'border-line-strong hover:border-ink/50'
+        }`}
+      >
+        <span className="flex h-4 w-4 shrink-0 items-center justify-center">{current.icon}</span>
+        <span className="min-w-0 flex-1 truncate">{current.label}</span>
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={label} className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-line bg-raised p-1 shadow-lg">
+          {options.map((o) => (
+            <li key={o.id} role="option" aria-selected={o.id === value}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(o.id);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
+                  o.id === value ? 'bg-fg/[0.06] font-semibold text-fg' : 'text-fg-2 hover:bg-fg/5 hover:text-fg'
+                }`}
+              >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center">{o.icon}</span>
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                {o.id === value && <Check className="h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" />}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
