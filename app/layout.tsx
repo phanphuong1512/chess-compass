@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { LOCALE_COOKIE, parseLocale, translate } from '@/lib/i18n';
 import '@fontsource-variable/archivo/wdth.css';
+// Roboto 500: the font Google's "Sign in with Google" button template requires.
+import '@fontsource/roboto/500.css';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
