@@ -194,10 +194,6 @@ export default function FeedbackMenu() {
                   />
                 </label>
 
-                <p className="text-xs text-fg-2">
-                  {t('Replies go to {email}.', { email: user.email })}
-                </p>
-
                 {error && (
                   <p className="text-xs text-loss" role="alert">
                     {error}

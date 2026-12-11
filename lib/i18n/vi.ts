@@ -2757,7 +2757,6 @@ export const vi: Record<string, string> = {
   "Help us make Chess Compass better": "Giúp Chess Compass tốt hơn",
   "Subject": "Chủ đề",
   "Tell us what is on your mind…": "Bạn đang nghĩ gì, hãy cho chúng tôi biết…",
-  "Replies go to {email}.": "Phản hồi sẽ được gửi tới {email}.",
   "Feedback message is too short": "Nội dung góp ý quá ngắn",
   "Opponent or yourself: add every account of the player and their games are analysed together.": "Đối thủ hay chính bạn: thêm mọi tài khoản của kỳ thủ để phân tích chung tất cả ván của họ.",
   "Replay the positions where your accounts lost the most and find the move you missed.": "Ôn lại những thế cờ bạn mất nhiều nhất và tìm nước đi đã bỏ lỡ.",
