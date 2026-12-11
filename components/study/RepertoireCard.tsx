@@ -79,9 +79,9 @@ export default function RepertoireCard({
         <MiniBoard fen={thumbnail.fen} orientation={rep.color} lastMove={thumbnail.lastMove} size={80} label={rep.name} />
       </div>
 
-      {/* Text spans the thumbnail: title on its top edge, the chips on its bottom edge. */}
-      <div className="flex min-h-[88px] min-w-0 flex-1 flex-col justify-between">
-        <h3 className="-mt-0.5 text-[15px] font-semibold leading-snug text-fg">
+      {/* Text spans the board itself (inside the frame's p-1): title caps on its top edge, the chips on its bottom edge. */}
+      <div className="flex min-h-[88px] min-w-0 flex-1 flex-col justify-between py-1">
+        <h3 className="-mt-0.5 text-[15px] font-semibold leading-none text-fg">
           <button
             type="button"
             onClick={onOpen}
