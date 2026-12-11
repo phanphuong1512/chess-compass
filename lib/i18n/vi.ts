@@ -2729,6 +2729,7 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Chapters are shown on the board view": "Thanh chương chỉ có ở chế độ Bàn cờ",
   "In your repertoires": "Đã có trong kho khai cuộc",
   "Add the missing lines": "Thêm các biến còn thiếu",
   "Playing strength": "Trình độ",

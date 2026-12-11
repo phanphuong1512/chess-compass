@@ -1947,22 +1947,23 @@ export default function StudyWorkspace() {
                   <span>{t('SRS')}</span>
                 </button>
 
-                {/* Chapters Toggle Button when collapsed or on compact screens */}
-                {viewMode === 'board' && (
-                  <button
-                    type="button"
-                    onClick={() => setChaptersOpen((v) => !v)}
-                    className={`hidden md:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-2xs font-bold transition-colors cursor-pointer ${
-                      chaptersOpen
-                        ? 'bg-ink/15 border-ink/30 text-ink'
-                        : 'bg-fg/5 border-fg/10 text-fg hover:text-fg'
-                    }`}
-                    title={t('Toggle Chapters sidebar')}
-                  >
-                    <PanelLeftOpen className="h-3.5 w-3.5" />
-                    <span>{t('Chapters')}</span>
-                  </button>
-                )}
+                {/* Chapters sidebar toggle. Always rendered so the toolbar keeps the same layout in every
+                    view; it only works on the board, where the sidebar exists. */}
+                <button
+                  type="button"
+                  onClick={() => setChaptersOpen((v) => !v)}
+                  disabled={viewMode !== 'board'}
+                  aria-pressed={viewMode === 'board' ? chaptersOpen : undefined}
+                  className={`hidden md:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-2xs font-bold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40 ${
+                    viewMode === 'board' && chaptersOpen
+                      ? 'bg-ink/15 border-ink/30 text-ink'
+                      : 'bg-fg/5 border-fg/10 text-fg hover:text-fg'
+                  }`}
+                  title={viewMode === 'board' ? t('Toggle Chapters sidebar') : t('Chapters are shown on the board view')}
+                >
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                  <span>{t('Chapters')}</span>
+                </button>
 
                 {/* Flip Board */}
                 <button
