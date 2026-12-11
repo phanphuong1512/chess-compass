@@ -142,6 +142,28 @@ function uciSquares(m: LineMove): [string, string] {
   return [m.uci.slice(0, 2), m.uci.slice(2, 4)];
 }
 
+/**
+ * A name for a variation whose own moves reach no named position: the first new opening name each
+ * line reaches in the next few moves, used only when every line of the group reaches the same one.
+ */
+function sharedNameAhead(group: RepertoireLine[], from: number, parentOpening: string | null, plies = 4): string | null {
+  let shared: string | null = null;
+  for (const l of group) {
+    let hit: string | null = null;
+    for (const m of l.moves.slice(from, from + plies)) {
+      const o = lookupOpeningByFen(m.toFen);
+      // Only a name more specific than the parent's, so a transposition never renames the branch.
+      if (o && o.name !== parentOpening && (!parentOpening || o.name.startsWith(parentOpening))) {
+        hit = o.name;
+        break;
+      }
+    }
+    if (!hit || (shared && hit !== shared)) return null;
+    shared = hit;
+  }
+  return shared;
+}
+
 /** Sub-variations of `lines` that all share their first `depth` moves. */
 function variationsAt(
   lines: RepertoireLine[],
@@ -176,7 +198,8 @@ function variationsAt(
       const o = lookupOpeningByFen(m.toFen);
       if (o) opening = o.name;
     }
-    const named = opening && opening !== parentOpening ? opening : null;
+    let named = opening && opening !== parentOpening ? opening : null;
+    if (!named) named = sharedNameAhead(group, end, parentOpening);
     out.push({
       id: `${fenToNodeId(first.fromFen)}|${first.san}`,
       label: formatMoves([first], depth),

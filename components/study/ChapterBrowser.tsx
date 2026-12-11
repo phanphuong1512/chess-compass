@@ -133,8 +133,8 @@ function VariationCard({
               {v.prefix}
             </p>
             <h4 className="mt-0.5 font-narrow text-lg font-bold leading-tight text-fg">
-              {v.name ?? v.label}
-              {v.name && <span className="ml-2 text-sm font-semibold text-fg-2 tabular-nums">{v.label}</span>}
+              <span className="tabular-nums">{v.label}</span>
+              {v.name && <span className="ml-1.5 text-fg-2">({v.name})</span>}
             </h4>
             {v.moves !== v.label && <p className="truncate text-xs text-fg-2 tabular-nums">{v.moves}</p>}
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-fg-3 tabular-nums">
@@ -149,7 +149,7 @@ function VariationCard({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <ActionButton p={v.progress} onClick={(mode) => onTrain(mode, v.leafIds, v.name ?? v.label)} />
+            <ActionButton p={v.progress} onClick={(mode) => onTrain(mode, v.leafIds, v.name ? `${v.label} (${v.name})` : v.label)} />
           </div>
         </div>
       </article>
