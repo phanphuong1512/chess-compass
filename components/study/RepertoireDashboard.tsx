@@ -3,7 +3,7 @@
 import type { Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
-import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus, GitMerge } from 'lucide-react';
+import { ArrowRight, RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { cardMix, drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
@@ -11,6 +11,9 @@ import { InfoTip } from './InfoTip';
 import { findDuplicateFamilyGroups } from '@/lib/chess/openingFamily';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
 import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
+
+/** Set once the getting-started card is closed, so it stays closed. */
+const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
 
 /** Lv1 to Lv5: one hue, stronger as the interval grows. */
 const LEVEL_COLORS = ['bg-win/25', 'bg-win/45', 'bg-win/65', 'bg-win/85', 'bg-win'];
@@ -46,6 +49,13 @@ export default function RepertoireDashboard({
 }: RepertoireDashboardProps) {
   const { t, tp, tag } = useI18n();
   const [showGettingStarted, setShowGettingStarted] = useState(true);
+  React.useEffect(() => {
+    try {
+      if (localStorage.getItem(GETTING_STARTED_KEY) === '1') setShowGettingStarted(false);
+    } catch {
+      // storage blocked: keep showing it
+    }
+  }, []);
   const [merging, setMerging] = useState(false);
 
   const duplicateGroups = useMemo(() => findDuplicateFamilyGroups(repertoires), [repertoires]);
@@ -133,9 +143,9 @@ export default function RepertoireDashboard({
   const nextDue = forecast.slice(1).find((d) => d.count > 0);
 
   const steps = [
-    { done: repertoires.length > 0, label: t('Create or import a repertoire'), action: onOpenCreateModal },
-    { done: learnedTotal > 0, label: t('Learn your first lines'), action: () => topDueRepertoire && onSelectRepertoire(topDueRepertoire.id) },
-    { done: cards.some((c) => c.reps > 1), label: t('Come back for a first review'), action: () => onStartReview?.(topDueRepertoire?.id) },
+    { done: repertoires.length > 0, label: t('Your repertoire'), cta: t('Create'), Icon: BookOpen, action: onOpenCreateModal },
+    { done: learnedTotal > 0, label: t('First lines'), cta: t('Learn'), Icon: GraduationCap, action: () => topDueRepertoire && onSelectRepertoire(topDueRepertoire.id) },
+    { done: cards.some((c) => c.reps > 1), label: t('First review'), cta: t('Review'), Icon: Repeat, action: () => onStartReview?.(topDueRepertoire?.id) },
   ];
   const stepsDone = steps.filter((x) => x.done).length;
 
@@ -384,42 +394,102 @@ export default function RepertoireDashboard({
         </div>
       </div>
 
-      {showGettingStarted && stepsDone < steps.length && (
-        <section aria-labelledby="start-heading" className="relative rounded-xl border border-line bg-surface p-5">
-          <button
-            type="button"
-            onClick={() => setShowGettingStarted(false)}
-            className="absolute right-3 top-3 rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
-            aria-label={t('Dismiss getting started')}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <h2 id="start-heading" className="text-sm font-semibold text-fg">
-            {t('Getting started')} <span className="ml-1 font-normal text-fg-3 tabular-nums">{t('{done} of {total} done', { done: stepsDone, total: steps.length })}</span>
-          </h2>
-          <ol className="mt-3 grid gap-2 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <li key={step.label}>
-                <button
-                  type="button"
-                  onClick={step.action}
-                  disabled={step.done}
-                  className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 text-left text-sm transition-colors enabled:hover:border-ink disabled:cursor-default"
-                >
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold tabular-nums ${
-                      step.done ? 'bg-win text-on-ink' : 'bg-fg/8 text-fg-2'
-                    }`}
-                  >
-                    {step.done ? <Check className="h-3 w-3" aria-hidden="true" /> : i + 1}
-                  </span>
-                  <span className={step.done ? 'text-fg-3 line-through' : 'text-fg'}>{step.label}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {showGettingStarted && stepsDone < steps.length && (() => {
+        const current = steps.findIndex((x) => !x.done);
+        const left = steps.length - stepsDone;
+        const R = 22;
+        const C = 2 * Math.PI * R;
+        return (
+          <section aria-labelledby="start-heading" className="relative rounded-xl border border-line bg-surface px-5 pb-5 pt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setShowGettingStarted(false);
+                try {
+                  localStorage.setItem(GETTING_STARTED_KEY, '1');
+                } catch {
+                  // storage blocked: hidden for this visit only
+                }
+              }}
+              className="absolute right-3 top-3 rounded-md p-1.5 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
+              aria-label={t('Dismiss getting started')}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="flex items-center gap-3.5">
+              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                <svg viewBox="0 0 52 52" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="26" cy="26" r={R} fill="none" strokeWidth="4" className="stroke-fg/10" />
+                  <circle
+                    cx="26"
+                    cy="26"
+                    r={R}
+                    fill="none"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    className="stroke-win transition-[stroke-dashoffset] duration-500"
+                    strokeDasharray={C}
+                    strokeDashoffset={C * (1 - stepsDone / steps.length)}
+                  />
+                </svg>
+                <span className="text-sm font-bold tabular-nums text-fg">
+                  {stepsDone}/{steps.length}
+                </span>
+              </span>
+              <div>
+                <h2 id="start-heading" className="font-narrow text-lg font-bold text-fg">{t('Getting started')}</h2>
+                <p className="text-xs text-fg-2 tabular-nums">{tp(left, '{n} step to go', '{n} steps to go')}</p>
+              </div>
+            </div>
+
+            <ol className="relative mt-4 grid pt-9" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+              {steps.map((step, i) => {
+                const isCurrent = i === current;
+                const Icon = step.Icon;
+                return (
+                  <li key={step.label} className="relative flex flex-col items-center">
+                    {/* Connector to the next step: green once this step is done. */}
+                    {i < steps.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-1/2 top-[1.375rem] h-1 w-full -translate-y-1/2 rounded-full ${step.done && steps[i + 1].done ? 'bg-win' : step.done ? 'bg-win/40' : 'bg-fg/10'}`}
+                      />
+                    )}
+                    {isCurrent && (
+                      <button
+                        type="button"
+                        onClick={step.action}
+                        className="absolute -top-9 z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-line-strong bg-raised px-2.5 py-1 text-xs font-bold text-fg transition-colors hover:border-ink"
+                      >
+                        {step.cta}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span aria-hidden="true" className="absolute -bottom-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-line-strong bg-raised" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={step.action}
+                      disabled={step.done}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      aria-label={step.done ? t('{step}: done', { step: step.label }) : step.label}
+                      className={`relative z-[1] flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-default ${
+                        step.done
+                          ? 'border-win bg-win text-on-ink'
+                          : isCurrent
+                            ? 'border-ink bg-ink/15 text-ink hover:bg-ink/25'
+                            : 'border-line-strong bg-surface text-fg-3 hover:text-fg'
+                      }`}
+                    >
+                      {step.done ? <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> : <Icon className="h-5 w-5" aria-hidden="true" />}
+                    </button>
+                    <span className={`mt-2 text-center text-xs font-semibold ${step.done ? 'text-fg-3' : isCurrent ? 'text-fg' : 'text-fg-2'}`}>{step.label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })()}
 
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
