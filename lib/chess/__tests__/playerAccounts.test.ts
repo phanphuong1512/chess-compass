@@ -110,3 +110,12 @@ test('fetchAndIndexAccounts keeps the accounts that load and reports the others'
     /not found/
   );
 });
+
+test('addAccounts merges in order, skipping duplicates', async () => {
+  const { addAccounts } = await import('../playerAccounts');
+  const merged = addAccounts(
+    [{ platform: 'chesscom', username: 'a' }],
+    [{ platform: 'chesscom', username: 'A' }, { platform: 'lichess', username: 'b' }]
+  );
+  assert.deepEqual(merged.map((x) => `${x.platform}:${x.username}`), ['chesscom:a', 'lichess:b']);
+});

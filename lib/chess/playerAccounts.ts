@@ -43,6 +43,11 @@ export function addAccount(list: PlayerAccount[], account: PlayerAccount): Playe
   return [...list, next];
 }
 
+/** Adds each of `more` in order with the same rules as addAccount (stops when the list is full). */
+export function addAccounts(list: PlayerAccount[], more: PlayerAccount[]): PlayerAccount[] {
+  return more.reduce((acc, a) => addAccount(acc, a), list);
+}
+
 export function removeAccount(list: PlayerAccount[], key: string): PlayerAccount[] {
   return list.filter((a) => accountKey(a) !== key);
 }

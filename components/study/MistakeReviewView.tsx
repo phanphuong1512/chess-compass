@@ -352,6 +352,7 @@ export default function MistakeReviewView() {
             </button>
             <p className="min-w-0 flex-1 truncate px-1 text-xs text-fg-3">{describeFilters(filters, t, tag)}</p>
             <AccountsPopover
+              poolKey="mistakes"
               accounts={sampleAccounts(sample)}
               pgnPlayer={samplePgnPlayer(sample) && accountList.pgn ? samplePgnPlayer(sample) : null}
               disabled={loading}

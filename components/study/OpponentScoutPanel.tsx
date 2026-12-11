@@ -259,6 +259,7 @@ export default function OpponentScoutPanel({
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <AccountsPopover
+              poolKey="opponent"
               compact
               accounts={sampleAccounts(sample)}
               disabled={loading}

@@ -275,6 +275,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             </button>
             <div className="min-w-0 flex-1" />
             <AccountsPopover
+              poolKey="scout"
               accounts={sampleAccounts(sample)}
               pgnPlayer={samplePgnPlayer(sample) && accountList.pgn ? samplePgnPlayer(sample) : null}
               disabled={loading}

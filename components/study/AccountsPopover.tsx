@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, FileText, Loader2, Plus, RefreshCw, Trash2, Users } from 'lucide-react';
+import { AlertCircle, Check, FileText, Loader2, Minus, Plus, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { checkAccountExists } from '@/lib/api/accountExists';
@@ -10,6 +10,7 @@ import {
   MAX_ACCOUNTS,
   accountKey,
   addAccount,
+  addAccounts,
   isValidUsername,
   platformLabel,
   removeAccount,
@@ -24,15 +25,56 @@ interface AccountsPopoverProps {
   disabled?: boolean;
   /** Narrow places (a side panel): icon-only trigger, popover opens to the left edge of the trigger. */
   compact?: boolean;
-  /** Reloads the result with the edited list; `keepPgn` is false when the user removed the file. */
+  /** Where the popover is used (scout, mistakes…): keeps unticked accounts listed per place. */
+  poolKey?: string;
+  /** Reloads the result with the ticked accounts; `keepPgn` is false when the user unticked or removed the file. */
   onApply: (accounts: PlayerAccount[], keepPgn: boolean) => void;
+}
+
+/** Accounts unticked in the popover stay listed for the rest of the tab session, per place. */
+const POOL_PREFIX = 'cc_accounts_pool:';
+
+function readPool(key: string): PlayerAccount[] {
+  try {
+    const raw = sessionStorage.getItem(POOL_PREFIX + key);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list)
+      ? list.filter((a): a is PlayerAccount => !!a && typeof a === 'object' && typeof (a as PlayerAccount).username === 'string' && ((a as PlayerAccount).platform === 'chesscom' || (a as PlayerAccount).platform === 'lichess'))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePool(key: string, list: PlayerAccount[]) {
+  try {
+    sessionStorage.setItem(POOL_PREFIX + key, JSON.stringify(list));
+  } catch {}
+}
+
+function Tick({ state, onClick, label }: { state: 'on' | 'off' | 'some'; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={state === 'on' ? true : state === 'off' ? false : 'mixed'}
+      aria-label={label}
+      onClick={onClick}
+      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+        state === 'off' ? 'border-line-strong bg-canvas' : 'border-ink bg-ink text-on-ink'
+      }`}
+    >
+      {state === 'on' && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+      {state === 'some' && <Minus className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+    </button>
+  );
 }
 
 /**
  * Edits the accounts behind a result that is already on screen: remove some, add more, then
  * analyse again once. Nobody has to leave the report and type every account in again.
  */
-export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, compact, onApply }: AccountsPopoverProps) {
+export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, compact, poolKey = 'default', onApply }: AccountsPopoverProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PlayerAccount[]>(accounts);
@@ -44,8 +86,13 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Every account listed (ticked or not); `draft` below is only the ticked ones.
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(accounts.map(accountKey)));
+
   const reset = () => {
-    setDraft(accounts);
+    // Accounts used now first, then the ones unticked earlier in this session.
+    setDraft(addAccounts(accounts, readPool(poolKey)));
+    setSelected(new Set(accounts.map(accountKey)));
     setKeepPgn(true);
     setName('');
     setProblem(null);
@@ -94,6 +141,7 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
       return;
     }
     setDraft((list) => addAccount(list, account));
+    setSelected((set) => new Set(set).add(accountKey(account)));
     setName('');
     inputRef.current?.focus();
   };
@@ -101,7 +149,23 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
   const sameKeys = (a: PlayerAccount[], b: PlayerAccount[]) =>
     a.length === b.length && a.every((x, i) => accountKey(x) === accountKey(b[i]));
   // A name typed but not yet added with + still counts when the user presses "Analyse again".
-  const pending = name.trim() && isValidUsername(name) ? addAccount(draft, { platform, username: name }) : draft;
+  const ticked = draft.filter((a) => selected.has(accountKey(a)));
+  const pending = name.trim() && isValidUsername(name) ? addAccount(ticked, { platform, username: name }) : ticked;
+  const tickedCount = ticked.length + (pgnPlayer && keepPgn ? 1 : 0);
+  const listedCount = draft.length + (pgnPlayer ? 1 : 0);
+  const allState: 'on' | 'off' | 'some' = tickedCount === 0 ? 'off' : tickedCount === listedCount ? 'on' : 'some';
+  const toggleAll = () => {
+    const on = allState !== 'on';
+    setSelected(on ? new Set(draft.map(accountKey)) : new Set());
+    if (pgnPlayer) setKeepPgn(on);
+  };
+  const toggleOne = (key: string) =>
+    setSelected((set) => {
+      const next = new Set(set);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const changed = !sameKeys(pending, accounts) || (Boolean(pgnPlayer) && !keepPgn);
   const sources = pending.length + (pgnPlayer && keepPgn ? 1 : 0);
   const platforms = [...new Set(accounts.map((a) => a.platform))];
@@ -141,16 +205,26 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
             compact ? 'right-0 max-w-[calc(100vw-1rem)] w-80' : 'right-0'
           }`}
         >
-          <div className="mb-2.5 flex items-baseline justify-between gap-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-2xs font-bold text-fg-2">{t('Accounts in this analysis').toUpperCase()}</span>
             <span className="text-2xs tabular-nums text-fg-3">
               {draft.length}/{MAX_ACCOUNTS}
             </span>
           </div>
+          {listedCount > 1 && (
+            <div className="mb-1 flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-fg/5">
+              <Tick state={allState} onClick={toggleAll} label={t('Select all accounts')} />
+              <span className="flex-1 text-xs font-semibold text-fg" onClick={toggleAll}>
+                {t('All accounts')}
+              </span>
+              <span className="text-2xs tabular-nums text-fg-3">{t('{n} of {total} selected', { n: tickedCount, total: listedCount })}</span>
+            </div>
+          )}
 
           <ul className="mb-3 max-h-64 space-y-1 overflow-y-auto">
             {draft.map((a) => (
-              <li key={accountKey(a)} className="group flex items-center gap-2.5 rounded-xl p-2 px-3 hover:bg-fg/5">
+              <li key={accountKey(a)} className={`group flex items-center gap-2.5 rounded-xl p-2 px-3 hover:bg-fg/5 ${selected.has(accountKey(a)) ? '' : 'opacity-60'}`}>
+                <Tick state={selected.has(accountKey(a)) ? 'on' : 'off'} onClick={() => toggleOne(accountKey(a))} label={t('Use {name}', { name: a.username })} />
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken">
                   <PlatformLogo platform={a.platform} size={14} />
                 </span>
@@ -160,7 +234,10 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
                 </p>
                 <button
                   type="button"
-                  onClick={() => setDraft((list) => removeAccount(list, accountKey(a)))}
+                  onClick={() => {
+                    setDraft((list) => removeAccount(list, accountKey(a)));
+                    writePool(poolKey, readPool(poolKey).filter((x) => accountKey(x) !== accountKey(a)));
+                  }}
                   className="shrink-0 p-1 text-fg-3 transition-colors hover:text-loss"
                   aria-label={t('Remove {name}', { name: a.username })}
                 >
@@ -168,25 +245,18 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
                 </button>
               </li>
             ))}
-            {pgnPlayer && keepPgn && (
-              <li className="flex items-center gap-2.5 rounded-xl p-2 px-3 hover:bg-fg/5">
+            {pgnPlayer && (
+              <li className={`flex items-center gap-2.5 rounded-xl p-2 px-3 hover:bg-fg/5 ${keepPgn ? '' : 'opacity-60'}`}>
+                <Tick state={keepPgn ? 'on' : 'off'} onClick={() => setKeepPgn((v) => !v)} label={t('Use {name}', { name: pgnPlayer })} />
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken">
                   <FileText className="h-3.5 w-3.5 text-fg-2" aria-hidden="true" />
                 </span>
                 <p className="min-w-0 flex-1 truncate text-xs font-bold text-fg">
                   <span translate="no">{pgnPlayer}</span> <span className="text-2xs font-normal text-fg-2">PGN</span>
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setKeepPgn(false)}
-                  className="shrink-0 p-1 text-fg-3 transition-colors hover:text-loss"
-                  aria-label={t('Remove {name}', { name: pgnPlayer })}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
               </li>
             )}
-            {sources === 0 && <li className="px-3 py-2 text-xs text-fg-3">{t('Add at least one account.')}</li>}
+            {sources === 0 && <li className="px-3 py-2 text-xs text-fg-3">{t('Select at least one account.')}</li>}
           </ul>
 
           <form
@@ -264,6 +334,8 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
               disabled={!changed || sources === 0 || checking}
               onClick={() => {
                 setOpen(false);
+                // Remember every listed account, so unticked ones are still here next time.
+                writePool(poolKey, addAccounts(pending, draft));
                 onApply(pending, keepPgn);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-50"
