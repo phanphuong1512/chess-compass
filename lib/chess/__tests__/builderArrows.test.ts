@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBuilderArrows, computeRepertoireFocusArrows } from '../builderArrows';
+import { lookupOpeningAfterMove } from '../openings';
 import type { CandidateMoveRecommendation } from '../chessbookBuilder';
 
 function makeCandidate(
@@ -79,6 +80,19 @@ describe('builderArrows', () => {
     assert.deepEqual(arrows, []);
   });
 
+  it('names the position the first move reaches, not the repertoire', () => {
+    const arrows = computeRepertoireFocusArrows({
+      repertoireEdges: [{ uci: 'e2e4', san: 'e4' }],
+      candidates: [makeCandidate('e4', 'e2e4', 1000, 48, 32, 23)],
+      sideToMove: 'white',
+      repertoireColor: 'white',
+      openingNameForMove: (uci) =>
+        lookupOpeningAfterMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', uci)?.name,
+      isStartingPosition: true,
+    });
+    assert.equal(arrows[0].badge, "King's Pawn Game");
+  });
+
   it('shows only the repertoire move with opening name at start position on your turn', () => {
     const candidates = [
       makeCandidate('e4', 'e2e4', 1000, 48, 32, 23),
@@ -91,7 +105,7 @@ describe('builderArrows', () => {
       candidates,
       sideToMove: 'white',
       repertoireColor: 'white',
-      repertoireName: 'English Opening',
+      openingNameForMove: (uci) => (uci === 'c2c4' ? 'English Opening' : null),
       isStartingPosition: true,
     });
 
@@ -109,7 +123,7 @@ describe('builderArrows', () => {
       candidates: [makeCandidate('Nf3', 'g1f3', 300, 40, 34, 20)],
       sideToMove: 'white',
       repertoireColor: 'white',
-      repertoireName: 'English Opening',
+      openingNameForMove: () => 'English Opening',
       isStartingPosition: false,
     });
 

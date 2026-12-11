@@ -116,7 +116,7 @@ export function computeBuilderArrows(params: {
 
 /**
  * Focused repertoire-first arrows used when Engine is off (and as the base layer when on):
- * - Your turn: shows your repertoire move(s) (100% or opening name on move 0) — never unchosen global moves.
+ * - Your turn: shows your repertoire move(s) (100%, or on move 0 the ECO name of the position it reaches) — never unchosen global moves.
  * - Opponent's turn: shows up to 3 common opponent responses with their frequency %.
  */
 export function computeRepertoireFocusArrows(params: {
@@ -124,7 +124,12 @@ export function computeRepertoireFocusArrows(params: {
   candidates: CandidateMoveRecommendation[];
   sideToMove: 'white' | 'black';
   repertoireColor: 'white' | 'black';
-  repertoireName?: string;
+  /**
+   * Names the position a repertoire move reaches (ECO name). Used only at the starting
+   * position: the badge names what the move itself opens, never the repertoire's name
+   * (a "Vienna" repertoire's 1.e4 is a King's Pawn Game, not the Vienna).
+   */
+  openingNameForMove?: (uci: string) => string | null | undefined;
   isStartingPosition?: boolean;
   maxOpponentArrows?: number;
 }): BoardArrow[] {
@@ -133,7 +138,7 @@ export function computeRepertoireFocusArrows(params: {
     candidates,
     sideToMove,
     repertoireColor,
-    repertoireName,
+    openingNameForMove,
     isStartingPosition = false,
     maxOpponentArrows = 3,
   } = params;
@@ -146,11 +151,8 @@ export function computeRepertoireFocusArrows(params: {
 
     if (validEdges.length === 1) {
       const edge = validEdges[0];
-      const trimmedName = repertoireName?.trim() ?? '';
-      const badge =
-        isStartingPosition && trimmedName.length > 0 && trimmedName.length <= 20
-          ? trimmedName
-          : '100%';
+      const openingName = isStartingPosition ? (openingNameForMove?.(edge.uci)?.trim() ?? '') : '';
+      const badge = openingName.length > 0 && openingName.length <= 20 ? openingName : '100%';
       return [
         {
           from: edge.uci.slice(0, 2),

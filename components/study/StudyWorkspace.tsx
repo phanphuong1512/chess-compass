@@ -108,7 +108,7 @@ const SrsSettingsModal = dynamic(() => import('@/components/study/SrsSettingsMod
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
-import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
+import { lookupOpeningAfterMove, lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
 import {
   shouldShowOnboarding,
@@ -472,7 +472,7 @@ export default function StudyWorkspace() {
         candidates: dockCandidateMoves,
         sideToMove,
         repertoireColor: activeRepertoire.color,
-        repertoireName: activeRepertoire.name,
+        openingNameForMove: (uci) => lookupOpeningAfterMove(currentFen, uci)?.name,
         isStartingPosition: currentFen === STARTING_FEN,
       });
       for (const rArrow of repArrows) {
