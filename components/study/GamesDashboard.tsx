@@ -253,6 +253,8 @@ export default function GamesDashboard({
 
     return analyzedGames.filter((g) => {
       if (selectedAcc) {
+        // The same name can exist on both platforms; filter by both.
+        if (g.platform !== selectedAcc.platform) return false;
         const u = selectedAcc.username.trim().toLowerCase();
         if (g.white.trim().toLowerCase() !== u && g.black.trim().toLowerCase() !== u) {
           return false;
@@ -330,6 +332,7 @@ export default function GamesDashboard({
   const handleDeleteAccount = (id: string) => {
     const updated = accounts.filter((a) => a.id !== id);
     saveAccounts(updated);
+    if (selectedAccountId === id) setSelectedAccountId('all');
   };
 
   // Handle PGN Import from modal
@@ -428,9 +431,15 @@ export default function GamesDashboard({
             >
               <Settings2 className="h-3.5 w-3.5 text-fg" />
               <span>{t('Accounts')}</span>
-              <span className="rounded-md bg-ink/20 px-1 py-0.2 text-2xs font-bold text-ink">
-                {t('All')}
-              </span>
+              {(() => {
+                const picked = accounts.find((a) => a.id === selectedAccountId);
+                return (
+                  <span className="inline-flex max-w-28 items-center gap-1 rounded-md bg-ink/20 px-1 py-0.2 text-2xs font-bold text-ink">
+                    {picked && <PlatformLogo platform={picked.platform} size={10} />}
+                    <span className="truncate" translate={picked ? 'no' : undefined}>{picked ? picked.username : t('All')}</span>
+                  </span>
+                );
+              })()}
             </button>
 
             {/* ACCOUNTS DROPDOWN (SCREENSHOT 5) */}
@@ -440,32 +449,48 @@ export default function GamesDashboard({
                   initial={{ opacity: 0, scale: 0.95, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                  className="absolute right-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
+                  className="absolute right-0 top-11 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
                 >
                   <span className="block text-2xs font-bold text-fg-2 mb-2.5">
                     {t('Show games from').toUpperCase()}
                   </span>
 
                   {/* All Accounts Option */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => {
                       setSelectedAccountId('all');
                       setShowAccountsDropdown(false);
                     }}
-                    className="flex items-center gap-2.5 rounded-xl bg-fg/5 p-2 px-3 hover:bg-fg/10 transition-colors cursor-pointer mb-2"
+                    aria-pressed={selectedAccountId === 'all'}
+                    className={`mb-2 flex w-full items-center gap-2.5 rounded-xl p-2 px-3 text-left transition-colors cursor-pointer ${
+                      selectedAccountId === 'all' ? 'bg-fg/5' : 'hover:bg-fg/5'
+                    }`}
                   >
-                    <Check className="h-4 w-4 text-ink" />
+                    <Check className={`h-4 w-4 shrink-0 text-ink ${selectedAccountId === 'all' ? '' : 'invisible'}`} aria-hidden="true" />
                     <span className="text-xs font-semibold text-fg">{t('All accounts')}</span>
-                  </div>
+                  </button>
 
                   {/* Connected Accounts List */}
                   <div className="space-y-1 mb-3">
                     {accounts.map((acc) => (
                       <div
                         key={acc.id}
-                        className="flex items-center justify-between gap-2 rounded-xl p-2 px-3 hover:bg-fg/5 transition-colors group"
+                        className={`flex items-center justify-between gap-2 rounded-xl p-2 px-3 transition-colors group ${
+                          selectedAccountId === acc.id ? 'bg-fg/5' : 'hover:bg-fg/5'
+                        }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedAccountId(acc.id);
+                            setShowAccountsDropdown(false);
+                          }}
+                          aria-pressed={selectedAccountId === acc.id}
+                          title={t('Show only this account')}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+                        >
+                          <Check className={`h-4 w-4 shrink-0 text-ink ${selectedAccountId === acc.id ? '' : 'invisible'}`} aria-hidden="true" />
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken text-fg">
                             <PlatformLogo platform={acc.platform} size={14} />
                           </span>
@@ -480,7 +505,7 @@ export default function GamesDashboard({
                               {t('synced {time}', { time: formatTimeAgo(acc.lastSynced) })}
                             </p>
                           </div>
-                        </div>
+                        </button>
 
                         <button
                           type="button"

@@ -271,35 +271,34 @@ export default function MistakeReviewView() {
           e.preventDefault();
           load();
         }}
-        className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-start sm:p-4"
+        className="max-w-2xl space-y-4 rounded-xl border border-line bg-surface p-3 sm:p-4"
         aria-label={t('Account to review')}
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <span className="block text-xs font-medium text-fg-2">{t('Accounts')}</span>
-          <AccountListInput list={accountList} disabled={loading} />
-        </div>
-        <label className="space-y-1">
-          <span className="block text-xs font-medium text-fg-2">{t('Games from')}</span>
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value as typeof period)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-sm text-fg focus:border-ink sm:w-36"
+        <AccountListInput list={accountList} disabled={loading} />
+        <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-end sm:justify-between">
+          <label className="space-y-1">
+            <span className="block text-xs font-medium text-fg-2">{t('Games from')}</span>
+            <select
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as typeof period)}
+              className="w-full rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-sm text-fg focus:border-ink sm:w-36"
+            >
+              {PERIOD_OPTIONS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {t(p.label)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="submit"
+            disabled={loading || !accountList.ready}
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {PERIOD_OPTIONS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {t(p.label)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="submit"
-          disabled={loading || !accountList.ready}
-          className="flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
-          {loading ? t('Loading games…') : sample ? t('Reload') : t('Load games')}
-        </button>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
+            {loading ? t('Loading games…') : sample ? t('Reload') : t('Load games')}
+          </button>
+        </div>
       </form>
 
       {error && (

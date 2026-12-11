@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, Check, Loader2, Plus, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
+import { checkAccountExists, type AccountCheck } from '@/lib/api/accountExists';
 import type { OpponentPlatform } from '@/lib/chess/opponentScout';
 import {
   MAX_ACCOUNTS,
@@ -16,17 +17,37 @@ import {
   type PlayerAccount,
 } from '@/lib/chess/playerAccounts';
 
+const PLATFORMS: OpponentPlatform[] = ['chesscom', 'lichess'];
+type Drafts = Record<OpponentPlatform, string>;
+type Status = 'checking' | AccountCheck;
+
 /**
- * State for a list of accounts plus the one being typed. `resolve()` is what a submit uses:
- * the list with the typed name added, so typing one name and pressing Enter still works.
+ * Accounts of one player, per platform: the ones added with "Add another account" (`accounts`)
+ * plus the name in each platform's field (`drafts`). A name is checked against the platform when
+ * it is committed: Enter, leaving the field, or switching platform.
  */
 export function useAccountList(storageKey: string | null, fallback?: () => PlayerAccount[]) {
   const [accounts, setAccounts] = useState<PlayerAccount[]>([]);
+  const [drafts, setDrafts] = useState<Drafts>({ chesscom: '', lichess: '' });
+  const [committed, setCommitted] = useState<Drafts>({ chesscom: '', lichess: '' });
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
-  const [draft, setDraft] = useState('');
-  const [invalid, setInvalid] = useState(false);
-  const loaded = useRef(false);
+  const [status, setStatus] = useState<Record<string, Status>>({});
+  const asked = useRef(new Set<string>());
+  // State, not a ref: saving must wait until the loaded list has rendered, or it would save [] first.
+  const [loaded, setLoaded] = useState(false);
   const fallbackRef = useRef(fallback);
+
+  const verify = useCallback((list: PlayerAccount[]) => {
+    for (const account of list) {
+      const key = accountKey(account);
+      if (asked.current.has(key)) continue;
+      asked.current.add(key);
+      setStatus((s) => ({ ...s, [key]: 'checking' }));
+      checkAccountExists(account.platform, account.username).then((result) =>
+        setStatus((s) => ({ ...s, [key]: result }))
+      );
+    }
+  }, []);
 
   useEffect(() => {
     let list: PlayerAccount[] = [];
@@ -36,198 +57,287 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
       } catch {}
     }
     if (list.length === 0 && fallbackRef.current) list = fallbackRef.current();
-    setAccounts(list);
-    if (list.length > 0) setPlatform(list[list.length - 1].platform);
-    loaded.current = true;
-  }, [storageKey]);
+    // The last saved account of each platform goes back into its field; the rest are chips.
+    const nextDrafts: Drafts = { chesscom: '', lichess: '' };
+    const chips: PlayerAccount[] = [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const a = list[i];
+      if (!nextDrafts[a.platform]) nextDrafts[a.platform] = a.username;
+      else chips.unshift(a);
+    }
+    setAccounts(chips);
+    setDrafts(nextDrafts);
+    setCommitted(nextDrafts);
+    if (list.length > 0) setPlatform(nextDrafts.chesscom ? 'chesscom' : 'lichess');
+    verify(list);
+    setLoaded(true);
+  }, [storageKey, verify]);
+
+  /** Every account the form would load: chips plus valid field names, minus names known not to exist. */
+  const all = useMemo(() => {
+    let list = accounts;
+    for (const p of PLATFORMS) list = addAccount(list, { platform: p, username: drafts[p] });
+    return list.filter((a) => status[accountKey(a)] !== 'missing');
+  }, [accounts, drafts, status]);
 
   useEffect(() => {
-    if (!loaded.current || !storageKey) return;
+    if (!loaded || !storageKey) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(accounts));
+      localStorage.setItem(storageKey, JSON.stringify(all));
     } catch {}
-  }, [accounts, storageKey]);
+  }, [all, loaded, storageKey]);
 
-  const withDraft = useCallback(
-    (list: PlayerAccount[]) => (draft.trim() ? addAccount(list, { platform, username: draft }) : list),
-    [draft, platform]
+  const draftValid = (p: OpponentPlatform) => isValidUsername(drafts[p]);
+
+  /** Marks a platform's field as entered and checks the name. */
+  const commit = useCallback(
+    (p: OpponentPlatform) => {
+      const name = drafts[p].trim();
+      setCommitted((c) => ({ ...c, [p]: name }));
+      if (isValidUsername(name)) verify([{ platform: p, username: name }]);
+    },
+    [drafts, verify]
   );
-
-  /** Moves the typed name into the list. Returns false (and flags it) when it is not a valid name. */
-  const addDraft = useCallback((): boolean => {
-    if (!draft.trim()) return false;
-    if (!isValidUsername(draft)) {
-      setInvalid(true);
-      return false;
-    }
-    setAccounts((list) => addAccount(list, { platform, username: draft }));
-    setDraft('');
-    setInvalid(false);
-    return true;
-  }, [draft, platform]);
-
-  /** The accounts to load: the list plus the typed name, which is moved into the list. */
-  const resolve = useCallback((): PlayerAccount[] => {
-    if (draft.trim() && !isValidUsername(draft)) {
-      setInvalid(true);
-      return [];
-    }
-    const next = withDraft(accounts);
-    if (next !== accounts) setAccounts(next);
-    setDraft('');
-    setInvalid(false);
-    return next;
-  }, [accounts, draft, withDraft]);
 
   return {
     accounts,
-    setAccounts,
+    drafts,
+    committed,
     platform,
-    setPlatform,
-    draft,
-    setDraft: (v: string) => {
-      setDraft(v);
-      setInvalid(false);
+    status,
+    all,
+    statusOf: (a: PlayerAccount): Status | undefined => status[accountKey(a)],
+    setDraft: (p: OpponentPlatform, v: string) => setDrafts((d) => ({ ...d, [p]: v })),
+    commit,
+    selectPlatform: (p: OpponentPlatform) => {
+      if (p === platform) return;
+      commit(platform);
+      setPlatform(p);
     },
-    invalid,
-    addDraft,
+    /** "Add another account": the field's name becomes a chip and the field is emptied. */
+    addAnother: (p: OpponentPlatform): boolean => {
+      if (!draftValid(p) || all.length >= MAX_ACCOUNTS) return false;
+      const account = { platform: p, username: drafts[p].trim() };
+      verify([account]);
+      setAccounts((list) => addAccount(list, account));
+      setDrafts((d) => ({ ...d, [p]: '' }));
+      setCommitted((c) => ({ ...c, [p]: '' }));
+      return true;
+    },
     remove: (key: string) => setAccounts((list) => removeAccount(list, key)),
-    resolve,
-    /** Whether a submit would have at least one account. */
-    ready: accounts.length > 0 || isValidUsername(draft),
+    /** The accounts to load; checks any field name that was not checked yet. */
+    resolve: (): PlayerAccount[] => {
+      for (const p of PLATFORMS) if (drafts[p].trim() !== committed[p]) commit(p);
+      return all;
+    },
+    reset: () => {
+      setAccounts([]);
+      setDrafts({ chesscom: '', lichess: '' });
+      setCommitted({ chesscom: '', lichess: '' });
+    },
+    ready: all.length > 0,
   };
 }
 
 export type AccountList = ReturnType<typeof useAccountList>;
 
-export function PlatformToggle({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: OpponentPlatform;
-  onChange: (p: OpponentPlatform) => void;
-  disabled?: boolean;
-}) {
+/** The small mark in a tile's or field's corner: spinner while checking, tick once found. */
+function StatusMark({ status, className = '' }: { status: Status | undefined; className?: string }) {
   const { t } = useI18n();
-  return (
-    <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Platform')}>
-      {(['chesscom', 'lichess'] as const).map((p) => (
-        <button
-          key={p}
-          type="button"
-          disabled={disabled}
-          onClick={() => onChange(p)}
-          aria-pressed={value === p}
-          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-            value === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-          }`}
-        >
-          <PlatformLogo platform={p} size={13} />
-          <span>{platformLabel(p)}</span>
-        </button>
-      ))}
-    </div>
-  );
+  if (status === 'checking')
+    return <Loader2 className={`h-3.5 w-3.5 animate-spin text-fg-3 ${className}`} aria-label={t('Checking…')} />;
+  if (status === 'ok') return <Check className={`h-3.5 w-3.5 text-win ${className}`} aria-label={t('Account found')} />;
+  if (status === 'missing')
+    return <AlertCircle className={`h-3.5 w-3.5 text-loss ${className}`} aria-label={t('Account not found')} />;
+  return null;
+}
+
+/** One status for a group of accounts: checking wins, then missing, then all found. */
+function groupStatus(list: Array<Status | undefined>): Status | undefined {
+  if (list.length === 0) return undefined;
+  if (list.includes('checking')) return 'checking';
+  if (list.includes('missing')) return 'missing';
+  if (list.every((s) => s === 'ok')) return 'ok';
+  return undefined;
 }
 
 /** Chips for a list of accounts, each with its platform mark; removable when `onRemove` is given. */
 export function AccountChips({
   accounts,
   onRemove,
+  statusOf,
   disabled,
 }: {
   accounts: PlayerAccount[];
   onRemove?: (key: string) => void;
+  statusOf?: (a: PlayerAccount) => Status | undefined;
   disabled?: boolean;
 }) {
   const { t } = useI18n();
   if (accounts.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label={t('Accounts')}>
-      {accounts.map((a) => (
-        <li
-          key={accountKey(a)}
-          className={`inline-flex items-center gap-1.5 rounded-lg border border-line bg-sunken py-1 text-xs ${onRemove ? 'pl-2 pr-1' : 'px-2'}`}
-        >
-          <PlatformLogo platform={a.platform} size={13} />
-          <span className="font-semibold text-fg" translate="no">{a.username}</span>
-          <span className="text-fg-3">{platformLabel(a.platform)}</span>
-          {onRemove && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onRemove(accountKey(a))}
-              className="rounded p-0.5 text-fg-3 transition-colors hover:bg-loss/20 hover:text-loss disabled:opacity-50"
-              aria-label={t('Remove {name}', { name: a.username })}
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
-        </li>
-      ))}
+      {accounts.map((a) => {
+        const status = statusOf?.(a);
+        return (
+          <li
+            key={accountKey(a)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border bg-sunken py-1 text-xs ${onRemove ? 'pl-2 pr-1' : 'px-2'} ${
+              status === 'missing' ? 'border-loss/50' : 'border-line'
+            }`}
+          >
+            <PlatformLogo platform={a.platform} size={13} />
+            <span className={`font-semibold ${status === 'missing' ? 'text-loss line-through' : 'text-fg'}`} translate="no">
+              {a.username}
+            </span>
+            {!onRemove && <span className="text-fg-3">{platformLabel(a.platform)}</span>}
+            {status && status !== 'ok' && <StatusMark status={status} />}
+            {onRemove && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onRemove(accountKey(a))}
+                className="rounded p-0.5 text-fg-3 transition-colors hover:bg-loss/20 hover:text-loss disabled:opacity-50"
+                aria-label={t('Remove {name}', { name: a.username })}
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
+const PLACEHOLDERS: Record<OpponentPlatform, string> = { chesscom: 'e.g. hikaru', lichess: 'e.g. DrNykterstein' };
+
 /**
- * Platform toggle, username field with an add button, and the chips of the accounts added so far.
- * Enter submits the surrounding form (see `useAccountList().resolve`); the add button only adds.
+ * Platform tiles (each names its accounts and shows a spinner or tick), the selected platform's
+ * added accounts as chips, its username field, and "Add another account".
  */
-export default function AccountListInput({
-  list,
-  disabled,
-  name = 'account',
-}: {
-  list: AccountList;
-  disabled?: boolean;
-  name?: string;
-}) {
+export default function AccountListInput({ list, disabled }: { list: AccountList; disabled?: boolean; name?: string }) {
   const { t } = useI18n();
-  const full = list.accounts.length >= MAX_ACCOUNTS;
-  const placeholder =
-    list.accounts.length > 0
-      ? t('Add another account…')
-      : t('{site} username…', { site: platformLabel(list.platform) });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const p = list.platform;
+  const draft = list.drafts[p];
+  const draftName = draft.trim();
+  const draftAccount = { platform: p, username: draftName };
+  const draftStatus = draftName && list.committed[p] === draftName ? list.statusOf(draftAccount) : undefined;
+  const chips = list.accounts.filter((a) => a.platform === p);
+  const full = list.all.length >= MAX_ACCOUNTS;
+  const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   return (
-    <div className="min-w-0 flex-1 space-y-2">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <PlatformToggle value={list.platform} onChange={list.setPlatform} disabled={disabled} />
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+    <div className="min-w-0 space-y-3">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Platform')}>
+        {PLATFORMS.map((tile) => {
+          const names = [
+            ...list.accounts.filter((a) => a.platform === tile),
+            ...(list.committed[tile] && isValidUsername(list.committed[tile]) ? [{ platform: tile, username: list.committed[tile] }] : []),
+          ];
+          const status = groupStatus(names.map((a) => list.statusOf(a)));
+          const selected = tile === p;
+          return (
+            <button
+              key={tile}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                list.selectPlatform(tile);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+              aria-pressed={selected}
+              className={`relative flex flex-col items-center gap-1 rounded-xl border px-3 py-3 text-center transition-colors disabled:opacity-60 ${
+                selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
+              }`}
+            >
+              <StatusMark status={status} className="absolute right-2.5 top-2.5" />
+              <PlatformLogo platform={tile} size={26} />
+              <span className="text-sm font-semibold text-fg">{platformLabel(tile)}</span>
+              {names.length > 0 ? (
+                <span className="max-w-full truncate text-xs text-fg-2" translate="no">
+                  {names[0].username}
+                  {names.length > 1 && <span className="tabular-nums text-fg-3"> +{names.length - 1}</span>}
+                </span>
+              ) : (
+                <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <AccountChips accounts={chips} onRemove={list.remove} statusOf={list.statusOf} disabled={disabled} />
+
+      <label
+        className={`flex items-center gap-3 rounded-xl border bg-sunken px-3 py-2.5 transition-colors ${
+          draftStatus === 'missing' || invalid
+            ? 'border-loss/60'
+            : draftStatus === 'ok'
+              ? 'border-win/40 focus-within:border-ink'
+              : 'border-line focus-within:border-ink'
+        }`}
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
+          <PlatformLogo platform={p} size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-2xs font-semibold text-fg-2">{t(p === 'chesscom' ? 'Chess.com username' : 'Lichess username')}</span>
           <input
-            value={list.draft}
-            onChange={(e) => list.setDraft(e.target.value)}
-            placeholder={full ? t('Up to {n} accounts', { n: MAX_ACCOUNTS }) : placeholder}
-            aria-label={t('Username')}
-            aria-invalid={list.invalid || undefined}
-            name={name}
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => list.setDraft(p, e.target.value)}
+            onBlur={() => list.commit(p)}
+            onKeyDown={(e) => {
+              // The first Enter checks the name; Enter on a checked name submits the form.
+              if (e.key === 'Enter' && draftName !== list.committed[p]) {
+                e.preventDefault();
+                list.commit(p);
+              }
+            }}
+            placeholder={full && !draft ? t('Up to {n} accounts', { n: MAX_ACCOUNTS }) : t(PLACEHOLDERS[p])}
+            disabled={disabled || (full && !draft)}
             autoComplete="off"
             spellCheck={false}
-            disabled={disabled || full}
-            className={`w-full rounded-lg border bg-surface py-2 pl-9 pr-24 text-sm text-fg placeholder:text-fg-3 focus:border-ink disabled:opacity-60 ${
-              list.invalid ? 'border-loss' : 'border-line-strong'
-            }`}
+            // The field's card shows focus (its border); the global focus ring would draw a second box.
+            style={{ outline: 'none' }}
+            className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-3 disabled:opacity-60"
           />
-          <button
-            type="button"
-            onClick={list.addDraft}
-            disabled={disabled || full || !list.draft.trim()}
-            title={t('Add this account to the list; its games are analysed together with the others.')}
-            className="absolute right-1 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent"
+        </span>
+        {draftStatus && (
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+              draftStatus === 'ok' ? 'border-win/40 bg-win/10' : draftStatus === 'missing' ? 'border-loss/40 bg-loss/10' : 'border-line'
+            }`}
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('Add')}
-          </button>
-        </div>
-      </div>
-      {list.invalid && (
+            <StatusMark status={draftStatus} />
+          </span>
+        )}
+      </label>
+
+      {draftStatus === 'missing' && (
+        <p className="text-xs text-loss" role="alert">
+          {t(p === 'chesscom' ? 'Chess.com player "{name}" was not found.' : 'Lichess user "{name}" was not found.', { name: draftName })}
+        </p>
+      )}
+      {invalid && (
         <p className="text-xs text-loss" role="alert">
           {t('Usernames use only letters, digits, - and _.')}
         </p>
       )}
-      <AccountChips accounts={list.accounts} onRemove={list.remove} disabled={disabled} />
+
+      <button
+        type="button"
+        onClick={() => {
+          if (list.addAnother(p)) inputRef.current?.focus();
+        }}
+        disabled={disabled || full || !isValidUsername(draft)}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-1 text-sm font-semibold text-fg transition-colors hover:text-ink disabled:text-fg-3 disabled:hover:text-fg-3"
+      >
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {t('Add another account')}
+      </button>
     </div>
   );
 }

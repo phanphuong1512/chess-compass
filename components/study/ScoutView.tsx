@@ -124,7 +124,6 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       for (const o of indexed.accounts ?? [indexed.opponent]) nextSaved = persistSavedOpponent(o);
       setSaved(nextSaved);
       onSampleLoaded(indexed);
-      accountList.setAccounts([]);
       setFiltersOpen(false);
     } catch (err) {
       setError(errorText(err, t, 'Could not fetch games.'));
@@ -282,7 +281,20 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
       {showReport && sample && dossier && (
         <>
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-2.5 lg:flex-row lg:items-center">
-            <div className="min-w-0 flex-1">{searchForm(true)}</div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                accountList.reset();
+                setError(null);
+                onSampleLoaded(null);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('Scout another player')}
+            </button>
+            <div className="min-w-0 flex-1" />
             <button
               type="button"
               disabled={loading}
