@@ -3,7 +3,7 @@
 import type { Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
-import { ArrowRight, RotateCcw, Sparkles, Target, Check, X, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
+import { BadgeCheck, ScanSearch, Swords, UserRound, ArrowRight, RotateCcw, Sparkles, Target, Check, X, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
@@ -11,6 +11,9 @@ import { InfoTip } from './InfoTip';
 import RepertoireCard from './RepertoireCard';
 import PremiumBanner from './PremiumBanner';
 import { useAuth } from '@/lib/auth/useAuth';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
+import { loadSavedOpponents } from '@/lib/chess/opponentScout';
 import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
 import { findDuplicateFamilyGroups } from '@/lib/chess/openingFamily';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
@@ -38,6 +41,7 @@ interface RepertoireDashboardProps {
   onStartReview?: (repertoireId?: string) => void;
   onDrillMistakes?: () => void;
   onMergeRepertoires?: (targetId: string, sourceIds: string[]) => Promise<void>;
+  onNavigate?: (tab: 'games' | 'blunder-review' | 'scout') => void;
 }
 
 export default function RepertoireDashboard({
@@ -53,6 +57,7 @@ export default function RepertoireDashboard({
   onStartReview,
   onDrillMistakes,
   onMergeRepertoires,
+  onNavigate,
 }: RepertoireDashboardProps) {
   const { t, tp, tag } = useI18n();
   const [showGettingStarted, setShowGettingStarted] = useState(true);
@@ -68,7 +73,7 @@ export default function RepertoireDashboard({
   const duplicateGroups = useMemo(() => findDuplicateFamilyGroups(repertoires), [repertoires]);
 
   // Order set by dragging the cards; kept on this device.
-  const { user } = useAuth();
+  const { user, loginWithGoogle } = useAuth();
   const orderKey = `${ORDER_KEY}:${user?.id ?? 'guest'}`;
   const [order, setOrder] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -173,10 +178,27 @@ export default function RepertoireDashboard({
   const dayFmt = useMemo(() => new Intl.DateTimeFormat(tag, { weekday: 'short' }), [tag]);
   const nextDue = forecast.slice(1).find((d) => d.count > 0);
 
-  const steps = [
-    { done: repertoires.length > 0, label: t('Your repertoire'), cta: t('Create'), Icon: BookOpen, action: onOpenCreateModal },
-    { done: learnedTotal > 0, label: t('First lines'), cta: t('Learn'), Icon: GraduationCap, action: () => topDueRepertoire && onSelectRepertoire(topDueRepertoire.id) },
-    { done: cards.some((c) => c.reps > 1), label: t('First review'), cta: t('Review'), Icon: Repeat, action: () => onStartReview?.(topDueRepertoire?.id) },
+  const gamesCount = useLiveQuery(() => db.games.count(), []) ?? 0;
+  const deviationsCount = useLiveQuery(() => db.deviations.count(), []) ?? 0;
+  const [scouted, setScouted] = useState(false);
+  React.useEffect(() => setScouted(loadSavedOpponents().length > 0), []);
+  const firstLearnAt = useMemo(() => cards.filter((c) => c.reps > 0).map((c) => c.dueDate).sort((a, b) => a - b)[0], [cards]);
+
+  const steps: Array<{ done: boolean; label: string; cta: string; Icon: typeof BookOpen; tint: string; action: () => void; note?: string }> = [
+    { done: learnedTotal > 0, label: t('First lines'), cta: repertoires.length ? t('Learn') : t('Browse Library'), Icon: GraduationCap, tint: 'text-ink bg-ink/12', action: () => (topDueRepertoire ? onSelectRepertoire(topDueRepertoire.id) : onOpenLibrary?.()) },
+    { done: Boolean(user), label: t('Your account'), cta: t('Sign in'), Icon: UserRound, tint: 'text-win bg-win/12', action: () => loginWithGoogle('/repertoire') },
+    { done: gamesCount > 0, label: t('Your games'), cta: t('See my games'), Icon: Swords, tint: 'text-warn bg-warn/12', action: () => onNavigate?.('games') },
+    { done: deviationsCount > 0, label: t('Your mistakes'), cta: t('Find my mistakes'), Icon: Target, tint: 'text-loss bg-loss/12', action: () => onNavigate?.('blunder-review') },
+    { done: scouted, label: t('Scouting'), cta: t('Scout a player'), Icon: ScanSearch, tint: 'text-ink bg-ink/12', action: () => onNavigate?.('scout') },
+    {
+      done: cards.some((c) => c.reps > 1),
+      label: t('First review'),
+      cta: t('Review'),
+      Icon: Repeat,
+      tint: 'text-win bg-win/12',
+      action: () => onStartReview?.(topDueRepertoire?.id),
+      note: learnedTotal > 0 && firstLearnAt ? relativeDue(firstLearnAt, t) : undefined,
+    },
   ];
   const stepsDone = steps.filter((x) => x.done).length;
 
@@ -208,7 +230,7 @@ export default function RepertoireDashboard({
           <span className="rounded-md bg-sunken px-1.5 text-xs text-fg-3 tabular-nums">{reps.length}</span>
         </div>
         {reps.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {reps.map((rep) => {
               const stats = getRepTelemetry(rep);
               return (
@@ -454,24 +476,25 @@ export default function RepertoireDashboard({
               </div>
             </div>
 
-            <ol className="relative mt-4 grid pt-9" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+            <ol className="relative mt-5 grid gap-y-6 pt-10 grid-cols-3 sm:grid-cols-6">
               {steps.map((step, i) => {
                 const isCurrent = i === current;
                 const Icon = step.Icon;
+                const nextDone = steps[i + 1]?.done;
                 return (
                   <li key={step.label} className="relative flex flex-col items-center">
-                    {/* Connector to the next step: green once this step is done. */}
+                    {/* Connector to the next step: solid green between two done steps. */}
                     {i < steps.length - 1 && (
                       <span
                         aria-hidden="true"
-                        className={`absolute left-1/2 top-[1.375rem] h-1 w-full -translate-y-1/2 rounded-full ${step.done && steps[i + 1].done ? 'bg-win' : step.done ? 'bg-win/40' : 'bg-fg/10'}`}
+                        className={`absolute left-1/2 top-6 hidden h-1 w-full -translate-y-1/2 rounded-full sm:block ${step.done && nextDone ? 'bg-win' : step.done ? 'bg-win/35' : 'bg-fg/10'}`}
                       />
                     )}
                     {isCurrent && (
                       <button
                         type="button"
                         onClick={step.action}
-                        className="absolute -top-9 z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-line-strong bg-raised px-2.5 py-1 text-xs font-bold text-fg transition-colors hover:border-ink"
+                        className="absolute -top-10 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-raised px-3 py-1.5 text-xs font-bold text-fg transition-colors hover:border-ink"
                       >
                         {step.cta}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -484,17 +507,20 @@ export default function RepertoireDashboard({
                       disabled={step.done}
                       aria-current={isCurrent ? 'step' : undefined}
                       aria-label={step.done ? t('{step}: done', { step: step.label }) : step.label}
-                      className={`relative z-[1] flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-default ${
+                      className={`relative z-[1] flex h-12 w-12 items-center justify-center rounded-full transition-colors disabled:cursor-default ${
                         step.done
-                          ? 'border-win bg-win text-on-ink'
+                          ? 'bg-surface text-win'
                           : isCurrent
-                            ? 'border-ink bg-ink/15 text-ink hover:bg-ink/25'
-                            : 'border-line-strong bg-surface text-fg-3 hover:text-fg'
+                            ? `${step.tint} ring-2 ring-ink ring-offset-2 ring-offset-surface`
+                            : `${step.tint} hover:brightness-125`
                       }`}
                     >
-                      {step.done ? <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> : <Icon className="h-5 w-5" aria-hidden="true" />}
+                      {step.done ? <BadgeCheck className="h-11 w-11 fill-win/20" strokeWidth={1.75} aria-hidden="true" /> : <Icon className="h-5 w-5" aria-hidden="true" />}
                     </button>
-                    <span className={`mt-2 text-center text-xs font-semibold ${step.done ? 'text-fg-3' : isCurrent ? 'text-fg' : 'text-fg-2'}`}>{step.label}</span>
+                    <span className={`mt-2.5 text-center text-xs font-semibold leading-tight ${step.done ? 'text-fg-3' : 'text-fg'}`}>{step.label}</span>
+                    {step.note && !step.done && (
+                      <span className="mt-1 rounded-md border border-line px-1.5 py-0.5 text-2xs font-semibold text-fg-2">{step.note}</span>
+                    )}
                   </li>
                 );
               })}
@@ -625,6 +651,14 @@ export default function RepertoireDashboard({
       </div>
     </div>
   );
+}
+
+/** When a due date falls, in words: "Today", "Tomorrow", "In 3 days". */
+function relativeDue(ts: number, t: Translator): string {
+  const days = Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return t('Today');
+  if (days === 1) return t('Tomorrow');
+  return t('In {n} days', { n: days });
 }
 
 function relativeDay(ts: number, t: Translator): string {

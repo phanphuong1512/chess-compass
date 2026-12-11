@@ -221,8 +221,9 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
           )}
 
           {phase.kind === 'open' && (
-            <div className="grid gap-6 sm:grid-cols-[15rem_minmax(0,1fr)]">
-              <div className="flex flex-col items-center">
+            <div className="grid gap-5 sm:grid-cols-[16rem_minmax(0,1fr)] sm:gap-6">
+              {/* The QR panel fills the column's height, so both halves line up top and bottom. */}
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-canvas px-4 py-5">
                 {/* QR codes need a light, quiet background to scan in both themes. */}
                 <div className="rounded-2xl bg-white p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -239,7 +240,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                 </p>
               </div>
 
-              <ol className="min-w-0 space-y-5">
+              <ol className="flex min-w-0 flex-col justify-between gap-5">
                 <Step n={1} title={t('Scan the QR code with your banking app')}>
                   <p className="flex items-center gap-1.5 text-xs text-fg-2">
                     <ScanLine size={13} aria-hidden="true" />

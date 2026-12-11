@@ -32,8 +32,12 @@ import {
 } from '@/lib/chess/library/access';
 import { OTHER_LINES } from '@/lib/chess/chapterTree';
 import { useAuth } from '@/lib/auth/useAuth';
+import { findMatchingFamilyRepertoire } from '@/lib/chess/openingFamily';
+import type { Repertoire } from '@/types/chess';
 
 interface LibraryViewProps {
+  /** The user's repertoires: a course already copied into one is ticked. */
+  repertoires?: Array<Pick<Repertoire, 'id' | 'name' | 'color'>>;
   /** Resolves false when nothing was saved (for example, the visitor is signed out). */
   onAddCourseToRepertoire: (course: LibraryCourse & { pgn: string }) => Promise<boolean | void>;
 }
@@ -58,7 +62,7 @@ function courseFromUrl(): string | null {
   return id && MASTER_COURSES.some((c) => c.id === id) ? id : null;
 }
 
-export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProps) {
+export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] }: LibraryViewProps) {
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const limited = user?.limited === true;
@@ -100,6 +104,10 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
   };
 
   const course = courseId ? MASTER_COURSES.find((c) => c.id === courseId) : undefined;
+  const imported = useMemo(
+    () => new Set(MASTER_COURSES.filter((c) => addedIds.has(c.id) || findMatchingFamilyRepertoire(repertoires as Repertoire[], c.title, c.color)).map((c) => c.id)),
+    [repertoires, addedIds]
+  );
 
   return (
     <div className="w-full">
@@ -109,13 +117,14 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
             course={course}
             limited={limited}
             added={addedIds.has(course.id)}
+            inRepertoire={imported.has(course.id)}
             cloning={cloningId === course.id}
             error={error}
             onBack={() => openCourse(null)}
             onAdd={() => handleClone(course)}
           />
         ) : (
-          <CourseBrowser onOpen={openCourse} limited={limited} />
+          <CourseBrowser onOpen={openCourse} limited={limited} imported={imported} />
         )}
       </div>
     </div>
@@ -126,7 +135,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
 /* Browse                                                                                     */
 /* ------------------------------------------------------------------------------------------ */
 
-function CourseBrowser({ onOpen, limited }: { onOpen: (id: string) => void; limited: boolean }) {
+function CourseBrowser({ onOpen, limited, imported }: { onOpen: (id: string) => void; limited: boolean; imported: Set<string> }) {
   const { t, tp, locale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const q = searchTerm.trim().toLowerCase();
@@ -184,7 +193,7 @@ function CourseBrowser({ onOpen, limited }: { onOpen: (id: string) => void; limi
         matches.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {matches.map((c) => (
-              <CourseTile key={c.id} course={c} limited={limited} onOpen={onOpen} />
+              <CourseTile key={c.id} course={c} imported={imported.has(c.id)} onOpen={onOpen} />
             ))}
           </div>
         ) : (
@@ -194,7 +203,7 @@ function CourseBrowser({ onOpen, limited }: { onOpen: (id: string) => void; limi
         )
       ) : (
         sections.map((s) => (
-          <CourseRow key={s.id} title={SECTION_TITLE[s.id]} courses={s.courses} limited={limited} onOpen={onOpen} />
+          <CourseRow key={s.id} title={SECTION_TITLE[s.id]} courses={s.courses} imported={imported} onOpen={onOpen} />
         ))
       )}
     </div>
@@ -204,12 +213,12 @@ function CourseBrowser({ onOpen, limited }: { onOpen: (id: string) => void; limi
 function CourseRow({
   title,
   courses,
-  limited,
+  imported,
   onOpen,
 }: {
   title: string;
   courses: LibraryCourse[];
-  limited: boolean;
+  imported: Set<string>;
   onOpen: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -257,7 +266,7 @@ function CourseRow({
       >
         {courses.map((c) => (
           <div key={c.id} className="w-[168px] shrink-0 snap-start sm:w-[196px]">
-            <CourseTile course={c} limited={limited} onOpen={onOpen} />
+            <CourseTile course={c} imported={imported.has(c.id)} onOpen={onOpen} />
           </div>
         ))}
       </div>
@@ -275,24 +284,22 @@ function SideBadge({ color }: { color: 'white' | 'black' }) {
   );
 }
 
-function CourseTile({ course, limited, onOpen }: { course: LibraryCourse; limited: boolean; onOpen: (id: string) => void }) {
+function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; imported: boolean; onOpen: (id: string) => void }) {
   const { t, tp } = useI18n();
   const { fen, lastMove } = useMemo(() => diagram(course), [course]);
-  const locked = course.chapters.length - FREE_CHAPTERS;
 
   return (
     <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-ink/50">
-      <div className="pointer-events-none overflow-hidden rounded-lg bg-sunken [&>*]:!h-auto [&>*]:!w-full [&>*]:aspect-square">
+      <div className="pointer-events-none relative overflow-hidden rounded-lg bg-sunken [&>[role=img]]:!h-auto [&>[role=img]]:!w-full [&>[role=img]]:aspect-square">
         <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
-      </div>
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <SideBadge color={course.color} />
-        {locked > 0 && (
-          <span className="inline-flex items-center gap-1 text-2xs font-semibold text-warn" title={t('Some chapters need Premium')}>
-            {limited ? <Lock className="h-3 w-3" aria-hidden="true" /> : <Crown className="h-3 w-3" aria-hidden="true" />}
-            {t('Premium')}
+        {imported && (
+          <span className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-win text-surface ring-2 ring-surface" title={t('In your repertoires')}>
+            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label={t('In your repertoires')} />
           </span>
         )}
+      </div>
+      <div className="mt-2.5">
+        <SideBadge color={course.color} />
       </div>
       <h3 className="mt-1.5 text-sm font-semibold leading-snug text-fg">
         <button
@@ -321,6 +328,7 @@ function CourseDetail({
   course,
   limited,
   added,
+  inRepertoire,
   cloning,
   error,
   onBack,
@@ -329,6 +337,7 @@ function CourseDetail({
   course: LibraryCourse;
   limited: boolean;
   added: boolean;
+  inRepertoire: boolean;
   cloning: boolean;
   error: string | null;
   onBack: () => void;
@@ -387,28 +396,37 @@ function CourseDetail({
           </dl>
 
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-            <button
-              type="button"
-              disabled={added || cloning}
-              onClick={onAdd}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                added ? 'bg-win/10 text-win' : 'bg-ink text-on-ink hover:bg-ink-strong disabled:opacity-60'
-              }`}
-            >
-              {added ? (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  {t('Added to your repertoires')}
-                </>
-              ) : cloning ? (
-                <span className="tabular-nums">{tp(copyLines, 'Adding {n} line…', 'Adding {n} lines…')}</span>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  {t('Add to my repertoires')}
-                </>
-              )}
-            </button>
+            {(added || inRepertoire) && !cloning ? (
+              <>
+                <span className="inline-flex items-center gap-2 rounded-lg bg-win px-4 py-2 text-sm font-semibold text-surface">
+                  <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                  {t('In your repertoires')}
+                </span>
+                {!added && (
+                  // Merging is idempotent: this only adds lines the repertoire does not have yet.
+                  <button type="button" onClick={onAdd} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-ink hover:text-fg">
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('Add the missing lines')}
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={cloning}
+                onClick={onAdd}
+                className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-60"
+              >
+                {cloning ? (
+                  <span className="tabular-nums">{tp(copyLines, 'Adding {n} line…', 'Adding {n} lines…')}</span>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t('Add to my repertoires')}
+                  </>
+                )}
+              </button>
+            )}
             {limited && lockedCount > 0 && (
               <Link
                 href="/pricing"

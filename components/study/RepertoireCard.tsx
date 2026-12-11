@@ -17,24 +17,24 @@ export interface RepertoireCardStats {
 }
 
 function ProgressRing({ percent }: { percent: number }) {
-  const r = 20;
+  const r = 17;
   const c = 2 * Math.PI * r;
   return (
-    <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0" aria-hidden="true">
-      <circle cx="26" cy="26" r={r} fill="none" strokeWidth="4" className="stroke-fg/10" />
+    <svg width="44" height="44" viewBox="0 0 44 44" className="shrink-0" aria-hidden="true">
+      <circle cx="22" cy="22" r={r} fill="none" strokeWidth="3.5" className="stroke-fg/10" />
       <circle
-        cx="26"
-        cy="26"
+        cx="22"
+        cy="22"
         r={r}
         fill="none"
-        strokeWidth="4"
+        strokeWidth="3.5"
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (1 - percent / 100)}
-        transform="rotate(-90 26 26)"
+        transform="rotate(-90 22 22)"
         className="stroke-win transition-[stroke-dashoffset] duration-500"
       />
-      <text x="26" y="26" textAnchor="middle" dominantBaseline="central" className="fill-fg text-[11px] font-semibold tabular-nums">
+      <text x="22" y="22" textAnchor="middle" dominantBaseline="central" className="fill-fg text-[10px] font-semibold tabular-nums">
         {percent}%
       </text>
     </svg>
@@ -71,25 +71,27 @@ export default function RepertoireCard({
     <article
       draggable
       {...dragHandlers}
-      className={`group relative flex items-center gap-4 rounded-2xl border bg-surface p-3 pr-2 transition-[border-color,opacity] duration-150 ${
+      className={`group relative flex items-stretch gap-3 rounded-2xl border bg-surface p-3 pr-1.5 transition-[border-color,opacity] duration-150 ${
         dropTarget ? 'border-ink' : 'border-line hover:border-ink/50'
       } ${dragging ? 'opacity-40' : ''}`}
     >
-      <div className="pointer-events-none shrink-0 overflow-hidden rounded-xl bg-sunken p-1">
-        <MiniBoard fen={thumbnail.fen} orientation={rep.color} lastMove={thumbnail.lastMove} size={92} label={rep.name} />
+      <div className="pointer-events-none shrink-0 self-start overflow-hidden rounded-xl bg-sunken p-1">
+        <MiniBoard fen={thumbnail.fen} orientation={rep.color} lastMove={thumbnail.lastMove} size={80} label={rep.name} />
       </div>
 
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[15px] font-semibold leading-snug text-fg">
+      {/* Text spans the thumbnail: title on its top edge, the chips on its bottom edge. */}
+      <div className="flex min-h-[88px] min-w-0 flex-1 flex-col justify-between">
+        <h3 className="-mt-0.5 text-[15px] font-semibold leading-snug text-fg">
           <button
             type="button"
             onClick={onOpen}
-            className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none group-focus-within:underline"
+            title={rep.name}
+            className="block w-full truncate text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none group-focus-within:underline"
           >
             {rep.name}
           </button>
         </h3>
-        <dl className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-fg-2 tabular-nums">
+        <dl className="mt-1 flex flex-nowrap items-center gap-x-3 overflow-hidden whitespace-nowrap text-xs text-fg-2 tabular-nums">
           <div className="flex items-center gap-1" title={t('{learned} of {total} learned', { learned: stats.learnedCount, total: stats.totalLines })}>
             <dt><BookOpen className="h-3.5 w-3.5 text-fg-3" aria-label={t('Learned')} /></dt>
             <dd>{num(stats.learnedCount)}/{num(stats.totalLines)}</dd>
@@ -105,7 +107,7 @@ export default function RepertoireCard({
             </div>
           )}
         </dl>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           {toLearn > 0 && (
             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-semibold text-fg tabular-nums">
               <GraduationCap className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
@@ -120,7 +122,9 @@ export default function RepertoireCard({
         </div>
       </div>
 
-      <ProgressRing percent={stats.progressPercent} />
+      <div className="flex shrink-0 items-center">
+        <ProgressRing percent={stats.progressPercent} />
+      </div>
 
       <div className="relative z-10 flex flex-col items-center self-stretch justify-between">
         <div ref={menu.rootRef} className="relative">

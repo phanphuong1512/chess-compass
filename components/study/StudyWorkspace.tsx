@@ -2056,6 +2056,7 @@ export default function StudyWorkspace() {
                   setIsTraining(true);
                 }}
                 onMergeRepertoires={handleMergeRepertoires}
+                onNavigate={(tab) => navigateToTab(tab)}
               />
             ) : viewMode === 'board' && activeRepertoire ? (
               <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">
@@ -2536,7 +2537,7 @@ export default function StudyWorkspace() {
           ) : studyNavTab === 'endgames' ? (
             <EndgameView />
           ) : studyNavTab === 'library' ? (
-            <LibraryView onAddCourseToRepertoire={handleAddLibraryCourse} />
+            <LibraryView onAddCourseToRepertoire={handleAddLibraryCourse} repertoires={repertoires} />
           ) : studyNavTab === 'leaderboard' ? (
             <LeaderboardView />
           ) : studyNavTab === 'achievements' ? (

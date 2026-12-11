@@ -587,3 +587,26 @@ export async function evaluateBatchWithStockfish(
 
   return results;
 }
+
+/**
+ * Candidate moves for a sparring bot: local Stockfish only (no cloud cache), MultiPV lines scored
+ * from the side to move, mates mapped to ±(10000 − n). Null when the engine cannot run.
+ */
+export async function engineCandidates(
+  fen: string,
+  depth = 10,
+  multiPv = 6
+): Promise<Array<{ uci: string; san: string; score: number }> | null> {
+  const worker = getStockfishWorker();
+  if (!worker) return null;
+  const res = await worker.evaluate(fen, depth, multiPv);
+  const out: Array<{ uci: string; san: string; score: number }> = [];
+  for (const l of res.lines) {
+    if (!l.moveUci) continue;
+    const san = uciToSan(fen, l.moveUci);
+    if (!san) continue;
+    const score = l.mate !== null ? (l.mate > 0 ? 10000 - l.mate : -10000 - l.mate) : l.cp ?? 0;
+    out.push({ uci: l.moveUci, san, score });
+  }
+  return out;
+}

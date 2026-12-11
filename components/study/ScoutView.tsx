@@ -27,6 +27,7 @@ import {
 import { errorText, type Translator } from '@/lib/i18n';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
+import TwinBanner from '@/components/study/TwinBanner';
 import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
 import AccountsPopover from '@/components/study/AccountsPopover';
 import {
@@ -307,6 +308,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           {progressLine}
           {limitNote}
           {errorBox}
+          <TwinBanner sample={sample} games={games} />
           <ScoutReport
             sample={sample}
             games={games}

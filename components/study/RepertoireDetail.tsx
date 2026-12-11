@@ -17,7 +17,14 @@ import {
   Clock,
   Target,
   Library,
+  Swords,
+  Lock,
 } from 'lucide-react';
+import Link from 'next/link';
+import SparringDialog, { type SparringSetup } from './SparringDialog';
+import { ratingProfile, type BookMove } from '@/lib/chess/twin';
+import { fenToNodeId } from '@/lib/chess/dag';
+import { useAuth } from '@/lib/auth/useAuth';
 import { CastleTurret } from '@phosphor-icons/react';
 import { ChessKnightIcon } from '@/components/icons/ChessPieceIcons';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
@@ -63,12 +70,39 @@ export default function RepertoireDetail({
   onOpenSettings,
 }: RepertoireDetailProps) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const srsSettings = useMemo(() => loadSrsSettings(repertoire.id), [repertoire.id]);
+  const [sparring, setSparring] = React.useState(false);
+  const [botLevel, setBotLevel] = React.useState(1500);
+  React.useEffect(() => {
+    const saved = Number(localStorage.getItem('cc_bot_level'));
+    if (saved >= 800 && saved <= 2600) setBotLevel(saved);
+  }, []);
 
   // Repertoire edges
   const repEdges = useMemo(() => {
     return allEdges.filter((e) => e.repertoireId === repertoire.id);
   }, [allEdges, repertoire.id]);
+
+  // Sparring: the bot answers with the repertoire's own opponent moves, then plays at the chosen level.
+  const sparringSetup = useMemo<SparringSetup>(() => {
+    const byFrom = new Map<string, RepertoireEdge[]>();
+    for (const e of repEdges) {
+      const list = byFrom.get(e.fromNodeId);
+      if (list) list.push(e);
+      else byFrom.set(e.fromNodeId, [e]);
+    }
+    const here = (fen: string) => byFrom.get(fenToNodeId(fen)) ?? [];
+    return {
+      title: t('Play against the bot: {name}', { name: repertoire.name }),
+      subtitle: t('It answers with the moves in your repertoire, then plays at about {n} Elo.', { n: botLevel }),
+      userColor: repertoire.color,
+      profile: ratingProfile(t('The bot'), botLevel),
+      bookFor: (fen: string): BookMove[] => here(fen).map((e) => ({ san: e.san, uci: e.uci, count: 1 })),
+      bookLabel: () => t('A reply your repertoire prepares for'),
+      preparedFor: (fen: string) => here(fen).map((e) => e.san),
+    };
+  }, [repEdges, repertoire.name, repertoire.color, botLevel, t]);
 
   // Filter strictly to moves played BY repertoire.color (active side in FEN fromNodeId)
   const userMoveTargetIds = useMemo(() => {
@@ -263,6 +297,45 @@ export default function RepertoireDetail({
               <span>{t('Overstudy')}</span>
               <span className="text-fg-2 text-xs">{totalUserMoves}</span>
             </button>
+
+            {/* Sparring: Premium once payments are open */}
+            {user?.limited ? (
+              <Link
+                href="/pricing"
+                title={t('Premium feature')}
+                className="flex items-center gap-2 rounded-xl border border-fg/10 bg-fg/5 px-4 py-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-fg/10"
+              >
+                <Lock className="h-3.5 w-3.5 text-warn" />
+                <span>{t('Play against the bot')}</span>
+              </Link>
+            ) : (
+              <span className="flex items-center overflow-hidden rounded-xl border border-fg/10 bg-fg/5">
+                <button
+                  type="button"
+                  onClick={() => setSparring(true)}
+                  className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-fg transition-colors hover:bg-fg/10 cursor-pointer"
+                >
+                  <Swords className="h-3.5 w-3.5 text-ink" />
+                  <span>{t('Play against the bot')}</span>
+                </button>
+                <select
+                  value={botLevel}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setBotLevel(v);
+                    try {
+                      localStorage.setItem('cc_bot_level', String(v));
+                    } catch {}
+                  }}
+                  aria-label={t('Bot level')}
+                  className="h-full border-l border-fg/10 bg-transparent px-2 py-2.5 text-xs font-semibold tabular-nums text-fg-2 focus:outline-none"
+                >
+                  {[800, 1000, 1200, 1400, 1500, 1600, 1800, 2000, 2200, 2400].map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-3 text-xs text-fg-2">
@@ -285,6 +358,8 @@ export default function RepertoireDetail({
           </div>
         </div>
       </div>
+
+      {sparring && <SparringDialog setup={sparringSetup} onClose={() => setSparring(false)} />}
 
       <ChapterBrowser
         chapters={chapters}
