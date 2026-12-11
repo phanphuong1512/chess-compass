@@ -97,7 +97,7 @@ import PricingView from '@/components/study/PricingView';
 import PremiumDialog from '@/components/study/PremiumDialog';
 
 /** Side gutter and max width shared by page content and the footer text, so both line up. */
-const PAGE_GUTTER = 'mx-auto w-full max-w-[94rem] px-6 sm:px-[3rem] lg:px-[6.75rem] xl:px-[9rem]';
+import { PAGE_GUTTER } from '@/components/study/pageGutter';
 const SettingsView = dynamic(() => import('@/components/study/SettingsView'));
 const ProfileView = dynamic(() => import('@/components/study/ProfileView'));
 const LessonSession = dynamic(() => import('@/components/study/LessonSession'));
@@ -1984,7 +1984,7 @@ export default function StudyWorkspace() {
         {/* Scrollable View Area: only this scrolls, the sidebar never moves. Board screens fill it;
             other pages get side gutters, a max width and the footer at the end. The gutter lives here
             only, so every page lines up; views add no horizontal or top padding of their own. */}
-        <div className="flex-1 overflow-y-auto">
+        <div className={`flex-1 overflow-y-auto ${fullBleed && viewMode !== 'list' ? '' : '[scrollbar-gutter:stable_both-edges]'}`}>
           <div className={fullBleed ? 'h-full' : 'content-scale flex min-h-full flex-col'}>
           <div className={fullBleed ? 'h-full' : `${PAGE_GUTTER} flex-1 pt-6 lg:pt-[2rem]`}>
           {/* Active Training Session */}

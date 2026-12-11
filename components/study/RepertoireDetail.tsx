@@ -32,6 +32,7 @@ import { RepertoireDAG } from '@/lib/chess/dag';
 import { extractRepertoireLines } from '@/lib/chess/repertoireTree';
 import { buildChapterTree } from '@/lib/chess/chapterTree';
 import ChapterBrowser from './ChapterBrowser';
+import { PAGE_GUTTER } from './pageGutter';
 import RepertoireExtraCards from './RepertoireExtraCards';
 import { isCardDueForReview, loadSrsSettings } from '@/lib/fsrs/scheduler';
 import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage } from '@/lib/chess/chessbookBuilder';
@@ -169,7 +170,7 @@ export default function RepertoireDetail({
   const chapterFens = useMemo(() => chapters.map((c) => c.fen), [chapters]);
 
   return (
-    <div className="w-full max-w-[1280px] mx-auto px-6 py-6 select-none text-fg">
+    <div className={`${PAGE_GUTTER} select-none pb-8 pt-6 text-fg lg:pt-[2rem]`}>
       {/* ========================================================================= */}
       {/* HERO HEADER CARD (MATCHING SCREENSHOT 2) */}
       {/* ========================================================================= */}
