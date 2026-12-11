@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
-import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { Chess, type Square, type Move } from 'chess.js';
 import { Chessground } from 'chessground';
@@ -591,7 +591,7 @@ export default function ChessBoard({
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-md"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-scrim"
           >
             <div className="flex gap-3 rounded-2xl bg-raised p-4 border border-fg/20 shadow-2xl">
               {(['q', 'r', 'b', 'n'] as const).map((p) => {
@@ -602,11 +602,15 @@ export default function ChessBoard({
                     key={p}
                     type="button"
                     onClick={() => handlePromotion(p)}
-                    className="flex h-16 w-16 items-center justify-center rounded-xl bg-fg/10 hover:bg-fg/25 transition p-2 hover:scale-110"
+                    className="flex h-16 w-16 items-center justify-center rounded-xl bg-sunken p-2 transition-colors duration-150 hover:bg-fg/15 focus-visible:outline-2 focus-visible:outline-ink"
                     aria-label={t(PROMOTION_LABEL[p])}
                   >
-                    <div className="cg-wrap h-12 w-12 relative pointer-events-none">
-                      <div className={`piece ${roleClass} absolute inset-0 bg-contain bg-center bg-no-repeat`} />
+                    {/* chessground styles only <piece> elements inside .cg-wrap, so render one */}
+                    <div className="cg-wrap pointer-events-none relative h-12 w-12">
+                      {React.createElement('piece', {
+                        className: roleClass,
+                        style: { width: '100%', height: '100%', transform: 'none', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' },
+                      })}
                     </div>
                   </button>
                 );

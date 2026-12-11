@@ -622,7 +622,7 @@ function PositionScreen({
                     <button
                       type="button"
                       onClick={() => setStep((s) => s + 1)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                     >
                       {t('Next step')}
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -713,7 +713,7 @@ function PositionScreen({
                         <button
                           type="button"
                           onClick={() => play(mistake.uci, true)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                         >
                           {t('Play it out to see why')}
                         </button>
@@ -796,7 +796,7 @@ function PositionScreen({
                         <button
                           type="button"
                           onClick={startDrill}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                         >
                           <RotateCcw className="h-4 w-4" aria-hidden="true" />
                           {t('Play again')}
@@ -807,7 +807,7 @@ function PositionScreen({
                             setStep(0);
                             setMode('lesson');
                           }}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                         >
                           <BookOpen className="h-4 w-4" aria-hidden="true" />
                           {t('Review the lesson')}
@@ -825,12 +825,12 @@ function PositionScreen({
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setConfirm('hint')}
                         disabled={thinking || !!mistake || !session.heroToMove}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-50"
                       >
                         <Lightbulb className="h-4 w-4" aria-hidden="true" />
                         {t('Hint')}
@@ -839,7 +839,7 @@ function PositionScreen({
                         type="button"
                         onClick={() => setConfirm('takeBack')}
                         disabled={thinking || session.moves.length === 0}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-50"
                       >
                         <Undo2 className="h-4 w-4" aria-hidden="true" />
                         {t('Take back')}
@@ -848,16 +848,16 @@ function PositionScreen({
                         type="button"
                         onClick={startDrill}
                         disabled={thinking}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-50"
                       >
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        {t('Start over')}
+                        {t('Try again')}
                       </button>
                       <button
                         type="button"
                         onClick={giveUp}
                         disabled={thinking}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-loss hover:bg-sunken disabled:opacity-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-loss hover:bg-sunken disabled:opacity-50"
                       >
                         <Flag className="h-4 w-4" aria-hidden="true" />
                         {t('Give up')}
