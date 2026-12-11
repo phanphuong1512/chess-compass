@@ -97,7 +97,7 @@ which one once, `/api/payments/orders` and the webhook answer 503, and the prici
 ## Owner checklist
 
 1. On SePay (the same account the ITV project uses), **Webhooks → Add a NEW webhook**:
-   - URL: `https://<chess-compass-domain>/api/payments/sepay-webhook` (public HTTPS, not localhost)
+   - URL: `https://chesscompass.app/api/payments/sepay-webhook` (public HTTPS, not localhost)
    - Event: incoming money only; pick the right bank account
    - Authentication: **HMAC-SHA256** (recommended, via `X-SePay-Signature` + `X-SePay-Timestamp`)
      or **API Key** (`Authorization: Apikey <key>`) → put the secret in `SEPAY_WEBHOOK_API_KEY` on the server
@@ -123,7 +123,7 @@ sepay bank-account list --env production      # note the xid of the receiving ac
 sepay paycode list --env production           # ITV's structure must stay as it is
 sepay paycode create --env production --prefix CO --character-type NumberAndLetter --suffix-from 8 --suffix-to 8
 openssl rand -hex 32 | tee /dev/tty | sepay webhook create --env production \
-  --name chess-compass --url https://<chess-compass-domain>/api/payments/sepay-webhook \
+  --name chess-compass --url https://chesscompass.app/api/payments/sepay-webhook \
   --bank-mode single --bank-account <bank-account-xid> --event-type in \
   --auth-type apikey --secret -
 ```
