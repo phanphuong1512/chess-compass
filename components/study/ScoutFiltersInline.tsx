@@ -37,9 +37,9 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
 }) {
   const { t, num } = useI18n();
   const problem = filtersProblem(value);
-  const label = 'mb-2 block text-xs font-medium text-fg-2';
+  const label = 'mb-2 block text-xs font-medium text-fg-2 sm:mb-2.5';
   const segment = (on: boolean) =>
-    `whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+    `whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs sm:py-2 font-semibold tabular-nums transition-colors ${
       on ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
     }`;
 
@@ -52,7 +52,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-sunken/40 p-3 sm:p-4" role="group" aria-label={t('Filters')}>
+    <div className="space-y-3 rounded-xl border border-line bg-sunken/40 p-3 sm:space-y-4 sm:p-5" role="group" aria-label={t('Filters')}>
       <fieldset disabled={disabled}>
         <legend className={label}>{t('Time control')}</legend>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -65,7 +65,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleClass(tc.id)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center sm:py-3 transition-colors ${
                   on ? 'border-ink bg-ink/[0.06] text-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong hover:text-fg'
                 }`}
               >

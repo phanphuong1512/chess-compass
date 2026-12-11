@@ -304,7 +304,7 @@ export default function MistakeReviewView() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 text-fg">
       {!sample && (
-        <div className="mx-auto max-w-2xl space-y-5 pt-1 sm:pt-6">
+        <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
           <header className="space-y-1">
             <h1 className="font-narrow text-2xl font-bold text-fg">{t('Mistake review')}</h1>
             <p className="text-sm text-fg-2">{t('Replay the positions where your accounts lost the most and find the move you missed.')}</p>
@@ -314,7 +314,7 @@ export default function MistakeReviewView() {
               e.preventDefault();
               load();
             }}
-            className="space-y-4 rounded-xl border border-line bg-surface p-3 sm:space-y-7 sm:p-7"
+            className="space-y-4 rounded-xl border border-line bg-surface p-3 sm:space-y-5 sm:p-6"
             aria-label={t('Account to review')}
           >
             <AccountListInput list={accountList} disabled={loading} allowPgn />

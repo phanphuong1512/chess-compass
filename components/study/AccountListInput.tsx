@@ -304,7 +304,7 @@ export default function AccountListInput({
         : null;
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <div className={`grid gap-2 ${allowPgn ? 'grid-cols-4' : 'grid-cols-2'}`} role="group" aria-label={t('Source')}>
         {PLATFORMS.map((tile) => {
           const names = [

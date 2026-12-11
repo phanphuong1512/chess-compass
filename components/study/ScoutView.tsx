@@ -205,17 +205,17 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         e.preventDefault();
         run(accountList.resolve(), filters, accountList.pgn);
       }}
-      className="space-y-4"
+      className="space-y-4 sm:space-y-5"
       aria-label={t('Scout a player')}
     >
       <AccountListInput list={accountList} disabled={loading} allowPgn />
       <ScoutFiltersInline value={filters} onChange={setFilters} size={size} sizes={SAMPLE_SIZES} onSizeChange={setSize} disabled={loading} showRated={false} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:pt-1">
         <RatedOnlyCheckbox value={filters} onChange={setFilters} disabled={loading} />
         <button
           type="submit"
           disabled={loading || !accountList.ready || !!filtersProblem(filters)}
-          className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-5 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-6 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
           {loading ? t('Downloading games…') : t('Scout')}
@@ -262,7 +262,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               />
             )}
           </div>
-          <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
             {searchForm}
             {progressLine}
             {errorBox}
