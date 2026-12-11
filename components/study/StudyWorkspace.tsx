@@ -104,7 +104,7 @@ import {
 } from '@/lib/chess/onboardingInsights';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { useAuth } from '@/lib/auth/useAuth';
-import { AuthRequiredCard } from '@/components/study/AuthGate';
+import { AuthRequiredCard, SignInDialog } from '@/components/study/AuthGate';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
 import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
@@ -262,6 +262,9 @@ export default function StudyWorkspace() {
 
   // Auth & New-User Onboarding
   const { user: authUser, isLoading: authLoading, loginWithGoogle } = useAuth();
+  // Signed-out visitors who try to save something get a small sign-in dialog, not a redirect.
+  const [signInPromptOpen, setSignInPromptOpen] = useState(false);
+  const closeSignInPrompt = useCallback(() => setSignInPromptOpen(false), []);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
   const [newRepertoireInitialMode, setNewRepertoireInitialMode] = useState<'scratch' | 'pgn'>('scratch');
@@ -836,7 +839,7 @@ export default function StudyWorkspace() {
       pgnText?: string;
     }) => {
       if (!authUser) {
-        loginWithGoogle();
+        setSignInPromptOpen(true);
         return;
       }
       try {
@@ -964,13 +967,13 @@ export default function StudyWorkspace() {
         setViewMode('board');
       } catch (err) {
         if (err instanceof SignInRequiredError) {
-          loginWithGoogle();
+          setSignInPromptOpen(true);
           return;
         }
         console.error('Failed to create repertoire:', err);
       }
     },
-    [authUser, loginWithGoogle, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
+    [authUser, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
   );
 
   // Merge PGN into an existing repertoire (Chessbook Import & Merge flow)
@@ -1046,8 +1049,8 @@ export default function StudyWorkspace() {
   const handleAddLibraryCourse = useCallback(
     async (course: any) => {
       if (!authUser) {
-        loginWithGoogle();
-        return;
+        setSignInPromptOpen(true);
+        return false;
       }
       try {
         const existing = findMatchingFamilyRepertoire(repertoires, course.title, course.color);
@@ -1149,13 +1152,13 @@ export default function StudyWorkspace() {
         setViewMode('board');
       } catch (err) {
         if (err instanceof SignInRequiredError) {
-          loginWithGoogle();
-          return;
+          setSignInPromptOpen(true);
+          return false;
         }
         console.error('Add library course error:', err);
       }
     },
-    [authUser, loginWithGoogle, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
+    [authUser, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
   );
 
   // Merge duplicate same-family repertoires into chapters of a single root repertoire
@@ -1520,7 +1523,7 @@ export default function StudyWorkspace() {
       targetRepertoireId?: string
     ) => {
       if (!authUser) {
-        loginWithGoogle();
+        setSignInPromptOpen(true);
         return;
       }
       const repertoireId = targetRepertoireId ?? activeRepertoireId;
@@ -1563,13 +1566,13 @@ export default function StudyWorkspace() {
         repertoireId
       );
     },
-    [authUser, loginWithGoogle, activeRepertoireId, dag, allCards]
+    [authUser, activeRepertoireId, dag, allCards]
   );
 
   // Add deviation to training
   const handleAddDeviationToTraining = useCallback(async (nodeIdOrDev: any) => {
     if (!authUser) {
-      loginWithGoogle();
+      setSignInPromptOpen(true);
       return;
     }
     const targetNodeId = typeof nodeIdOrDev === 'string' ? nodeIdOrDev : fenToNodeId(nodeIdOrDev.positionFen);
@@ -1588,7 +1591,7 @@ export default function StudyWorkspace() {
         prev.map((d) => (d.id === nodeIdOrDev.id ? { ...d, addedToTraining: true } : d))
       );
     }
-  }, [authUser, loginWithGoogle, activeRepertoireId]);
+  }, [authUser, activeRepertoireId]);
 
   // Keyboard navigation (scoped to active repertoire builder so other tabs keep their own key handlers)
   useBoardKeyNav({
@@ -2465,6 +2468,14 @@ export default function StudyWorkspace() {
           ) : null}
         </div>
       </div>
+
+      <SignInDialog
+        open={signInPromptOpen}
+        title={t('Sign in to save your repertoire')}
+        description={t('Repertoires and drills are saved to your Google account, so they are on every device and never lost.')}
+        onSignIn={loginWithGoogle}
+        onClose={closeSignInPrompt}
+      />
 
       {/* New Repertoire Modal */}
       <NewRepertoireModal

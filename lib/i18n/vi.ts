@@ -2703,4 +2703,6 @@ export const vi: Record<string, string> = {
   "See time-trouble patterns, phase accuracy, and engine blunder breakdowns.": "Xem thói quen thiếu giờ, độ chính xác theo từng giai đoạn và thống kê nước sai từ Engine.",
   "Sign in to unlock gambits, endgames & move tree": "Đăng nhập để mở khóa Gambit, Tàn cuộc & Cây nước đi",
   "Explore their gambit traps, endgame weaknesses, and full interactive move tree.": "Khám phá bẫy khai cuộc, điểm yếu tàn cuộc và toàn bộ cây nước đi tương tác của đối thủ.",
+  "Repertoires and drills are saved to your Google account, so they are on every device and never lost.": "Kho khai cuộc và lịch ôn tập được lưu vào tài khoản Google của bạn, nên có trên mọi thiết bị và không bao giờ bị mất.",
+  "Not now": "Để sau",
 };

@@ -1,8 +1,43 @@
 'use client';
 
 import React from 'react';
-import { Lock, LogIn } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import GoogleIcon from '@/components/icons/GoogleIcon';
+
+/**
+ * The one sign-in button: ink (the interactive colour) with the Google mark on a white tile,
+ * as Google's own blue button does, so it reads as "Google" at a glance in both themes.
+ */
+export function GoogleSignInButton({
+  onClick,
+  size = 'md',
+  className = '',
+  autoFocus,
+}: {
+  onClick: () => void;
+  size?: 'sm' | 'md';
+  className?: string;
+  autoFocus?: boolean;
+}) {
+  const { t } = useI18n();
+  const sm = size === 'sm';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      autoFocus={autoFocus}
+      className={`inline-flex cursor-pointer items-center rounded-lg bg-ink font-semibold text-on-ink transition-colors duration-150 hover:bg-ink-strong ${
+        sm ? 'h-9 gap-2 py-1 pl-1 pr-3.5 text-xs' : 'h-11 gap-2.5 py-1 pl-1 pr-4 text-sm'
+      } ${className}`}
+    >
+      <span className={`flex items-center justify-center rounded-md bg-white ${sm ? 'h-7 w-7' : 'h-9 w-9'}`}>
+        <GoogleIcon className={sm ? 'h-4 w-4' : 'h-[18px] w-[18px]'} />
+      </span>
+      <span>{t('Sign in with Google')}</span>
+    </button>
+  );
+}
 
 interface AuthRequiredCardProps {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
@@ -23,8 +58,6 @@ export function AuthRequiredCard({
   benefits,
   onSignIn,
 }: AuthRequiredCardProps) {
-  const { t } = useI18n();
-
   return (
     <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
       <div className="mx-auto mt-4 max-w-xl rounded-xl border border-line bg-surface p-6 text-center sm:p-8">
@@ -45,13 +78,77 @@ export function AuthRequiredCard({
           </ul>
         )}
 
+        <GoogleSignInButton onClick={onSignIn} className="mt-6" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Small modal asking a signed-out visitor to sign in before an action that saves to their
+ * account (save a course, create a repertoire, add a line). Closes on Escape or a scrim click.
+ */
+export function SignInDialog({
+  open,
+  title,
+  description,
+  onSignIn,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  onSignIn: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim p-4"
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="signin-dialog-title"
+        aria-describedby="signin-dialog-desc"
+        className="relative w-full max-w-sm rounded-xl border border-line bg-raised p-6 text-center shadow-2xl"
+      >
         <button
           type="button"
-          onClick={onSignIn}
-          className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong"
+          onClick={onClose}
+          aria-label={t('Close')}
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
         >
-          <LogIn className="h-4 w-4" aria-hidden="true" />
-          <span>{t('Sign in with Google')}</span>
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <h2 id="signin-dialog-title" className="font-narrow text-xl font-bold text-fg">
+          {title}
+        </h2>
+        <p id="signin-dialog-desc" className="mx-auto mt-2 max-w-xs text-sm text-fg-2">
+          {description}
+        </p>
+        <GoogleSignInButton onClick={onSignIn} className="mt-5" autoFocus />
+        <button
+          type="button"
+          onClick={onClose}
+          className="mx-auto mt-2 block rounded-lg px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:text-fg"
+        >
+          {t('Not now')}
         </button>
       </div>
     </div>
@@ -68,8 +165,9 @@ interface BlurredAuthGateProps {
 }
 
 /**
- * Shows a blurred, non-interactive preview of deeper Scout analytics with a centered
- * Google sign-in prompt when the viewer is not authenticated.
+ * Shows a blurred, non-interactive preview of deeper Scout analytics with a sign-in prompt
+ * when the viewer is not authenticated. `isolate` keeps the prompt under the sticky section
+ * nav, and the minimum height keeps a short section from clipping the prompt.
  */
 export function BlurredAuthGate({
   locked,
@@ -79,30 +177,21 @@ export function BlurredAuthGate({
   children,
   className,
 }: BlurredAuthGateProps) {
-  const { t } = useI18n();
-
   if (!locked) return <>{children}</>;
 
   return (
-    <div className={`relative overflow-hidden ${className ?? ''}`}>
-      <div className="pointer-events-none select-none blur-[6px] opacity-55" aria-hidden="true">
+    <div className={`relative isolate min-h-[17rem] overflow-hidden ${className ?? ''}`}>
+      <div className="pointer-events-none select-none blur-[6px] opacity-55" aria-hidden="true" inert>
         {children}
       </div>
-      <div className="absolute inset-0 z-10 flex items-center justify-center bg-canvas/35 p-4">
-        <div className="w-full max-w-sm rounded-xl border border-line-strong bg-raised px-5 py-4 text-center shadow-2xl">
+      <div className="absolute inset-0 flex items-center justify-center bg-canvas/35 p-4">
+        <div className="w-full max-w-sm rounded-xl border border-line-strong bg-raised px-5 py-5 text-center shadow-2xl">
           <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-fg-2">
             <Lock className="h-4 w-4" aria-hidden="true" />
           </div>
           <h3 className="mt-2.5 font-narrow text-lg font-bold text-fg">{title}</h3>
           <p className="mt-1 text-xs text-fg-2">{description}</p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
-          >
-            <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t('Sign in with Google')}</span>
-          </button>
+          <GoogleSignInButton onClick={onSignIn} size="sm" className="mt-4" />
         </div>
       </div>
     </div>

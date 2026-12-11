@@ -1070,7 +1070,7 @@ export default function ScoutReport(props: ScoutReportProps) {
 
       {props.filtersOpen && props.filtersSlot}
 
-      <nav aria-label={t('Report sections')} className="sticky top-0 z-10 -mx-3 flex gap-0.5 overflow-x-auto overscroll-x-contain border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
+      <nav aria-label={t('Report sections')} className="sticky top-0 z-20 -mx-3 flex gap-0.5 overflow-x-auto overscroll-x-contain border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
         {NAV.map((n) => (
           <a key={n.id} href={`#scout-${n.id}`} className="inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg">
             <span>{t(n.label)}</span>

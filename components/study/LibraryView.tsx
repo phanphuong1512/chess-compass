@@ -11,7 +11,8 @@ import { OTHER_LINES } from '@/lib/chess/chapterTree';
 
 
 interface LibraryViewProps {
-  onAddCourseToRepertoire: (course: LibraryCourse & { pgn: string }) => Promise<void>;
+  /** Resolves false when nothing was saved (for example, the visitor is signed out). */
+  onAddCourseToRepertoire: (course: LibraryCourse & { pgn: string }) => Promise<boolean | void>;
 }
 
 function diagram(course: LibraryCourse): { fen: string; lastMove?: [string, string] } {
@@ -55,8 +56,8 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
     try {
       const pgn = await loadCoursePgn(course.id);
       // The copy is the user's own repertoire, so its notes are written in the language in use.
-      await onAddCourseToRepertoire({ ...course, ...courseText(course, locale), pgn: localizeCoursePgn(pgn, locale) });
-      setAddedIds((prev) => new Set(prev).add(course.id));
+      const saved = await onAddCourseToRepertoire({ ...course, ...courseText(course, locale), pgn: localizeCoursePgn(pgn, locale) });
+      if (saved !== false) setAddedIds((prev) => new Set(prev).add(course.id));
     } catch {
       setError(t('Could not add {name}. Check your connection and try again.', { name: course.title }));
     } finally {
