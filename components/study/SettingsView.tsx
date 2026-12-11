@@ -4,7 +4,7 @@ import React from 'react';
 import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
-import { LOCALES, LOCALE_NAMES, tk } from '@/lib/i18n';
+import { tk } from '@/lib/i18n';
 import { BOARD_THEMES } from '@/lib/board/prefs';
 import { MAX_ACCOUNTS } from '@/lib/chess/playerAccounts';
 import { checkAccountExists } from '@/lib/api/accountExists';
@@ -62,7 +62,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (nex
 /* ── Profile ─────────────────────────────────────────────────────────────── */
 
 function ProfileTab() {
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const me = useMyProgress(user?.id ?? null);
   const [name, setName] = React.useState('');
@@ -154,26 +154,6 @@ function ProfileTab() {
         </form>
       </Section>
 
-      <Section title={t('Language')}>
-        <div role="radiogroup" aria-label={t('Language')} className="grid gap-2 sm:grid-cols-2">
-          {LOCALES.map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="radio"
-              aria-checked={l === locale}
-              onClick={() => setLocale(l)}
-              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
-                l === locale ? 'border-ink bg-ink/10 text-fg' : 'border-line text-fg-2 hover:border-line-strong hover:text-fg'
-              }`}
-            >
-              {LOCALE_NAMES[l]}
-              {l === locale && <Check className="h-4 w-4 text-ink" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      </Section>
-
       <DangerZone email={user.email} />
     </div>
   );
@@ -212,10 +192,10 @@ function DangerZone({ email }: { email: string }) {
   };
 
   return (
-    <Section title={t('Danger zone')} danger>
+    <Section title={t('Delete account')} danger>
       <p className="text-sm text-fg-2">{t('Permanently deletes your account and all your data: repertoires, drill history, games and feedback.')}</p>
       <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-canvas transition-opacity hover:opacity-90">
-        {t('Delete account')}
+        {t('Delete permanently')}
       </button>
 
       {open && (
@@ -250,7 +230,7 @@ function DangerZone({ email }: { email: string }) {
                 className="inline-flex items-center gap-2 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {t('Delete account')}
+                {t('Delete permanently')}
               </button>
             </div>
           </div>
