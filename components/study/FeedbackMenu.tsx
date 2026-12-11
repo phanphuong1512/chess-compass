@@ -95,7 +95,7 @@ export default function FeedbackMenu() {
         aria-haspopup="dialog"
         aria-label={t('Send feedback')}
         title={t('Send feedback')}
-        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-[0_6px_20px_-6px_oklch(0_0_0/0.45)] transition-colors hover:border-ink hover:text-ink sm:bottom-5 sm:right-5"
+        className="fixed bottom-6 right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-[0_6px_20px_-6px_oklch(0_0_0/0.45)] transition-colors hover:border-ink hover:text-ink sm:bottom-8 sm:right-8"
       >
         <ChatCircleText size={22} aria-hidden="true" />
       </button>
