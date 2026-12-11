@@ -2705,4 +2705,8 @@ export const vi: Record<string, string> = {
   "Explore their gambit traps, endgame weaknesses, and full interactive move tree.": "Khám phá bẫy khai cuộc, điểm yếu tàn cuộc và toàn bộ cây nước đi tương tác của đối thủ.",
   "Repertoires and drills are saved to your Google account, so they are on every device and never lost.": "Kho khai cuộc và lịch ôn tập được lưu vào tài khoản Google của bạn, nên có trên mọi thiết bị và không bao giờ bị mất.",
   "Not now": "Để sau",
+  "Connect your chess account": "Kết nối tài khoản cờ của bạn",
+  "Enter your Lichess or Chess.com username. Your recent games are pulled in and checked against your repertoire.": "Nhập tên tài khoản Lichess hoặc Chess.com. Các ván gần đây sẽ được tải về và đối chiếu với kho khai cuộc của bạn.",
+  "Connect and sync games": "Kết nối và đồng bộ ván đấu",
+  "Import PGN instead": "Hoặc nhập PGN",
 };

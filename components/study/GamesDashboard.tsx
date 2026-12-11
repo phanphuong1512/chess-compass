@@ -81,6 +81,8 @@ export default function GamesDashboard({
   const { t, tp } = useI18n();
   // Connected Accounts
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
+  // False until localStorage is read, so a returning user never sees the connect card flash.
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
 
   // Selected account filter: 'all' or account.id
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
@@ -152,6 +154,7 @@ export default function GamesDashboard({
         } catch {}
       }
     }
+    setAccountsLoaded(true);
   }, []);
 
   // Save accounts to localStorage
@@ -374,6 +377,9 @@ export default function GamesDashboard({
 
   const currentPreviewFen = previewPositions[previewPly] || STARTING_FEN;
 
+  // No account and nothing imported yet: the table would only say "no games", so ask for an account instead.
+  const needsAccount = accountsLoaded && accounts.length === 0 && games.length === 0;
+
   return (
     <div className="w-full max-w-[1400px] mx-auto px-6 py-6 select-none space-y-6">
       {/* ========================================================================= */}
@@ -391,13 +397,13 @@ export default function GamesDashboard({
         </div>
 
         {/* Top Right Action Buttons */}
-        <div className="flex items-center gap-2.5 self-start sm:self-auto relative">
+        <div className={`relative flex flex-wrap items-center gap-2 self-start sm:self-auto ${needsAccount ? 'hidden' : ''}`}>
           {/* 1. Sync Button */}
           <button
             type="button"
             onClick={() => syncGames()}
             disabled={isSyncing}
-            className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 text-fg ${isSyncing ? 'animate-spin text-ink' : ''}`} />
             <span>{t('Sync')}</span>
@@ -407,7 +413,7 @@ export default function GamesDashboard({
           <button
             type="button"
             onClick={() => setShowPgnModal(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5 text-fg" />
             <span>{t('Import PGN')}</span>
@@ -418,7 +424,7 @@ export default function GamesDashboard({
             <button
               type="button"
               onClick={() => setShowAccountsDropdown(!showAccountsDropdown)}
-              className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
             >
               <Settings2 className="h-3.5 w-3.5 text-fg" />
               <span>{t('Accounts')}</span>
@@ -532,7 +538,74 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       {/* FILTER BAR (SCREENSHOT 3) */}
       {/* ========================================================================= */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {needsAccount && (
+        <section aria-labelledby="games-connect-h" className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-6 sm:p-8">
+          <h3 id="games-connect-h" className="font-narrow text-xl font-bold text-fg">{t('Connect your chess account')}</h3>
+          <p className="mt-1.5 text-sm text-fg-2">
+            {t('Enter your Lichess or Chess.com username. Your recent games are pulled in and checked against your repertoire.')}
+          </p>
+          <form
+            className="mt-5 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAddAccount();
+            }}
+          >
+            <div role="group" aria-label={t('Platform')} className="grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1">
+              {(['lichess', 'chesscom'] as const).map((pl) => {
+                const active = newPlatform === pl;
+                return (
+                  <button
+                    key={pl}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setNewPlatform(pl)}
+                    className={`flex h-9 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors duration-150 ${
+                      active ? 'bg-raised text-fg ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
+                    }`}
+                  >
+                    <PlatformLogo platform={pl} size={16} />
+                    {pl === 'lichess' ? 'Lichess' : 'Chess.com'}
+                  </button>
+                );
+              })}
+            </div>
+            <label className="block">
+              <span className="sr-only">{t('Username')}</span>
+              <input
+                type="text"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                placeholder={newPlatform === 'lichess' ? t('Lichess username') : t('Chess.com username')}
+                autoComplete="off"
+                spellCheck={false}
+                className="h-11 w-full rounded-lg border border-line-strong bg-canvas px-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={!newUsername.trim() || isAddingAccount}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-on-ink transition-colors duration-150 hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {t('Connect and sync games')}
+            </button>
+          </form>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-fg-2">
+            <span>{t('Only your public games are scanned. We never ask for a password.')}</span>
+            <button
+              type="button"
+              onClick={() => setShowPgnModal(true)}
+              className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-ink-strong"
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('Import PGN instead')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <div className={`flex items-center gap-2 overflow-x-auto pb-1 ${needsAccount ? 'hidden' : ''}`}>
         {/* Filter: Repertoire */}
         <select
           aria-label={t('Filter by repertoire')}
@@ -620,7 +693,7 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       {/* GAMES TABLE LIST (SCREENSHOT 3) */}
       {/* ========================================================================= */}
-      <div className="rounded-2xl border border-fg/[0.08] bg-surface overflow-hidden">
+      <div className={`rounded-2xl border border-fg/[0.08] bg-surface overflow-hidden ${needsAccount ? 'hidden' : ''}`}>
         {/* Table Header */}
         <div className="grid grid-cols-12 gap-3 px-5 py-3 text-2xs font-bold text-fg-3 border-b border-fg/[0.06]">
           <span className="col-span-4">{t('Players')}</span>
