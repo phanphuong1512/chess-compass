@@ -28,7 +28,8 @@ Desktop & mobile web browsers during pre-game opening preparation, post-match ga
 
 ## Brand Commitments
 - Visual aesthetic: "Scoresheet" (see `DESIGN.md`): a tournament scoresheet in Paper (light) and Carbon (dark) themes, ballpoint-blue ink for anything interactive, a canary highlighter for the move that matters, and win/draw/loss colours always read from the user's side.
-- Honest numbers: nothing fabricated, nothing blurred or locked. Sample data is labelled as sample.
+- Honest numbers: nothing fabricated. Sample data is labelled as sample.
+- Free with a Google account: nothing is ever paid. A signed-out visitor sees the Scout openings; deeper analysis and saved study data need sign-in (see the `require-sign-in-for-study-data` spec).
 - Charts before paragraphs: when a view has numbers, show their shape first and the explanation second.
 - Zero decorative slop: No gratuitous gradients, no emoji icons, no unnecessary rest shadows, no decorative card side-tabs.
 - High-density, high-legibility typographic and data layout.

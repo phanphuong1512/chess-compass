@@ -174,4 +174,5 @@ chessground's green/blue/red/yellow, because those are chess conventions.
 - Identical icon-card grids, "A · B · C" dot chains, uppercase eyebrows, emoji icons.
 - Fake numbers. Anything not measured from the user's data is labelled as sample or not
   shown.
-- Blurred or locked stats. The product is free; nothing is held back.
+- Blurred or locked stats, except the one sign-in preview: Scout sections after Openings blur for
+  signed-out visitors behind a solid sign-in card. Nothing is ever behind a payment.

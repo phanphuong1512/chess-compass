@@ -27,7 +27,7 @@ Stockfish 19 WASM in `public/stockfish/`.
 | Unit tests | `npm test` (node:test via tsx, files `**/__tests__/*.test.ts`) |
 | Validate specs | `npm run spec:validate` |
 | All checks before a PR | `npm run check` |
-| Cloudflare build / deploy | `npm run build` / `npm run deploy` (humans only, never an agent) |
+| Cloudflare build / deploy | `npm run build` / `npm run deploy` (humans, or an agent only when the owner asks in the session; see §8) |
 
 ## 3. Where things live
 
