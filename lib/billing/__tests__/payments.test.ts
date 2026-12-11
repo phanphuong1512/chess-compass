@@ -290,3 +290,41 @@ test('launch price holds for the first LAUNCH_SLOTS paying users, then the list 
   // Someone who already paid during the launch keeps the launch price.
   assert.equal((await createOrder(db, 'u0', 'premium_6m', CONFIG, NOW)).amount, PLANS.premium_6m.amount);
 });
+
+/* ── Promo codes ─────────────────────────────────────────────────────────── */
+
+test('promo: discountedAmount rounds to 1,000 and keeps a floor', async () => {
+  const { discountedAmount, normalizeCode } = await import('../promoCodes');
+  assert.equal(discountedAmount(19_000, 50), 10_000);
+  assert.equal(discountedAmount(199_000, 10), 179_000);
+  assert.equal(discountedAmount(3_000, 95), 2_000);
+  assert.equal(normalizeCode(' giam50 '), 'GIAM50');
+  assert.equal(normalizeCode('a b'), null);
+});
+
+test('promo: order priced on the server from the code; used codes and bad codes refused', { skip }, async () => {
+  const { createPromoCode, listPromoCodes, setPromoActive, PromoCodeError, PromoInputError } = await import('../promoCodes');
+  const db = await freshDb();
+  await createPromoCode(db, { code: 'half', percent: 50, maxUses: 1 }, NOW);
+  await assert.rejects(() => createPromoCode(db, { code: 'HALF', percent: 50 }, NOW), PromoInputError);
+  await assert.rejects(() => createPromoCode(db, { code: 'BIG', percent: 100 }, NOW), PromoInputError);
+
+  const plain = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
+  assert.equal(plain.promoCode, null);
+  const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW + 1000, fixedCode, 'half');
+  assert.equal(o.promoCode, 'HALF');
+  assert.equal(o.listAmount, plain.amount);
+  assert.equal(o.amount, Math.max(2000, Math.round(plain.amount / 2 / 1000) * 1000));
+  // The plain QR for the same plan is no longer payable.
+  assert.equal((await getOrderStatus(db, 'alice', plain.orderCode, NOW + 2000))!.status, 'expired');
+
+  await assert.rejects(() => createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode, 'NOPE'), PromoCodeError);
+  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook(`pay ${o.orderCode}`, o.amount, 555001), NOW + 5000);
+  assert.equal(r.status, 200);
+  assert.equal((await listPromoCodes(db))[0].uses, 1);
+  // max_uses reached for everyone.
+  await assert.rejects(() => createOrder(db, 'bob', 'premium_1m', CONFIG, NOW, fixedCode, 'HALF'), (e: unknown) => e instanceof PromoCodeError && e.reason === 'used_up');
+  await createPromoCode(db, { code: 'OFF', percent: 10 }, NOW);
+  await setPromoActive(db, 'off', false, NOW);
+  await assert.rejects(() => createOrder(db, 'bob', 'premium_1m', CONFIG, NOW, fixedCode, 'OFF'), (e: unknown) => e instanceof PromoCodeError && e.reason === 'inactive');
+});

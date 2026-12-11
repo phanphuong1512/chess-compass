@@ -9,6 +9,7 @@ import {
 import type { AdminDashboardData, DailySeriesPoint } from '@/lib/admin/metrics';
 import UserDirectory from './UserDirectory';
 import FeedbackInbox from './FeedbackInbox';
+import PromoCodesPanel from './PromoCodesPanel';
 import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import { STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import { tk, type Translator } from '@/lib/i18n';
@@ -333,6 +334,12 @@ export default function AdminDashboard({
               ) : (
                 <p className="text-xs text-loss">{t(feedbackError ?? 'Could not load feedback.')}</p>
               )}
+            </section>
+
+            {/* Discount codes */}
+            <section id="promo-codes" className="scroll-mt-28 rounded-xl border border-line bg-surface p-5 space-y-3">
+              <SectionHead title={t('Discount codes')} desc={t('Percent off at checkout. The price is worked out on the server; a user can use each code once.')} />
+              <PromoCodesPanel />
             </section>
 
             {/* Trends */}

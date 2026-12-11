@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Loader2, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Loader2, RefreshCw, ScanLine, ShieldCheck, Tag, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { formatVnd } from '@/lib/billing/format';
 import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
@@ -11,6 +11,8 @@ interface Order {
   orderCode: string;
   amount: number;
   planName: string;
+  listAmount?: number | null;
+  promoCode?: string | null;
   expiresAt: string;
   qrUrl: string;
   bankInfo: { bankName: string; accountNo: string; accountName: string; amount: number; content: string };
@@ -104,6 +106,50 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
   const { t, locale } = useI18n();
   const [phase, setPhase] = React.useState<Phase>({ kind: 'loading' });
   const closeRef = React.useRef<HTMLButtonElement>(null);
+  const [promoOpen, setPromoOpen] = React.useState(false);
+  const [promoDraft, setPromoDraft] = React.useState('');
+  const [promoBusy, setPromoBusy] = React.useState(false);
+  const [promoError, setPromoError] = React.useState<string | null>(null);
+
+  const promoMessage = (code: unknown): string => {
+    switch (code) {
+      case 'promo_not_found':
+      case 'promo_invalid':
+        return t('This code does not exist.');
+      case 'promo_inactive':
+        return t('This code is no longer active.');
+      case 'promo_expired':
+        return t('This code has expired.');
+      case 'promo_used_up':
+        return t('This code has been used up.');
+      case 'promo_already_used':
+        return t('You have already used this code.');
+      default:
+        return t('Could not apply the code. Try again in a moment.');
+    }
+  };
+
+  /** Applies a code: the server makes a new order at the discounted price (the old QR stops being valid). */
+  const applyPromo = async (code: string | null) => {
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const res = await fetch('/api/payments/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan, promoCode: code }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.data) {
+        setPhase({ kind: 'open', order: json.data as Order });
+        if (code) setPromoOpen(false);
+      } else setPromoError(promoMessage(json?.error));
+    } catch {
+      setPromoError(promoMessage(null));
+    } finally {
+      setPromoBusy(false);
+    }
+  };
 
   const start = React.useCallback(async () => {
     setPhase({ kind: 'loading' });
@@ -191,7 +237,13 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
             </h2>
           </div>
           {'order' in phase && (
-            <p className="shrink-0 pt-3.5 font-narrow text-xl font-bold leading-none text-ink tabular-nums sm:text-2xl">{formatVnd(locale, phase.order.amount)}</p>
+            <div className="shrink-0 pt-1.5 text-right">
+              {/* Same height with or without a code: the struck price line is always there. */}
+              <p className="h-4 text-xs tabular-nums text-fg-3">
+                {phase.order.promoCode && phase.order.listAmount ? <s>{formatVnd(locale, phase.order.listAmount)}</s> : null}
+              </p>
+              <p className="font-narrow text-xl font-bold leading-none text-ink tabular-nums sm:text-2xl">{formatVnd(locale, phase.order.amount)}</p>
+            </div>
           )}
           <button
             ref={closeRef}
@@ -238,6 +290,55 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                   <Clock size={13} aria-hidden="true" />
                   {t('Code valid for {time}', { time: countdown.text })}
                 </p>
+
+                <div className="mt-4 w-full border-t border-line pt-3">
+                  {phase.order.promoCode ? (
+                    <p className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-win">
+                        <Tag size={13} aria-hidden="true" />
+                        <span className="truncate font-mono tracking-wide">{phase.order.promoCode}</span>
+                      </span>
+                      <button type="button" disabled={promoBusy} onClick={() => applyPromo(null)} className="shrink-0 text-fg-3 underline-offset-2 hover:text-fg hover:underline disabled:opacity-50">
+                        {t('Remove code')}
+                      </button>
+                    </p>
+                  ) : promoOpen ? (
+                    <form
+                      className="flex gap-1.5"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (promoDraft.trim()) void applyPromo(promoDraft.trim());
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        value={promoDraft}
+                        onChange={(e) => {
+                          setPromoDraft(e.target.value.toUpperCase());
+                          setPromoError(null);
+                        }}
+                        maxLength={24}
+                        placeholder={t('Discount code')}
+                        aria-label={t('Discount code')}
+                        aria-invalid={!!promoError}
+                        className={`min-w-0 flex-1 rounded-lg border bg-surface px-2.5 py-1.5 font-mono text-xs uppercase tracking-wide text-fg outline-none focus:border-ink ${promoError ? 'border-loss' : 'border-line-strong'}`}
+                      />
+                      <button type="submit" disabled={promoBusy || !promoDraft.trim()} className="inline-flex shrink-0 items-center rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-on-ink disabled:opacity-50">
+                        {promoBusy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : t('Apply')}
+                      </button>
+                    </form>
+                  ) : (
+                    <button type="button" onClick={() => setPromoOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2 hover:text-fg">
+                      <Tag size={13} aria-hidden="true" />
+                      {t('Have a discount code?')}
+                    </button>
+                  )}
+                  {promoError && (
+                    <p className="mt-1.5 text-2xs text-loss" role="alert">
+                      {promoError}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <ol className="flex min-w-0 flex-col justify-between gap-5">

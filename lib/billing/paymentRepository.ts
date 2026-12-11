@@ -1,6 +1,7 @@
 import type { D1DatabaseLike } from '@/lib/db/d1';
 import type { PaymentConfig } from './config';
 import { generateOrderCode, extractOrderCode } from './orderCode';
+import { discountedAmount, resolvePromo } from './promoCodes';
 import { LAUNCH_SLOTS, LIFETIME_EXPIRES_AT, PLANS, priceFor, isLifetime, isPlanId, isPremiumAt, type PlanId } from './plans';
 
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'underpaid';
@@ -16,6 +17,8 @@ interface OrderRow {
   paid_amount: number | null;
   expires_at: number;
   paid_at: number | null;
+  promo_code?: string | null;
+  list_amount?: number | null;
 }
 
 export interface UserPlan {
@@ -56,6 +59,9 @@ export interface OrderView {
   plan: PlanId;
   amount: number;
   planName: string;
+  /** Price before the code, and the code; null without one. */
+  listAmount: number | null;
+  promoCode: string | null;
   expiresAt: string;
   qrUrl: string;
   bankInfo: { bankName: string; accountNo: string; accountName: string; amount: number; content: string };
@@ -79,6 +85,8 @@ function toView(row: OrderRow, config: PaymentConfig): OrderView {
     plan: row.plan as PlanId,
     amount: row.amount,
     planName: plan?.name ?? row.plan,
+    listAmount: row.promo_code ? row.list_amount ?? null : null,
+    promoCode: row.promo_code ?? null,
     expiresAt: new Date(row.expires_at).toISOString(),
     qrUrl: qrUrlFor(config, row.amount, row.order_code),
     bankInfo: {
@@ -118,10 +126,13 @@ export async function createOrder(
   planInput: unknown,
   config: PaymentConfig,
   now = Date.now(),
-  makeCode: (prefix: string) => string = generateOrderCode
+  makeCode: (prefix: string) => string = generateOrderCode,
+  promoInput?: unknown
 ): Promise<OrderView> {
   if (!isPlanId(planInput)) throw new InvalidPlanError('invalid_plan');
   const plan = PLANS[planInput];
+  // Throws PromoCodeError for a code that cannot be used; checked before any order is touched.
+  const promo = promoInput === undefined || promoInput === null || promoInput === '' ? null : await resolvePromo(db, userId, promoInput, now);
 
   const open = await db
     .prepare(
@@ -130,13 +141,18 @@ export async function createOrder(
     )
     .bind(userId, plan.id, now)
     .first<OrderRow>();
-  if (open) return toView(open, config);
+  if (open && (open.promo_code ?? null) === (promo?.code ?? null)) return toView(open, config);
+  // Same plan with another code (or none): the old QR must not be paid at the old price.
+  if (open) {
+    await db.prepare(`UPDATE payment_orders SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'pending'`).bind(now, open.id).run();
+  }
 
   const paidBefore = await db
     .prepare(`SELECT 1 AS x FROM payment_orders WHERE user_id = ? AND status = 'paid' LIMIT 1`)
     .bind(userId)
     .first<{ x: number }>();
-  const amount = paidBefore ? plan.amount : priceFor(plan, (await launchSlots(db)).left);
+  const listAmount = paidBefore ? plan.amount : priceFor(plan, (await launchSlots(db)).left);
+  const amount = promo ? discountedAmount(listAmount, promo.percent) : listAmount;
 
   const expiresAt = now + config.orderTtlMinutes * 60_000;
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -144,10 +160,13 @@ export async function createOrder(
     try {
       await db
         .prepare(
-          `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
+          promo
+            ? `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at, promo_code, list_amount)
+               VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`
+            : `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at)
+               VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
         )
-        .bind(userId, code, plan.id, amount, expiresAt, now, now)
+        .bind(...[userId, code, plan.id, amount, expiresAt, now, now, ...(promo ? [promo.code, listAmount] : [])])
         .run();
     } catch (err) {
       if (/UNIQUE/i.test(String(err))) continue;
@@ -157,6 +176,25 @@ export async function createOrder(
     if (row) return toView(row, config);
   }
   throw new Error('could not allocate an order code');
+}
+
+/** Price of `planInput` for this user with `promoInput` (throws PromoCodeError / InvalidPlanError), for the checkout preview. */
+export async function quoteOrder(
+  db: D1DatabaseLike,
+  userId: string,
+  planInput: unknown,
+  promoInput: unknown,
+  now = Date.now()
+): Promise<{ code: string; percent: number; listAmount: number; amount: number }> {
+  if (!isPlanId(planInput)) throw new InvalidPlanError('invalid_plan');
+  const plan = PLANS[planInput];
+  const promo = await resolvePromo(db, userId, promoInput, now);
+  const paidBefore = await db
+    .prepare(`SELECT 1 AS x FROM payment_orders WHERE user_id = ? AND status = 'paid' LIMIT 1`)
+    .bind(userId)
+    .first<{ x: number }>();
+  const listAmount = paidBefore ? plan.amount : priceFor(plan, (await launchSlots(db)).left);
+  return { ...promo, listAmount, amount: discountedAmount(listAmount, promo.percent) };
 }
 
 /** The order's status for its owner only (null for anyone else); a stale pending order becomes expired. */
