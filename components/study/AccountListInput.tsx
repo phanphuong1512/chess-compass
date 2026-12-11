@@ -267,7 +267,7 @@ export default function AccountListInput({
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   const tileClass = (selected: boolean) =>
-    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[5.5rem] ${
+    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[6.5rem] ${
       selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
     }`;
   const tileName = (name: string, more: number) => (
@@ -304,7 +304,7 @@ export default function AccountListInput({
         : null;
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-3 sm:space-y-5">
       <div className={`grid gap-2 ${allowPgn ? 'grid-cols-4' : 'grid-cols-2'}`} role="group" aria-label={t('Source')}>
         {PLATFORMS.map((tile) => {
           const names = [
@@ -343,7 +343,7 @@ export default function AccountListInput({
         ) : (
           <div className="space-y-2">
             <label
-              className={`flex h-[3.875rem] items-center gap-3 rounded-xl border bg-sunken px-3 transition-colors ${
+              className={`flex h-[4.25rem] items-center gap-3 rounded-xl border bg-sunken px-3 transition-colors ${
                 fieldNote ? 'border-loss/60' : draftStatus === 'ok' ? 'border-win/40 focus-within:border-ink' : 'border-line focus-within:border-ink'
               }`}
             >

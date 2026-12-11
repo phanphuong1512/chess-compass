@@ -206,7 +206,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         e.preventDefault();
         run(accountList.resolve(), filters, accountList.pgn);
       }}
-      className="space-y-4 sm:space-y-5"
+      className="space-y-5 sm:space-y-7"
       aria-label={t('Scout a player')}
     >
       <AccountListInput list={accountList} disabled={loading} allowPgn />
@@ -244,7 +244,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
       {!showReport && (
-        <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
+        <div className="mx-auto max-w-2xl space-y-5 pt-1 sm:pt-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 className="font-narrow text-2xl font-bold text-fg">{t('Scout a player')}</h1>
@@ -263,7 +263,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               />
             )}
           </div>
-          <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
+          <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:px-7 sm:py-8">
             {searchForm}
             {progressLine}
             {errorBox}
