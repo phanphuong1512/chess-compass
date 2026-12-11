@@ -27,13 +27,23 @@ function applyTheme(next: Theme) {
 
 export function useTheme(): [Theme, (next: Theme) => void] {
   const [theme, setTheme] = React.useState<Theme>('dark');
-  React.useEffect(() => setTheme(readTheme()), []);
+  const pending = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => {
+    setTheme(readTheme());
+    return () => window.clearTimeout(pending.current);
+  }, []);
   const choose = React.useCallback((next: Theme) => {
-    applyTheme(next);
+    // The switch knob moves first; the whole page repaints once it has landed, so the
+    // repaint does not stall the knob halfway.
     setTheme(next);
+    window.clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => applyTheme(next), KNOB_MS);
   }, []);
   return [theme, choose];
 }
+
+const KNOB_MS = 260;
+const KNOB_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const ROW = 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors hover:bg-fg/5';
 
@@ -48,16 +58,35 @@ export function ThemeSwitchRow() {
       <span className="flex-1">{t('Dark mode')}</span>
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+        // Fixed pixel sizes: the page content scale must not shrink the track under the knob.
+        style={{ transitionDuration: `${KNOB_MS}ms`, transitionTimingFunction: KNOB_EASE }}
+        className={`relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full border transition-colors ${
           dark ? 'border-ink/60 bg-ink/30' : 'border-line-strong bg-sunken'
         }`}
       >
         <span
-          className={`absolute flex h-5 w-5 items-center justify-center rounded-full shadow transition-transform duration-200 ${
-            dark ? 'translate-x-[21px] bg-ink text-on-ink' : 'translate-x-0.5 bg-surface text-warn'
+          style={{
+            transitionDuration: `${KNOB_MS}ms`,
+            transitionTimingFunction: KNOB_EASE,
+            transitionProperty: 'transform, background-color, color',
+          }}
+          className={`absolute left-0 flex h-[20px] w-[20px] items-center justify-center rounded-full will-change-transform ${
+            dark ? 'translate-x-[20px] bg-ink text-on-ink' : 'translate-x-[2px] bg-surface text-warn'
           }`}
         >
-          {dark ? <Moon size={12} weight="fill" /> : <Sun size={12} weight="fill" />}
+          {/* Both icons stay mounted and cross-fade with a quarter turn, so nothing pops. */}
+          <Sun
+            size={12}
+            weight="fill"
+            style={{ transitionDuration: `${KNOB_MS}ms`, transitionTimingFunction: KNOB_EASE }}
+            className={`absolute transition-[opacity,transform] ${dark ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}
+          />
+          <Moon
+            size={12}
+            weight="fill"
+            style={{ transitionDuration: `${KNOB_MS}ms`, transitionTimingFunction: KNOB_EASE }}
+            className={`absolute transition-[opacity,transform] ${dark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'}`}
+          />
         </span>
       </span>
     </button>
