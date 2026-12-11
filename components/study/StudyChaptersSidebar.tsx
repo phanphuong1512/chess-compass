@@ -16,6 +16,7 @@ import type { Repertoire, RepertoireEdge } from '@/types/chess';
 import { STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
 import type { GapPathStep } from '@/lib/chess/chessbookBuilder';
+import { sidebarBranches, type SidebarBranch } from '@/lib/chess/sidebarBranches';
 
 interface CustomStudyBookmark {
   id: string;
@@ -60,9 +61,7 @@ export default function StudyChaptersSidebar({
   const groupTitle = (g: ChapterGroup) => (g.san ? t('After {move}', { move: g.san }) : t('Main line'));
   const storageKey = `cc_study_bookmarks_${repertoire.id}`;
   const [bookmarks, setBookmarks] = useState<CustomStudyBookmark[]>([]);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    () => new Set(['fundamentals'])
-  );
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
   const [addingKind, setAddingKind] = useState<'chapter' | 'position' | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
 
@@ -198,6 +197,89 @@ export default function StudyChaptersSidebar({
     }
     onStartTraining(Array.from(nodeIds));
   };
+
+  const renderLine = (line: RepertoireLine, size: string) => {
+    const leafFen = line.moves[line.moves.length - 1]?.toFen ?? STARTING_FEN;
+    const isSelected = fenToNodeId(leafFen) === currentNodeId;
+    return (
+      <button
+        key={line.id}
+        type="button"
+        onClick={() => onSelectLine(line)}
+        className={`flex w-full items-center justify-between gap-1.5 rounded-md text-left transition-colors ${size} ${
+          isSelected ? 'bg-ink/20 font-semibold text-ink' : 'text-fg-2 hover:bg-fg/[0.04] hover:text-fg'
+        }`}
+        title={
+          line.openingName
+            ? `${line.eco} ${line.openingName} · ${line.moves.map((m) => m.san).join(' ')}`
+            : line.moves.map((m) => m.san).join(' ')
+        }
+      >
+        <span className="min-w-0 truncate">{line.title || line.moves.slice(0, 5).map((m) => m.san).join(' ')}</span>
+        {line.eco && <span className="shrink-0 rounded bg-fg/5 px-1 font-mono text-2xs text-ink/90">{line.eco}</span>}
+      </button>
+    );
+  };
+
+  /** The board's move path runs along `line` past `fromPly` (by moves, so transpositions do not light up other branches). */
+  const historySans = moveHistory.map((e) => e.san);
+  const onPath = (line: RepertoireLine, fromPly: number) =>
+    historySans.length > fromPly && historySans.every((san, i) => line.moves[i]?.san === san);
+
+  /** Main branches, each opening onto its own branches, down to single lines. */
+  const renderBranches = (branches: SidebarBranch[], parentKey: string, level: number): React.ReactNode =>
+    branches.map((branch) => {
+      const key = `${parentKey}::${branch.id}`;
+      const hasActiveLine = branch.lines.some((l) => onPath(l, branch.startPly));
+      if (branch.lines.length === 1) {
+        const line = branch.lines[0];
+        const isSelected = onPath(line, branch.startPly);
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onSelectLine(line)}
+            title={line.moves.map((m) => m.san).join(' ')}
+            className={`flex w-full items-center gap-1.5 rounded-md py-1 pl-[1.625rem] pr-2 text-left transition-colors ${level === 0 ? 'text-xs' : 'text-2xs'} ${
+              isSelected ? 'bg-ink/20 font-semibold text-ink' : 'text-fg-2 hover:bg-fg/[0.04] hover:text-fg'
+            }`}
+          >
+            <span className="shrink-0 tabular-nums">{branch.label}</span>
+            {branch.name && <span className="truncate text-fg-3">{branch.name}</span>}
+          </button>
+        );
+      }
+      const children = sidebarBranches(branch.lines, branch.fullName);
+      const isExpanded = expandedGroups.has(key);
+      const stuck = children.length === 1 && children[0].lines.length === branch.lines.length;
+      return (
+        <div key={key} className="space-y-0.5">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            onClick={() => {
+              toggleGroup(key);
+              onSelectLine(branch.lines[0]);
+            }}
+            className={`flex w-full items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-left transition-colors ${level === 0 ? 'text-xs' : 'text-2xs'} ${
+              hasActiveLine ? 'bg-ink/15 font-semibold text-ink' : 'text-fg hover:bg-fg/[0.06]'
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-1.5">
+              <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${isExpanded ? 'rotate-90 text-ink' : ''}`} />
+              <span className="shrink-0 tabular-nums">{branch.label}</span>
+              {branch.name && <span className="truncate font-normal text-fg-2">{branch.name}</span>}
+            </span>
+            <span className="shrink-0 text-2xs font-normal tabular-nums text-fg-3">{branch.lines.length}</span>
+          </button>
+          {isExpanded && (
+            <div className="ml-3.5 space-y-0.5 border-l border-fg/[0.06] pl-1.5">
+              {stuck ? branch.lines.map((line) => renderLine(line, 'px-2 py-1 text-2xs')) : renderBranches(children, key, level + 1)}
+            </div>
+          )}
+        </div>
+      );
+    });
 
   return (
     <aside className="flex flex-col h-full bg-surface border-r border-fg/[0.08] select-none">
@@ -335,93 +417,31 @@ export default function StudyChaptersSidebar({
             </p>
           </div>
         ) : (
-          chapterGroups.map((group) => {
-            const isExpanded = expandedGroups.has(group.id);
-            const hasActiveLine = group.lines.some((l) =>
-              l.moves.some((m) => fenToNodeId(m.toFen) === currentNodeId)
-            );
-            const leadLine = group.lines[0];
-
+          chapterGroups.map((group, gi) => {
+            const branches = sidebarBranches(group.lines);
             return (
-              <div key={group.id} className="space-y-0.5">
-                <div
-                  onClick={() => {
-                    toggleGroup(group.id);
-                    if (leadLine) onSelectLine(leadLine);
-                  }}
-                  className={`group flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition-colors ${
-                    hasActiveLine
-                      ? 'bg-ink/15 border border-ink/35 text-ink font-bold'
-                      : 'text-fg hover:bg-fg/[0.06]'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <ChevronRight
-                      className={`h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform ${
-                        isExpanded ? 'rotate-90 text-ink' : ''
-                      }`}
-                    />
-                    <span className="truncate">{groupTitle(group)}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-2xs font-mono text-fg-3">
-                      {group.lines.length}
-                    </span>
+              <section key={group.id} aria-label={groupTitle(group)} className={gi > 0 ? 'pt-2' : ''}>
+                {/* Section title: a heading, not a toggle (like the app sidebar's group labels). */}
+                <div className="group flex items-center justify-between gap-1.5 px-2 pb-1 pt-1">
+                  <h3 className="truncate text-2xs font-semibold text-fg-3">{groupTitle(group)}</h3>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="text-2xs tabular-nums text-fg-3">{group.lines.length}</span>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTrainGroup(group);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-win/20 text-win transition-opacity cursor-pointer"
+                      onClick={() => handleTrainGroup(group)}
+                      className="rounded p-0.5 text-win opacity-0 transition-opacity hover:bg-win/20 focus-visible:opacity-100 group-hover:opacity-100"
                       title={t('Train {name}', { name: groupTitle(group) })}
                     >
                       <GraduationCap className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
-
-                {isExpanded && (
-                  <div className="pl-5 space-y-0.5 border-l border-fg/[0.06] ml-3.5">
-                    {group.lines.map((line) => {
-                      const leafFen =
-                        line.moves[line.moves.length - 1]?.toFen ?? STARTING_FEN;
-                      const isSelected = fenToNodeId(leafFen) === currentNodeId;
-                      return (
-                        <button
-                          key={line.id}
-                          type="button"
-                          onClick={() => onSelectLine(line)}
-                          className={`w-full flex items-center justify-between gap-1.5 text-left rounded-md px-2 py-1 text-2xs transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-ink/20 text-ink font-bold'
-                              : 'text-fg-2 hover:text-fg hover:bg-fg/[0.04]'
-                          }`}
-                          title={
-                            line.openingName
-                              ? `${line.eco} ${line.openingName} · ${line.moves.map((m) => m.san).join(' ')}`
-                              : line.moves.map((m) => m.san).join(' ')
-                          }
-                        >
-                          <span className="truncate min-w-0">
-                            {line.title ||
-                              line.moves
-                                .slice(0, 5)
-                                .map((m) => m.san)
-                                .join(' ')}
-                          </span>
-                          {line.eco && (
-                            <span className="shrink-0 rounded bg-fg/5 px-1 py-0.2 text-2xs font-mono text-ink/90">
-                              {line.eco}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                <div className="space-y-0.5">
+                  {branches.length === 1 && branches[0].lines.length === 1
+                    ? renderLine(branches[0].lines[0], 'px-2 py-1.5 text-xs')
+                    : renderBranches(branches, group.id, 0)}
+                </div>
+              </section>
             );
           })
         )}
