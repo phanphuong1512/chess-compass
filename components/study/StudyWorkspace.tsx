@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
+import { buildRepertoireSearch, parseRepertoireSearch, replayUciLine } from '@/lib/chess/repertoireUrl';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
@@ -1602,6 +1603,60 @@ export default function StudyWorkspace() {
     onLast: navigateLast,
     onFlip: () => setOrientation((o) => (o === 'white' ? 'black' : 'white')),
   });
+
+  // Keep the builder's place (repertoire + line + shown move) in the URL so a reload or a
+  // shared link reopens the same position instead of the repertoire dashboard.
+  // State, not a ref: the URL writer below must wait for the restored state to render.
+  const [urlRestored, setUrlRestored] = useState(false);
+  useEffect(() => {
+    if (urlRestored || authLoading || !initialLoadDone) return;
+    setUrlRestored(true);
+    if (pathname !== '/repertoire') return;
+    const state = parseRepertoireSearch(window.location.search);
+    const rep = state && repertoires.find((r) => r.id === state.repertoireId);
+    if (!state || !rep) return;
+    const edges: RepertoireEdge[] = replayUciLine(state.ucis).map((m) => {
+      const fromNodeId = fenToNodeId(m.fromFen);
+      return (
+        allEdges.find(
+          (e) => e.repertoireId === rep.id && e.fromNodeId === fromNodeId && e.uci === m.uci
+        ) ?? {
+          fromNodeId,
+          toNodeId: fenToNodeId(m.toFen),
+          san: m.san,
+          uci: m.uci,
+          repertoireId: rep.id,
+          sortOrder: 0,
+        }
+      );
+    });
+    const ply = Math.min(state.ply, edges.length - 1);
+    const chess = new Chess();
+    for (let i = 0; i <= ply; i++) chess.move(edges[i].san);
+    setActiveRepertoireId(rep.id);
+    setOrientation(rep.color);
+    setMoveHistory(edges);
+    setCurrentMoveIndex(ply);
+    setCurrentFen(chess.fen());
+    setScreenMode('repertoire');
+  }, [urlRestored, authLoading, initialLoadDone, pathname, repertoires, allEdges]);
+
+  useEffect(() => {
+    if (!urlRestored || isTraining || onboardingRoute || studyNavTab !== 'repertoire') return;
+    const search = buildRepertoireSearch(
+      screenMode === 'repertoire' && activeRepertoire
+        ? {
+            repertoireId: activeRepertoire.id,
+            ucis: moveHistory.map((e) => e.uci),
+            ply: currentMoveIndex,
+          }
+        : null
+    );
+    // `/` and `/study` also show the builder; move them to `/repertoire` once a line is open.
+    if (window.location.search !== search && (search || pathname === '/repertoire')) {
+      window.history.replaceState(null, '', `/repertoire${search}`);
+    }
+  }, [urlRestored, onboardingRoute, studyNavTab, pathname, isTraining, screenMode, activeRepertoire, moveHistory, currentMoveIndex]);
 
   const needsOnboarding = shouldShowOnboarding({
     initialLoadDone: !authLoading && initialLoadDone,
