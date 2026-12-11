@@ -1,0 +1,23 @@
+import type { D1DatabaseLike } from './d1';
+
+/**
+ * Tables holding one user's rows, children before parents so foreign keys never block a delete.
+ * study_nodes is shared (positions keyed by FEN) and holds no user data.
+ */
+export const USER_TABLES = [
+  'study_review_logs',
+  'study_deviations',
+  'study_cards',
+  'study_edges',
+  'study_repertoires',
+  'feedback',
+] as const;
+
+/** Deletes every row the user owns and their users row, in one batch. */
+export async function deleteUserData(db: D1DatabaseLike, userId: string): Promise<void> {
+  if (!userId) throw new Error('userId required');
+  await db.batch([
+    ...USER_TABLES.map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(userId)),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
+  ]);
+}

@@ -6,6 +6,7 @@ import '@fontsource-variable/archivo/wdth.css';
 // Roboto 500: the font Google's "Sign in with Google" button template requires.
 import '@fontsource/roboto/500.css';
 import './globals.css';
+import { boardThemeScript } from '@/lib/board/prefs';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
@@ -38,6 +39,7 @@ export default async function RootLayout({
     <html lang={locale} data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: boardThemeScript() }} />
       </head>
       <body className="antialiased bg-canvas text-fg">
         <I18nProvider initialLocale={locale}>{children}</I18nProvider>

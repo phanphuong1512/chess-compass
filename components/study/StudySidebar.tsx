@@ -14,6 +14,7 @@ import {
   Fire,
   CaretUp,
   UserCircle,
+  GearSix,
   X,
   SignOut,
   Crosshair,
@@ -171,6 +172,18 @@ export default function StudySidebar({
                 >
                   <UserCircle size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
                   {t('My profile')}
+                </Link>
+                <Link
+                  href="/settings"
+                  role="menuitem"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    onCloseMobile?.();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
+                >
+                  <GearSix size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  {t('Settings')}
                 </Link>
                 <LeaderboardNameEditor />
                 <ThemeSwitchRow />

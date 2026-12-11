@@ -29,6 +29,7 @@ import {
   Compass,
   Trophy,
   Award,
+  Settings,
   Crown,
   Flame,
   Check,
@@ -90,6 +91,7 @@ const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
 import WorkspaceFooter from '@/components/study/WorkspaceFooter';
+const SettingsView = dynamic(() => import('@/components/study/SettingsView'));
 const ProfileView = dynamic(() => import('@/components/study/ProfileView'));
 const LessonSession = dynamic(() => import('@/components/study/LessonSession'));
 const ExplorerView = dynamic(() => import('@/components/study/ExplorerView'));
@@ -205,6 +207,7 @@ const TAB_TITLES: Record<StudyNavTab, string> = {
   leaderboard: tk('Leaderboard'),
   achievements: tk('Achievements'),
   profile: tk('My profile'),
+  settings: tk('Settings'),
 };
 
 export default function StudyWorkspace() {
@@ -2548,6 +2551,17 @@ export default function StudyWorkspace() {
               />
             ) : (
               <ProfileView />
+            )
+          ) : studyNavTab === 'settings' ? (
+            !authUser ? (
+              <AuthRequiredCard
+                icon={Settings}
+                title={t('Settings')}
+                description={t('Sign in to manage your profile, board look and linked accounts.')}
+                onSignIn={loginWithGoogle}
+              />
+            ) : (
+              <SettingsView />
             )
           ) : null}
           </div>

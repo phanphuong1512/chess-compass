@@ -1,0 +1,521 @@
+'use client';
+
+import React from 'react';
+import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { useAuth } from '@/lib/auth/useAuth';
+import { LOCALES, LOCALE_NAMES, tk } from '@/lib/i18n';
+import { BOARD_THEMES } from '@/lib/board/prefs';
+import { MAX_ACCOUNTS } from '@/lib/chess/playerAccounts';
+import { checkAccountExists } from '@/lib/api/accountExists';
+import { clearLocalStudyCache } from '@/lib/db/client';
+import { PlatformLogo } from '@/components/icons/PlatformIcons';
+import ChessBoard from './ChessBoard';
+import { ThemeSwitchRow } from './SettingsMenu';
+import { useBoardPrefs } from './useBoardPrefs';
+import { useMyProgress } from './useMyProgress';
+
+type Tab = 'profile' | 'appearance' | 'connections';
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'profile', label: tk('Account') },
+  { id: 'appearance', label: tk('Appearance') },
+  { id: 'connections', label: tk('Connections') },
+];
+
+const CARD = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
+const INPUT =
+  'w-full rounded-xl border border-line-strong bg-sunken px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink disabled:cursor-not-allowed disabled:text-fg-3';
+const PRIMARY =
+  'inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-50';
+const SECONDARY =
+  'inline-flex items-center justify-center gap-2 rounded-xl border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:bg-fg/5';
+
+const PREVIEW_FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
+
+function Section({ title, description, children, danger = false }: { title: string; description?: string; children: React.ReactNode; danger?: boolean }) {
+  return (
+    <section className={`${CARD} ${danger ? 'border-loss/60' : ''}`}>
+      <h2 className={`text-base font-bold ${danger ? 'text-loss' : 'text-fg'}`}>{title}</h2>
+      {description && <p className="mt-1 text-xs text-fg-2">{description}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+        checked ? 'border-ink/60 bg-ink/30' : 'border-line-strong bg-sunken'
+      }`}
+    >
+      <span className={`absolute h-5 w-5 rounded-full transition-transform duration-200 ${checked ? 'translate-x-[21px] bg-ink' : 'translate-x-0.5 bg-fg-3'}`} />
+    </button>
+  );
+}
+
+/* ── Profile ─────────────────────────────────────────────────────────────── */
+
+function ProfileTab() {
+  const { t, locale, setLocale } = useI18n();
+  const { user } = useAuth();
+  const me = useMyProgress(user?.id ?? null);
+  const [name, setName] = React.useState('');
+  const [saved, setSaved] = React.useState('');
+  const [status, setStatus] = React.useState<'idle' | 'saving' | 'saved'>('idle');
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (me) {
+      setName(me.name);
+      setSaved(me.name);
+    }
+  }, [me]);
+
+  if (!user) return null;
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus('saving');
+    setError(null);
+    try {
+      const res = await fetch('/api/leaderboard', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+      const body = (await res.json().catch(() => null)) as { data?: { name?: string }; error?: string } | null;
+      if (!res.ok || !body?.data?.name) throw new Error(body?.error || t('Could not save. Try again.'));
+      setName(body.data.name);
+      setSaved(body.data.name);
+      setStatus('saved');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('Could not save. Try again.'));
+      setStatus('idle');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <Section title={t('Avatar')}>
+        <div className="flex items-center gap-4">
+          {user.picture ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.picture} alt="" width={72} height={72} referrerPolicy="no-referrer" className="h-[72px] w-[72px] rounded-full object-cover ring-2 ring-line" />
+          ) : (
+            <span aria-hidden="true" className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-fg text-2xl font-bold text-canvas">
+              {(saved || user.email)[0].toUpperCase()}
+            </span>
+          )}
+          <p className="text-xs text-fg-2">{t('Your picture comes from your Google account. Change it there and it updates here at your next sign-in.')}</p>
+        </div>
+      </Section>
+
+      <Section title={t('Public profile')}>
+        <form onSubmit={save} className="space-y-4">
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-fg">Email</span>
+            <input value={user.email} disabled className={INPUT} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-fg">{t('Public name')}</span>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setStatus('idle');
+                setError(null);
+              }}
+              maxLength={20}
+              autoComplete="off"
+              spellCheck={false}
+              className={INPUT}
+              aria-invalid={Boolean(error)}
+            />
+            <span className={`block text-xs ${error ? 'text-loss' : 'text-fg-2'}`} role={error ? 'alert' : undefined}>
+              {error ?? t('Shown on the leaderboard. 3 to 20 letters, digits, _ or -.')}
+            </span>
+          </label>
+          <div className="flex items-center gap-3">
+            <button type="submit" disabled={status === 'saving' || !name.trim() || name.trim() === saved} className={PRIMARY}>
+              {status === 'saving' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {t('Save changes')}
+            </button>
+            {status === 'saved' && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-win" role="status">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('Saved')}
+              </span>
+            )}
+          </div>
+        </form>
+      </Section>
+
+      <Section title={t('Language')}>
+        <div role="radiogroup" aria-label={t('Language')} className="grid gap-2 sm:grid-cols-2">
+          {LOCALES.map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={l === locale}
+              onClick={() => setLocale(l)}
+              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+                l === locale ? 'border-ink bg-ink/10 text-fg' : 'border-line text-fg-2 hover:border-line-strong hover:text-fg'
+              }`}
+            >
+              {LOCALE_NAMES[l]}
+              {l === locale && <Check className="h-4 w-4 text-ink" aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <DangerZone email={user.email} />
+    </div>
+  );
+}
+
+function DangerZone({ email }: { email: string }) {
+  const { t } = useI18n();
+  const [open, setOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const matches = typed.trim().toLowerCase() === email.trim().toLowerCase();
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, busy]);
+
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/account', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: typed }) });
+      if (!res.ok) throw new Error();
+      try {
+        await clearLocalStudyCache();
+        for (const key of Object.keys(localStorage)) if (key.startsWith('cc_') || key.startsWith('gma_')) localStorage.removeItem(key);
+      } catch {}
+      window.location.href = '/';
+    } catch {
+      setError(t('Could not delete the account. Try again.'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section title={t('Danger zone')} danger>
+      <p className="text-sm text-fg-2">{t('Permanently deletes your account and all your data: repertoires, drill history, games and feedback.')}</p>
+      <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-canvas transition-opacity hover:opacity-90">
+        {t('Delete account')}
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && setOpen(false)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-md rounded-2xl border border-line bg-surface p-6">
+            <h3 id="delete-title" className="text-lg font-bold text-fg">
+              {t('Delete your account?')}
+            </h3>
+            <p className="mt-2 text-sm text-fg-2">{t('This cannot be undone. Type your email to confirm.')}</p>
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={email}
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              className={`${INPUT} mt-4`}
+            />
+            {error && (
+              <p className="mt-2 text-xs text-loss" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" disabled={busy} onClick={() => setOpen(false)} className={SECONDARY}>
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!matches || busy}
+                onClick={remove}
+                className="inline-flex items-center gap-2 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {t('Delete account')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/* ── Appearance ──────────────────────────────────────────────────────────── */
+
+function AppearanceTab() {
+  const { t } = useI18n();
+  const [prefs, setPrefs] = useBoardPrefs();
+  return (
+    <div className="space-y-5">
+      <Section title={t('Color theme')}>
+        <div className="-mx-2.5">
+          <ThemeSwitchRow />
+        </div>
+      </Section>
+
+      <Section title={t('Board appearance')} description={t('Saved on this device only.')}>
+        <div className="flex flex-col gap-6 md:flex-row">
+          <div className="w-full max-w-[15rem] shrink-0 self-center md:self-start">
+            <ChessBoard fen={PREVIEW_FEN} interactive={false} resizable={false} sound={false} maxSize={240} showCoordinates />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-semibold text-fg">{t('Board theme')}</h3>
+            <div role="radiogroup" aria-label={t('Board theme')} className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-5">
+              {BOARD_THEMES.map((theme) => {
+                const active = prefs.themeId === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setPrefs({ themeId: theme.id })}
+                    className="group flex flex-col items-center gap-1.5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`grid h-12 w-12 grid-cols-2 overflow-hidden rounded-lg border-2 transition-colors ${
+                        active ? 'border-ink' : 'border-transparent group-hover:border-line-strong'
+                      }`}
+                    >
+                      <span style={{ background: theme.light }} />
+                      <span style={{ background: theme.dark }} />
+                      <span style={{ background: theme.dark }} />
+                      <span style={{ background: theme.light }} />
+                    </span>
+                    <span className={`text-2xs ${active ? 'font-semibold text-fg' : 'text-fg-2'}`}>{t(theme.label)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-4">
+              <div>
+                <p className="text-sm font-semibold text-fg">{t('Board coordinates')}</p>
+                <p className="text-xs text-fg-2">{t('Files and ranks along the board edges.')}</p>
+              </div>
+              <Switch checked={prefs.coordinates} onChange={(coordinates) => setPrefs({ coordinates })} label={t('Board coordinates')} />
+            </div>
+          </div>
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+/* ── Connections ─────────────────────────────────────────────────────────── */
+
+type Platform = 'lichess' | 'chesscom';
+interface StoredAccount {
+  id: string;
+  platform: Platform;
+  username: string;
+  lastSynced: number;
+}
+
+const ACCOUNTS_KEY = 'cc_connected_accounts';
+
+function readAccounts(): StoredAccount[] {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_KEY) || localStorage.getItem('gma_connected_accounts');
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list)
+      ? list.filter((a): a is StoredAccount => !!a && typeof a === 'object' && typeof (a as StoredAccount).username === 'string' && ((a as StoredAccount).platform === 'lichess' || (a as StoredAccount).platform === 'chesscom'))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeAccounts(list: StoredAccount[]) {
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+    localStorage.setItem('gma_connected_accounts', JSON.stringify(list));
+  } catch {}
+}
+
+function ConnectionsTab() {
+  const { t, tag } = useI18n();
+  const [accounts, setAccounts] = React.useState<StoredAccount[]>([]);
+  const [platform, setPlatform] = React.useState<Platform>('lichess');
+  const [username, setUsername] = React.useState('');
+  const [checking, setChecking] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const dateFmt = React.useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'numeric', year: 'numeric' }), [tag]);
+
+  React.useEffect(() => setAccounts(readAccounts()), []);
+
+  const save = (list: StoredAccount[]) => {
+    setAccounts(list);
+    writeAccounts(list);
+  };
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = username.trim();
+    if (!name) return;
+    setError(null);
+    if (accounts.some((a) => a.platform === platform && a.username.toLowerCase() === name.toLowerCase())) {
+      setError(t('This account is already linked.'));
+      return;
+    }
+    if (accounts.length >= MAX_ACCOUNTS) {
+      setError(t('Up to {n} accounts.', { n: MAX_ACCOUNTS }));
+      return;
+    }
+    setChecking(true);
+    const found = await checkAccountExists(platform, name);
+    setChecking(false);
+    if (found === 'missing') {
+      setError(t('No {platform} account named {name}.', { platform: platform === 'lichess' ? 'Lichess' : 'Chess.com', name }));
+      return;
+    }
+    save([...accounts, { id: `${platform}_${name.toLowerCase()}_${Date.now()}`, platform, username: name, lastSynced: 0 }]);
+    setUsername('');
+  };
+
+  return (
+    <div className="space-y-5">
+      <Section title={t('Game sync accounts')} description={t('Your own accounts. The Games page imports and checks games from them.')}>
+        <div role="radiogroup" aria-label={t('Platform')} className="grid grid-cols-2 gap-2">
+          {(['lichess', 'chesscom'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={platform === p}
+              onClick={() => {
+                setPlatform(p);
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-sm font-semibold transition-colors ${
+                platform === p ? 'border-ink bg-ink/10 text-fg' : 'border-line text-fg-2 hover:border-line-strong hover:text-fg'
+              }`}
+            >
+              <PlatformLogo platform={p} size={18} />
+              {p === 'lichess' ? 'Lichess' : 'Chess.com'}
+            </button>
+          ))}
+        </div>
+        <form onSubmit={add} className="mt-3 flex gap-2">
+          <input
+            value={username}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setError(null);
+            }}
+            placeholder={t('Username')}
+            aria-label={t('Username')}
+            autoComplete="off"
+            spellCheck={false}
+            className={INPUT}
+          />
+          <button type="submit" disabled={!username.trim() || checking} aria-label={t('Add account')} className={`${PRIMARY} shrink-0 px-3.5`}>
+            {checking ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+          </button>
+        </form>
+        {error && (
+          <p className="mt-2 text-xs text-loss" role="alert">
+            {error}
+          </p>
+        )}
+
+        {accounts.length === 0 ? (
+          <p className="mt-5 rounded-xl border border-dashed border-line px-4 py-5 text-center text-sm text-fg-2">{t('No linked accounts yet.')}</p>
+        ) : (
+          <ul className="mt-5 space-y-2">
+            {accounts.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-2xs font-semibold text-fg">
+                  <PlatformLogo platform={a.platform} size={13} />
+                  {a.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
+                </span>
+                <span className="min-w-0 truncate text-sm font-semibold text-fg">{a.username}</span>
+                <span className="hidden text-xs tabular-nums text-fg-3 sm:inline">
+                  {a.lastSynced > 0 ? t('Last sync: {date}', { date: dateFmt.format(a.lastSynced) }) : t('Not synced yet')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => save(accounts.filter((x) => x.id !== a.id))}
+                  aria-label={t('Remove {name}', { name: a.username })}
+                  className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-loss transition-colors hover:bg-loss/10"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+/* ── Page ────────────────────────────────────────────────────────────────── */
+
+export default function SettingsView() {
+  const { t } = useI18n();
+  const [tab, setTab] = React.useState<Tab>('profile');
+
+  // The tab lives in the URL hash so a reload or a shared link keeps it.
+  React.useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.slice(1);
+      if (TABS.some((x) => x.id === h)) setTab(h as Tab);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
+
+  const choose = (next: Tab) => {
+    setTab(next);
+    history.replaceState(null, '', `#${next}`);
+  };
+
+  return (
+    <div className="w-full p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-3xl">
+        <h1 className="font-narrow text-3xl font-bold text-fg">{t('Settings')}</h1>
+        <div role="tablist" aria-label={t('Settings')} className="mt-6 flex border-b border-line">
+          {TABS.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              id={`settings-tab-${x.id}`}
+              aria-selected={tab === x.id}
+              aria-controls="settings-panel"
+              onClick={() => choose(x.id)}
+              className={`-mb-px flex-1 border-b-2 px-3 py-3 text-sm font-semibold transition-colors sm:flex-none sm:px-6 ${
+                tab === x.id ? 'border-ink text-fg' : 'border-transparent text-fg-2 hover:text-fg'
+              }`}
+            >
+              {t(x.label)}
+            </button>
+          ))}
+        </div>
+        <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className="mt-6">
+          {tab === 'profile' ? <ProfileTab /> : tab === 'appearance' ? <AppearanceTab /> : <ConnectionsTab />}
+        </div>
+      </div>
+    </div>
+  );
+}

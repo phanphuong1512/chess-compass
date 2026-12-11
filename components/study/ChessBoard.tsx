@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoardPrefs } from './useBoardPrefs';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
@@ -104,6 +105,7 @@ export default function ChessBoard({
   align = 'center',
 }: ChessBoardProps) {
   const { t } = useI18n();
+  const [boardPrefs] = useBoardPrefs();
   const containerRef = useRef<HTMLDivElement>(null);
   const outerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname() || '/';
@@ -349,7 +351,7 @@ export default function ChessBoard({
       turnColor,
       check,
       lastMove: lastMoveArray,
-      coordinates: showCoordinates,
+      coordinates: showCoordinates && boardPrefs.coordinates,
       animation: {
         enabled: true,
         duration: 200,
@@ -383,7 +385,7 @@ export default function ChessBoard({
     } else {
       groundRef.current.set(config);
     }
-  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, autoShapes, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
+  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, autoShapes, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
 
   // Helper to convert algebraic square ("e4") to percentage CSS coordinates
   const getSquareStyle = useCallback(
