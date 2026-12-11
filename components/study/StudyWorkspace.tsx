@@ -2199,7 +2199,7 @@ export default function StudyWorkspace() {
                               setTrainingFilterNodeIds(null);
                               setIsTraining(true);
                             }}
-                            className="flex items-center gap-1.5 rounded-lg bg-win hover:bg-win px-3 py-1 text-xs font-extrabold text-on-ink transition cursor-pointer lg:hidden"
+                            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-win hover:bg-win px-3 py-1 text-xs font-extrabold text-on-ink transition cursor-pointer lg:hidden"
                           >
                             <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
                             <span>{t('Learn Study')}</span>

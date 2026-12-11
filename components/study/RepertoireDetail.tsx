@@ -229,7 +229,7 @@ export default function RepertoireDetail({
             <button
               type="button"
               onClick={() => onStartTraining('learn')}
-              className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] cursor-pointer"
+              className="flex items-center gap-2 whitespace-nowrap rounded-xl px-5 py-2.5 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] cursor-pointer"
             >
               <GraduationCap className="h-4 w-4 stroke-[2.5]" />
               <span>{t('Learn')}</span>

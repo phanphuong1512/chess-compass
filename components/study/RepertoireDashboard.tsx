@@ -273,7 +273,7 @@ export default function RepertoireDashboard({
                   <button
                     type="button"
                     onClick={() => onSelectRepertoire(topDueRepertoire.id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-sunken"
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-line px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-sunken"
                   >
                     {t('Learn new lines')}
                   </button>

@@ -432,7 +432,7 @@ export default function StudyChaptersSidebar({
         <button
           type="button"
           onClick={() => onStartTraining()}
-          className="w-full flex items-center justify-center gap-2 rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-xs py-2.5 px-3 transition active:scale-[0.99] cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-xs py-2.5 px-3 transition active:scale-[0.99] cursor-pointer"
         >
           <GraduationCap className="h-4 w-4 stroke-[2.5]" />
           <span>{t('Learn this study')}</span>

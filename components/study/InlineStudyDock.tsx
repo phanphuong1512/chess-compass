@@ -310,7 +310,7 @@ export default function InlineStudyDock({
           <button
             type="button"
             onClick={() => setDockTab('reading')}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
               dockTab === 'reading'
                 ? 'bg-fg/10 text-fg'
                 : 'text-fg-2 hover:text-fg'
@@ -322,7 +322,7 @@ export default function InlineStudyDock({
           <button
             type="button"
             onClick={() => setDockTab('graph')}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
               dockTab === 'graph'
                 ? 'bg-fg/10 text-fg'
                 : 'text-fg-2 hover:text-fg'
