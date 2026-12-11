@@ -23,8 +23,11 @@ export function GoogleSignInButton({
   fullWidth,
   disabled,
   text = 'signin_with',
+  compact,
 }: {
   onClick: () => void;
+  /** 36px tall, for a toolbar: one line, no account links under it, no reserved height. */
+  compact?: boolean;
   /** Google's two label options: "Sign in with Google" or the short "Sign in" for tight spots. */
   text?: 'signin_with' | 'signin';
   className?: string;
@@ -46,6 +49,26 @@ export function GoogleSignInButton({
         loginHint: last.email,
       });
     };
+    if (compact) {
+      return (
+        <button
+          type="button"
+          onClick={continueAs}
+          disabled={disabled}
+          title={last.email}
+          className={`h-9 max-w-[15rem] items-center gap-2 rounded-full border border-[#747775] bg-white pl-1.5 pr-3 text-[13px] font-medium text-[#1f1f1f] transition-colors hover:bg-[#f3f4f6] disabled:opacity-60 ${className || 'inline-flex'}`}
+          style={{ fontFamily: "'Roboto', arial, sans-serif" }}
+        >
+          {last.picture ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={last.picture} alt="" width={24} height={24} referrerPolicy="no-referrer" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+          ) : (
+            <GoogleIcon className="block h-[18px] w-[18px] shrink-0" />
+          )}
+          <span className="truncate">{t('Continue as {name}', { name: display })}</span>
+        </button>
+      );
+    }
     return (
       <div className={`cc-signin-slot ${fullWidth ? 'w-full' : 'inline-block w-full max-w-[19rem] align-top'} ${className}`}>
         <button
@@ -96,18 +119,18 @@ export function GoogleSignInButton({
   }
 
   return (
-    <span className={`cc-signin-slot ${fullWidth ? 'block w-full' : 'inline-block align-top'} ${className}`}>
+    <span className={`${compact ? '' : 'cc-signin-slot'} ${fullWidth ? 'block w-full' : 'inline-block align-top'} ${className}`}>
       <button
         type="button"
         onClick={onClick}
         autoFocus={autoFocus}
         disabled={disabled}
-        className={`gsi-material-button ${fullWidth ? 'w-full max-w-none' : ''}`}
+        className={`gsi-material-button ${compact ? 'gsi-compact' : ''} ${fullWidth ? 'w-full max-w-none' : ''}`}
       >
         <span className="gsi-material-button-state" />
         <span className={`gsi-material-button-content-wrapper ${fullWidth ? 'justify-center' : ''}`}>
           <span className="gsi-material-button-icon">
-            <GoogleIcon className="block h-5 w-5" />
+            <GoogleIcon className={compact ? 'block h-[18px] w-[18px]' : 'block h-5 w-5'} />
           </span>
           <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{text === 'signin' ? t('Sign in') : t('Sign in with Google')}</span>
         </span>

@@ -275,7 +275,7 @@ export default function OnboardingView({
             </button>
 
             {!user ? (
-              <GoogleSignInButton onClick={onLogin} className="hidden sm:inline-block" />
+              <GoogleSignInButton onClick={onLogin} compact className="hidden sm:inline-flex" />
             ) : (
               <button
                 type="button"
@@ -294,7 +294,8 @@ export default function OnboardingView({
       <main className="mx-auto w-full max-w-[1040px] px-4 py-7 sm:px-6 sm:py-11">
         {!insights ? (
           /* Unified, Equal-Height 2-Pane Scoresheet Container */
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface grid grid-cols-1 lg:grid-cols-12">
+          /* Shown at 9/10 scale from sm up (owner asked for a smaller card); zoom keeps the layout box in step. */
+          <div className="overflow-hidden rounded-2xl border border-line bg-surface grid grid-cols-1 sm:mx-auto sm:max-w-[990px] sm:[zoom:0.9] lg:grid-cols-12">
             {/* Left Pane: Interactive Account Scan Form */}
             <form
               onSubmit={handleAnalyze}
