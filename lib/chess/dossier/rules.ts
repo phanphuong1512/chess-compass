@@ -34,12 +34,12 @@ export function losesOnTime(p: PsychologyStats): boolean {
   return p.flagRate !== null && p.flagRate > 15 && (p.terminations.losses.timeout ?? 0) >= 3;
 }
 
-/** They resign early: more than 30% of losses by resignation (at least 3), at move 30 or earlier on average. */
+/** They resign early: more than 40% of losses by resignation (at least 3), at move 24 or earlier on average. */
 export function resignsEarly(p: PsychologyStats): boolean {
   return (
     p.avgResignMove !== null &&
-    p.avgResignMove <= 30 &&
-    (p.resignationRate ?? 0) > 30 &&
+    p.avgResignMove <= 24 &&
+    (p.resignationRate ?? 0) > 40 &&
     (p.terminations.losses.resign ?? 0) >= 3
   );
 }

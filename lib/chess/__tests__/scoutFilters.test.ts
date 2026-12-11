@@ -91,3 +91,13 @@ test('normalizeFilters and filtersProblem guard bad input', () => {
   assert.ok(filtersProblem({ ...DEFAULT_SCOUT_FILTERS, period: 'custom', from: '2026-03-01', to: '2026-02-01' }));
   assert.equal(filtersProblem(DEFAULT_SCOUT_FILTERS), null);
 });
+
+test('6m period uses a fixed 180-day window', () => {
+  const dayIso = (daysAgo: number) => new Date(NOW - daysAgo * 86_400_000).toISOString().slice(0, 10);
+  const games = [
+    game({ id: 'inside-179d', date: dayIso(179) }),
+    game({ id: 'outside-182d', date: dayIso(182) }),
+  ];
+  const ids = applyFilters(games, { ...DEFAULT_SCOUT_FILTERS, period: '6m' }, NOW).map((g) => g.id);
+  assert.deepEqual(ids, ['inside-179d']);
+});

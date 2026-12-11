@@ -750,10 +750,10 @@ function predictabilitySection(
   const mainReply = openings.asBlackReplies[0];
   const s2 = mainReply && mainReply.faced >= 3 ? topShare(mainReply.replies) : null;
 
-  // Mean top-move share at decision points in the first 10 plies, Laplace-smoothed against tiny 2/2 buckets.
+  // Mean top-move share at decision points after move 1 (plies 2–11), smoothed against tiny buckets and forced lines.
   const positions = new Map<string, Map<string, number>>();
   for (const f of facts) {
-    for (let i = 0; i < Math.min(10, f.plies); i++) {
+    for (let i = 2; i < Math.min(12, f.plies); i++) {
       const own = f.side === 'w' ? i % 2 === 0 : i % 2 === 1;
       if (!own) continue;
       const key = `${f.side}|${f.game.moves[i].beforeFen4}`;
@@ -767,7 +767,7 @@ function predictabilitySection(
   for (const m of positions.values()) {
     const posTotal = [...m.values()].reduce((a, b) => a + b, 0);
     if (posTotal < 2) continue;
-    weighted += Math.max(0, Math.max(...m.values()) - 0.5);
+    weighted += Math.max(0, Math.max(...m.values()) - 1);
     visits += posTotal + 1;
   }
   const s3 = visits >= 6 ? Math.min(1, weighted / visits) : null;
@@ -792,18 +792,10 @@ function predictabilitySection(
   const flagRate = reliableFlagRate(psychology) ?? 0;
   const timeTrouble =
     time && time.games >= 5
-      ? Math.round(clamp01(flagRate * 1.4 + Math.max(0, time.timeTroubleRate - 15) * 0.8))
+      ? Math.round(clamp01(flagRate * 2.0 + Math.max(0, time.timeTroubleRate - 12) * 0.8))
       : null;
-  const overallScore = tally(facts).score;
   const tiltsEasily =
-    psychology.tilt.postLoss.games >= TILT_MIN_GAMES
-      ? Math.round(
-          clamp01(
-            Math.max(0, overallScore - psychology.tilt.postLoss.score) * 2.2 +
-              Math.max(0, psychology.maxLossStreak - 2) * 5
-          )
-        )
-      : null;
+    psychology.tilt.tiltScore !== null ? Math.round(clamp01(psychology.tilt.tiltScore * 0.88)) : null;
 
   const signals = [
     { id: 'time-trouble', label: tk('Time trouble'), value: timeTrouble },

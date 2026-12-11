@@ -31,13 +31,13 @@ export const GAME_TYPES: Array<{ id: GameTypeFilter; label: string }> = [
   { id: 'casual', label: tk('Casual') },
 ];
 
-export const PERIODS: Array<{ id: Exclude<PeriodFilter, 'custom'>; label: string; months: number | null }> = [
-  { id: '1m', label: tk('1mo'), months: 1 },
-  { id: '3m', label: tk('3mo'), months: 3 },
-  { id: '6m', label: tk('6mo'), months: 6 },
-  { id: '1y', label: tk('1yr'), months: 12 },
-  { id: '2y', label: tk('2yr'), months: 24 },
-  { id: 'all', label: tk('All'), months: null },
+export const PERIODS: Array<{ id: Exclude<PeriodFilter, 'custom'>; label: string; months: number | null; days: number | null }> = [
+  { id: '1m', label: tk('1mo'), months: 1, days: 30 },
+  { id: '3m', label: tk('3mo'), months: 3, days: 90 },
+  { id: '6m', label: tk('6mo'), months: 6, days: 180 },
+  { id: '1y', label: tk('1yr'), months: 12, days: 365 },
+  { id: '2y', label: tk('2yr'), months: 24, days: 730 },
+  { id: 'all', label: tk('All'), months: null, days: null },
 ];
 
 /** Every time control, rated and casual, the last six months. */
@@ -106,11 +106,7 @@ export function timeClassOf(timeControl: string | undefined): TimeClass {
   return 'classical';
 }
 
-function monthsBefore(now: number, months: number): number {
-  const d = new Date(now);
-  d.setUTCMonth(d.getUTCMonth() - months);
-  return d.getTime();
-}
+const DAY_MS = 86_400_000;
 
 /** The time window the filters select; null ends are open. */
 export function filterWindow(f: ScoutFilters, now: number): { since: number | null; until: number | null } {
@@ -120,8 +116,8 @@ export function filterWindow(f: ScoutFilters, now: number): { since: number | nu
       until: f.to ? Date.parse(`${f.to}T23:59:59.999Z`) : null,
     };
   }
-  const months = PERIODS.find((p) => p.id === f.period)?.months ?? null;
-  return { since: months === null ? null : monthsBefore(now, months), until: null };
+  const days = PERIODS.find((p) => p.id === f.period)?.days ?? null;
+  return { since: days === null ? null : now - days * DAY_MS, until: null };
 }
 
 /** How many Chess.com monthly archives (newest first) cover the window. */

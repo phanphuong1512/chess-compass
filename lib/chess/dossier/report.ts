@@ -1,10 +1,10 @@
 import { englishT, tk, type Translator } from '@/lib/i18n';
-import type { OpponentGameSummary } from '@/lib/chess/opponentScout';
+import type { OpponentGameSummary, OpponentPlatform } from '@/lib/chess/opponentScout';
 import { timeClassOf, TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { buildGameFacts, type GameFacts, type Phase } from './facts';
 import { isAnonymous, tally, type OpponentDossier, type Tally } from './index';
 import { matchTrap } from './traps';
-import { LONG_LOSS_STREAK, MIN_CHANCES, reliableFlagRate, TILT_MIN_GAMES, TILT_SCORE_HIGH, TILT_SCORE_MODERATE, fades, sessionFade, shakesOffLosses, tilts } from './rules';
+import { LONG_LOSS_STREAK, MIN_CHANCES, reliableFlagRate, resignsEarly, TILT_MIN_GAMES, TILT_SCORE_HIGH, TILT_SCORE_MODERATE, fades, sessionFade, shakesOffLosses, tilts } from './rules';
 import { phaseOfPly } from '@/lib/chess/lichessModel';
 
 /**
@@ -61,9 +61,10 @@ export interface PlayerCard {
   record: Tally;
 }
 
-function eloAnchor(rating: number | null): number | null {
+function eloAnchor(rating: number | null, platform?: OpponentPlatform): number | null {
   if (rating === null) return null;
-  return clamp(30 + (rating - 400) * 0.03);
+  const eff = platform === 'lichess' ? rating - 200 : rating;
+  return clamp(24 + (eff - 400) * 0.03);
 }
 
 function blendWithElo(raw: number, anchor: number | null, rawWeight: number): number {
@@ -93,7 +94,7 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
     ratings.find((r) => r.rating !== null)?.rating ??
     d.latestRating ??
     null;
-  const anchor = eloAnchor(primaryRating);
+  const anchor = eloAnchor(primaryRating, d.platform);
 
   // Attack: turning advantages into wins, else how quickly games are won, calibrated with Elo strength.
   const quickWins = facts.filter((f) => f.score === 1 && f.fullMoves <= 30).length;
@@ -120,7 +121,7 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   const flagRate = reliableFlagRate(p);
   const time = d.time && d.time.games >= 5
     ? {
-        v: blendWithElo(clamp(100 - d.time.timeTroubleRate - (flagRate ?? 0) * 0.5), anchor, 0.55),
+        v: blendWithElo(clamp(100 - d.time.timeTroubleRate - (flagRate ?? 0) * 0.5), anchor, 0.45),
         basis:
           flagRate !== null
             ? t('Time trouble in {n}% of games, {k}% of losses on time', { n: d.time.timeTroubleRate, k: flagRate })
@@ -532,6 +533,7 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
   dims.push({ id: 'streak', label: tk('Loss streak'), resilience: round(clamp(100 - Math.max(0, streak - 2) * 10)), value: `${streak}`, verdict: streak <= 4 ? tk('Short') : streak < LONG_LOSS_STREAK ? tk('Normal') : tk('Long streaks'), tone: streak <= 4 ? 'good' : streak < LONG_LOSS_STREAK ? 'neutral' : 'bad' });
 
   const res = p.resignationRate;
+  const earlyResign = resignsEarly(p);
   dims.push(
     res === null
       ? { id: 'resigns', label: tk('Resigns'), resilience: null, value: '–', verdict: tk('No losses'), tone: 'neutral' }
@@ -540,8 +542,8 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
           label: tk('Resigns'),
           resilience: round(clamp(100 - Math.abs(res - 60) * 1.5)),
           value: `${res}%`,
-          verdict: res > 85 ? tk('Gives up early') : res < 35 ? tk('Plays on') : tk('Normal'),
-          tone: res > 85 ? 'bad' : 'neutral',
+          verdict: earlyResign ? tk('Gives up early') : res < 35 ? tk('Plays on') : tk('Normal'),
+          tone: earlyResign ? 'bad' : 'neutral',
         }
   );
   return dims;

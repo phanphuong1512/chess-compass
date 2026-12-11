@@ -197,3 +197,24 @@ test('time control labels', () => {
   assert.equal(timeControlLabel(game(VIENNA, { timeControl: '1/86400' })), 'Daily');
   assert.equal(timeControlLabel(game(VIENNA, { timeControl: 'rapid' })), 'Rapid');
 });
+
+test('psychologyRadar distinguishes normal resignation around move 30 from early resignation', () => {
+  const validLong: string[] = [];
+  for (let i = 0; i < 15; i++) validLong.push('Nf3', 'Nf6', 'Ng1', 'Ng8');
+
+  const normalResignGames = Array.from({ length: 6 }, () =>
+    game(validLong, { result: 'loss', termination: 'resign' })
+  );
+  const normalRadar = psychologyRadar(buildDossier(normalResignGames, { username: 'x', platform: 'lichess' }));
+  const normalResignDim = normalRadar.find((r) => r.id === 'resigns');
+  assert.equal(normalResignDim?.verdict, 'Normal');
+  assert.equal(normalResignDim?.tone, 'neutral');
+
+  const earlyResignGames = Array.from({ length: 6 }, () =>
+    game(VIENNA, { result: 'loss', termination: 'resign' })
+  );
+  const earlyRadar = psychologyRadar(buildDossier(earlyResignGames, { username: 'x', platform: 'lichess' }));
+  const earlyResignDim = earlyRadar.find((r) => r.id === 'resigns');
+  assert.equal(earlyResignDim?.verdict, 'Gives up early');
+  assert.equal(earlyResignDim?.tone, 'bad');
+});
