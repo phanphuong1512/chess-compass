@@ -27,7 +27,19 @@ import { errorText, type Translator } from '@/lib/i18n';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
 import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
-import { accountsLabel, fetchAndIndexAccounts, platformLabel, sampleAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
+import {
+  accountKey,
+  accountsLabel,
+  fetchAndIndexSources,
+  platformLabel,
+  sampleAccounts,
+  samplePgnPlayer,
+  sampleSources,
+  type PlayerAccount,
+} from '@/lib/chess/playerAccounts';
+import { pgnSample } from '@/lib/chess/pgnGames';
+import ScoutFiltersInline from '@/components/study/ScoutFiltersInline';
+import type { PgnSource } from '@/components/study/AccountListInput';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
 import { useAuth } from '@/lib/auth/useAuth';
 
@@ -91,8 +103,8 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     } catch {}
   };
 
-  const run = async (accounts: PlayerAccount[], f: ScoutFilters = filters) => {
-    if (accounts.length === 0 || loading) return;
+  const run = async (accounts: PlayerAccount[], f: ScoutFilters = filters, pgn: PgnSource | null = null) => {
+    if ((accounts.length === 0 && !pgn) || loading) return;
     const problem = filtersProblem(f);
     if (problem) {
       setError(t(problem));
@@ -103,11 +115,12 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     setError(null);
     setProgress(0);
     try {
-      const { sample: indexed, failures } = await fetchAndIndexAccounts(accounts, 'all', {
-        filters: f,
-        maxGames: size === 'all' ? null : size,
-        onProgress: setProgress,
-      });
+      const { sample: indexed, failures } = await fetchAndIndexSources(
+        accounts,
+        pgn ? [pgnSample(pgn.games, pgn.player)] : [],
+        'all',
+        { filters: f, maxGames: size === 'all' ? null : size, onProgress: setProgress }
+      );
       const failed = failures.map((x) =>
         t('{name} on {platform} could not be loaded: {reason}', {
           name: x.account.username,
@@ -116,12 +129,12 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         })
       );
       if (indexed.games.length === 0) {
-        setError([t('No games found for {name} with these filters ({filters}).', { name: accountsLabel(accounts), filters: describeFilters(f, t, tag) }), ...failed].join(' '));
+        setError([t('No games found for {name} with these filters ({filters}).', { name: accountsLabel(pgn ? [...accounts, { platform: 'lichess', username: pgn.player }] : accounts), filters: describeFilters(f, t, tag) }), ...failed].join(' '));
         return;
       }
       if (failed.length > 0) setError(failed.join(' '));
       let nextSaved = saved;
-      for (const o of indexed.accounts ?? [indexed.opponent]) nextSaved = persistSavedOpponent(o);
+      for (const o of sampleSources(indexed)) if (o.source !== 'pgn') nextSaved = persistSavedOpponent(o);
       setSaved(nextSaved);
       onSampleLoaded(indexed);
       setFiltersOpen(false);
@@ -172,35 +185,22 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
   const appliedFilters = sample?.filters ?? null;
   const filtersDirty = !!appliedFilters && !sameFilters(appliedFilters, filters);
 
-  const searchForm = (compact: boolean) => (
+  const searchForm = (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        run(accountList.resolve());
+        run(accountList.resolve(), filters, accountList.pgn);
       }}
-      className={compact ? 'flex flex-col gap-2 sm:flex-row sm:items-start' : 'space-y-3'}
+      className="space-y-4"
       aria-label={t('Scout a player')}
     >
-      <AccountListInput list={accountList} disabled={loading} name="opponent" />
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setFiltersOpen((v) => !v)}
-          aria-expanded={filtersOpen}
-          aria-label={t('Filters')}
-          title={describeFilters(filters, t, tag)}
-          className={`relative inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-            filtersOpen ? 'border-ink text-fg' : 'border-line text-fg-2 hover:text-fg'
-          }`}
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          {!compact && t('Filters')}
-          {!sameFilters(filters, DEFAULT_SCOUT_FILTERS) && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ink" aria-hidden="true" />}
-        </button>
+      <AccountListInput list={accountList} disabled={loading} allowPgn />
+      <ScoutFiltersInline value={filters} onChange={setFilters} size={size} sizes={SAMPLE_SIZES} onSizeChange={setSize} disabled={loading} />
+      <div className="flex justify-end">
         <button
           type="submit"
-          disabled={loading || !accountList.ready}
-          className={`flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60 ${compact ? '' : 'flex-1'}`}
+          disabled={loading || !accountList.ready || !!filtersProblem(filters)}
+          className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-5 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
           {loading ? t('Downloading games…') : t('Scout')}
@@ -220,7 +220,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     <ScoutFiltersPanel
       value={filters}
       onChange={setFilters}
-      onApply={withApply && sample ? () => run(sampleAccounts(sample), filters) : undefined}
+      onApply={withApply && sample ? () => run(sampleAccounts(sample), filters, samplePgnPlayer(sample) ? accountList.pgn : null) : undefined}
       applying={loading}
     />
   );
@@ -236,12 +236,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             </p>
           </div>
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-            {searchForm(false)}
-            {filtersOpen && filtersPanel(false)}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-fg-3">{describeFilters(filters, t, tag)}</p>
-              {sizePicker}
-            </div>
+            {searchForm}
             {progressLine}
             {errorBox}
           </div>
@@ -250,7 +245,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-fg-2">{t('Recent searches')}</p>
               <div className="flex flex-wrap gap-1.5">
-                {saved.map((o) => (
+                {saved.filter((o, i) => saved.findIndex((x) => accountKey(x) === accountKey(o)) === i).map((o) => (
                   <span key={opponentKey(o)} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface py-1 pl-2.5 pr-1 text-xs">
                     <button
                       type="button"
@@ -264,7 +259,11 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSaved(removeSavedOpponent(o))}
+                      onClick={() => {
+                        let next = saved;
+                        for (const x of saved.filter((x) => accountKey(x) === accountKey(o))) next = removeSavedOpponent(x);
+                        setSaved(next);
+                      }}
                       className="rounded p-0.5 text-fg-3 hover:bg-loss/20 hover:text-loss"
                       aria-label={t('Remove {name}', { name: o.username })}
                     >
@@ -298,7 +297,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             <button
               type="button"
               disabled={loading}
-              onClick={() => run(sampleAccounts(sample), appliedFilters ?? filters)}
+              onClick={() => run(sampleAccounts(sample), appliedFilters ?? filters, samplePgnPlayer(sample) ? accountList.pgn : null)}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />

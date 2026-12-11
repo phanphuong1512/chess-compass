@@ -69,8 +69,19 @@ export function accountsLabel(list: PlayerAccount[]): string {
 
 /** The accounts a sample was built from: its `accounts`, or its single opponent. */
 export function sampleAccounts(sample: IndexedOpponentSample): PlayerAccount[] {
-  const list = sample.accounts && sample.accounts.length > 0 ? sample.accounts : [sample.opponent];
-  return list.map((a) => ({ platform: a.platform, username: a.username }));
+  return sampleSources(sample)
+    .filter((a) => a.source !== 'pgn')
+    .map((a) => ({ platform: a.platform, username: a.username }));
+}
+
+/** Every source of a sample: online accounts and, when used, the player of a PGN file. */
+export function sampleSources(sample: IndexedOpponentSample): SavedOpponent[] {
+  return sample.accounts && sample.accounts.length > 0 ? sample.accounts : [sample.opponent];
+}
+
+/** The PGN player of a sample, when a PGN file was part of it. */
+export function samplePgnPlayer(sample: IndexedOpponentSample): string | null {
+  return sampleSources(sample).find((a) => a.source === 'pgn')?.username ?? null;
 }
 
 /**
@@ -165,3 +176,23 @@ export async function fetchAndIndexAccounts(
 }
 
 export type { SavedOpponent };
+
+/**
+ * Online accounts plus samples that are already indexed (a PGN file's player), merged into one.
+ * With no accounts, only the given samples are used.
+ */
+export async function fetchAndIndexSources(
+  accounts: PlayerAccount[],
+  local: IndexedOpponentSample[],
+  cadence: OpponentCadence,
+  options: FetchOpponentOptions = {},
+  fetchOne: typeof fetchAndIndexOpponent = fetchAndIndexOpponent
+): Promise<{ sample: IndexedOpponentSample; failures: AccountFailure[] }> {
+  if (accounts.length === 0) {
+    if (local.length === 0) throw new LocalizedError('Please enter an opponent username.');
+    return { sample: mergeOpponentSamples(local), failures: [] };
+  }
+  const online = await fetchAndIndexAccounts(accounts, cadence, options, fetchOne);
+  if (local.length === 0) return online;
+  return { sample: mergeOpponentSamples([online.sample, ...local]), failures: online.failures };
+}

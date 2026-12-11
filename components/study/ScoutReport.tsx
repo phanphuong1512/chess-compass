@@ -3,9 +3,9 @@
 import { plural, tk, type Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Brain, ChevronDown, ChevronRight, Lock, Search, Shield, Swords, Timer } from 'lucide-react';
+import { AlertTriangle, Brain, ChevronDown, ChevronRight, FileText, Lock, Search, Shield, Swords, Timer } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
-import { platformLabel, sampleAccounts } from '@/lib/chess/playerAccounts';
+import { platformLabel, sampleAccounts, samplePgnPlayer } from '@/lib/chess/playerAccounts';
 import { BlurredAuthGate } from '@/components/study/AuthGate';
 import { InfoTip } from '@/components/study/InfoTip';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
@@ -149,10 +149,18 @@ function PlayerCardPanel({
             {[...new Set(sampleAccounts(sample).map((a) => a.platform))].map((p) => (
               <PlatformLogo key={p} platform={p} size={13} />
             ))}
+            {samplePgnPlayer(sample) && <FileText className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>
-              {sampleAccounts(sample).length > 1
-                ? tp(sampleAccounts(sample).length, '{n} account', '{n} accounts')
-                : platformLabel(sample.opponent.platform)}{' '}
+              {[
+                sampleAccounts(sample).length > 1
+                  ? tp(sampleAccounts(sample).length, '{n} account', '{n} accounts')
+                  : sampleAccounts(sample).length === 1
+                    ? platformLabel(sampleAccounts(sample)[0].platform)
+                    : null,
+                samplePgnPlayer(sample) ? 'PGN' : null,
+              ]
+                .filter(Boolean)
+                .join(' + ')}{' '}
               · {periodLabel} · {tp(d.overall.games, '{n} game', '{n} games')}
             </span>
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />

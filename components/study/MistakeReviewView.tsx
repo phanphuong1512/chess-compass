@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Cpu,
   ExternalLink,
+  FileText,
   Flag,
   Lightbulb,
   Loader2,
@@ -27,13 +28,15 @@ import { collectMistakes, hasEvals, type PlayerMistake } from '@/lib/chess/mista
 import { type IndexedOpponentSample, type PlyEval } from '@/lib/chess/opponentScout';
 import {
   accountsLabel,
-  fetchAndIndexAccounts,
+  fetchAndIndexSources,
   parseAccounts,
   platformLabel,
   sampleAccounts,
+  samplePgnPlayer,
   type PlayerAccount,
 } from '@/lib/chess/playerAccounts';
 import AccountListInput, { AccountChips, useAccountList } from '@/components/study/AccountListInput';
+import { pgnSample } from '@/lib/chess/pgnGames';
 import { DEFAULT_SCOUT_FILTERS, TIME_CLASSES, type PeriodFilter, type TimeClass } from '@/lib/chess/scoutFilters';
 
 const ACCOUNT_KEY = 'cc_mistake_account';
@@ -104,14 +107,17 @@ export default function MistakeReviewView() {
   const load = async () => {
     if (loading) return;
     const accounts = accountList.resolve();
-    if (accounts.length === 0) return;
+    const pgn = accountList.pgn;
+    if (accounts.length === 0 && !pgn) return;
     setLoading(true);
     setError(null);
     try {
-      const { sample: result, failures } = await fetchAndIndexAccounts(accounts, 'all', {
-        filters: { ...DEFAULT_SCOUT_FILTERS, period },
-        maxGames: MAX_GAMES,
-      });
+      const { sample: result, failures } = await fetchAndIndexSources(
+        accounts,
+        pgn ? [pgnSample(pgn.games, pgn.player)] : [],
+        'all',
+        { filters: { ...DEFAULT_SCOUT_FILTERS, period }, maxGames: MAX_GAMES }
+      );
       const failed = failures.map((f) =>
         t('{name} on {platform} could not be loaded: {reason}', {
           name: f.account.username,
@@ -121,7 +127,7 @@ export default function MistakeReviewView() {
       );
       if (result.games.length === 0) {
         setSample(null);
-        setError([t('No games found for {name} in {period}.', { name: accountsLabel(accounts), period: t(PERIOD_OPTIONS.find((p) => p.id === period)?.label ?? '') }), ...failed].join(' '));
+        setError([t('No games found for {name} in {period}.', { name: accountsLabel(pgn ? [...accounts, { platform: 'lichess', username: pgn.player }] : accounts), period: t(PERIOD_OPTIONS.find((p) => p.id === period)?.label ?? '') }), ...failed].join(' '));
         return;
       }
       if (failed.length > 0) setError(failed.join(' '));
@@ -274,7 +280,7 @@ export default function MistakeReviewView() {
         className="max-w-2xl space-y-4 rounded-xl border border-line bg-surface p-3 sm:p-4"
         aria-label={t('Account to review')}
       >
-        <AccountListInput list={accountList} disabled={loading} />
+        <AccountListInput list={accountList} disabled={loading} allowPgn />
         <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-end sm:justify-between">
           <label className="space-y-1">
             <span className="block text-xs font-medium text-fg-2">{t('Games from')}</span>
@@ -321,7 +327,16 @@ export default function MistakeReviewView() {
         <section aria-label={t('Sample')} className="rounded-xl border border-line bg-surface p-3 sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 text-sm">
-              <AccountChips accounts={sampleAccounts(sample)} />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <AccountChips accounts={sampleAccounts(sample)} />
+                {samplePgnPlayer(sample) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-sunken px-2 py-1 text-xs">
+                    <FileText className="h-3.5 w-3.5 text-fg-2" aria-hidden="true" />
+                    <span className="font-semibold text-fg" translate="no">{samplePgnPlayer(sample)}</span>
+                    <span className="text-fg-3">PGN</span>
+                  </span>
+                )}
+              </div>
               <p className="mt-1.5 text-xs tabular-nums text-fg-2">
                 {tp(sample.games.length, '{n} game', '{n} games')} · {t('{n} analysed', { n: summary.gamesWithEvals })} · {tp(summary.total, '{n} mistake', '{n} mistakes')}
                 {summary.bySeverity.blunder ? t(', {n} of them blunders', { n: summary.bySeverity.blunder }) : ''}

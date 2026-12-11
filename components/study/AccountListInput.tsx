@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, Loader2, Plus, X } from 'lucide-react';
+import { AlertCircle, Check, FileUp, Loader2, Plus, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { checkAccountExists, type AccountCheck } from '@/lib/api/accountExists';
 import type { OpponentPlatform } from '@/lib/chess/opponentScout';
+import type { ImportedGame } from '@/types/chess';
+import PgnSourcePanel from '@/components/study/PgnSourcePanel';
 import {
   MAX_ACCOUNTS,
   accountKey,
@@ -21,6 +23,14 @@ const PLATFORMS: OpponentPlatform[] = ['chesscom', 'lichess'];
 type Drafts = Record<OpponentPlatform, string>;
 type Status = 'checking' | AccountCheck;
 
+/** A PGN file's games and the player whose games are used. */
+export interface PgnSource {
+  fileName: string;
+  games: ImportedGame[];
+  players: Array<{ name: string; games: number }>;
+  player: string;
+}
+
 /**
  * Accounts of one player, per platform: the ones added with "Add another account" (`accounts`)
  * plus the name in each platform's field (`drafts`). A name is checked against the platform when
@@ -31,6 +41,8 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
   const [drafts, setDrafts] = useState<Drafts>({ chesscom: '', lichess: '' });
   const [committed, setCommitted] = useState<Drafts>({ chesscom: '', lichess: '' });
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
+  const [tile, setTile] = useState<OpponentPlatform | 'pgn'>('chesscom');
+  const [pgn, setPgnState] = useState<PgnSource | null>(null);
   const [status, setStatus] = useState<Record<string, Status>>({});
   const asked = useRef(new Set<string>());
   // State, not a ref: saving must wait until the loaded list has rendered, or it would save [] first.
@@ -68,7 +80,10 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
     setAccounts(chips);
     setDrafts(nextDrafts);
     setCommitted(nextDrafts);
-    if (list.length > 0) setPlatform(nextDrafts.chesscom ? 'chesscom' : 'lichess');
+    if (list.length > 0) {
+      setPlatform(nextDrafts.chesscom ? 'chesscom' : 'lichess');
+      setTile(nextDrafts.chesscom ? 'chesscom' : 'lichess');
+    }
     verify(list);
     setLoaded(true);
   }, [storageKey, verify]);
@@ -109,11 +124,20 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
     statusOf: (a: PlayerAccount): Status | undefined => status[accountKey(a)],
     setDraft: (p: OpponentPlatform, v: string) => setDrafts((d) => ({ ...d, [p]: v })),
     commit,
+    tile,
     selectPlatform: (p: OpponentPlatform) => {
-      if (p === platform) return;
+      if (p === tile) return;
       commit(platform);
       setPlatform(p);
+      setTile(p);
     },
+    selectPgn: () => {
+      commit(platform);
+      setTile('pgn');
+    },
+    /** Games of a PGN file and the player picked in it; null until a file is read. */
+    pgn,
+    setPgn: (next: PgnSource | null) => setPgnState(next),
     /** "Add another account": the field's name becomes a chip and the field is emptied. */
     addAnother: (p: OpponentPlatform): boolean => {
       if (!draftValid(p) || all.length >= MAX_ACCOUNTS) return false;
@@ -131,11 +155,12 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
       return all;
     },
     reset: () => {
+      setPgnState(null);
       setAccounts([]);
       setDrafts({ chesscom: '', lichess: '' });
       setCommitted({ chesscom: '', lichess: '' });
     },
-    ready: all.length > 0,
+    ready: all.length > 0 || Boolean(pgn?.player),
   };
 }
 
@@ -216,7 +241,17 @@ const PLACEHOLDERS: Record<OpponentPlatform, string> = { chesscom: 'e.g. hikaru'
  * Platform tiles (each names its accounts and shows a spinner or tick), the selected platform's
  * added accounts as chips, its username field, and "Add another account".
  */
-export default function AccountListInput({ list, disabled }: { list: AccountList; disabled?: boolean; name?: string }) {
+export default function AccountListInput({
+  list,
+  disabled,
+  allowPgn = false,
+}: {
+  list: AccountList;
+  disabled?: boolean;
+  /** Offer a PGN file as a third source next to the two platforms. */
+  allowPgn?: boolean;
+  name?: string;
+}) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const p = list.platform;
@@ -228,16 +263,27 @@ export default function AccountListInput({ list, disabled }: { list: AccountList
   const full = list.all.length >= MAX_ACCOUNTS;
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
+  const tileClass = (selected: boolean) =>
+    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center transition-colors disabled:opacity-60 sm:aspect-[8/5] ${
+      selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
+    }`;
+  const tileName = (name: string, more: number) => (
+    <span className="max-w-full truncate text-xs text-fg-2" translate="no">
+      {name}
+      {more > 0 && <span className="tabular-nums text-fg-3"> +{more}</span>}
+    </span>
+  );
+
   return (
     <div className="min-w-0 space-y-3">
-      <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Platform')}>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('Source')}>
         {PLATFORMS.map((tile) => {
           const names = [
             ...list.accounts.filter((a) => a.platform === tile),
             ...(list.committed[tile] && isValidUsername(list.committed[tile]) ? [{ platform: tile, username: list.committed[tile] }] : []),
           ];
           const status = groupStatus(names.map((a) => list.statusOf(a)));
-          const selected = tile === p;
+          const selected = tile === list.tile;
           return (
             <button
               key={tile}
@@ -248,96 +294,107 @@ export default function AccountListInput({ list, disabled }: { list: AccountList
                 requestAnimationFrame(() => inputRef.current?.focus());
               }}
               aria-pressed={selected}
-              className={`relative flex flex-col items-center gap-1 rounded-xl border px-3 py-3 text-center transition-colors disabled:opacity-60 ${
-                selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
-              }`}
+              className={tileClass(selected)}
             >
               <StatusMark status={status} className="absolute right-2.5 top-2.5" />
               <PlatformLogo platform={tile} size={26} />
               <span className="text-sm font-semibold text-fg">{platformLabel(tile)}</span>
-              {names.length > 0 ? (
-                <span className="max-w-full truncate text-xs text-fg-2" translate="no">
-                  {names[0].username}
-                  {names.length > 1 && <span className="tabular-nums text-fg-3"> +{names.length - 1}</span>}
-                </span>
-              ) : (
-                <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />
-              )}
+              {names.length > 0 ? tileName(names[0].username, names.length - 1) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
             </button>
           );
         })}
+        {allowPgn && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={list.selectPgn}
+            aria-pressed={list.tile === 'pgn'}
+            className={tileClass(list.tile === 'pgn')}
+          >
+            {list.pgn && <Check className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-win" aria-label={t('PGN loaded')} />}
+            <FileUp className="h-[26px] w-[26px] text-fg-2" aria-hidden="true" />
+            <span className="text-sm font-semibold text-fg">{t('PGN file')}</span>
+            {list.pgn ? tileName(list.pgn.player, 0) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
+          </button>
+        )}
       </div>
 
-      <AccountChips accounts={chips} onRemove={list.remove} statusOf={list.statusOf} disabled={disabled} />
+      {list.tile === 'pgn' ? (
+        <PgnSourcePanel value={list.pgn} onChange={list.setPgn} disabled={disabled} />
+      ) : (
+        <>
+          <AccountChips accounts={chips} onRemove={list.remove} statusOf={list.statusOf} disabled={disabled} />
 
-      <label
-        className={`flex items-center gap-3 rounded-xl border bg-sunken px-3 py-2.5 transition-colors ${
-          draftStatus === 'missing' || invalid
-            ? 'border-loss/60'
-            : draftStatus === 'ok'
-              ? 'border-win/40 focus-within:border-ink'
-              : 'border-line focus-within:border-ink'
-        }`}
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
-          <PlatformLogo platform={p} size={18} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-2xs font-semibold text-fg-2">{t(p === 'chesscom' ? 'Chess.com username' : 'Lichess username')}</span>
-          <input
-            ref={inputRef}
-            value={draft}
-            onChange={(e) => list.setDraft(p, e.target.value)}
-            onBlur={() => list.commit(p)}
-            onKeyDown={(e) => {
-              // The first Enter checks the name; Enter on a checked name submits the form.
-              if (e.key === 'Enter' && draftName !== list.committed[p]) {
-                e.preventDefault();
-                list.commit(p);
-              }
-            }}
-            placeholder={full && !draft ? t('Up to {n} accounts', { n: MAX_ACCOUNTS }) : t(PLACEHOLDERS[p])}
-            disabled={disabled || (full && !draft)}
-            autoComplete="off"
-            spellCheck={false}
-            // The field's card shows focus (its border); the global focus ring would draw a second box.
-            style={{ outline: 'none' }}
-            className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-3 disabled:opacity-60"
-          />
-        </span>
-        {draftStatus && (
-          <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
-              draftStatus === 'ok' ? 'border-win/40 bg-win/10' : draftStatus === 'missing' ? 'border-loss/40 bg-loss/10' : 'border-line'
+          <label
+            className={`flex items-center gap-3 rounded-xl border bg-sunken px-3 py-2.5 transition-colors ${
+              draftStatus === 'missing' || invalid
+                ? 'border-loss/60'
+                : draftStatus === 'ok'
+                  ? 'border-win/40 focus-within:border-ink'
+                  : 'border-line focus-within:border-ink'
             }`}
           >
-            <StatusMark status={draftStatus} />
-          </span>
-        )}
-      </label>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
+              <PlatformLogo platform={p} size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-2xs font-semibold text-fg-2">{t(p === 'chesscom' ? 'Chess.com username' : 'Lichess username')}</span>
+              <input
+                ref={inputRef}
+                value={draft}
+                onChange={(e) => list.setDraft(p, e.target.value)}
+                onBlur={() => list.commit(p)}
+                onKeyDown={(e) => {
+                  // The first Enter checks the name; Enter on a checked name submits the form.
+                  if (e.key === 'Enter' && draftName !== list.committed[p]) {
+                    e.preventDefault();
+                    list.commit(p);
+                  }
+                }}
+                placeholder={full && !draft ? t('Up to {n} accounts', { n: MAX_ACCOUNTS }) : t(PLACEHOLDERS[p])}
+                disabled={disabled || (full && !draft)}
+                autoComplete="off"
+                spellCheck={false}
+                // The field's card shows focus (its border); the global focus ring would draw a second box.
+                style={{ outline: 'none' }}
+                className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-3 disabled:opacity-60"
+              />
+            </span>
+            {draftStatus && (
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+                  draftStatus === 'ok' ? 'border-win/40 bg-win/10' : draftStatus === 'missing' ? 'border-loss/40 bg-loss/10' : 'border-line'
+                }`}
+              >
+                <StatusMark status={draftStatus} />
+              </span>
+            )}
+          </label>
 
-      {draftStatus === 'missing' && (
-        <p className="text-xs text-loss" role="alert">
-          {t(p === 'chesscom' ? 'Chess.com player "{name}" was not found.' : 'Lichess user "{name}" was not found.', { name: draftName })}
-        </p>
-      )}
-      {invalid && (
-        <p className="text-xs text-loss" role="alert">
-          {t('Usernames use only letters, digits, - and _.')}
-        </p>
-      )}
+          {draftStatus === 'missing' && (
+            <p className="text-xs text-loss" role="alert">
+              {t(p === 'chesscom' ? 'Chess.com player "{name}" was not found.' : 'Lichess user "{name}" was not found.', { name: draftName })}
+            </p>
+          )}
+          {invalid && (
+            <p className="text-xs text-loss" role="alert">
+              {t('Usernames use only letters, digits, - and _.')}
+            </p>
+          )}
 
-      <button
-        type="button"
-        onClick={() => {
-          if (list.addAnother(p)) inputRef.current?.focus();
-        }}
-        disabled={disabled || full || !isValidUsername(draft)}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-1 text-sm font-semibold text-fg transition-colors hover:text-ink disabled:text-fg-3 disabled:hover:text-fg-3"
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        {t('Add another account')}
-      </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (list.addAnother(p)) inputRef.current?.focus();
+            }}
+            disabled={disabled || full || !isValidUsername(draft)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-1 text-sm font-semibold text-fg transition-colors hover:text-ink disabled:text-fg-3 disabled:hover:text-fg-3"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('Add another account')}
+          </button>
+        </>
+      )}
     </div>
   );
 }

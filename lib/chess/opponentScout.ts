@@ -25,6 +25,8 @@ export interface SavedOpponent {
   cadence: OpponentCadence;
   rating?: number | null;
   lastSyncedAt?: number;
+  /** 'pgn': the games came from a PGN file, not from the platform; it cannot be re-downloaded. */
+  source?: 'pgn';
 }
 
 export interface OpponentMoveMatch {
