@@ -244,8 +244,9 @@ function indexSingleImportedGame(
     return null;
   }
 
+  // Keep finished 0-move games (such as agreed draws or immediate forfeits) in the sample;
+  // they naturally contribute no moves to the opening tree.
   const history = chess.history({ verbose: true });
-  if (history.length === 0) return null;
 
   const steps: OpponentMoveStep[] = [];
   // The platform's name when it gives one (Lichess); otherwise the deepest named position in the first 30 plies.

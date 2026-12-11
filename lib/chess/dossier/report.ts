@@ -105,16 +105,15 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
       ? { v: blendWithElo(clamp(35 + (quickWins / wins) * 85), anchor, 0.45), basis: t('{a} of {b} wins inside 30 moves', { a: quickWins, b: wins }) }
       : null;
 
-  // Defence: saving bad positions, results against stronger players, else resilience against losing.
-  const stronger = p.byRatingGap[0]; // 'Vs 100+ higher'
-  const holdRate = d.overall.games >= 5 ? round(((d.overall.wins + d.overall.draws) / d.overall.games) * 100) : null;
+  // Defence: saving bad positions, else non-loss solidity paired with avoiding quick collapses.
+  const quickLosses = facts.filter((f) => f.score === 0 && f.fullMoves > 0 && f.fullMoves <= 25).length;
+  const nonLossRate = d.overall.games >= 5 ? ((d.overall.wins + d.overall.draws) / d.overall.games) * 100 : null;
+  const quickLossRate = d.overall.games >= 5 ? (quickLosses / d.overall.games) * 100 : 0;
   const def =
     m && m.comeback.chances >= MIN_CHANCES && m.comeback.rate !== null
       ? { v: blendWithElo(clamp(m.comeback.rate * 2), anchor, 0.45), basis: t('Saves {a} of {b} lost positions', { a: m.comeback.saved, b: m.comeback.chances }) }
-      : stronger && stronger.games >= 5
-      ? { v: blendWithElo(clamp(stronger.score * 1.6), anchor, 0.45), basis: t('Scores {n}% against higher-rated players', { n: stronger.score }) }
-      : holdRate !== null
-      ? { v: blendWithElo(holdRate, anchor, 0.45), basis: t('Holds {n}% of games without losing', { n: holdRate }) }
+      : nonLossRate !== null
+      ? { v: blendWithElo(clamp(40 + nonLossRate * 0.5 + (100 - quickLossRate) * 0.25), anchor, 0.45), basis: t('Holds {n}% of games without losing', { n: round(nonLossRate) }) }
       : null;
 
   // Time: staying out of time trouble and not losing on the clock.
@@ -129,12 +128,14 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
       }
     : null;
 
-  // Mind: not tilting, short losing runs.
+  // Mind: tilt resistance (post-loss drop + losing streak), calibrated with Elo.
+  const postLossDrop = p.tilt.tiltScore !== null ? Math.max(0, d.overall.score - p.tilt.postLoss.score) : 0;
+  const tiltPressure = clamp(postLossDrop * 2.2 + Math.max(0, p.maxLossStreak - 2) * 5);
   const mind =
     p.tilt.tiltScore !== null
       ? {
-          v: blendWithElo(clamp(100 - p.tilt.tiltScore - Math.max(0, p.maxLossStreak - 4) * 2.5), anchor, 0.50),
-          basis: t('Tilt {n}/100, longest losing run {k}', { n: p.tilt.tiltScore, k: p.maxLossStreak }),
+          v: blendWithElo(clamp(100 - tiltPressure), anchor, 0.45),
+          basis: t('Tilt {n}/100, longest losing run {k}', { n: round(tiltPressure), k: p.maxLossStreak }),
         }
       : null;
 

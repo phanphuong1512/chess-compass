@@ -25,6 +25,7 @@ import {
   fades,
   losesOnTime,
   openingGapTone,
+  reliableFlagRate,
   resignsEarly,
   sessionFade,
   tiltGap,
@@ -749,7 +750,7 @@ function predictabilitySection(
   const mainReply = openings.asBlackReplies[0];
   const s2 = mainReply && mainReply.faced >= 3 ? topShare(mainReply.replies) : null;
 
-  // Mean top-move share at their decision points in the first 10 plies, weighted by visits.
+  // Mean top-move share at decision points in the first 10 plies, Laplace-smoothed against tiny 2/2 buckets.
   const positions = new Map<string, Map<string, number>>();
   for (const f of facts) {
     for (let i = 0; i < Math.min(10, f.plies); i++) {
@@ -764,12 +765,12 @@ function predictabilitySection(
   let weighted = 0;
   let visits = 0;
   for (const m of positions.values()) {
-    const total = [...m.values()].reduce((a, b) => a + b, 0);
-    if (total < 2) continue;
-    weighted += Math.max(...m.values());
-    visits += total;
+    const posTotal = [...m.values()].reduce((a, b) => a + b, 0);
+    if (posTotal < 2) continue;
+    weighted += Math.max(0, Math.max(...m.values()) - 0.5);
+    visits += posTotal + 1;
   }
-  const s3 = visits >= 6 ? weighted / visits : null;
+  const s3 = visits >= 6 ? Math.min(1, weighted / visits) : null;
 
   const fams = [...openings.all.w, ...openings.all.b];
   const total = fams.reduce((n, o) => n + o.games, 0);
@@ -788,8 +789,21 @@ function predictabilitySection(
   const openingConc = [s1, s2, s4].filter((v): v is number => v !== null);
   const limitedRep = openingConc.length ? Math.round(clamp01((mean(openingConc) ?? 0) * 100)) : null;
   const repetitive = s3 !== null ? Math.round(clamp01(s3 * 100)) : null;
-  const timeTrouble = time && time.games >= 5 ? Math.round(clamp01(time.timeTroubleRate)) : null;
-  const tiltsEasily = psychology.tilt.tiltScore !== null ? Math.round(clamp01(psychology.tilt.tiltScore)) : null;
+  const flagRate = reliableFlagRate(psychology) ?? 0;
+  const timeTrouble =
+    time && time.games >= 5
+      ? Math.round(clamp01(flagRate * 1.4 + Math.max(0, time.timeTroubleRate - 15) * 0.8))
+      : null;
+  const overallScore = tally(facts).score;
+  const tiltsEasily =
+    psychology.tilt.postLoss.games >= TILT_MIN_GAMES
+      ? Math.round(
+          clamp01(
+            Math.max(0, overallScore - psychology.tilt.postLoss.score) * 2.2 +
+              Math.max(0, psychology.maxLossStreak - 2) * 5
+          )
+        )
+      : null;
 
   const signals = [
     { id: 'time-trouble', label: tk('Time trouble'), value: timeTrouble },

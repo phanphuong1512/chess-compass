@@ -26,6 +26,21 @@ test('games with an unknown result are left out, not counted as losses', () => {
   assert.equal(sample.invalidGames, 1);
 });
 
+test('finished 0-move agreed draws are kept in the sample', () => {
+  const zeroMoveDraw = game({
+    id: 'draw0',
+    result: '1/2-1/2',
+    pgn: '[Event "Live Chess"]\n[White "Ann"]\n[Black "Bob"]\n[Result "1/2-1/2"]\n[Termination "Game drawn by agreement"]\n\n1/2-1/2',
+  });
+  const sample = indexOpponentGames([game({ id: 'a' }), zeroMoveDraw], opponent, 'all');
+  assert.equal(sample.games.length, 2);
+  assert.equal(sample.invalidGames, 0);
+  const kept = sample.games.find((g) => g.id === 'draw0');
+  assert.ok(kept);
+  assert.equal(kept.result, 'draw');
+  assert.equal(kept.moves.length, 0);
+});
+
 test('the opening name is the deepest named position, not the first', () => {
   const sample = indexOpponentGames([game({})], opponent, 'all');
   assert.match(sample.games[0].opening ?? '', /Najdorf/);
