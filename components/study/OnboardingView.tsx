@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
-import { errorText } from '@/lib/i18n';
+import { errorText, LOCALES, LOCALE_NAMES } from '@/lib/i18n';
 import {
   ArrowLeft,
   ArrowRight,
@@ -98,7 +98,7 @@ export default function OnboardingView({
   onOpenBuildFromGames,
   onOpenScout,
 }: OnboardingViewProps) {
-  const { t, tp } = useI18n();
+  const { t, tp, locale, setLocale } = useI18n();
   const [lichessUsername, setLichessUsername] = useState('');
   const [chesscomUsername, setChesscomUsername] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -239,6 +239,31 @@ export default function OnboardingView({
           </div>
 
           <div className="flex items-center gap-2">
+            <div
+              role="group"
+              aria-label={t('Language')}
+              className="inline-flex h-9 items-center rounded-lg border border-line bg-canvas/50 p-0.5"
+            >
+              {LOCALES.map((l) => {
+                const active = locale === l;
+                return (
+                  <button
+                    key={l}
+                    type="button"
+                    lang={l}
+                    title={LOCALE_NAMES[l]}
+                    aria-pressed={active}
+                    onClick={() => setLocale(l)}
+                    className={`h-full rounded-md px-2 text-2xs font-bold uppercase tracking-wide transition-colors cursor-pointer ${
+                      active ? 'bg-raised text-fg ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
+                    }`}
+                  >
+                    {l.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               onClick={toggleTheme}
