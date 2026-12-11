@@ -1,7 +1,7 @@
 import type { D1DatabaseLike } from '@/lib/db/d1';
 import type { PaymentConfig } from './config';
 import { generateOrderCode, extractOrderCode } from './orderCode';
-import { LIFETIME_EXPIRES_AT, PLANS, isLifetime, isPlanId, isPremiumAt, type PlanId } from './plans';
+import { LAUNCH_SLOTS, LIFETIME_EXPIRES_AT, PLANS, priceFor, isLifetime, isPlanId, isPremiumAt, type PlanId } from './plans';
 
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'underpaid';
 
@@ -93,8 +93,23 @@ function toView(row: OrderRow, config: PaymentConfig): OrderView {
 
 export class InvalidPlanError extends Error {}
 
+/** Launch slots: one per distinct user with a paid order. */
+export async function launchSlots(db: D1DatabaseLike): Promise<{ total: number; used: number; left: number }> {
+  let used = 0;
+  try {
+    const row = await db
+      .prepare(`SELECT COUNT(DISTINCT user_id) AS n FROM payment_orders WHERE status = 'paid'`)
+      .first<{ n: number }>();
+    used = Number(row?.n ?? 0);
+  } catch {
+    used = 0; // table missing (migration not applied): checkout is closed anyway
+  }
+  return { total: LAUNCH_SLOTS, used, left: Math.max(0, LAUNCH_SLOTS - used) };
+}
+
 /**
- * Creates an order for `planInput`, priced from PLANS (never from the client). Pressing the
+ * Creates an order for `planInput`, priced from PLANS (launch price while launch slots are left,
+ * list price after; a user who already paid once keeps the launch price) (never from the client). Pressing the
  * button again for the same plan returns the open order instead of a new one.
  */
 export async function createOrder(
@@ -117,6 +132,12 @@ export async function createOrder(
     .first<OrderRow>();
   if (open) return toView(open, config);
 
+  const paidBefore = await db
+    .prepare(`SELECT 1 AS x FROM payment_orders WHERE user_id = ? AND status = 'paid' LIMIT 1`)
+    .bind(userId)
+    .first<{ x: number }>();
+  const amount = paidBefore ? plan.amount : priceFor(plan, (await launchSlots(db)).left);
+
   const expiresAt = now + config.orderTtlMinutes * 60_000;
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeCode(config.orderPrefix);
@@ -126,7 +147,7 @@ export async function createOrder(
           `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at)
            VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
         )
-        .bind(userId, code, plan.id, plan.amount, expiresAt, now, now)
+        .bind(userId, code, plan.id, amount, expiresAt, now, now)
         .run();
     } catch (err) {
       if (/UNIQUE/i.test(String(err))) continue;

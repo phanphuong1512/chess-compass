@@ -41,12 +41,18 @@ not retry forever. Only a wrong key, missing configuration or a real server erro
 
 Defined once in `lib/billing/plans.ts`; the pricing page reads them from `GET /api/payments/plans`.
 
-| Plan id | Price | Premium added |
-|---|---|---|
-| `premium_1m` | 20.000đ | 30 days |
-| `premium_6m` | 100.000đ (6 for 5) | 180 days |
-| `premium_12m` | 200.000đ (12 for 10) | 365 days |
-| `premium_lifetime` | 300.000đ | for good |
+| Plan id | Launch price | List price | Premium added |
+|---|---|---|---|
+| `premium_1m` | 20.000đ | 199.000đ | 30 days |
+| `premium_6m` | 100.000đ (6 for 5) | 999.000đ | 180 days |
+| `premium_12m` | 200.000đ (12 for 10) | 1.999.000đ | 365 days |
+| `premium_lifetime` | 300.000đ | 4.990.000đ | for good |
+
+The launch price holds for the first `LAUNCH_SLOTS` (50) distinct users with a paid order
+(`launchSlots()`), then new orders are priced at the list price; anyone who already paid keeps the
+launch price. List prices follow Chessbook Pro, the closest repertoire trainer ($7.99 a month,
+$79.99 a year). An open order keeps the amount it was created with. Orders opened at the same time
+as the 50th payment can still get the launch price, so the count can pass 50 by a few.
 
 Free plan, enforced on the server (a 402 `PREMIUM_REQUIRED` answer opens the upgrade dialog):
 

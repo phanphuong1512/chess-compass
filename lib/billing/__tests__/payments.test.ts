@@ -5,11 +5,11 @@ import path from 'node:path';
 import { wrapNodeSqlite } from '../../db/sqliteAdapter';
 import type { D1DatabaseLike } from '../../db/d1';
 import type { PaymentConfig } from '../config';
-import { createOrder, getOrderStatus, getUserPlan, grantPremium, handleSepayWebhook, hmacSha256Hex, InvalidPlanError } from '../paymentRepository';
+import { createOrder, launchSlots, getOrderStatus, getUserPlan, grantPremium, handleSepayWebhook, hmacSha256Hex, InvalidPlanError } from '../paymentRepository';
 import { recordUsage } from '../usageRepository';
 import { PremiumRequiredError } from '../errors';
 import { recordMoves, upsertRepertoire } from '../../db/studyRepository';
-import { LIFETIME_EXPIRES_AT } from '../plans';
+import { LAUNCH_SLOTS, LIFETIME_EXPIRES_AT, PLANS } from '../plans';
 import { Chess } from 'chess.js';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
@@ -261,4 +261,32 @@ test('13. SePay HMAC-SHA256 signature verification (valid, tampered, expired)', 
   const plan = await getUserPlan(db, 'alice', NOW + 5_000);
   assert.equal(plan.isPremium, true);
   assert.equal(plan.plan, 'premium_1m');
+});
+
+test('launch price holds for the first LAUNCH_SLOTS paying users, then the list price applies', { skip }, async () => {
+  const db = await freshDb();
+  const insertPaid = async (userId: string, i: number) => {
+    await db
+      .prepare('INSERT INTO users (id, email, name, picture, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(userId, `${userId}@example.com`, userId, '', NOW, NOW)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, paid_at, expires_at, created_at, updated_at)
+         VALUES (?, ?, 'premium_1m', 20000, 'paid', ?, ?, ?, ?)`
+      )
+      .bind(userId, `COPAID${String(i).padStart(4, '0')}`, NOW, NOW, NOW, NOW)
+      .run();
+  };
+  for (let i = 0; i < LAUNCH_SLOTS - 1; i++) await insertPaid(`u${i}`, i);
+  assert.deepEqual(await launchSlots(db), { total: LAUNCH_SLOTS, used: LAUNCH_SLOTS - 1, left: 1 });
+  assert.equal((await createOrder(db, 'alice', 'premium_12m', CONFIG, NOW)).amount, PLANS.premium_12m.amount);
+
+  await insertPaid('u-last', 999);
+  assert.equal((await launchSlots(db)).left, 0);
+  // Alice's open order keeps the price it was made with; a new plan is priced at list.
+  assert.equal((await createOrder(db, 'alice', 'premium_12m', CONFIG, NOW + 1)).amount, PLANS.premium_12m.amount);
+  assert.equal((await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW)).amount, PLANS.premium_1m.listAmount);
+  // Someone who already paid during the launch keeps the launch price.
+  assert.equal((await createOrder(db, 'u0', 'premium_6m', CONFIG, NOW)).amount, PLANS.premium_6m.amount);
 });

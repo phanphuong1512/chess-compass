@@ -11,8 +11,14 @@ export type PlanId = 'premium_1m' | 'premium_6m' | 'premium_12m' | 'premium_life
 export interface Plan {
   id: PlanId;
   name: string;
-  /** Whole VND for the whole plan. */
+  /** Whole VND for the whole plan: the launch price, charged while launch slots are left. */
   amount: number;
+  /**
+   * Whole VND list price, set from the market (Chessbook Pro, the closest repertoire trainer:
+   * $7.99 a month, $79.99 a year, about 26,000 VND per USD, rounded down to a 9-ending price).
+   * Shown struck through during the launch and charged once LAUNCH_SLOTS buyers have paid.
+   */
+  listAmount: number;
   /** Days of Premium added per purchase; null = lifetime (never expires). */
   durationDays: number | null;
   /** Months the plan covers, used to show a per-month price and the saving; null for lifetime. */
@@ -26,11 +32,25 @@ export const LIFETIME_EXPIRES_AT = Date.UTC(9999, 11, 31);
 export const MONTHLY_PRICE = 20_000;
 
 export const PLANS: Readonly<Record<PlanId, Plan>> = {
-  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: MONTHLY_PRICE, durationDays: 30, months: 1 },
-  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: MONTHLY_PRICE * 5, durationDays: 180, months: 6 },
-  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: MONTHLY_PRICE * 10, durationDays: 365, months: 12 },
-  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 300_000, durationDays: null, months: null },
+  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: MONTHLY_PRICE, listAmount: 199_000, durationDays: 30, months: 1 },
+  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: MONTHLY_PRICE * 5, listAmount: 999_000, durationDays: 180, months: 6 },
+  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: MONTHLY_PRICE * 10, listAmount: 1_999_000, durationDays: 365, months: 12 },
+  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 300_000, listAmount: 4_990_000, durationDays: null, months: null },
 };
+
+/** Owner (2026-12-11): the launch price holds for the first 50 paying users, then the list price applies. */
+export const LAUNCH_SLOTS = 50;
+
+/** Price charged now: the launch price while slots are left, else the list price. */
+export function priceFor(plan: Pick<Plan, 'amount' | 'listAmount'>, slotsLeft: number): number {
+  return slotsLeft > 0 ? plan.amount : plan.listAmount;
+}
+
+/** Whole-percent cut of the launch price against the list price. */
+export function launchDiscountPercent(plan: Pick<Plan, 'amount' | 'listAmount'>): number {
+  if (plan.listAmount <= 0 || plan.amount >= plan.listAmount) return 0;
+  return Math.floor(((plan.listAmount - plan.amount) / plan.listAmount) * 100);
+}
 
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEATURES, FREE_LIMITS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, perMonth, savingPercent } from '../plans';
+import { FEATURES, FREE_LIMITS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, launchDiscountPercent, perMonth, priceFor, savingPercent } from '../plans';
 import { MAX_ACCOUNTS } from '../../chess/playerAccounts';
 
 test('owner pricing: 20k a month, 6 months for 5, 12 months for 10', () => {
@@ -54,4 +54,14 @@ test('isPremiumAt compares with now', () => {
   assert.ok(isPremiumAt(2000, 1000));
   assert.ok(!isPremiumAt(1000, 1000));
   assert.ok(!isPremiumAt(null, 1000));
+});
+
+test('list prices sit above launch prices; the struck price is the charged one after launch', () => {
+  for (const id of PLAN_IDS) {
+    const p = PLANS[id];
+    assert.ok(p.listAmount > p.amount, id);
+    assert.equal(priceFor(p, 1), p.amount);
+    assert.equal(priceFor(p, 0), p.listAmount);
+  }
+  assert.equal(launchDiscountPercent(PLANS.premium_1m), 89);
 });
