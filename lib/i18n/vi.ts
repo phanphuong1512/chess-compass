@@ -28,7 +28,7 @@ export const vi: Record<string, string> = {
   "Build a transposition-aware opening repertoire, drill it with spaced repetition, and scout opponents from their real games.": "Xây dựng kho khai cuộc có xử lý chuyển thế, luyện nhớ bằng phương pháp ôn tập ngắt quãng, và phân tích đối thủ qua chính các ván đấu thật của họ.",
   "My Repertoire": "Kho khai cuộc",
   "Games": "Ván đấu",
-  "Scout": "Phân tích đối thủ",
+  "Scout": "Phân tích kỳ thủ",
   "Mistake review": "Ôn lỗi sai",
   "Statistics": "Thống kê",
   "Opening Explorer": "Tra cứu khai cuộc",
