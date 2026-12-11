@@ -8,8 +8,8 @@ import { usePopover } from './usePopover';
 
 type Theme = 'light' | 'dark';
 
-/** Country-style code shown before each language, as in most language pickers. */
-const LOCALE_CODES: Record<Locale, string> = { vi: 'VN', en: 'GB' };
+// Language codes (ISO 639-1), not country codes.
+const LOCALE_CODES: Record<Locale, string> = { vi: 'VI', en: 'EN' };
 
 function readTheme(): Theme {
   if (typeof document === 'undefined') return 'dark';
