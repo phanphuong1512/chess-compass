@@ -28,6 +28,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
 import { XP_PER_LEVEL } from '@/lib/progress/xp';
 import { useMyProgress } from './useMyProgress';
+import SidebarPlan from './SidebarPlan';
 
 /** "24k" style numbers for the account card. */
 function compactNumber(n: number, tag: string): string {
@@ -155,6 +156,8 @@ export default function StudySidebar({
             <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} fullWidth text="signin" />
           </div>
         ) : (
+          <>
+          <SidebarPlan user={user} refreshKey={activeTab} onNavigate={onCloseMobile} />
           <div ref={userMenuRef} className="relative">
             {userMenuOpen && (
               <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl">
@@ -264,6 +267,7 @@ export default function StudySidebar({
               <CaretUp size={14} weight="bold" aria-hidden="true" className={`shrink-0 text-rail-fg-2 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
             </button>
           </div>
+          </>
         )}
       </div>
     </aside>

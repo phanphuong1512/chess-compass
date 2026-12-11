@@ -7,6 +7,7 @@ import {
   OAUTH_STATE_MAX_AGE_SECONDS,
 } from '@/lib/auth';
 import { RETURN_TO_COOKIE, safeReturnTo } from '@/lib/auth/returnTo';
+import { safeLoginHint } from '@/lib/auth/lastAccount';
 
 export async function GET(request: NextRequest) {
   const config = await getAuthConfig();
@@ -28,7 +29,10 @@ export async function GET(request: NextRequest) {
   googleAuthUrl.searchParams.set('response_type', 'code');
   googleAuthUrl.searchParams.set('scope', 'openid email profile');
   googleAuthUrl.searchParams.set('state', state);
-  googleAuthUrl.searchParams.set('prompt', 'select_account');
+  // "Continue as …" passes the remembered email: Google skips the account chooser when it can.
+  const loginHint = safeLoginHint(request.nextUrl.searchParams.get('login_hint'));
+  if (loginHint) googleAuthUrl.searchParams.set('login_hint', loginHint);
+  else googleAuthUrl.searchParams.set('prompt', 'select_account');
 
   const response = NextResponse.redirect(googleAuthUrl.toString());
   response.cookies.set({

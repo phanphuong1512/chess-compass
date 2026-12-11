@@ -4,6 +4,16 @@ import { useState, useEffect, useCallback } from 'react';
 import type { AuthUser } from './index';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
+import { rememberLastAccount } from './lastAccount';
+
+/** /api/auth/google with an optional page to come back to and an account to suggest. */
+export function googleSignInUrl(opts: { returnTo?: string; loginHint?: string } = {}): string {
+  const q = new URLSearchParams();
+  if (opts.returnTo && opts.returnTo.startsWith('/')) q.set('returnTo', opts.returnTo);
+  if (opts.loginHint) q.set('login_hint', opts.loginHint);
+  const qs = q.toString();
+  return `/api/auth/google${qs ? `?${qs}` : ''}`;
+}
 
 /** The signed-in user as /api/auth/me returns it, with their plan. */
 export interface MeUser extends AuthUser {
@@ -23,6 +33,9 @@ export function useAuth() {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user || null);
+        if (data.user?.email) {
+          rememberLastAccount({ name: data.user.name || '', email: data.user.email, picture: data.user.picture || '' });
+        }
       } else {
         setUser(null);
       }
@@ -41,8 +54,7 @@ export function useAuth() {
   }, [checkUser]);
 
   const loginWithGoogle = useCallback((returnTo?: string) => {
-    const q = typeof returnTo === 'string' && returnTo.startsWith('/') ? `?returnTo=${encodeURIComponent(returnTo)}` : '';
-    window.location.href = `/api/auth/google${q}`;
+    window.location.href = googleSignInUrl({ returnTo: typeof returnTo === 'string' ? returnTo : undefined });
   }, []);
 
   const logout = useCallback(async () => {

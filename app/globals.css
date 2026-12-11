@@ -358,6 +358,10 @@ cg-board square.current-premove {
  * Google's, not the Scoresheet palette; this is the only place they are used.
  */
 @layer components {
+  /* "Continue as" card (48px + 4px + 20px links) is taller than the plain button: reserve it before hydration. */
+  html[data-last-account] .cc-signin-slot {
+    min-height: 72px;
+  }
   .gsi-material-button {
     -moz-user-select: none;
     -webkit-user-select: none;

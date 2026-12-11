@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 };
 
 // Runs before paint so a stored theme applies without a flash; dark is the default.
-const themeScript = `(function(){try{var t=localStorage.getItem('cc_theme');if(t!=='light'&&t!=='dark'){t='dark'}document.documentElement.dataset.theme=t}catch(e){}})()`;
+const themeScript = `(function(){try{var t=localStorage.getItem('cc_theme');if(t!=='light'&&t!=='dark'){t='dark'}document.documentElement.dataset.theme=t;if(localStorage.getItem('cc_last_account'))document.documentElement.dataset.lastAccount='1'}catch(e){}})()`;
 
 export default async function RootLayout({
   children,

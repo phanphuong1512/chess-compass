@@ -4,10 +4,17 @@ import React from 'react';
 import { Lock, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import GoogleIcon from '@/components/icons/GoogleIcon';
+import { forgetLastAccount, readLastAccount, type LastAccount } from '@/lib/auth/lastAccount';
+import { googleSignInUrl } from '@/lib/auth/useAuth';
 
 /**
  * The one sign-in button, everywhere: Google's own "Sign in with Google" material button
  * (light theme, pill), styled by `.gsi-material-button` in app/globals.css.
+ *
+ * When an account signed in on this device before, it becomes "Continue as {name}" with that
+ * account's picture and email (Google passes it as login_hint, so the chooser is skipped), plus
+ * "Use another account" and "Forget". `.cc-signin-slot` reserves the taller card's height before
+ * hydration (the head script sets `html[data-last-account]`), so nothing jumps on load.
  */
 export function GoogleSignInButton({
   onClick,
@@ -26,22 +33,86 @@ export function GoogleSignInButton({
   disabled?: boolean;
 }) {
   const { t } = useI18n();
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      autoFocus={autoFocus}
-      disabled={disabled}
-      className={`gsi-material-button ${fullWidth ? 'w-full max-w-none' : ''} ${className}`}
-    >
-      <span className="gsi-material-button-state" />
-      <span className={`gsi-material-button-content-wrapper ${fullWidth ? 'justify-center' : ''}`}>
-        <span className="gsi-material-button-icon">
-          <GoogleIcon className="block h-5 w-5" />
+  const [last, setLast] = React.useState<LastAccount | null>(null);
+  React.useEffect(() => {
+    setLast(readLastAccount());
+  }, []);
+
+  if (last) {
+    const display = last.name || last.email;
+    const continueAs = () => {
+      window.location.href = googleSignInUrl({
+        returnTo: `${window.location.pathname}${window.location.search}`,
+        loginHint: last.email,
+      });
+    };
+    return (
+      <div className={`cc-signin-slot ${fullWidth ? 'w-full' : 'inline-block w-full max-w-[19rem] align-top'} ${className}`}>
+        <button
+          type="button"
+          onClick={continueAs}
+          autoFocus={autoFocus}
+          disabled={disabled}
+          className="flex h-12 w-full items-center gap-2.5 rounded-xl border border-[#747775] bg-white px-2.5 text-left text-[#1f1f1f] transition-colors hover:bg-[#f3f4f6] disabled:cursor-default disabled:opacity-60"
+          style={{ fontFamily: "'Roboto', arial, sans-serif" }}
+        >
+          {last.picture ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={last.picture} alt="" width={28} height={28} referrerPolicy="no-referrer" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1a73e8] text-xs font-bold text-white">
+              {display[0].toUpperCase()}
+            </span>
+          )}
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[13px] font-medium">{t('Continue as {name}', { name: display })}</span>
+            <span className="block truncate text-[11px] text-[#5f6368]">{last.email}</span>
+          </span>
+          <GoogleIcon className="block h-[18px] w-[18px] shrink-0" />
+        </button>
+        <span className="mt-1 flex h-5 items-center justify-center gap-3 text-2xs">
+          <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            className="font-medium text-fg-2 underline-offset-2 transition-colors hover:text-fg hover:underline"
+          >
+            {t('Use another account')}
+          </button>
+          <span aria-hidden="true" className="text-fg-3">·</span>
+          <button
+            type="button"
+            onClick={() => {
+              forgetLastAccount();
+              setLast(null);
+            }}
+            className="font-medium text-fg-3 underline-offset-2 transition-colors hover:text-fg hover:underline"
+          >
+            {t('Forget')}
+          </button>
         </span>
-        <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{text === 'signin' ? t('Sign in') : t('Sign in with Google')}</span>
-      </span>
-    </button>
+      </div>
+    );
+  }
+
+  return (
+    <span className={`cc-signin-slot ${fullWidth ? 'block w-full' : 'inline-block align-top'} ${className}`}>
+      <button
+        type="button"
+        onClick={onClick}
+        autoFocus={autoFocus}
+        disabled={disabled}
+        className={`gsi-material-button ${fullWidth ? 'w-full max-w-none' : ''}`}
+      >
+        <span className="gsi-material-button-state" />
+        <span className={`gsi-material-button-content-wrapper ${fullWidth ? 'justify-center' : ''}`}>
+          <span className="gsi-material-button-icon">
+            <GoogleIcon className="block h-5 w-5" />
+          </span>
+          <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{text === 'signin' ? t('Sign in') : t('Sign in with Google')}</span>
+        </span>
+      </button>
+    </span>
   );
 }
 
