@@ -199,7 +199,7 @@ export default function NewRepertoireModal({
                 <div>
                   <h4 className="text-xs font-semibold text-ink">{t('Build it from your games')}</h4>
                   <p className="text-2xs text-fg-2 mt-0.5 leading-snug">
-                    {t('We scan your Lichess or Chess.com games and turn the openings you play most into lines.')}
+                    {t('We scan your Chess.com or Lichess games and turn the openings you play most into lines.')}
                   </p>
                 </div>
               </div>

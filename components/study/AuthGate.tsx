@@ -15,8 +15,11 @@ export function GoogleSignInButton({
   autoFocus,
   fullWidth,
   disabled,
+  text = 'signin_with',
 }: {
   onClick: () => void;
+  /** Google's two label options: "Sign in with Google" or the short "Sign in" for tight spots. */
+  text?: 'signin_with' | 'signin';
   className?: string;
   autoFocus?: boolean;
   fullWidth?: boolean;
@@ -36,7 +39,7 @@ export function GoogleSignInButton({
         <span className="gsi-material-button-icon">
           <GoogleIcon className="block h-5 w-5" />
         </span>
-        <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{t('Sign in with Google')}</span>
+        <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{text === 'signin' ? t('Sign in') : t('Sign in with Google')}</span>
       </span>
     </button>
   );

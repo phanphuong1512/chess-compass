@@ -89,7 +89,7 @@ export default function GamesDashboard({
   const [showAccountsDropdown, setShowAccountsDropdown] = useState(false);
 
   // New account form inside dropdown
-  const [newPlatform, setNewPlatform] = useState<'lichess' | 'chesscom'>('lichess');
+  const [newPlatform, setNewPlatform] = useState<'lichess' | 'chesscom'>('chesscom');
   const [newUsername, setNewUsername] = useState('');
   const [isAddingAccount, setIsAddingAccount] = useState(false);
 
@@ -504,8 +504,8 @@ export default function GamesDashboard({
                         onChange={(e) => setNewPlatform(e.target.value as any)}
                         className="shrink-0 rounded-xl border border-fg/10 bg-canvas px-2 py-1.5 text-xs text-fg outline-none cursor-pointer"
                       >
-                        <option value="lichess">Lichess</option>
                         <option value="chesscom">Chess.com</option>
+                        <option value="lichess">Lichess</option>
                       </select>
 
                       <input
@@ -542,7 +542,7 @@ export default function GamesDashboard({
         <section aria-labelledby="games-connect-h" className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-6 sm:p-8">
           <h3 id="games-connect-h" className="font-narrow text-xl font-bold text-fg">{t('Connect your chess account')}</h3>
           <p className="mt-1.5 text-sm text-fg-2">
-            {t('Enter your Lichess or Chess.com username. Your recent games are pulled in and checked against your repertoire.')}
+            {t('Enter your Chess.com or Lichess username. Your recent games are pulled in and checked against your repertoire.')}
           </p>
           <form
             className="mt-5 space-y-3"
@@ -552,7 +552,7 @@ export default function GamesDashboard({
             }}
           >
             <div role="group" aria-label={t('Platform')} className="grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1">
-              {(['lichess', 'chesscom'] as const).map((pl) => {
+              {(['chesscom', 'lichess'] as const).map((pl) => {
                 const active = newPlatform === pl;
                 return (
                   <button
@@ -656,8 +656,8 @@ export default function GamesDashboard({
           className="rounded-xl border border-fg/10 bg-surface px-3 py-1.5 text-xs text-fg hover:text-fg outline-none cursor-pointer"
         >
           <option value="all">{t('Platform')}</option>
-          <option value="lichess">Lichess</option>
           <option value="chesscom">Chess.com</option>
+          <option value="lichess">Lichess</option>
         </select>
 
         {/* Filter: Time Control */}

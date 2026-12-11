@@ -306,32 +306,11 @@ export default function OnboardingView({
                     {t('Let’s see what your games say')}
                   </h1>
                   <p className="max-w-[52ch] text-sm text-fg-2 leading-relaxed">
-                    {t('Enter your Lichess or Chess.com username to scan recent public games, spot the openings costing you points, and choose what to train first.')}
+                    {t('Enter your Chess.com or Lichess username to scan recent public games, spot the openings costing you points, and choose what to train first.')}
                   </p>
                 </div>
 
                 <div className="space-y-3.5">
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-fg-2">{t('Lichess username')}</span>
-                    <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
-                      <span className="flex items-center pr-2.5 border-r border-line text-fg">
-                        <LichessLogoIcon size={19} />
-                      </span>
-                      <input
-                        type="text"
-                        value={lichessUsername}
-                        onChange={(e) => {
-                          setLichessUsername(e.target.value);
-                          setErrorMessage(null);
-                        }}
-                        placeholder={t('e.g. DrNykterstein')}
-                        autoComplete="off"
-                        spellCheck={false}
-                        className="w-full bg-transparent text-sm sm:text-base font-medium text-fg placeholder:text-fg-3 outline-none"
-                      />
-                    </div>
-                  </label>
-
                   <label className="block space-y-1.5">
                     <span className="text-xs font-medium text-fg-2">{t('Chess.com username')}</span>
                     <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
@@ -346,6 +325,27 @@ export default function OnboardingView({
                           setErrorMessage(null);
                         }}
                         placeholder={t('e.g. MagnusCarlsen')}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="w-full bg-transparent text-sm sm:text-base font-medium text-fg placeholder:text-fg-3 outline-none"
+                      />
+                    </div>
+                  </label>
+
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-fg-2">{t('Lichess username')}</span>
+                    <div className="flex items-center gap-3 rounded-full border border-line bg-sunken px-4 py-2.5 transition-colors focus-within:border-ink hover:border-line-strong">
+                      <span className="flex items-center pr-2.5 border-r border-line text-fg">
+                        <LichessLogoIcon size={19} />
+                      </span>
+                      <input
+                        type="text"
+                        value={lichessUsername}
+                        onChange={(e) => {
+                          setLichessUsername(e.target.value);
+                          setErrorMessage(null);
+                        }}
+                        placeholder={t('e.g. DrNykterstein')}
                         autoComplete="off"
                         spellCheck={false}
                         className="w-full bg-transparent text-sm sm:text-base font-medium text-fg placeholder:text-fg-3 outline-none"

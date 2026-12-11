@@ -452,7 +452,7 @@ export default function RepertoireDashboard({
                 {t('Your repertoire library is empty')}
               </h3>
               <p className="text-sm text-fg-2 leading-relaxed">
-                {t('Add a curated opening course from the Library, build one directly from your Lichess or Chess.com games, or import your own PGN.')}
+                {t('Add a curated opening course from the Library, build one directly from your Chess.com or Lichess games, or import your own PGN.')}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">

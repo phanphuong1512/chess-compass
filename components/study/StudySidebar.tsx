@@ -149,7 +149,7 @@ export default function StudySidebar({
 
         {/* Account */}
         {!user ? (
-          <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} fullWidth />
+          <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} fullWidth text="signin" />
         ) : (
           <div ref={userMenuRef} className="relative">
             <button

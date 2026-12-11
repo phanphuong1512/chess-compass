@@ -100,7 +100,7 @@ export default function BuildFromGamesModal({
     const chesscom = chesscomUsername.trim();
 
     if (!lichess && !chesscom) {
-      setError(t('Enter at least one Lichess or Chess.com username.'));
+      setError(t('Enter at least one Chess.com or Lichess username.'));
       return;
     }
 
@@ -553,43 +553,7 @@ export default function BuildFromGamesModal({
 
               {/* Input Cards */}
               <div className="space-y-3 mb-4">
-                {/* 1. Lichess Username Card */}
-                <div
-                  className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
-                    lichessUsername.trim()
-                      ? 'border-win/40 bg-canvas'
-                      : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
-                  }`}
-                >
-                  {/* Official Lichess Icon Circle */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg/5 border border-fg/10 text-fg">
-                    <LichessLogoIcon size={22} />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <span className="block text-2xs font-bold text-fg-2">
-                      {t('LICHESS USERNAME')}
-                    </span>
-                    <input
-                      type="text"
-                      value={lichessUsername}
-                      onChange={(e) => setLichessUsername(e.target.value)}
-                      placeholder={t('e.g. magnuscarlsen')}
-                      disabled={isAnalyzing}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
-                      className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
-                    />
-                  </div>
-
-                  {/* Green Checkmark Badge */}
-                  {lichessUsername.trim() && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
-                      <Check className="h-4 w-4" />
-                    </div>
-                  )}
-                </div>
-
-                {/* 2. Chess.com Username Card */}
+                {/* 1. Chess.com Username Card */}
                 <div
                   className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
                     chesscomUsername.trim()
@@ -619,6 +583,42 @@ export default function BuildFromGamesModal({
 
                   {/* Green Checkmark Badge */}
                   {chesscomUsername.trim() && (
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
+                      <Check className="h-4 w-4" />
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Lichess Username Card */}
+                <div
+                  className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
+                    lichessUsername.trim()
+                      ? 'border-win/40 bg-canvas'
+                      : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
+                  }`}
+                >
+                  {/* Official Lichess Icon Circle */}
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg/5 border border-fg/10 text-fg">
+                    <LichessLogoIcon size={22} />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <span className="block text-2xs font-bold text-fg-2">
+                      {t('LICHESS USERNAME')}
+                    </span>
+                    <input
+                      type="text"
+                      value={lichessUsername}
+                      onChange={(e) => setLichessUsername(e.target.value)}
+                      placeholder={t('e.g. magnuscarlsen')}
+                      disabled={isAnalyzing}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
+                      className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
+                    />
+                  </div>
+
+                  {/* Green Checkmark Badge */}
+                  {lichessUsername.trim() && (
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
                       <Check className="h-4 w-4" />
                     </div>
