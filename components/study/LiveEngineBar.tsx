@@ -370,7 +370,7 @@ export default function LiveEngineBar({
   orientation = 'white',
   engine: externalEngine,
   onPlayMoves,
-  defaultEnabled = true,
+  defaultEnabled = false,
   defaultShowLines = false,
   readOnly = false,
   showToggle = true,

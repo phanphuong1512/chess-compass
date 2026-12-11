@@ -36,7 +36,7 @@ export const PREVIEW_BOARD_BOUNDS = {
   step: 20,
 };
 
-const SETTINGS_STORAGE_KEY = 'cc_live_engine_settings';
+const SETTINGS_STORAGE_KEY = 'cc_live_engine_settings_v2';
 const SETTINGS_SYNC_EVENT = 'cc-engine-settings-sync';
 
 export interface FormattedPvMove {

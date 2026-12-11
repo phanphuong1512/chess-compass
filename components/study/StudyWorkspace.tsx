@@ -123,6 +123,10 @@ import {
   type BoardArrow,
   type BuilderArrowOptions,
 } from '@/lib/chess/builderArrows';
+import {
+  canonicalOpeningFamilyName,
+  findMatchingFamilyRepertoire,
+} from '@/lib/chess/openingFamily';
 import type { IndexedOpponentSample } from '@/lib/chess/opponentScout';
 import { db } from '@/lib/db/index';
 import {
@@ -828,7 +832,7 @@ export default function StudyWorkspace() {
     setIsTraining(true);
   }, []);
 
-  // Create repertoire handler with full PGN import support
+  // Create repertoire handler with full PGN import + same-family chapter merge support
   const handleCreateNewRepertoire = useCallback(
     async (repData: {
       name: string;
@@ -838,23 +842,43 @@ export default function StudyWorkspace() {
       pgnText?: string;
     }) => {
       try {
-        const newRep: Repertoire = {
-          id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          name: repData.name,
-          color: repData.color,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          description: `Custom ${repData.color} repertoire`,
-        };
-        await createRepertoireInD1(newRep);
+        const existing = findMatchingFamilyRepertoire(repertoires, repData.name, repData.color);
+        const hasMoves = Boolean((repData.pgnText && repData.pgnText.trim()) || repData.firstMove);
 
-        // If PGN text is provided, parse and import all moves into the repertoire!
+        let targetRep: Repertoire;
+        if (existing && hasMoves) {
+          targetRep = existing;
+        } else {
+          targetRep = {
+            id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            name: repData.name,
+            color: repData.color,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            description: `Custom ${repData.color} repertoire`,
+          };
+          await createRepertoireInD1(targetRep);
+        }
+
+        // If PGN text is provided, parse and import all moves into the target repertoire!
         let nextBoardFen = STARTING_FEN;
         let nextHistory: RepertoireEdge[] = [];
 
+        const existingRepEdges = existing
+          ? allEdges.filter((e) => e.repertoireId === targetRep.id)
+          : [];
+        const seenEdgeKeys = new Set(
+          existingRepEdges.map((e) => `${e.fromNodeId}:${e.san}:${e.toNodeId}`)
+        );
+        const existingCardIds = new Set(
+          allCards
+            .filter((c) => !c.repertoireId || c.repertoireId === targetRep.id)
+            .map((c) => c.id)
+        );
+
         if (repData.pgnText && repData.pgnText.trim()) {
-          const tempDag = new RepertoireDAG();
-          const { nodes, edges } = await importPgnToRepertoireDAG(repData.pgnText, newRep.id, tempDag);
+          const tempDag = new RepertoireDAG(allNodes, existingRepEdges);
+          const { nodes, edges } = await importPgnToRepertoireDAG(repData.pgnText, targetRep.id, tempDag);
 
           const rootNodeId = fenToNodeId(STARTING_FEN);
           if (!nodes.some((n) => n.id === rootNodeId)) {
@@ -872,7 +896,6 @@ export default function StudyWorkspace() {
             sortOrder: number;
             annotation?: MoveAnnotation;
           }> = [];
-          const seenEdgeKeys = new Set<string>();
 
           for (let idx = 0; idx < edges.length; idx++) {
             const e = edges[idx];
@@ -881,7 +904,11 @@ export default function StudyWorkspace() {
             seenEdgeKeys.add(eKey);
 
             await db.edges.put(e);
-            await db.cards.put(createCard(e.toNodeId, newRep.id));
+            const cardId = makeCardId(e.toNodeId, targetRep.id);
+            if (!existingCardIds.has(cardId)) {
+              existingCardIds.add(cardId);
+              await db.cards.put(createCard(e.toNodeId, targetRep.id));
+            }
 
             const nodeBefore = tempDag.getNode(e.fromNodeId);
             const nodeAfter = tempDag.getNode(e.toNodeId);
@@ -891,39 +918,45 @@ export default function StudyWorkspace() {
                 toFen: nodeAfter.fen,
                 san: e.san,
                 uci: e.uci,
-                sortOrder: e.sortOrder ?? idx,
+                sortOrder: e.sortOrder ?? existingRepEdges.length + idx,
                 annotation: e.annotation,
               });
             }
           }
 
           if (movesToSave.length > 0) {
-            await batchRecordMovesInD1(movesToSave, newRep.id);
+            await batchRecordMovesInD1(movesToSave, targetRep.id);
           }
         } else if (repData.firstMove) {
-          const tempDag = new RepertoireDAG();
-          const { node, edge } = tempDag.addMove(STARTING_FEN, repData.firstMove, newRep.id);
+          const tempDag = new RepertoireDAG(allNodes, existingRepEdges);
+          const { node, edge } = tempDag.addMove(STARTING_FEN, repData.firstMove, targetRep.id);
+          const eKey = `${edge.fromNodeId}:${edge.san}:${edge.toNodeId}`;
           const rootNode = tempDag.getNode(fenToNodeId(STARTING_FEN));
           if (rootNode) await db.nodes.put(rootNode);
           await db.nodes.put(node);
-          await db.edges.put(edge);
-          await db.cards.put(createCard(edge.toNodeId, newRep.id));
+
+          if (!seenEdgeKeys.has(eKey)) {
+            await db.edges.put(edge);
+            const cardId = makeCardId(edge.toNodeId, targetRep.id);
+            if (!existingCardIds.has(cardId)) {
+              await db.cards.put(createCard(edge.toNodeId, targetRep.id));
+            }
+            await recordMoveInD1({
+              fromFen: STARTING_FEN,
+              toFen: node.fen,
+              san: edge.san,
+              uci: edge.uci,
+              repertoireId: targetRep.id,
+              sortOrder: existingRepEdges.length,
+            });
+          }
 
           nextBoardFen = node.fen;
           nextHistory = [edge];
-
-          await recordMoveInD1({
-            fromFen: STARTING_FEN,
-            toFen: node.fen,
-            san: edge.san,
-            uci: edge.uci,
-            repertoireId: newRep.id,
-            sortOrder: 0,
-          });
         }
 
         await refreshDatabase();
-        setActiveRepertoireId(newRep.id);
+        setActiveRepertoireId(targetRep.id);
         setOrientation(repData.color);
         setCurrentFen(nextBoardFen);
         setMoveHistory(nextHistory);
@@ -935,7 +968,7 @@ export default function StudyWorkspace() {
         console.error('Failed to create repertoire:', err);
       }
     },
-    [refreshDatabase, navigateToTab]
+    [repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
   );
 
   // Merge PGN into an existing repertoire (Chessbook Import & Merge flow)
@@ -1007,23 +1040,42 @@ export default function StudyWorkspace() {
     [allNodes, allEdges, allCards, refreshDatabase]
   );
 
-  // Add course from library (supports multi-variation PGN courses!)
+  // Add course from library (auto-merges variations of the same opening family as chapters!)
   const handleAddLibraryCourse = useCallback(
     async (course: any) => {
       try {
-        const newRep: Repertoire = {
-          id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          name: course.title,
-          color: course.color,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          description: course.description,
-        };
-        await createRepertoireInD1(newRep);
+        const existing = findMatchingFamilyRepertoire(repertoires, course.title, course.color);
+        let targetRep: Repertoire;
+
+        if (existing) {
+          targetRep = existing;
+        } else {
+          targetRep = {
+            id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            name: canonicalOpeningFamilyName(course.title),
+            color: course.color,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            description: course.description,
+          };
+          await createRepertoireInD1(targetRep);
+        }
+
+        const existingRepEdges = existing
+          ? allEdges.filter((e) => e.repertoireId === targetRep.id)
+          : [];
+        const seenEdgeKeys = new Set(
+          existingRepEdges.map((e) => `${e.fromNodeId}:${e.san}:${e.toNodeId}`)
+        );
+        const existingCardIds = new Set(
+          allCards
+            .filter((c) => !c.repertoireId || c.repertoireId === targetRep.id)
+            .map((c) => c.id)
+        );
 
         if (course.pgn && typeof course.pgn === 'string' && course.pgn.trim()) {
-          const tempDag = new RepertoireDAG();
-          const { nodes, edges } = await importPgnToRepertoireDAG(course.pgn, newRep.id, tempDag);
+          const tempDag = new RepertoireDAG(allNodes, existingRepEdges);
+          const { nodes, edges } = await importPgnToRepertoireDAG(course.pgn, targetRep.id, tempDag);
           for (const n of nodes) await db.nodes.put(n);
           const movesToSave: Array<{
             fromFen: string;
@@ -1035,8 +1087,16 @@ export default function StudyWorkspace() {
           }> = [];
           for (let idx = 0; idx < edges.length; idx++) {
             const e = edges[idx];
+            const eKey = `${e.fromNodeId}:${e.san}:${e.toNodeId}`;
+            if (seenEdgeKeys.has(eKey)) continue;
+            seenEdgeKeys.add(eKey);
+
             await db.edges.put(e);
-            await db.cards.put(createCard(e.toNodeId, newRep.id));
+            const cardId = makeCardId(e.toNodeId, targetRep.id);
+            if (!existingCardIds.has(cardId)) {
+              existingCardIds.add(cardId);
+              await db.cards.put(createCard(e.toNodeId, targetRep.id));
+            }
             const nb = tempDag.getNode(e.fromNodeId);
             const na = tempDag.getNode(e.toNodeId);
             if (nb && na) {
@@ -1045,13 +1105,13 @@ export default function StudyWorkspace() {
                 toFen: na.fen,
                 san: e.san,
                 uci: e.uci,
-                sortOrder: e.sortOrder ?? idx,
+                sortOrder: e.sortOrder ?? existingRepEdges.length + idx,
                 annotation: e.annotation,
               });
             }
           }
           if (movesToSave.length > 0) {
-            await batchRecordMovesInD1(movesToSave, newRep.id);
+            await batchRecordMovesInD1(movesToSave, targetRep.id);
           }
         } else {
           const currentChess = new Chess();
@@ -1066,14 +1126,14 @@ export default function StudyWorkspace() {
                 toFen,
                 san: moveRes.san,
                 uci: moveRes.from + moveRes.to,
-                repertoireId: newRep.id,
+                repertoireId: targetRep.id,
               });
             }
           }
         }
 
         await refreshDatabase();
-        setActiveRepertoireId(newRep.id);
+        setActiveRepertoireId(targetRep.id);
         setOrientation(course.color);
         setCurrentFen(STARTING_FEN);
         setMoveHistory([]);
@@ -1085,7 +1145,86 @@ export default function StudyWorkspace() {
         console.error('Add library course error:', err);
       }
     },
-    [refreshDatabase, navigateToTab]
+    [repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
+  );
+
+  // Merge duplicate same-family repertoires into chapters of a single root repertoire
+  const handleMergeRepertoires = useCallback(
+    async (targetId: string, sourceIds: string[]) => {
+      if (sourceIds.length === 0) return;
+      try {
+        const nodesById = new Map(allNodes.map((n) => [n.id, n]));
+        const targetEdges = allEdges.filter((e) => e.repertoireId === targetId);
+        const seenKeys = new Set(
+          targetEdges.map((e) => `${e.fromNodeId}:${e.san}:${e.toNodeId}`)
+        );
+        const existingCardIds = new Set(
+          allCards
+            .filter((c) => !c.repertoireId || c.repertoireId === targetId)
+            .map((c) => c.id)
+        );
+
+        const movesToSave: Array<{
+          fromFen: string;
+          toFen: string;
+          san: string;
+          uci: string;
+          sortOrder: number;
+          annotation?: MoveAnnotation;
+        }> = [];
+        let nextSort = targetEdges.length;
+
+        const sourceEdges = allEdges.filter((e) => sourceIds.includes(e.repertoireId));
+        for (const e of sourceEdges) {
+          const key = `${e.fromNodeId}:${e.san}:${e.toNodeId}`;
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+
+          const mergedEdge: RepertoireEdge = {
+            ...e,
+            repertoireId: targetId,
+            sortOrder: nextSort++,
+          };
+          await db.edges.put(mergedEdge);
+
+          const cardId = makeCardId(e.toNodeId, targetId);
+          if (!existingCardIds.has(cardId)) {
+            existingCardIds.add(cardId);
+            await db.cards.put(createCard(e.toNodeId, targetId));
+          }
+
+          const nb = nodesById.get(e.fromNodeId);
+          const na = nodesById.get(e.toNodeId);
+          if (nb && na) {
+            movesToSave.push({
+              fromFen: nb.fen,
+              toFen: na.fen,
+              san: e.san,
+              uci: e.uci,
+              sortOrder: mergedEdge.sortOrder,
+              annotation: e.annotation,
+            });
+          }
+        }
+
+        if (movesToSave.length > 0) {
+          await batchRecordMovesInD1(movesToSave, targetId);
+        }
+
+        for (const sourceId of sourceIds) {
+          await deleteRepertoireFromD1(sourceId);
+          await db.cards.where('repertoireId').equals(sourceId).delete();
+        }
+
+        if (activeRepertoireId && sourceIds.includes(activeRepertoireId)) {
+          setActiveRepertoireId(targetId);
+        }
+        await refreshDatabase();
+      } catch (err) {
+        console.error('Failed to merge repertoires:', err);
+      }
+    },
+    [allNodes, allEdges, allCards, activeRepertoireId, refreshDatabase]
   );
 
   // Chapter selection from RepertoireDetail
@@ -1800,6 +1939,7 @@ export default function StudyWorkspace() {
                   setTrainingFilterNodeIds(null);
                   setIsTraining(true);
                 }}
+                onMergeRepertoires={handleMergeRepertoires}
               />
             ) : viewMode === 'board' && activeRepertoire ? (
               <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">

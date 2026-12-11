@@ -2626,4 +2626,7 @@ export const vi: Record<string, string> = {
   "Look for timely pawn breaks (...c5, ...d5, or ...e5) to activate rooks and counter-attack overextended squares.": "Tìm thời cơ đột phá tốt (...c5, ...d5 hoặc ...e5) để kích hoạt Xe và phản công vào các ô dâng cao quá mức.",
   "Consolidate any weak/backward pawns, trade off White’s strongest attacking piece, and keep king safety sealed.": "Củng cố các tốt yếu/tụt hậu, đổi quân tấn công nguy hiểm nhất của Trắng và giữ kín an toàn Vua.",
   "Turn on Engine to show community database and engine arrows": "Bật Engine để hiển thị mũi tên từ database cộng đồng và máy phân tích",
+  "Same-family repertoires found: {names}. Branches belong together as chapters in one repertoire.": "Phát hiện nhiều kho cùng họ khai cuộc: {names}. Các biến con nên gộp thành chương trong cùng một kho.",
+  "Merge into chapters": "Gộp thành các chương",
+  "Merging…": "Đang gộp…",
 };

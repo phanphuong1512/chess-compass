@@ -3,10 +3,11 @@
 import type { Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
-import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus } from 'lucide-react';
+import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus, GitMerge } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { cardMix, drillCards, drillTargets, dueForecast, lastReviewedAt } from '@/lib/fsrs/dashboard';
+import { findDuplicateFamilyGroups } from '@/lib/chess/openingFamily';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
 import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 
@@ -22,6 +23,7 @@ interface RepertoireDashboardProps {
   onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
   onStartReview?: (repertoireId?: string) => void;
   onDrillMistakes?: () => void;
+  onMergeRepertoires?: (targetId: string, sourceIds: string[]) => Promise<void>;
 }
 
 export default function RepertoireDashboard({
@@ -36,9 +38,13 @@ export default function RepertoireDashboard({
   onOpenPgnModal,
   onStartReview,
   onDrillMistakes,
+  onMergeRepertoires,
 }: RepertoireDashboardProps) {
   const { t, tp, tag } = useI18n();
   const [showGettingStarted, setShowGettingStarted] = useState(true);
+  const [merging, setMerging] = useState(false);
+
+  const duplicateGroups = useMemo(() => findDuplicateFamilyGroups(repertoires), [repertoires]);
 
   // Group repertoires by White and Black
   const whiteReps = useMemo(() => repertoires.filter((r) => r.color === 'white'), [repertoires]);
@@ -406,6 +412,39 @@ export default function RepertoireDashboard({
             )}
           </div>
         </div>
+        {duplicateGroups.length > 0 && onMergeRepertoires && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+            <div className="flex items-center gap-2.5 text-xs text-fg-2">
+              <GitMerge className="h-4 w-4 shrink-0 text-ink" aria-hidden="true" />
+              <span>
+                {t('Same-family repertoires found: {names}. Branches belong together as chapters in one repertoire.', {
+                  names: duplicateGroups.map((g) => g.primary.name).join(', '),
+                })}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={merging}
+              onClick={async () => {
+                setMerging(true);
+                try {
+                  for (const g of duplicateGroups) {
+                    await onMergeRepertoires(
+                      g.primary.id,
+                      g.duplicates.map((d) => d.id)
+                    );
+                  }
+                } finally {
+                  setMerging(false);
+                }
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-60 cursor-pointer"
+            >
+              <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{merging ? t('Merging…') : t('Merge into chapters')}</span>
+            </button>
+          </div>
+        )}
         {repertoires.length === 0 ? (
           <section className="rounded-2xl border border-dashed border-line-strong bg-surface p-6 sm:p-8 text-center space-y-4">
             <div className="mx-auto max-w-md space-y-1.5">
