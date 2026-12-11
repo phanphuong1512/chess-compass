@@ -75,70 +75,26 @@ function priceParts(locale: Parameters<typeof formatVnd>[0], amount: number): { 
   return m ? { num: m[1], unit: m[2] } : { num: full, unit: '' };
 }
 
-type TierFeature = { label: string; on: boolean };
+type Tone = { tile: string; eyebrow: string; price: string; button: string };
+const FREE_TONE: Tone = { tile: 'bg-fg/[0.06] text-fg-2', eyebrow: 'text-fg-3', price: 'text-fg', button: '' };
+const PREMIUM_TONE: Tone = { tile: 'bg-ink/15 text-ink', eyebrow: 'text-ink', price: 'text-ink', button: 'border border-ink/60 text-ink hover:bg-ink/10' };
+const FEATURED_TONE: Tone = { tile: 'bg-ink text-on-ink', eyebrow: 'text-ink', price: 'text-ink', button: 'bg-ink text-on-ink hover:bg-ink-strong' };
+const LIFETIME_TONE: Tone = { tile: 'bg-warn/15 text-warn', eyebrow: 'text-warn', price: 'text-warn', button: 'bg-warn text-canvas hover:opacity-90' };
 
-const FREE_FEATURES: TierFeature[] = [
-  { label: tk('500 repertoire lines'), on: true },
-  { label: tk('Unlimited spaced-repetition reviews'), on: true },
-  { label: tk('2 linked game accounts'), on: true },
-  { label: tk('5 scouting analyses a month'), on: true },
-  { label: tk('10 Stockfish game reviews a month'), on: true },
-  { label: tk('Courses, puzzles and endgames'), on: true },
-  { label: tk('Unlimited repertoire'), on: false },
-  { label: tk('Unlimited scouting and reviews'), on: false },
+const ROWS: Array<{ id: PlanId | 'free'; Icon: LucideIcon; title: string; eyebrow: string; tone: Tone; featured?: boolean }> = [
+  { id: 'free', Icon: Rocket, title: tk('Free'), eyebrow: tk('Basic'), tone: FREE_TONE },
+  { id: 'premium_1m', Icon: Zap, title: tk('1 month'), eyebrow: tk('Premium'), tone: PREMIUM_TONE },
+  { id: 'premium_6m', Icon: Zap, title: tk('6 months'), eyebrow: tk('Premium'), tone: PREMIUM_TONE },
+  { id: 'premium_12m', Icon: Crown, title: tk('12 months'), eyebrow: tk('Premium'), tone: FEATURED_TONE, featured: true },
+  { id: 'premium_lifetime', Icon: InfinityIcon, title: tk('Lifetime'), eyebrow: tk('Premium'), tone: LIFETIME_TONE },
 ];
 
-const PREMIUM_FEATURES: string[] = [
-  tk('No cap on repertoire lines'),
-  tk('Up to 10 linked game accounts'),
-  tk('Scout as many opponents as you like'),
-  tk('Stockfish review for every game you play'),
-  tk('Everything in the free plan'),
-];
-
-const LIFETIME_FEATURES: string[] = [
-  tk('Everything in Premium, for good'),
-  tk('Every future Premium feature included'),
-  tk('No renewals to remember'),
-  tk('One payment, no expiry date'),
-];
-
-
-function FeatureList({ items, tone }: { items: TierFeature[]; tone: string }) {
-  const { t } = useI18n();
-  return (
-    <ul className="space-y-2.5">
-      {items.map(({ label, on }) => (
-        <li key={label} className={`flex items-start gap-2 text-[13px] leading-5 ${on ? 'text-fg' : 'text-fg-3'}`}>
-          {on ? (
-            <Check size={16} strokeWidth={2.5} className={`mt-0.5 shrink-0 ${tone}`} aria-label={t('Included')} />
-          ) : (
-            <X size={16} className="mt-0.5 shrink-0 text-fg-3" aria-label={t('Not included')} />
-          )}
-          <span>{t(label)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Big price, the struck reference price and the unit on one baseline. */
-function Price({ amount, full, unit, tone }: { amount: number; full?: number | null; unit?: string; tone: string }) {
-  const { locale } = useI18n();
+/** "19k", "1,999tr": short prices for tight rows. */
+function shortVnd(locale: Parameters<typeof formatVnd>[0], n: number): string {
   const loc = locale === 'vi' ? 'vi-VN' : 'en-US';
-  const short = (n: number) =>
-    n >= 1_000_000 && n % 1000 === 0
-      ? `${(n / 1_000_000).toLocaleString(loc, { maximumFractionDigits: 3 })}${locale === 'vi' ? 'tr' : 'M'}`
-      : n >= 1000 && n % 1000 === 0
-        ? `${(n / 1000).toLocaleString(loc)}k`
-        : formatVnd(locale, n);
-  return (
-    <p className="mt-1 flex h-10 flex-wrap items-baseline gap-x-2">
-      <span className={`font-narrow text-3xl font-bold leading-none tabular-nums ${tone}`}>{amount === 0 ? formatVnd(locale, 0) : short(amount)}</span>
-      {full ? <span className="text-sm font-semibold tabular-nums text-fg-3 line-through decoration-[1.5px]">{short(full)}</span> : null}
-      {unit ? <span className="text-sm text-fg-2">{unit}</span> : null}
-    </p>
-  );
+  if (n >= 1_000_000 && n % 1000 === 0) return `${(n / 1_000_000).toLocaleString(loc, { maximumFractionDigits: 3 })}${locale === 'vi' ? 'tr' : 'M'}`;
+  if (n >= 1000 && n % 1000 === 0) return `${(n / 1000).toLocaleString(loc)}k`;
+  return formatVnd(locale, n);
 }
 
 const PROMISES: Array<{ Icon: LucideIcon; label: string }> = [
@@ -210,42 +166,33 @@ export default function PricingView() {
     setCheckout(id);
   };
 
-  const BuyButton = ({ plan, className }: { plan: Plan; className: string }) => (
-    <div className="mt-auto pt-5">
-      <button
-        type="button"
-        onClick={() => buy(plan.id)}
-        disabled={!data || !data.checkoutOpen || Boolean(user?.isLifetime)}
-        className={`group h-10 w-full whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-      >
-        <span className="inline-flex items-center justify-center gap-1.5">
-          {!data ? (
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          ) : !data.checkoutOpen ? (
-            t('Payments open soon')
-          ) : !user ? (
-            t('Sign in to buy')
-          ) : (
-            <>
-              {t('Buy now')}
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </>
-          )}
-        </span>
-      </button>
-    </div>
+  const RowBuy = ({ plan, className }: { plan: Plan; className: string }) => (
+    <button
+      type="button"
+      onClick={() => buy(plan.id)}
+      disabled={!data || !data.checkoutOpen || Boolean(user?.isLifetime)}
+      title={data && !data.checkoutOpen ? t('Payments open soon') : undefined}
+      className={`group flex h-9 w-full items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+    >
+      {!data ? (
+        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+      ) : !data.checkoutOpen ? (
+        t('Opening soon')
+      ) : !user ? (
+        t('Sign in')
+      ) : (
+        <>
+          {t('Buy now')}
+          <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </>
+      )}
+    </button>
   );
 
   const premiumUntil =
     user?.isPremium && user.premiumExpiresAt && !user.isLifetime
       ? new Date(user.premiumExpiresAt).toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
       : null;
-
-  const PAID: Array<{ id: PlanId; Icon: LucideIcon; title: string; note: string; featured?: boolean }> = [
-    { id: 'premium_1m', Icon: Zap, title: tk('1 month'), note: tk('Try Premium for a month, no automatic renewal.') },
-    { id: 'premium_6m', Icon: Zap, title: tk('6 months'), note: tk('Half a year of preparation, one month on us.') },
-    { id: 'premium_12m', Icon: Crown, title: tk('12 months'), note: tk('A full season of preparation, two months on us.'), featured: true },
-  ];
 
   return (
     <div className="w-full">
@@ -277,135 +224,93 @@ export default function PricingView() {
         </div>
       )}
 
-      {/* Five cards need more room than the page gutter leaves at xl, so the grid reaches into it. */}
-      <div className="mx-auto mt-8 grid max-w-7xl items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:-mx-20 xl:grid-cols-5 2xl:mx-auto">
-        {/* Free */}
-        <article className="relative flex flex-col rounded-2xl border border-line bg-surface p-5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-fg/[0.06] text-fg-2">
-            <Rocket size={20} aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 font-narrow text-xl font-bold text-fg">
-            <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">{t('Basic')}</span>
-            {t('Free')}
-          </h2>
-          <Price amount={0} tone="text-fg" />
-          <p className="mt-1 sm:min-h-[3.75rem] text-xs leading-5 text-fg-2">{t('Everything you need to start a repertoire.')}</p>
-          <div className="my-4 border-t border-line" />
-          <FeatureList items={FREE_FEATURES} tone="text-ink" />
-          <div className="mt-auto pt-5">
-            <button type="button" disabled className="h-10 w-full rounded-full bg-fg/[0.06] text-sm font-bold text-fg-3">
-              {user && !user.isPremium ? t('Your current plan') : t('Free forever')}
-            </button>
-          </div>
-        </article>
-
-        {/* Premium, one card per duration */}
-        {PAID.map(({ id, Icon, title, note, featured }) => {
-          const plan = planOf(id);
-          const gift = freeMonths(plan);
-          const pm = perMonth({ amount: priceOf(plan), months: plan.months });
-          return (
-            <article
-              key={id}
-              className={`relative flex flex-col rounded-2xl bg-surface p-5 ${featured ? "order-first border-2 border-ink sm:order-none" : "border border-line"}`}
-            >
-              {featured && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-on-ink">
-                  {t('Best value')}
-                </span>
-              )}
-              <div className="flex items-start justify-between gap-2">
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${featured ? 'bg-ink text-on-ink' : 'bg-ink/15 text-ink'}`}>
-                  <Icon size={20} aria-hidden="true" />
-                </span>
-                {launchOn && launchDiscountPercent(plan) > 0 && (
-                  <span className="rounded-full bg-win/15 px-2 py-0.5 text-xs font-bold tabular-nums text-win">−{launchDiscountPercent(plan)}%</span>
+      {/* Plans on the left as rows, Free vs Premium on the right; both reach into the page gutter at xl. */}
+      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:-mx-16 2xl:mx-auto">
+        <div className="min-w-0 space-y-2.5" aria-label={t('Plans')}>
+          {ROWS.map(({ id, Icon, title, eyebrow, tone, featured }) => {
+            const plan = id === 'free' ? null : planOf(id);
+            const price = plan ? priceOf(plan) : 0;
+            const pm = plan && plan.months && plan.months > 1 ? perMonth({ amount: price, months: plan.months }) : null;
+            const gift = plan ? freeMonths(plan) : 0;
+            const cut = plan && launchOn ? launchDiscountPercent(plan) : 0;
+            const sub = !plan
+              ? t('Everything you need to start a repertoire.')
+              : plan.months === null
+                ? t('Pay once, Premium for good')
+                : pm
+                  ? t('≈ {price} a month, paid once', { price: formatVnd(locale, pm) })
+                  : t('No automatic renewal');
+            return (
+              <article
+                key={id}
+                className={`relative flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 sm:flex-nowrap ${
+                  featured ? 'border-2 border-ink' : id === 'premium_lifetime' ? 'border border-warn/50' : 'border border-line'
+                }`}
+              >
+                {featured && (
+                  <span className="absolute -top-2.5 right-4 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-ink">
+                    {t('Best value')}
+                  </span>
                 )}
-              </div>
-              <h2 className="mt-4 font-narrow text-xl font-bold text-fg">
-                <span className="block text-[11px] font-bold uppercase tracking-wide text-ink">{t('Premium')}</span>
-                {t(title)}
-              </h2>
-              <Price amount={priceOf(plan)} full={launchOn ? plan.listAmount : null} tone="text-ink" />
-              <p className="mt-1 sm:min-h-[3.75rem] text-xs leading-5 text-fg-2 tabular-nums">
-                {plan.months && plan.months > 1 && pm ? (
-                  <>
-                    {t('≈ {price} a month, paid once', { price: formatVnd(locale, pm) })}
-                    {gift > 0 && <span className="font-semibold text-ink"> · {t('{n} months free', { n: gift })}</span>}
-                  </>
-                ) : (
-                  t(note)
-                )}
-              </p>
-              <div className="my-4 border-t border-line" />
-              <FeatureList items={PREMIUM_FEATURES.map((label) => ({ label, on: true }))} tone="text-ink" />
-              <BuyButton
-                plan={plan}
-                className={featured ? 'bg-ink text-on-ink hover:bg-ink-strong' : 'border border-ink/60 text-ink hover:bg-ink/10'}
-              />
-            </article>
-          );
-        })}
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone.tile}`}>
+                  <Icon size={19} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-[10px] font-bold uppercase leading-4 tracking-wide ${tone.eyebrow}`}>{t(eyebrow)}</p>
+                  <h2 className="flex flex-wrap items-center gap-x-2 font-narrow text-lg font-bold leading-6 text-fg">
+                    {t(title)}
+                    {gift > 0 && <span className="font-sans text-xs font-semibold text-ink">{t('{n} months free', { n: gift })}</span>}
+                  </h2>
+                  <p className="truncate text-xs text-fg-2 tabular-nums">{sub}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={`font-narrow text-2xl font-bold leading-none tabular-nums ${tone.price}`}>{price === 0 ? formatVnd(locale, 0) : shortVnd(locale, price)}</p>
+                  <p className="mt-1 h-4 text-xs leading-4 tabular-nums">
+                    {cut > 0 && plan && (
+                      <>
+                        <span className="text-fg-3 line-through">{shortVnd(locale, plan.listAmount)}</span>
+                        <span className="ml-1.5 font-bold text-win">−{cut}%</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="w-full shrink-0 sm:w-[6.5rem]">
+                  {plan ? (
+                    <RowBuy plan={plan} className={tone.button} />
+                  ) : (
+                    <span className="flex h-9 items-center justify-center rounded-full bg-fg/[0.06] px-2 text-center text-xs font-bold text-fg-3">
+                      {user && !user.isPremium ? t('Your plan') : t('Free')}
+                    </span>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-1 pt-2 text-xs text-fg-2">
+            {data && !data.checkoutOpen
+              ? t('Every feature is free until payments open.')
+              : PROMISES.map(({ Icon, label }) => (
+                  <span key={label} className="inline-flex items-center gap-1.5">
+                    <Icon size={14} aria-hidden="true" />
+                    {t(label)}
+                  </span>
+                ))}
+          </p>
+        </div>
 
-        {/* Lifetime */}
-        <article className="relative flex flex-col rounded-2xl border border-warn/50 bg-surface p-5">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-warn/15 text-warn">
-              <InfinityIcon size={22} aria-hidden="true" />
-            </span>
-            {launchOn && launchDiscountPercent(planOf('premium_lifetime')) > 0 ? (
-              <span className="rounded-full bg-win/15 px-2 py-0.5 text-xs font-bold tabular-nums text-win">
-                −{launchDiscountPercent(planOf('premium_lifetime'))}%
-              </span>
-            ) : (
-              <span className="rounded-full border border-warn/50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warn">{t('Pay once')}</span>
-            )}
-          </div>
-          <h2 className="mt-4 font-narrow text-xl font-bold text-fg">
-            <span className="block text-[11px] font-bold uppercase tracking-wide text-warn">{t('Premium')}</span>
-            {t('Lifetime')}
-          </h2>
-          <Price
-            amount={priceOf(planOf('premium_lifetime'))}
-            full={launchOn ? planOf('premium_lifetime').listAmount : null}
-            tone="text-warn"
-          />
-          <p className="mt-1 sm:min-h-[3.75rem] text-xs leading-5 text-fg-2">{t('One payment, Premium for as long as Chess Compass runs.')}</p>
-          <div className="my-4 border-t border-line" />
-          <FeatureList items={LIFETIME_FEATURES.map((label) => ({ label, on: true }))} tone="text-warn" />
-          <BuyButton plan={planOf('premium_lifetime')} className="bg-warn text-canvas hover:opacity-90" />
-        </article>
-      </div>
-      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-fg-2">
-        {data && !data.checkoutOpen ? (
-          t('Every feature is free until payments open.')
-        ) : (
-          PROMISES.map(({ Icon, label }) => (
-            <span key={label} className="inline-flex items-center gap-1.5"><Icon size={14} aria-hidden="true" />{t(label)}</span>
-          ))
-        )}
-      </p>
-
-      <section className="mx-auto mt-14 max-w-5xl rounded-3xl border border-line bg-surface p-5 sm:p-8">
-        <h2 className="text-center font-narrow text-2xl font-bold text-fg">{t('Compare in detail')}</h2>
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[34rem] table-fixed text-sm">
+        <section aria-labelledby="compare-heading" className="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:sticky lg:top-6">
+          <h2 id="compare-heading" className="sr-only">{t('Compare in detail')}</h2>
+          <table className="w-full table-fixed text-[13px]">
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="w-[44%] pb-4 text-left text-sm font-semibold text-fg-2">{t('Feature')}</th>
-                <th scope="col" className="pb-4 text-center align-bottom">
-                  <span className="block text-base font-bold text-fg">{t('Free')}</span>
-                  <span className="mt-1 inline-block h-5 rounded-md bg-fg/[0.06] px-2 text-2xs font-semibold uppercase leading-5 tracking-wide text-fg-2">
-                    {user && !user.isPremium ? t('Your plan') : t('Default')}
-                  </span>
+                <th scope="col" className="w-[46%] pb-3 text-left text-xs font-semibold text-fg-2">{t('Feature')}</th>
+                <th scope="col" className="pb-3 text-center align-bottom">
+                  <span className="block text-sm font-bold text-fg">{t('Free')}</span>
                 </th>
-                <th scope="col" className="pb-4 text-center align-bottom">
-                  <span className="inline-flex items-center gap-1.5 text-base font-bold text-ink">
-                    <Crown size={16} aria-hidden="true" />
+                <th scope="col" className="pb-3 text-center align-bottom">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ink">
+                    <Crown size={14} aria-hidden="true" />
                     {t('Premium')}
-                  </span>
-                  <span className="mt-1 block h-5 text-2xs font-semibold uppercase leading-5 tracking-wide text-fg-2">
-                    {user?.isPremium ? t('Your plan') : Number.isFinite(cheapest) ? t('From {price} a month', { price: formatVnd(locale, cheapest) }) : ''}
                   </span>
                 </th>
               </tr>
@@ -414,35 +319,26 @@ export default function PricingView() {
               {(data?.features ?? FEATURES).map((f) => {
                 const Icon = FEATURE_ICON[f.id] ?? Check;
                 return (
-                  <tr key={f.id} className="border-b border-line">
-                    <th scope="row" className="py-3.5 text-left font-medium text-fg">
-                      <span className="flex items-center gap-3">
-                        <Icon size={17} className="shrink-0 text-fg-2" aria-hidden="true" />
+                  <tr key={f.id} className="border-b border-line last:border-0">
+                    <th scope="row" className="py-2.5 pr-2 text-left font-medium text-fg">
+                      <span className="flex items-center gap-2.5">
+                        <Icon size={15} className="shrink-0 text-fg-2" aria-hidden="true" />
                         {t(f.label)}
                       </span>
                     </th>
-                    <td className="py-3.5 text-center text-fg-2 tabular-nums"><Cell value={f.free} /></td>
-                    <td className="py-3.5 text-center font-semibold text-fg tabular-nums"><Cell value={f.premium} premium /></td>
+                    <td className="py-2.5 text-center text-fg-2 tabular-nums"><Cell value={f.free} /></td>
+                    <td className="py-2.5 text-center font-semibold text-fg tabular-nums"><Cell value={f.premium} premium /></td>
                   </tr>
                 );
               })}
-              <tr>
-                <th scope="row" className="pt-5 text-left font-bold text-fg">{t('Price')}</th>
-                <td className="pt-5 text-center font-narrow text-xl font-bold tabular-nums text-fg">{formatVnd(locale, 0)}</td>
-                <td className="pt-5 text-center tabular-nums">
-                  <span className="font-narrow text-xl font-bold text-ink">{formatVnd(locale, priceOf(planOf('premium_1m')))}</span>
-                  <span className="text-xs text-fg-2">{t('/month')}</span>
-                </td>
-              </tr>
             </tbody>
           </table>
-        </div>
-        <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-line pt-5 text-xs text-fg-2">
-          <span className="inline-flex items-center gap-1.5"><QrCode size={14} aria-hidden="true" />{t('VietQR bank transfer')}</span>
-          <span className="inline-flex items-center gap-1.5"><Zap size={14} aria-hidden="true" />{t('Turns on by itself')}</span>
-          <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} aria-hidden="true" />{t('No automatic renewal')}</span>
-        </p>
-      </section>
+          <p className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-t border-line pt-3 text-xs text-fg-2">
+            <span className="inline-flex items-center gap-1.5"><QrCode size={14} aria-hidden="true" />{t('VietQR bank transfer')}</span>
+            <span className="inline-flex items-center gap-1.5"><Zap size={14} aria-hidden="true" />{t('Turns on by itself')}</span>
+          </p>
+        </section>
+      </div>
 
       <section className="mx-auto mt-14 max-w-3xl">
         <h2 className="text-center font-narrow text-2xl font-bold text-fg">{t('Questions')}</h2>

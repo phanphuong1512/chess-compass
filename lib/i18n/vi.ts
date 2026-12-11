@@ -2729,6 +2729,8 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Pay once, Premium for good": "Trả một lần, dùng Premium mãi mãi",
+  "Opening soon": "Sắp mở",
   "How levels work": "Cách tính cấp độ",
   "Each position you drill climbs a level when you play the right move, and comes back after a longer break:": "Mỗi thế cờ bạn ôn sẽ lên một cấp khi bạn đi đúng nước, và lần ôn sau sẽ cách xa hơn:",
   "review again after {n}d": "ôn lại sau {n} ngày",
