@@ -19,6 +19,7 @@ import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/che
 import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
 import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
+import { GraphMoveHoverCard, GraphMoveMenu, type GraphMoveInfo } from './GraphMoveCard';
 import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
 
 interface InlineStudyDockProps {
@@ -47,6 +48,8 @@ interface CompactTreeNode {
   key: string;
   nodeId: string;
   fen: string;
+  /** Position before this node's move. */
+  parentFen: string;
   ply: number;
   moveNumber: number;
   isWhite: boolean;
@@ -94,6 +97,12 @@ export default function InlineStudyDock({
   const [dockTab, setDockTab] = useState<'graph' | 'reading'>('graph');
   const [gapCursor, setGapCursor] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ n: CompactTreeNode; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ n: CompactTreeNode; x: number; y: number } | null>(null);
+  const hoverTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+  }, []);
 
   const currentNodeId = fenToNodeId(currentFen);
   const activeEdge =
@@ -155,6 +164,7 @@ export default function InlineStudyDock({
       key: 'root',
       nodeId: rootId,
       fen: STARTING_FEN,
+      parentFen: STARTING_FEN,
       ply: 0,
       moveNumber: 1,
       isWhite: false,
@@ -199,6 +209,7 @@ export default function InlineStudyDock({
           key: `${parent.key}_${e.san}_${nodeCounter}`,
           nodeId: e.toNodeId,
           fen: nextFen,
+          parentFen: parent.fen,
           ply: nextPly,
           moveNumber: Math.ceil(nextPly / 2),
           isWhite: nextPly % 2 === 1,
@@ -302,8 +313,26 @@ export default function InlineStudyDock({
     return rows;
   }, [moveHistory]);
 
+  const infoFor = (n: CompactTreeNode): GraphMoveInfo => ({
+    label: `${n.moveNumber}${n.isWhite ? '.' : '...'} ${n.san}`,
+    fenBefore: n.parentFen,
+    fenAfter: n.fen,
+    uci: n.edge?.uci ?? '',
+    isWhite: n.isWhite,
+    reach: coverage.nodeIncidenceMap.get(n.nodeId),
+  });
+
   return (
     <div className="shrink-0 border-t border-fg/[0.08] bg-surface flex flex-col">
+      {hover && !menu && <GraphMoveHoverCard info={infoFor(hover.n)} anchor={{ x: hover.x, y: hover.y }} />}
+      {menu && (
+        <GraphMoveMenu
+          info={infoFor(menu.n)}
+          anchor={{ x: menu.x, y: menu.y }}
+          onClose={() => setMenu(null)}
+          onDelete={menu.n.edge && onDeleteMove ? () => onDeleteMove(menu.n.edge!) : undefined}
+        />
+      )}
       {/* Top Bar: Reading | Graph tabs + Next line to prepare CTA + Collapse */}
       <div className="h-9 px-3 border-b border-fg/[0.06] bg-canvas flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1">
@@ -332,7 +361,7 @@ export default function InlineStudyDock({
             <span>{t('Graph')}</span>
           </button>
 
-          {activeEdge && (onDeleteMove || onPromoteMove) && (
+          {activeEdge && activeEdge.sortOrder > 0 && onPromoteMove && (
             <div className="flex items-center gap-1 ml-1.5 pl-2 border-l border-fg/10">
               <span className="hidden lg:inline text-2xs font-mono font-bold text-fg">
                 {activeEdge.san}
@@ -346,17 +375,6 @@ export default function InlineStudyDock({
                 >
                   <Star className="h-3 w-3" />
                   <span className="hidden xl:inline">{t('Main')}</span>
-                </button>
-              )}
-              {onDeleteMove && (
-                <button
-                  type="button"
-                  onClick={() => onDeleteMove(activeEdge)}
-                  className="flex items-center gap-1 rounded bg-loss/15 hover:bg-loss/25 border border-loss/35 px-1.5 py-0.5 text-2xs font-bold text-loss transition-colors cursor-pointer"
-                  title={t('Delete {move} and its branch', { move: activeEdge.san })}
-                >
-                  <Trash2 className="h-3 w-3" />
-                  <span className="hidden xl:inline">{t('Delete')}</span>
                 </button>
               )}
             </div>
@@ -471,7 +489,6 @@ export default function InlineStudyDock({
 
                     const isCurrent = n.nodeId === currentNodeId;
                     const isActivePath = activePathNodeIds.has(n.nodeId);
-                    const prefix = n.isWhite ? `${n.moveNumber}. ` : `${n.moveNumber}.. `;
 
                     return (
                       <div
@@ -492,21 +509,24 @@ export default function InlineStudyDock({
                           current={isCurrent}
                           onPath={isActivePath}
                           gap={n.isGapNode}
+                          title={undefined}
                           onClick={() => onSelectGraphPath(n.edgesFromRoot, n.fen)}
+                          onMouseEnter={(e) => {
+                            const r = e.currentTarget.getBoundingClientRect();
+                            if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+                            hoverTimer.current = window.setTimeout(() => setHover({ n, x: r.right + 6, y: r.top - 4 }), 250);
+                          }}
+                          onMouseLeave={() => {
+                            if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+                            setHover(null);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+                            setHover(null);
+                            setMenu({ n, x: e.clientX, y: e.clientY });
+                          }}
                         />
-                        {n.edge && onDeleteMove && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteMove(n.edge!);
-                            }}
-                            className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-loss hover:bg-loss text-fg border border-loss/50 flex items-center justify-center text-2xs font-black transition-opacity cursor-pointer"
-                            title={t('Delete {move} and its branch', { move: `${prefix}${n.san}` })}
-                          >
-                            ×
-                          </button>
-                        )}
                       </div>
                     );
                   })}

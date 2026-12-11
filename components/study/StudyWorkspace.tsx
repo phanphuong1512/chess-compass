@@ -48,7 +48,6 @@ import {
   Search as SearchIcon,
   Upload,
   Download,
-  Trash2,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
@@ -2251,18 +2250,6 @@ export default function StudyWorkspace() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          {currentMoveIndex >= 0 && moveHistory[currentMoveIndex] && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteMove(moveHistory[currentMoveIndex])}
-                              className="flex items-center gap-1 rounded-lg bg-loss/15 border border-loss/30 px-2.5 py-1 text-xs font-bold text-loss hover:bg-loss/25 transition-colors cursor-pointer"
-                              title={t('Delete {move} and its branch', { move: moveHistory[currentMoveIndex].san })}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              <span>{t('Delete {move}', { move: moveHistory[currentMoveIndex].san })}</span>
-                            </button>
-                          )}
-
                           <button
                             type="button"
                             onClick={() => {
