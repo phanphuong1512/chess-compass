@@ -247,14 +247,12 @@ export async function verifySepayHmac(
 ): Promise<boolean> {
   const rawSig = hmac.signature?.trim() ?? '';
   if (!rawSig) return false;
+  // SePay always sends X-SePay-Timestamp and signs `{timestamp}.{raw_body}`; without it there is
+  // no replay window, so a signature alone is refused.
   const rawTs = hmac.timestamp?.trim() ?? '';
-  let message = hmac.rawBody;
-  if (rawTs) {
-    const ts = Number(rawTs);
-    if (!Number.isFinite(ts)) return false;
-    if (Math.abs(Math.floor(now / 1000) - ts) > maxSkewSeconds) return false;
-    message = `${rawTs}.${hmac.rawBody}`;
-  }
+  if (!/^\d{1,12}$/.test(rawTs)) return false;
+  if (Math.abs(Math.floor(now / 1000) - Number(rawTs)) > maxSkewSeconds) return false;
+  const message = `${rawTs}.${hmac.rawBody}`;
   const expectedHex = await hmacSha256Hex(secret, message);
   const normalizedSig = rawSig.toLowerCase();
   return (

@@ -247,6 +247,10 @@ test('13. SePay HMAC-SHA256 signature verification (valid, tampered, expired)', 
   });
   assert.equal(expired.status, 401);
 
+  // Signature without a timestamp -> 401 (no replay window)
+  const noTs = await handleSepayWebhook(db, CONFIG, null, bodyObj, NOW, { signature: `sha256=${sigHex}`, timestamp: null, rawBody });
+  assert.equal(noTs.status, 401);
+
   // Valid HMAC -> 200 and grants Premium
   const ok = await handleSepayWebhook(db, CONFIG, null, bodyObj, NOW + 5_000, {
     signature: `sha256=${sigHex}`,
