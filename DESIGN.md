@@ -168,6 +168,12 @@ Chessground with the cburnett pieces on a blue-grey board (`board-light` /
 `board-dark`, drawn as a conic-gradient so it scales cleanly). Arrow brushes keep
 chessground's green/blue/red/yellow, because those are chess conventions.
 
+## Sign in with Google
+Every sign-in control is `GoogleSignInButton` (`components/study/AuthGate.tsx`): Google
+Identity's own material button, light theme, pill shape (`.gsi-material-button` in
+`app/globals.css`). Its white fill, `#747775` border and Roboto label are Google's brand rules
+and the one place the Scoresheet palette does not apply. Do not restyle it per screen.
+
 ## Don'ts
 
 - Inter, purple gradients, glassmorphism, a single acid accent on black.

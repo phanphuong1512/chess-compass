@@ -275,7 +275,7 @@ export default function OnboardingView({
             </button>
 
             {!user ? (
-              <GoogleSignInButton onClick={onLogin} size="sm" label={t('I already have an account')} />
+              <GoogleSignInButton onClick={onLogin} className="hidden sm:inline-block" />
             ) : (
               <button
                 type="button"

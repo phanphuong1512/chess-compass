@@ -6,43 +6,38 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import GoogleIcon from '@/components/icons/GoogleIcon';
 
 /**
- * The one sign-in button: ink (the interactive colour) with the Google mark on a white tile,
- * as Google's own blue button does, so it reads as "Google" at a glance in both themes.
+ * The one sign-in button, everywhere: Google's own "Sign in with Google" material button
+ * (light theme, pill), styled by `.gsi-material-button` in app/globals.css.
  */
 export function GoogleSignInButton({
   onClick,
-  size = 'md',
   className = '',
   autoFocus,
   fullWidth,
   disabled,
-  label,
 }: {
   onClick: () => void;
-  size?: 'sm' | 'md';
   className?: string;
   autoFocus?: boolean;
   fullWidth?: boolean;
   disabled?: boolean;
-  /** Overrides "Sign in with Google" (already translated). */
-  label?: string;
 }) {
   const { t } = useI18n();
-  const sm = size === 'sm';
   return (
     <button
       type="button"
       onClick={onClick}
       autoFocus={autoFocus}
       disabled={disabled}
-      className={`inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg bg-ink font-semibold text-on-ink transition-colors duration-150 hover:bg-ink-strong disabled:cursor-wait disabled:opacity-60 ${
-        sm ? 'h-9 gap-2 py-1 pl-1 pr-3.5 text-xs' : 'h-11 gap-2.5 py-1 pl-1 pr-4 text-sm'
-      } ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`gsi-material-button ${fullWidth ? 'w-full max-w-none' : ''} ${className}`}
     >
-      <span className={`flex items-center justify-center rounded-md bg-white ${sm ? 'h-7 w-7' : 'h-9 w-9'}`}>
-        <GoogleIcon className={sm ? 'h-4 w-4' : 'h-[18px] w-[18px]'} />
+      <span className="gsi-material-button-state" />
+      <span className={`gsi-material-button-content-wrapper ${fullWidth ? 'justify-center' : ''}`}>
+        <span className="gsi-material-button-icon">
+          <GoogleIcon className="block h-5 w-5" />
+        </span>
+        <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{t('Sign in with Google')}</span>
       </span>
-      <span className={fullWidth ? 'flex-1 text-center' : ''}>{label ?? t('Sign in with Google')}</span>
     </button>
   );
 }
@@ -199,7 +194,7 @@ export function BlurredAuthGate({
           </div>
           <h3 className="mt-2.5 font-narrow text-lg font-bold text-fg">{title}</h3>
           <p className="mt-1 text-xs text-fg-2">{description}</p>
-          <GoogleSignInButton onClick={onSignIn} size="sm" className="mt-4" />
+          <GoogleSignInButton onClick={onSignIn} className="mt-4" />
         </div>
       </div>
     </div>
