@@ -17,6 +17,8 @@ interface Props {
   color: 'white' | 'black';
   /** Start training on exactly these lines (leaf node ids). */
   onTrain: (mode: TrainMode, leafIds: string[], title: string) => void;
+  /** Cards shown after the chapters in the same grid (master games, tactics). */
+  extras?: React.ReactNode;
 }
 
 /** The action a block of lines needs now: review what is due, else learn what is new, else overstudy. */
@@ -26,13 +28,13 @@ export function nextAction(p: Progress): { mode: TrainMode; count: number; label
   return { mode: 'overstudy', count: p.total, label: tk('Practice') };
 }
 
-function ProgressRing({ percent, size = 44 }: { percent: number; size?: number }) {
+export function ProgressRing({ percent, size = 44, label }: { percent: number; size?: number; label?: string }) {
   const { t } = useI18n();
   const r = (size - 6) / 2;
   const c = 2 * Math.PI * r;
   const done = percent >= 100;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={t('{n}% learned', { n: percent })}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label ?? t('{n}% learned', { n: percent })}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={4} className="stroke-fg/10" />
         <circle
@@ -242,7 +244,7 @@ function ChapterView({ chapter, color, onBack, onTrain }: { chapter: ChapterNode
   );
 }
 
-export default function ChapterBrowser({ chapters, color, onTrain }: Props) {
+export default function ChapterBrowser({ chapters, color, onTrain, extras }: Props) {
   const { t, tp } = useI18n();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = useMemo(() => chapters.find((c) => c.id === openId) ?? null, [chapters, openId]);
@@ -295,6 +297,7 @@ export default function ChapterBrowser({ chapters, color, onTrain }: Props) {
               </div>
             </article>
           ))}
+          {extras}
         </div>
       )}
     </section>

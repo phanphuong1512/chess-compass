@@ -32,6 +32,7 @@ import { RepertoireDAG } from '@/lib/chess/dag';
 import { extractRepertoireLines } from '@/lib/chess/repertoireTree';
 import { buildChapterTree } from '@/lib/chess/chapterTree';
 import ChapterBrowser from './ChapterBrowser';
+import RepertoireExtraCards from './RepertoireExtraCards';
 import { isCardDueForReview, loadSrsSettings } from '@/lib/fsrs/scheduler';
 import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage } from '@/lib/chess/chessbookBuilder';
 
@@ -156,14 +157,16 @@ export default function RepertoireDetail({
 
   // Build Chapters & Variations + Chessbook Coverage dynamically
   const bookVersion = useOpeningBook();
-  const { chapters, coverage } = useMemo(() => {
+  const { chapters, coverage, lines } = useMemo(() => {
     const dag = new RepertoireDAG(allNodes, allEdges);
     const lines = repEdges.length > 0 ? extractRepertoireLines(dag, repertoire.id) : [];
     const chaps = buildChapterTree(lines, repertoire.color, repCards);
     const cov = computeRepertoireCoverage(dag, repertoire.id, repertoire.color, 50);
-    return { chapters: chaps, coverage: cov };
+    return { chapters: chaps, coverage: cov, lines };
     // bookVersion: recompute once the Masters book has loaded.
   }, [allNodes, allEdges, repertoire.id, repertoire.color, repEdges.length, repCards, bookVersion]);
+
+  const chapterFens = useMemo(() => chapters.map((c) => c.fen), [chapters]);
 
   return (
     <div className="w-full max-w-[1280px] mx-auto px-6 py-6 select-none text-fg">
@@ -365,6 +368,15 @@ export default function RepertoireDetail({
         chapters={chapters}
         color={repertoire.color}
         onTrain={(mode, leafIds, title) => onStartTraining(mode, leafIds, title)}
+        extras={
+          <RepertoireExtraCards
+            repertoireId={repertoire.id}
+            color={repertoire.color}
+            lines={lines}
+            chapterFens={chapterFens}
+            prepared={sparringSetup.preparedFor!}
+          />
+        }
       />
     </div>
   );

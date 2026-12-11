@@ -48,8 +48,19 @@ const play = (fen: string, uci: string) => {
   return { fen: c.fen(), san: m.san, from: m.from, to: m.to };
 };
 
-/** Lichess puzzles, played out move by move: every solver move of the line must be found. */
-export default function PuzzlesView() {
+export interface PuzzleSource {
+  /** API URL that serves the next puzzle, e.g. /api/puzzles/next?opening=Caro-Kann_Defense. */
+  url: string;
+  title: string;
+  subtitle: string;
+}
+
+/**
+ * Lichess puzzles, played out move by move: every solver move of the line must be found.
+ * With `source`, every puzzle comes from that URL (no daily puzzle, no theme picker), and
+ * `onSolved` hears each puzzle solved without a mistake.
+ */
+export default function PuzzlesView({ source, onSolved }: { source?: PuzzleSource; onSolved?: (id: string) => void } = {}) {
   const { t, tp, num } = useI18n();
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,10 +118,10 @@ export default function PuzzlesView() {
   }, [t]);
 
   useEffect(() => {
-    load('/api/puzzles/daily');
-  }, [load]);
+    load(source?.url ?? '/api/puzzles/daily');
+  }, [load, source?.url]);
 
-  const next = () => load(`/api/puzzles/next?angle=${angle}`);
+  const next = () => load(source?.url ?? `/api/puzzles/next?angle=${angle}`);
 
   const onMove = (move: { from: string; to: string; promotion?: string }) => {
     if (!puzzle || busy || (status !== 'solving' && status !== 'wrong')) return;
@@ -131,7 +142,10 @@ export default function PuzzlesView() {
     setHint(false);
     if (step.kind === 'solved') {
       setStatus('solved');
-      if (!failedThis) record(true);
+      if (!failedThis) {
+        record(true);
+        onSolved?.(puzzle.id);
+      }
       return;
     }
     setStatus('solving');
@@ -219,8 +233,8 @@ export default function PuzzlesView() {
     <div className="w-full bg-canvas">
       <div className="mx-auto w-fit max-w-full">
         <header className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="font-narrow text-xl font-bold text-fg">{t('Puzzles')}</h1>
-          <p className="text-xs text-fg-3">{t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}</p>
+          <h1 className="font-narrow text-xl font-bold text-fg">{source ? source.title : t('Puzzles')}</h1>
+          <p className="text-xs text-fg-3">{source ? source.subtitle : t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}</p>
         </header>
 
         {error && (
@@ -361,7 +375,7 @@ export default function PuzzlesView() {
                       </div>
                     ))}
                   </dl>
-                  <div>
+                  {!source && <div>
                     <p className="mb-1.5 text-2xs text-fg-3">{t('Next puzzles')}</p>
                     <div className="grid grid-cols-4 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Puzzle theme')}>
                       {ANGLES.map((a) => (
@@ -378,7 +392,7 @@ export default function PuzzlesView() {
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>}
                   <a href={puzzle.gameUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-2xs text-fg-2 hover:text-fg">
                     {t('Source game on Lichess')}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
