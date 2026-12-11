@@ -29,6 +29,7 @@ import { errorText, type Translator } from '@/lib/i18n';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
+import { useAuth } from '@/lib/auth/useAuth';
 
 type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: string }>;
 
@@ -78,6 +79,7 @@ function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange
 
 export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLine }: ScoutViewProps) {
   const { t, tag, num } = useI18n();
+  const { user, loginWithGoogle } = useAuth();
   const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
   const [size, setSizeState] = useState<SampleSize>('all');
   const [progress, setProgress] = useState<number | null>(null);
@@ -349,6 +351,8 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             onEngineScan={runEngineScan}
             scanProgress={scanProgress}
             scanError={scanError}
+            isAuthenticated={Boolean(user)}
+            onSignIn={loginWithGoogle}
           />
         </>
       )}

@@ -81,10 +81,7 @@ export async function fetchRepertoiresFromD1(): Promise<Repertoire[]> {
       return [];
     }
     if (res.status === 401) {
-      const localReps = await dexieDb.repertoires.toArray();
-      return localReps
-        .filter((r) => !isLegacySeedRepertoire(r.id))
-        .sort((a, b) => a.createdAt - b.createdAt);
+      return [];
     }
     console.warn('D1 repertoires request failed with status', res.status);
     return [];
@@ -100,17 +97,24 @@ export async function fetchRepertoiresFromD1(): Promise<Repertoire[]> {
 }
 
 export async function createRepertoireInD1(repertoire: Repertoire): Promise<void> {
-  // Save local first
-  await dexieDb.repertoires.put(repertoire);
-
   try {
-    await fetch('/api/study/repertoires', {
+    const res = await fetch('/api/study/repertoires', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(repertoire),
     });
+    if (res.status === 401) {
+      throw new Error('Sign in required to save repertoires on the server.');
+    }
+    if (res.ok) {
+      await dexieDb.repertoires.put(repertoire);
+    }
   } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Sign in required')) {
+      throw err;
+    }
     console.warn('Sync repertoire to D1 deferred:', err);
+    await dexieDb.repertoires.put(repertoire);
   }
 }
 
@@ -166,6 +170,8 @@ export async function fetchGraphFromD1(
           cards: server.cards,
         };
       }
+    } else if (res.status === 401) {
+      return { nodes: [], edges: [], cards: [] };
     }
   } catch (err) {
     console.warn('Network fetch from D1 moves failed, using local cache:', err);
@@ -320,6 +326,8 @@ export async function fetchDeviationsFromD1(repertoireId?: string): Promise<Devi
         }
         return json.data;
       }
+    } else if (res.status === 401) {
+      return [];
     }
   } catch (err) {
     console.warn('D1 deviations fetch deferred:', err);

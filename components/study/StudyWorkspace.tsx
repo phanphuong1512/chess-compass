@@ -23,6 +23,7 @@ import {
   Swords,
   Puzzle,
   BarChart2,
+  BarChart3,
   Compass,
   Trophy,
   Award,
@@ -103,6 +104,7 @@ import {
 } from '@/lib/chess/onboardingInsights';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { useAuth } from '@/lib/auth/useAuth';
+import { AuthRequiredCard } from '@/components/study/AuthGate';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
 import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
@@ -832,6 +834,10 @@ export default function StudyWorkspace() {
       coverStyle?: string;
       pgnText?: string;
     }) => {
+      if (!authUser) {
+        loginWithGoogle();
+        return;
+      }
       try {
         const existing = findMatchingFamilyRepertoire(repertoires, repData.name, repData.color);
         const hasMoves = Boolean((repData.pgnText && repData.pgnText.trim()) || repData.firstMove);
@@ -959,7 +965,7 @@ export default function StudyWorkspace() {
         console.error('Failed to create repertoire:', err);
       }
     },
-    [repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
+    [authUser, loginWithGoogle, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
   );
 
   // Merge PGN into an existing repertoire (Chessbook Import & Merge flow)
@@ -1034,6 +1040,10 @@ export default function StudyWorkspace() {
   // Add course from library (auto-merges variations of the same opening family as chapters!)
   const handleAddLibraryCourse = useCallback(
     async (course: any) => {
+      if (!authUser) {
+        loginWithGoogle();
+        return;
+      }
       try {
         const existing = findMatchingFamilyRepertoire(repertoires, course.title, course.color);
         let targetRep: Repertoire;
@@ -1136,7 +1146,7 @@ export default function StudyWorkspace() {
         console.error('Add library course error:', err);
       }
     },
-    [repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
+    [authUser, loginWithGoogle, repertoires, allNodes, allEdges, allCards, refreshDatabase, navigateToTab]
   );
 
   // Merge duplicate same-family repertoires into chapters of a single root repertoire
@@ -1500,6 +1510,10 @@ export default function StudyWorkspace() {
       moves: Array<{ fromFen: string; toFen: string; san: string; uci: string }>,
       targetRepertoireId?: string
     ) => {
+      if (!authUser) {
+        loginWithGoogle();
+        return;
+      }
       const repertoireId = targetRepertoireId ?? activeRepertoireId;
       if (!repertoireId || moves.length === 0) return;
       const newNodes: RepertoireNode[] = [];
@@ -1540,11 +1554,15 @@ export default function StudyWorkspace() {
         repertoireId
       );
     },
-    [activeRepertoireId, dag, allCards]
+    [authUser, loginWithGoogle, activeRepertoireId, dag, allCards]
   );
 
   // Add deviation to training
   const handleAddDeviationToTraining = useCallback(async (nodeIdOrDev: any) => {
+    if (!authUser) {
+      loginWithGoogle();
+      return;
+    }
     const targetNodeId = typeof nodeIdOrDev === 'string' ? nodeIdOrDev : fenToNodeId(nodeIdOrDev.positionFen);
     const repId = (typeof nodeIdOrDev !== 'string' && nodeIdOrDev.repertoireId) || activeRepertoireId || undefined;
     const card = createCard(targetNodeId, repId);
@@ -1561,7 +1579,7 @@ export default function StudyWorkspace() {
         prev.map((d) => (d.id === nodeIdOrDev.id ? { ...d, addedToTraining: true } : d))
       );
     }
-  }, [activeRepertoireId]);
+  }, [authUser, loginWithGoogle, activeRepertoireId]);
 
   // Keyboard navigation (scoped to active repertoire builder so other tabs keep their own key handlers)
   useBoardKeyNav({
@@ -1604,8 +1622,10 @@ export default function StudyWorkspace() {
         onAlreadyHaveRepertoire={() => {
           dismissOnboarding();
           setScreenMode('dashboard');
-          setNewRepertoireInitialMode('pgn');
-          setShowNewRepertoireModal(true);
+          if (authUser) {
+            setNewRepertoireInitialMode('pgn');
+            setShowNewRepertoireModal(true);
+          }
           router.push('/repertoire');
         }}
         onOpenLibrary={() => {
@@ -1682,7 +1702,7 @@ export default function StudyWorkspace() {
             </button>
 
             {/* Back Button if inside repertoire */}
-            {studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
+            {authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <button
                 type="button"
                 onClick={() => setScreenMode('dashboard')}
@@ -1696,7 +1716,7 @@ export default function StudyWorkspace() {
 
 
             {/* Title / Breadcrumb */}
-            {studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
+            {authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 truncate text-sm font-bold text-fg sm:max-w-md">
                   {activeRepertoire?.name || t('Repertoire')}
@@ -1724,7 +1744,7 @@ export default function StudyWorkspace() {
               >
                 <span>{t('Exit Training')}</span>
               </button>
-            ) : studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
+            ) : authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex items-center gap-2">
                 {/* 3-way View switcher: Board, Graph, Overview */}
                 <div className="flex items-center gap-0.5 rounded-lg border border-fg/10 bg-fg/5 p-0.5">
@@ -1843,7 +1863,7 @@ export default function StudyWorkspace() {
                   <RotateCcw className="h-4 w-4" />
                 </button>
               </div>
-            ) : studyNavTab === 'repertoire' && screenMode === 'dashboard' ? (
+            ) : authUser && studyNavTab === 'repertoire' && screenMode === 'dashboard' ? (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1868,7 +1888,7 @@ export default function StudyWorkspace() {
         {/* Scrollable View Area */}
         <div className="flex-1 overflow-y-auto">
           {/* Active Training Session */}
-          {isTraining ? (
+          {isTraining && authUser ? (
             <LessonSession
               key={`${trainingMode}|${trainingFilterNodeIds?.join(',') ?? 'all'}`}
               cards={repertoireCards}
@@ -1884,6 +1904,18 @@ export default function StudyWorkspace() {
               filterNodeIds={trainingFilterNodeIds}
               mode={trainingMode}
               onOpenSrsSettings={() => setShowSrsSettingsModal(true)}
+            />
+          ) : studyNavTab === 'repertoire' && !authUser ? (
+            <AuthRequiredCard
+              icon={BookOpen}
+              title={t('Sign in to save your repertoire')}
+              description={t('Your opening repertoires, lines, and spaced-repetition progress are stored securely on our server so they stay in sync across every device.')}
+              benefits={[
+                t('Never lose your repertoire when switching devices'),
+                t('Sync spaced-repetition drills and review history'),
+                t('Import PGNs, Lichess studies, and courses from the library'),
+              ]}
+              onSignIn={loginWithGoogle}
             />
           ) : studyNavTab === 'repertoire' ? (
             screenMode === 'dashboard' ? (
@@ -2381,16 +2413,25 @@ export default function StudyWorkspace() {
           ) : studyNavTab === 'blunder-review' ? (
             <MistakeReviewView />
           ) : studyNavTab === 'statistics' ? (
-            <StatisticsDashboard
-              repertoires={repertoires}
-              allEdges={allEdges}
-              allNodes={allNodes}
-              onOpenRepertoire={(id) => {
-                setActiveRepertoireId(id);
-                navigateToTab('repertoire');
-                setScreenMode('repertoire');
-              }}
-            />
+            !authUser ? (
+              <AuthRequiredCard
+                icon={BarChart3}
+                title={t('Training statistics')}
+                description={t('Sign in to track your review accuracy, streaks, and repertoire coverage synced to your account.')}
+                onSignIn={loginWithGoogle}
+              />
+            ) : (
+              <StatisticsDashboard
+                repertoires={repertoires}
+                allEdges={allEdges}
+                allNodes={allNodes}
+                onOpenRepertoire={(id) => {
+                  setActiveRepertoireId(id);
+                  navigateToTab('repertoire');
+                  setScreenMode('repertoire');
+                }}
+              />
+            )
           ) : studyNavTab === 'explorer' ? (
             <ExplorerView repertoires={repertoires} allNodes={allNodes} allEdges={allEdges} cards={allCards} />
           ) : studyNavTab === 'puzzles' ? (
@@ -2402,7 +2443,16 @@ export default function StudyWorkspace() {
           ) : studyNavTab === 'leaderboard' ? (
             <LeaderboardView />
           ) : studyNavTab === 'achievements' ? (
-            <AchievementsView />
+            !authUser ? (
+              <AuthRequiredCard
+                icon={Award}
+                title={t('Achievements')}
+                description={t('Sign in to unlock milestones and keep your study progress saved across devices.')}
+                onSignIn={loginWithGoogle}
+              />
+            ) : (
+              <AchievementsView />
+            )
           ) : null}
         </div>
       </div>

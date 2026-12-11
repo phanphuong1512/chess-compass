@@ -3,8 +3,9 @@
 import { plural, tk, type Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Brain, ChevronDown, ChevronRight, Search, Shield, Swords, Timer } from 'lucide-react';
+import { AlertTriangle, Brain, ChevronDown, ChevronRight, Lock, Search, Shield, Swords, Timer } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
+import { BlurredAuthGate } from '@/components/study/AuthGate';
 import { InfoTip } from '@/components/study/InfoTip';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
 import { openingCalls, openingGapTone, readDossier } from '@/lib/chess/dossier/insights';
@@ -59,18 +60,20 @@ export interface ScoutReportProps {
   onEngineScan: () => Promise<void>;
   scanProgress: { done: number; total: number } | null;
   scanError: string | null;
+  isAuthenticated?: boolean;
+  onSignIn?: () => void;
 }
 
 const NAV = [
-  { id: 'mode', label: tk('Openings') },
-  { id: 'plan', label: tk('Plan') },
-  { id: 'rivals', label: tk('Rivals') },
-  { id: 'psychology', label: tk('Psychology') },
-  { id: 'time', label: tk('Time') },
-  { id: 'mistakes', label: tk('Mistakes') },
-  { id: 'gambits', label: tk('Gambits') },
-  { id: 'endgames', label: tk('Endgames') },
-  { id: 'repertoire', label: tk('Repertoire') },
+  { id: 'mode', label: tk('Openings'), lockedWhenGuest: false },
+  { id: 'plan', label: tk('Plan'), lockedWhenGuest: true },
+  { id: 'rivals', label: tk('Rivals'), lockedWhenGuest: true },
+  { id: 'psychology', label: tk('Psychology'), lockedWhenGuest: true },
+  { id: 'time', label: tk('Time'), lockedWhenGuest: true },
+  { id: 'mistakes', label: tk('Mistakes'), lockedWhenGuest: true },
+  { id: 'gambits', label: tk('Gambits'), lockedWhenGuest: true },
+  { id: 'endgames', label: tk('Endgames'), lockedWhenGuest: true },
+  { id: 'repertoire', label: tk('Repertoire'), lockedWhenGuest: true },
 ];
 
 const DIM_ICON = { atk: Swords, def: Shield, time: Timer, mind: Brain } as const;
@@ -1039,8 +1042,10 @@ function HeadToHeadPanel({
 // ── Page ────────────────────────────────────────────────────────────────────
 
 export default function ScoutReport(props: ScoutReportProps) {
-  const { sample, games, dossier: d } = props;
+  const { sample, games, dossier: d, isAuthenticated = true, onSignIn } = props;
   const { t } = useI18n();
+  const locked = !isAuthenticated && Boolean(onSignIn);
+  const handleSignIn = onSignIn ?? (() => {});
   const reading = useMemo(() => readDossier(d, t), [d, t]);
   const facts = useMemo(() => factsFor(games), [games]);
   const families = useMemo(() => ({ w: familyTable(facts, 'w'), b: familyTable(facts, 'b') }), [facts]);
@@ -1067,43 +1072,82 @@ export default function ScoutReport(props: ScoutReportProps) {
 
       <nav aria-label={t('Report sections')} className="sticky top-0 z-10 -mx-3 flex gap-0.5 overflow-x-auto overscroll-x-contain border-b border-line bg-canvas px-3 py-1.5 sm:-mx-6 sm:px-6">
         {NAV.map((n) => (
-          <a key={n.id} href={`#scout-${n.id}`} className="shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg">
-            {t(n.label)}
+          <a key={n.id} href={`#scout-${n.id}`} className="inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg">
+            <span>{t(n.label)}</span>
+            {locked && n.lockedWhenGuest && <Lock className="h-3 w-3 text-fg-3" aria-hidden="true" />}
           </a>
         ))}
       </nav>
 
       <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         <OpeningsSection key={`${d.platform}:${d.username}`} d={d} headline={reading.headline} families={families} />
-        <PlanPanel items={reading.plan} />
-        <section id="scout-rivals" aria-labelledby="scout-rivals-h" className="scroll-mt-24">
-          <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-            <h2 id="scout-rivals-h" className="font-narrow text-xl font-bold text-fg">
-              {t('Frequent rivals')} <span className="ml-1 text-xs font-normal text-fg-3">{t('their nemesis, and their prey')}</span>
-            </h2>
-          </div>
-          <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <RivalCard kind="nemesis" row={nemesis} d={d} />
-            <RivalCard kind="prey" row={prey} d={d} />
-          </div>
-        </section>
-        <HeadToHeadPanel rows={rivals} d={d} games={games} userName={props.userName} onUserNameChange={props.onUserNameChange} />
+        <BlurredAuthGate
+          locked={locked}
+          title={t('Sign in to unlock the game plan')}
+          description={t('See prioritized counter-strategies and concrete prep targets against this player.')}
+          onSignIn={handleSignIn}
+        >
+          <PlanPanel items={reading.plan} />
+        </BlurredAuthGate>
+        <BlurredAuthGate
+          locked={locked}
+          title={t('Sign in to unlock rivals & head-to-head')}
+          description={t('Discover their nemesis, easiest matchups, and your own head-to-head record.')}
+          onSignIn={handleSignIn}
+          className="divide-y divide-line"
+        >
+          <section id="scout-rivals" aria-labelledby="scout-rivals-h" className="scroll-mt-24">
+            <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+              <h2 id="scout-rivals-h" className="font-narrow text-xl font-bold text-fg">
+                {t('Frequent rivals')} <span className="ml-1 text-xs font-normal text-fg-3">{t('their nemesis, and their prey')}</span>
+              </h2>
+            </div>
+            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <RivalCard kind="nemesis" row={nemesis} d={d} />
+              <RivalCard kind="prey" row={prey} d={d} />
+            </div>
+          </section>
+          <HeadToHeadPanel rows={rivals} d={d} games={games} userName={props.userName} onUserNameChange={props.onUserNameChange} />
+        </BlurredAuthGate>
         <div className="grid divide-y divide-line lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-          <PsychologyPanel d={d} reading={reading} />
+          <BlurredAuthGate
+            locked={locked}
+            title={t('Sign in to unlock psychology radar')}
+            description={t('Inspect tilt resistance, recovery after losses, loss streaks, and resignation habits.')}
+            onSignIn={handleSignIn}
+          >
+            <PsychologyPanel d={d} reading={reading} />
+          </BlurredAuthGate>
           <RecentPanel games={games} />
         </div>
-        <TimePanel facts={facts} />
-        <MistakesPanel d={d} reading={reading} onEngineScan={props.onEngineScan} scanProgress={props.scanProgress} />
-        {props.scanError && <p className="px-5 py-2 text-xs text-loss">{props.scanError}</p>}
-        <GambitsPanels facts={facts} />
-        <EndgamesPanel facts={facts} d={d} minGames={d.minGames} />
-        <RepertoirePanel
-          games={games}
-          d={d}
-          reading={reading}
-          repertoireTargets={props.repertoireTargets}
-          onAddLine={props.onAddLine}
-        />
+        <BlurredAuthGate
+          locked={locked}
+          title={t('Sign in to unlock clock & mistake analysis')}
+          description={t('See time-trouble patterns, phase accuracy, and engine blunder breakdowns.')}
+          onSignIn={handleSignIn}
+          className="divide-y divide-line"
+        >
+          <TimePanel facts={facts} />
+          <MistakesPanel d={d} reading={reading} onEngineScan={props.onEngineScan} scanProgress={props.scanProgress} />
+          {props.scanError && <p className="px-5 py-2 text-xs text-loss">{props.scanError}</p>}
+        </BlurredAuthGate>
+        <BlurredAuthGate
+          locked={locked}
+          title={t('Sign in to unlock gambits, endgames & move tree')}
+          description={t('Explore their gambit traps, endgame weaknesses, and full interactive move tree.')}
+          onSignIn={handleSignIn}
+          className="divide-y divide-line"
+        >
+          <GambitsPanels facts={facts} />
+          <EndgamesPanel facts={facts} d={d} minGames={d.minGames} />
+          <RepertoirePanel
+            games={games}
+            d={d}
+            reading={reading}
+            repertoireTargets={props.repertoireTargets}
+            onAddLine={props.onAddLine}
+          />
+        </BlurredAuthGate>
       </div>
     </div>
   );
