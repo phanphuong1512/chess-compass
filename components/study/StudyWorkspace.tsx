@@ -2183,7 +2183,7 @@ export default function StudyWorkspace() {
                           {([
                             { key: 'showRepertoire', label: t('Repertoire'), dot: 'bg-win', needsEngine: false },
                             { key: 'showMostPopular', label: t('Most popular'), dot: 'bg-warn', needsEngine: true },
-                            { key: 'showBestWinRate', label: t('Highest win%'), dot: 'bg-win', needsEngine: true },
+                            { key: 'showBestWinRate', label: t('Highest win%'), dot: 'bg-[#A855F7]', needsEngine: true },
                             { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]', needsEngine: true },
                           ] as const).map((item) => {
                             const active = arrowOptions[item.key];

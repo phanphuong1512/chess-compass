@@ -246,6 +246,7 @@ export default function ChessBoard({
       let brush = 'green';
       if (a.color === 'red' || a.color.includes('red') || a.color.includes('EF4444')) brush = 'red';
       else if (a.color === 'blue' || a.color.includes('blue') || a.color.includes('3B82F6')) brush = 'blue';
+      else if (a.color === 'purple' || a.color.includes('purple') || a.color.includes('A855F7') || a.color.includes('9333EA')) brush = 'purple';
       else if (a.color === 'yellow' || a.color.includes('yellow') || a.color.includes('EAB308') || a.color.includes('F59E0B')) brush = 'yellow';
       else if (a.color === 'grey' || a.color === 'paleGrey') brush = 'paleGrey';
       return {
@@ -562,7 +563,11 @@ export default function ChessBoard({
           a.badgeTone === 'popular'
             ? 'bg-warn text-stone-950 border-stone-950/25'
             : a.badgeTone === 'win' || a.badgeTone === 'both'
+            ? 'bg-[#A855F7] text-white border-black/25'
+            : a.badgeTone === 'repertoire'
             ? 'bg-win text-on-ink border-black/25'
+            : a.badgeTone === 'engine'
+            ? 'bg-[#3B82F6] text-white border-black/25'
             : 'bg-surface text-fg border-line-strong';
         return (
           <div

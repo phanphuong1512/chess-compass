@@ -42,10 +42,10 @@ describe('builderArrows', () => {
 
     assert.equal(arrows.length, 2);
     assert.deepEqual(
-      arrows.map((a) => ({ from: a.from, to: a.to, badge: a.badge, tone: a.badgeTone })),
+      arrows.map((a) => ({ from: a.from, to: a.to, color: a.color, badge: a.badge, tone: a.badgeTone })),
       [
-        { from: 'e2', to: 'e4', badge: '52%', tone: 'popular' },
-        { from: 'd2', to: 'd4', badge: '61%', tone: 'win' },
+        { from: 'e2', to: 'e4', color: '#F59E0B', badge: '52%', tone: 'popular' },
+        { from: 'd2', to: 'd4', color: '#A855F7', badge: '61%', tone: 'win' },
       ]
     );
   });
@@ -98,6 +98,7 @@ describe('builderArrows', () => {
     assert.equal(arrows.length, 1);
     assert.equal(arrows[0].from, 'c2');
     assert.equal(arrows[0].to, 'c4');
+    assert.equal(arrows[0].color, '#10B981');
     assert.equal(arrows[0].badge, 'English Opening');
     assert.equal(arrows[0].badgeTone, 'repertoire');
   });

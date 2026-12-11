@@ -77,7 +77,7 @@ export function computeBuilderArrows(params: {
     arrows.push({
       from: bestWinRate.uci.slice(0, 2),
       to: bestWinRate.uci.slice(2, 4),
-      color: '#10B981',
+      color: '#A855F7',
       badge: `★ ${winPct}%`,
       badgeTone: 'both',
       label: `${bestWinRate.san} · ${winPct}% win`,
@@ -103,7 +103,7 @@ export function computeBuilderArrows(params: {
       arrows.push({
         from: bestWinRate.uci.slice(0, 2),
         to: bestWinRate.uci.slice(2, 4),
-        color: '#10B981',
+        color: '#A855F7',
         badge: `${winPct}%`,
         badgeTone: 'win',
         label: `${bestWinRate.san} · ${winPct}% win`,
