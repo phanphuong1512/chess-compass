@@ -304,8 +304,8 @@ export default function MistakeReviewView() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 text-fg">
       {!sample && (
-        <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
-          <header>
+        <div className="mx-auto max-w-2xl space-y-5 pt-1 sm:pt-6">
+          <header className="space-y-1">
             <h1 className="font-narrow text-2xl font-bold text-fg">{t('Mistake review')}</h1>
             <p className="text-sm text-fg-2">{t('Replay the positions where your accounts lost the most and find the move you missed.')}</p>
           </header>
@@ -314,17 +314,17 @@ export default function MistakeReviewView() {
               e.preventDefault();
               load();
             }}
-            className="space-y-4 rounded-xl border border-line bg-surface p-3 sm:p-5"
+            className="space-y-4 rounded-xl border border-line bg-surface p-3 sm:space-y-7 sm:p-7"
             aria-label={t('Account to review')}
           >
             <AccountListInput list={accountList} disabled={loading} allowPgn />
             <ScoutFiltersInline value={filters} onChange={setFilters} size={size} sizes={MISTAKE_SIZES} onSizeChange={setSize} disabled={loading} showRated={false} />
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:pt-1">
               <RatedOnlyCheckbox value={filters} onChange={setFilters} disabled={loading} />
               <button
                 type="submit"
                 disabled={loading || !accountList.ready || !!filtersProblem(filters)}
-                className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-5 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-6 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
                 {loading ? t('Loading games…') : t('Load games')}
