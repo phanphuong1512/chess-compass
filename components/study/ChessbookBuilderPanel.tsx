@@ -275,6 +275,12 @@ export default function ChessbookBuilderPanel({
 
   const isMyTurn = turnColor === repertoire.color;
   const openingInfo = useMemo(() => lookupOpeningByFen(currentFen), [currentFen]);
+  const resolvedOpening = useMemo(() => {
+    if (openingInfo) return openingInfo;
+    if (liveExplorer?.opening) return liveExplorer.opening;
+    if (repertoire.name) return { name: repertoire.name };
+    return null;
+  }, [openingInfo, liveExplorer, repertoire.name]);
 
   const baseCandidates = useMemo(() => {
     return rankPositionMoves(
@@ -596,7 +602,7 @@ export default function ChessbookBuilderPanel({
           </div>
         </div>
 
-        <LineConceptsCard fen={currentFen} opening={openingInfo} defaultOpen={false} />
+        <LineConceptsCard fen={currentFen} opening={resolvedOpening} defaultOpen={false} />
 
         {/* Active Edge Quick Actions */}
         {activeEdge && (
@@ -1115,7 +1121,7 @@ export default function ChessbookBuilderPanel({
       </div>
 
       {/* Attack & Defense Concepts for White & Black */}
-      <LineConceptsCard fen={currentFen} opening={openingInfo} defaultOpen={true} />
+      <LineConceptsCard fen={currentFen} opening={resolvedOpening} defaultOpen={true} />
 
       {/* 4. Compact Chessbook Coverage & Auto-Fill Footer */}
       <div className="rounded-xl border border-fg/10 bg-canvas/90 p-3 space-y-2.5">

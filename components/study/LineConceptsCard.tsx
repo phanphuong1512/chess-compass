@@ -21,8 +21,10 @@ export default function LineConceptsCard({
 
   const concepts = useMemo(
     () => analyzeLineConcepts(fen, opening),
-    [fen, opening]
+    [fen, opening],
   );
+
+  const structureHeading = concepts.structureName ?? concepts.typicalStructure;
 
   return (
     <section className="rounded-xl border border-line bg-surface overflow-hidden">
@@ -49,53 +51,99 @@ export default function LineConceptsCard({
         />
       </button>
 
-      {open && (
-        <div className="border-t border-line grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line text-xs">
-          {/* White Concepts */}
-          <div className="p-2.5 space-y-2 bg-canvas/35">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-side-w border border-line-strong shrink-0" />
-              <span className="text-2xs font-bold text-fg">{t('White plans')}</span>
-            </div>
-            <div className="space-y-1.5 text-2xs leading-relaxed">
-              <p className="flex items-start gap-1.5 text-fg-2">
-                <Swords className="h-3 w-3 text-win shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  <strong className="text-fg font-semibold">{t('Attack:')}</strong>{' '}
-                  {t(concepts.white.attack)}
-                </span>
-              </p>
-              <p className="flex items-start gap-1.5 text-fg-2">
-                <Shield className="h-3 w-3 text-ink shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  <strong className="text-fg font-semibold">{t('Defense:')}</strong>{' '}
-                  {t(concepts.white.defense)}
-                </span>
-              </p>
-            </div>
-          </div>
+      {open && concepts.isGenericStart && (
+        <div className="border-t border-line px-3 py-2.5 text-2xs leading-relaxed text-fg-2">
+          {t('Play a few opening moves (e.g. 1.d4 d5 2.c4 e6) to see the pawn structure, concrete plans, and key breaks for both sides.')}
+        </div>
+      )}
 
-          {/* Black Concepts */}
-          <div className="p-2.5 space-y-2 bg-canvas/35">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-side-b border border-line-strong shrink-0" />
-              <span className="text-2xs font-bold text-fg">{t('Black plans')}</span>
+      {open && !concepts.isGenericStart && (
+        <div className="border-t border-line">
+          {structureHeading && (
+            <div className="border-b border-line bg-sunken/50 px-3 py-2 space-y-0.5">
+              <p className="text-2xs">
+                <span className="font-semibold text-fg-2">{t('Structure:')}</span>{' '}
+                <span className="font-bold text-fg">{t(structureHeading)}</span>
+              </p>
+              {concepts.structureNote && (
+                <p className="text-2xs leading-relaxed text-fg-2">
+                  {t(concepts.structureNote)}
+                </p>
+              )}
             </div>
-            <div className="space-y-1.5 text-2xs leading-relaxed">
-              <p className="flex items-start gap-1.5 text-fg-2">
-                <Swords className="h-3 w-3 text-win shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  <strong className="text-fg font-semibold">{t('Attack:')}</strong>{' '}
-                  {t(concepts.black.attack)}
-                </span>
-              </p>
-              <p className="flex items-start gap-1.5 text-fg-2">
-                <Shield className="h-3 w-3 text-ink shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  <strong className="text-fg font-semibold">{t('Defense:')}</strong>{' '}
-                  {t(concepts.black.defense)}
-                </span>
-              </p>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line text-xs">
+            {/* White Concepts */}
+            <div className="p-2.5 space-y-2 bg-canvas/35">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-side-w border border-line-strong shrink-0" />
+                <span className="text-2xs font-bold text-fg">{t('White plans')}</span>
+              </div>
+              <div className="space-y-1.5 text-2xs leading-relaxed">
+                <p className="flex items-start gap-1.5 text-fg-2">
+                  <Swords className="h-3 w-3 text-win shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-fg font-semibold">{t('Attack:')}</strong>{' '}
+                    {t(concepts.white.attack)}
+                  </span>
+                </p>
+                <p className="flex items-start gap-1.5 text-fg-2">
+                  <Shield className="h-3 w-3 text-ink shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-fg font-semibold">{t('Defense:')}</strong>{' '}
+                    {t(concepts.white.defense)}
+                  </span>
+                </p>
+              </div>
+              {concepts.white.motifs.length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {concepts.white.motifs.map((m) => (
+                    <span
+                      key={m}
+                      className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs tabular-nums text-fg"
+                    >
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Black Concepts */}
+            <div className="p-2.5 space-y-2 bg-canvas/35">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-side-b border border-line-strong shrink-0" />
+                <span className="text-2xs font-bold text-fg">{t('Black plans')}</span>
+              </div>
+              <div className="space-y-1.5 text-2xs leading-relaxed">
+                <p className="flex items-start gap-1.5 text-fg-2">
+                  <Swords className="h-3 w-3 text-win shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-fg font-semibold">{t('Attack:')}</strong>{' '}
+                    {t(concepts.black.attack)}
+                  </span>
+                </p>
+                <p className="flex items-start gap-1.5 text-fg-2">
+                  <Shield className="h-3 w-3 text-ink shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-fg font-semibold">{t('Defense:')}</strong>{' '}
+                    {t(concepts.black.defense)}
+                  </span>
+                </p>
+              </div>
+              {concepts.black.motifs.length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {concepts.black.motifs.map((m) => (
+                    <span
+                      key={m}
+                      className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-2xs tabular-nums text-fg"
+                    >
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
