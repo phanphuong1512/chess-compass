@@ -52,7 +52,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-sunken/40 p-3 sm:space-y-6 sm:p-6" role="group" aria-label={t('Filters')}>
+    <div className="space-y-3 rounded-xl border border-line bg-sunken/40 p-3 sm:space-y-5 sm:p-6" role="group" aria-label={t('Filters')}>
       <fieldset disabled={disabled}>
         <legend className={label}>{t('Time control')}</legend>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -65,7 +65,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleClass(tc.id)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center sm:py-4 transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center sm:py-3.5 transition-colors ${
                   on ? 'border-ink bg-ink/[0.06] text-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong hover:text-fg'
                 }`}
               >
