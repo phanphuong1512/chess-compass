@@ -445,3 +445,24 @@ cg-board square.current-premove {
     outline-offset: 2px;
   }
 }
+
+/*
+ * Content pages (not the builder, not the sidebar) are drawn about 8% smaller on laptop and
+ * wider screens: Tailwind's spacing and text utilities read these variables where they are
+ * used, so overriding them here scales every page body at once without CSS zoom.
+ */
+@media (min-width: 1024px) {
+  .content-scale {
+    --spacing: 0.23rem;
+    --text-2xs: 0.6325rem;
+    --text-xs: 0.69rem;
+    --text-sm: 0.805rem;
+    --text-base: 0.92rem;
+    --text-lg: 1.035rem;
+    --text-xl: 1.15rem;
+    --text-2xl: 1.38rem;
+    --text-3xl: 1.725rem;
+    --text-4xl: 2.07rem;
+    --text-5xl: 2.76rem;
+  }
+}
