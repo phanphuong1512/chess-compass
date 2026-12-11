@@ -41,7 +41,8 @@ export default function MiniBoard({
 
   return (
     <div role="img" aria-label={label} className="shrink-0 overflow-hidden rounded-md ring-1 ring-line" style={{ width: size, height: size }}>
-      <div ref={ref} className="h-full w-full" />
+      {/* clip-path, not just overflow-hidden: chessground pieces sit on their own GPU layers, which a rounded overflow clip can miss at the corners. */}
+      <div ref={ref} className="h-full w-full [clip-path:inset(0_round_0.375rem)]" />
     </div>
   );
 }
