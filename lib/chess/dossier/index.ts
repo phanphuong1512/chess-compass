@@ -737,7 +737,13 @@ function rivalSection(facts: GameFacts[], userName?: string): RivalStats {
 
 // ── Predictability ───────────────────────────────────────────────────────────
 
-function predictabilitySection(facts: GameFacts[], openings: OpponentDossier['openings']): PredictabilityStats {
+function predictabilitySection(
+  facts: GameFacts[],
+  openings: OpponentDossier['openings'],
+  psychology: PsychologyStats,
+  time: TimeStats | null
+): PredictabilityStats {
+  const clamp01 = (v: number) => Math.max(0, Math.min(100, v));
   const topShare = (list: MoveShare[]) => (list.length ? list[0].share / 100 : null);
   const s1 = openings.asWhiteFirstMoves.reduce((n, m) => n + m.games, 0) >= 3 ? topShare(openings.asWhiteFirstMoves) : null;
   const mainReply = openings.asBlackReplies[0];
@@ -778,12 +784,19 @@ function predictabilitySection(facts: GameFacts[], openings: OpponentDossier['op
       s4 = 1 - h / Math.log(fams.length);
     }
   }
+
+  const openingConc = [s1, s2, s4].filter((v): v is number => v !== null);
+  const limitedRep = openingConc.length ? Math.round(clamp01((mean(openingConc) ?? 0) * 100)) : null;
+  const repetitive = s3 !== null ? Math.round(clamp01(s3 * 100)) : null;
+  const timeTrouble = time && time.games >= 5 ? Math.round(clamp01(time.timeTroubleRate)) : null;
+  const tiltsEasily = psychology.tilt.tiltScore !== null ? Math.round(clamp01(psychology.tilt.tiltScore)) : null;
+
   const signals = [
-    { id: 'first-move', label: tk('Same first move as White'), value: s1 },
-    { id: 'main-reply', label: tk('Same reply as Black'), value: s2 },
-    { id: 'decision-points', label: tk('Repeats moves in the first 5 moves'), value: s3 },
-    { id: 'narrow-repertoire', label: tk('Narrow opening choice'), value: s4 },
-  ].map((s) => ({ ...s, value: s.value === null ? null : Math.round(s.value * 100) }));
+    { id: 'time-trouble', label: tk('Time trouble'), value: timeTrouble },
+    { id: 'tilts-easily', label: tk('Tilts easily'), value: tiltsEasily },
+    { id: 'limited-repertoire', label: tk('Limited repertoire'), value: limitedRep },
+    { id: 'repetitive-patterns', label: tk('Repetitive patterns'), value: repetitive },
+  ];
   const known = signals.map((s) => s.value).filter((v): v is number => v !== null);
   return { score: known.length >= 2 ? Math.round(mean(known)!) : null, signals };
 }
@@ -1252,6 +1265,8 @@ export function buildDossier(
   const facts = games.map(buildGameFacts);
   const dates = games.map((g) => g.playedAt).filter(Boolean).sort();
   const openings = openingSection(facts, minGames);
+  const psychology = psychologySection(facts);
+  const time = timeSection(facts);
 
   const base: Omit<OpponentDossier, 'plan'> = {
     username: meta.username,
@@ -1264,13 +1279,13 @@ export function buildDossier(
     openings,
     openingErrors: openingErrorSection(facts),
     structures: structureSection(facts, minGames),
-    psychology: psychologySection(facts),
-    time: timeSection(facts),
+    psychology,
+    time,
     mistakes: mistakeSection(facts),
     endgames: endgameSection(facts),
     traps: trapSection(facts),
     rivals: rivalSection(facts, options.userName),
-    predictability: predictabilitySection(facts, openings),
+    predictability: predictabilitySection(facts, openings, psychology, time),
     targetLines: targetLineSection(facts, minGames, t),
     gamesWithoutEvals: facts.filter((f) => !f.evals).length,
   };

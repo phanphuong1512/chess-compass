@@ -11,6 +11,7 @@ export interface InfoTipProps {
   trigger?: React.ReactNode;
   triggerClassName?: string;
   widthClassName?: string;
+  popoverWidth?: number;
 }
 
 interface TipPosition {
@@ -35,6 +36,7 @@ export function InfoTip({
   trigger,
   triggerClassName,
   widthClassName = 'w-64',
+  popoverWidth = DEFAULT_WIDTH,
 }: InfoTipProps) {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -45,13 +47,14 @@ export function InfoTip({
     const el = triggerRef.current;
     if (!el || typeof window === 'undefined') return;
     const rect = el.getBoundingClientRect();
-    const below = rect.top < 110;
-    const idealLeft = rect.left + rect.width / 2 - DEFAULT_WIDTH / 2;
-    const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - DEFAULT_WIDTH - VIEWPORT_MARGIN);
+    const minTopSpace = popoverWidth >= 300 ? 240 : 110;
+    const below = rect.top < minTopSpace;
+    const idealLeft = rect.left + rect.width / 2 - popoverWidth / 2;
+    const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - popoverWidth - VIEWPORT_MARGIN);
     const left = Math.max(VIEWPORT_MARGIN, Math.min(maxLeft, idealLeft));
     const top = below ? rect.bottom + TRIGGER_GAP : rect.top - TRIGGER_GAP;
     setPos({ left, top, below });
-  }, []);
+  }, [popoverWidth]);
 
   const show = useCallback(() => {
     measure();

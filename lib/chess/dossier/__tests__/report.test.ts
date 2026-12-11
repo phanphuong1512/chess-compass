@@ -127,6 +127,22 @@ test('player card, archetype and psychology stay within 0–100 and say when dat
   assert.equal(archetypeOf([{ id: 'time', label: 'TIME', value: 30, basis: '' }, { id: 'mind', label: 'MIND', value: 70, basis: '' }, { id: 'atk', label: 'ATK', value: null, basis: '' }, { id: 'def', label: 'DEF', value: null, basis: '' }]).id, 'scrambler');
 });
 
+test('player card scales cleanly with Elo strength while keeping missing clock data null', () => {
+  const strongGames = Array.from({ length: 16 }, (_, i) =>
+    game(VIENNA, { result: i % 3 === 0 ? 'loss' : 'win', rating: 1764 + i, playedAt: `2026-11-${String(10 + i).padStart(2, '0')}` })
+  );
+  const weakGames = Array.from({ length: 16 }, (_, i) =>
+    game(VIENNA, { result: i % 3 === 0 ? 'loss' : 'win', rating: 900 + i, playedAt: `2026-11-${String(10 + i).padStart(2, '0')}` })
+  );
+  const strongCard = playerCard(strongGames, buildDossier(strongGames, { username: 'strong', platform: 'chesscom' }));
+  const weakCard = playerCard(weakGames, buildDossier(weakGames, { username: 'weak', platform: 'chesscom' }));
+
+  assert.ok(strongCard.overall !== null && weakCard.overall !== null);
+  assert.ok(strongCard.overall > weakCard.overall + 10, `expected 1764-rated card (${strongCard.overall}) well above 900-rated card (${weakCard.overall})`);
+  assert.ok(strongCard.overall >= 65 && strongCard.overall <= 82);
+  assert.equal(strongCard.dims.find((x) => x.id === 'time')?.value, null);
+});
+
 test('ago formats compact relative dates', () => {
   const now = Date.parse('2026-12-09T12:00:00Z');
   assert.equal(ago('2026-12-06T12:00:00Z', now), '3d');

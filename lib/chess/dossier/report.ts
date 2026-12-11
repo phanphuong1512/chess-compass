@@ -61,35 +61,67 @@ export interface PlayerCard {
   record: Tally;
 }
 
+function eloAnchor(rating: number | null): number | null {
+  if (rating === null) return null;
+  return clamp(30 + (rating - 400) * 0.03);
+}
+
+function blendWithElo(raw: number, anchor: number | null, rawWeight: number): number {
+  if (anchor === null) return clamp(raw);
+  return clamp(anchor * (1 - rawWeight) + raw * rawWeight);
+}
+
 export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, facts: GameFacts[] = factsFor(games), t: Translator = englishT): PlayerCard {
   const sorted = newestFirst(games);
   const m = d.mistakes;
   const p = d.psychology;
 
-  // Attack: turning advantages into wins, else how quickly games are won.
+  const byClass = new Map<TimeClass, OpponentGameSummary[]>();
+  for (const g of sorted) {
+    const c = timeClassOf(g.timeControl);
+    byClass.set(c, [...(byClass.get(c) ?? []), g]);
+  }
+  const ratings = TIME_CLASSES.filter((tc) => byClass.has(tc.id)).map((tc) => {
+    const list = byClass.get(tc.id)!;
+    // Newest rated game first (casual games keep an older rating on some platforms), after-game rating when known.
+    const pick = list.find((g) => g.rating && g.rated !== false) ?? list.find((g) => g.rating);
+    return { cls: tc.id, label: tc.label, rating: pick ? pick.ratingAfter ?? pick.rating : null, games: list.length };
+  });
+  const mainClass = ratings.slice().sort((a, b) => b.games - a.games)[0]?.cls ?? null;
+  const primaryRating =
+    ratings.find((r) => r.cls === mainClass)?.rating ??
+    ratings.find((r) => r.rating !== null)?.rating ??
+    d.latestRating ??
+    null;
+  const anchor = eloAnchor(primaryRating);
+
+  // Attack: turning advantages into wins, else how quickly games are won, calibrated with Elo strength.
   const quickWins = facts.filter((f) => f.score === 1 && f.fullMoves <= 30).length;
   const wins = facts.filter((f) => f.score === 1).length;
   const atk =
     m && m.conversion.chances >= MIN_CHANCES && m.conversion.rate !== null
-      ? { v: m.conversion.rate, basis: t('Converts {a} of {b} winning positions', { a: m.conversion.converted, b: m.conversion.chances }) }
+      ? { v: blendWithElo(m.conversion.rate, anchor, 0.45), basis: t('Converts {a} of {b} winning positions', { a: m.conversion.converted, b: m.conversion.chances }) }
       : wins >= 5
-      ? { v: clamp(30 + (quickWins / wins) * 100), basis: t('{a} of {b} wins inside 30 moves', { a: quickWins, b: wins }) }
+      ? { v: blendWithElo(clamp(35 + (quickWins / wins) * 85), anchor, 0.45), basis: t('{a} of {b} wins inside 30 moves', { a: quickWins, b: wins }) }
       : null;
 
-  // Defence: saving bad positions, else results against stronger players.
+  // Defence: saving bad positions, results against stronger players, else resilience against losing.
   const stronger = p.byRatingGap[0]; // 'Vs 100+ higher'
+  const holdRate = d.overall.games >= 5 ? round(((d.overall.wins + d.overall.draws) / d.overall.games) * 100) : null;
   const def =
     m && m.comeback.chances >= MIN_CHANCES && m.comeback.rate !== null
-      ? { v: clamp(m.comeback.rate * 2), basis: t('Saves {a} of {b} lost positions', { a: m.comeback.saved, b: m.comeback.chances }) }
+      ? { v: blendWithElo(clamp(m.comeback.rate * 2), anchor, 0.45), basis: t('Saves {a} of {b} lost positions', { a: m.comeback.saved, b: m.comeback.chances }) }
       : stronger && stronger.games >= 5
-      ? { v: clamp(stronger.score * 1.6), basis: t('Scores {n}% against higher-rated players', { n: stronger.score }) }
+      ? { v: blendWithElo(clamp(stronger.score * 1.6), anchor, 0.45), basis: t('Scores {n}% against higher-rated players', { n: stronger.score }) }
+      : holdRate !== null
+      ? { v: blendWithElo(holdRate, anchor, 0.45), basis: t('Holds {n}% of games without losing', { n: holdRate }) }
       : null;
 
   // Time: staying out of time trouble and not losing on the clock.
   const flagRate = reliableFlagRate(p);
   const time = d.time && d.time.games >= 5
     ? {
-        v: clamp(100 - d.time.timeTroubleRate - (flagRate ?? 0) / 2),
+        v: blendWithElo(clamp(100 - d.time.timeTroubleRate - (flagRate ?? 0) * 0.5), anchor, 0.55),
         basis:
           flagRate !== null
             ? t('Time trouble in {n}% of games, {k}% of losses on time', { n: d.time.timeTroubleRate, k: flagRate })
@@ -101,7 +133,7 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   const mind =
     p.tilt.tiltScore !== null
       ? {
-          v: clamp(100 - p.tilt.tiltScore - Math.max(0, p.maxLossStreak - 4) * 3),
+          v: blendWithElo(clamp(100 - p.tilt.tiltScore - Math.max(0, p.maxLossStreak - 4) * 2.5), anchor, 0.50),
           basis: t('Tilt {n}/100, longest losing run {k}', { n: p.tilt.tiltScore, k: p.maxLossStreak }),
         }
       : null;
@@ -114,19 +146,6 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
   ];
   const known = dims.map((x) => x.value).filter((v): v is number => v !== null);
   const overall = known.length ? round(mean(known)!) : null;
-
-  const byClass = new Map<TimeClass, OpponentGameSummary[]>();
-  for (const g of sorted) {
-    const c = timeClassOf(g.timeControl);
-    byClass.set(c, [...(byClass.get(c) ?? []), g]);
-  }
-  const ratings = TIME_CLASSES.filter((t) => byClass.has(t.id)).map((t) => {
-    const list = byClass.get(t.id)!;
-    // Newest rated game first (casual games keep an older rating on some platforms), after-game rating when known.
-    const pick = list.find((g) => g.rating && g.rated !== false) ?? list.find((g) => g.rating);
-    return { cls: t.id, label: t.label, rating: pick ? pick.ratingAfter ?? pick.rating : null, games: list.length };
-  });
-  const mainClass = ratings.slice().sort((a, b) => b.games - a.games)[0]?.cls ?? null;
 
   const factById = new Map(facts.map((f) => [f.game.id, f]));
   const last10 = tally(sorted.slice(0, 10).map((g) => factById.get(g.id)!).filter(Boolean));

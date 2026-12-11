@@ -147,6 +147,36 @@ function PlayerCardPanel({
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </div>
+        <InfoTip
+          label={t('Player Card guide')}
+          title={t('Player Card')}
+          widthClassName="w-80"
+          popoverWidth={320}
+          content={
+            <dl className="mt-1.5 space-y-1.5 border-t border-line pt-1.5 text-2xs">
+              <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
+                <dt className="font-bold text-fg">OVR</dt>
+                <dd>{t('Global score combining rating, consistency, time management and mental fortitude.')}</dd>
+              </div>
+              <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
+                <dt className="font-bold text-fg">{t('ATK')}</dt>
+                <dd>{t('Aggression and conversion ability. High = converts advantages and finishes fast.')}</dd>
+              </div>
+              <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
+                <dt className="font-bold text-fg">{t('DEF')}</dt>
+                <dd>{t('Solidity under pressure. High = hard to beat and holds tough positions.')}</dd>
+              </div>
+              <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
+                <dt className="font-bold text-fg">{t('TIME')}</dt>
+                <dd>{t('Clock management. High = avoids time trouble and rarely flags.')}</dd>
+              </div>
+              <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
+                <dt className="font-bold text-fg">{t('MIND')}</dt>
+                <dd>{t('Tilt resistance. High = recovers well after losing.')}</dd>
+              </div>
+            </dl>
+          }
+        />
       </div>
 
       <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -157,14 +187,7 @@ function PlayerCardPanel({
               <span className="ml-0.5 text-lg font-medium text-fg-2">/100</span>
             )}
           </p>
-          <div className="mt-1 flex items-center gap-1">
-            <p className="text-xs font-semibold text-fg-2">{t('Overall (0–100)')}</p>
-            <InfoTip
-              label={t('Explain overall rating')}
-              title={t('Overall (0–100)')}
-              content={t('Composite 0–100 rating averaged from their Attack, Defense, Time management, and Resilience scores in this sample.')}
-            />
-          </div>
+          <p className="mt-1 text-xs font-semibold text-fg-2">{t('Overall (0–100)')}</p>
         </div>
         <ul className="grid flex-1 grid-cols-4 gap-2">
           {card.dims.map((dim) => {
@@ -214,14 +237,80 @@ function PlayerCardPanel({
 function PredictabilityPanel({ d }: { d: OpponentDossier }) {
   const { t } = useI18n();
   const score = d.predictability.score;
-  const level = score === null ? null : score >= 65 ? t('High') : score >= 40 ? t('Medium') : t('Low');
+  const level =
+    score === null
+      ? null
+      : score >= 70
+        ? t('High')
+        : score >= 55
+          ? t('Medium-High')
+          : score >= 40
+            ? t('Medium')
+            : t('Low');
   return (
     <section aria-labelledby="scout-predict-h" className="p-4 sm:p-5">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h2 id="scout-predict-h" className="font-narrow text-xl font-bold text-fg">
           {t('Predictability')}
         </h2>
-        {level && <span className="text-xs font-semibold text-fg-2">{level}</span>}
+        <div className="flex items-center gap-1.5">
+          {level && <span className="text-xs font-semibold text-fg-2">{level}</span>}
+          <InfoTip
+            label={t('Predictability guide')}
+            title={t('Predictability')}
+            widthClassName="w-80"
+            popoverWidth={320}
+            content={
+              <div className="mt-1 space-y-2 text-2xs">
+                <p>{t('How predictable this player is on a 0–100 scale. Higher means easier to prepare against.')}</p>
+                <div className="space-y-1 border-t border-line pt-1.5">
+                  <div className="grid grid-cols-4 gap-1" aria-hidden="true">
+                    <span className="h-1.5 rounded-full bg-warn/30" />
+                    <span className="h-1.5 rounded-full bg-warn/55" />
+                    <span className="h-1.5 rounded-full bg-warn/80" />
+                    <span className="h-1.5 rounded-full bg-warn" />
+                  </div>
+                  <div className="grid grid-cols-4 gap-1 tabular-nums leading-tight">
+                    <div>
+                      <p className="font-semibold text-fg">0–39</p>
+                      <p className="text-fg-3">{t('Low')}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-fg">40–54</p>
+                      <p className="text-fg-3">{t('Medium')}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-fg">55–69</p>
+                      <p className="text-fg-3">{t('Medium-High')}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-fg">70–100</p>
+                      <p className="text-fg-3">{t('High')}</p>
+                    </div>
+                  </div>
+                </div>
+                <ul className="space-y-1 border-t border-line pt-1.5">
+                  <li>
+                    <strong className="text-fg">{t('Time trouble')}:</strong>{' '}
+                    {t('Frequently runs low on clock under pressure.')}
+                  </li>
+                  <li>
+                    <strong className="text-fg">{t('Tilts easily')}:</strong>{' '}
+                    {t('Performance drops right after losses.')}
+                  </li>
+                  <li>
+                    <strong className="text-fg">{t('Limited repertoire')}:</strong>{' '}
+                    {t('Relies on a narrow set of predictable openings.')}
+                  </li>
+                  <li>
+                    <strong className="text-fg">{t('Repetitive patterns')}:</strong>{' '}
+                    {t('Repeats the same opening moves in early positions.')}
+                  </li>
+                </ul>
+              </div>
+            }
+          />
+        </div>
       </div>
       <p className="mt-1 text-sm text-fg-2">
         {t('How exploitable they are, from four signals across {n} games. A low score means a hard target.', { n: d.overall.games })}
