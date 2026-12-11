@@ -16,7 +16,7 @@ const CATEGORIES: Array<{ value: FeedbackCategory; label: string; Icon: React.El
 
 /**
  * Feedback button in the sidebar footer (signed-in users only). The dialog is positioned
- * against the footer row, so the parent row must be `relative`.
+ * against the footer's utility row, which must be `relative`.
  */
 export default function FeedbackMenu() {
   const { t } = useI18n();
@@ -70,22 +70,22 @@ export default function FeedbackMenu() {
       <button
         type="button"
         aria-label={t('Send feedback')}
-        title={t('Send feedback')}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 ${
+        className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors duration-150 ${
           open ? 'bg-rail-active text-rail-fg' : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
         }`}
       >
-        <ChatCircleText size={19} weight={open ? 'fill' : 'regular'} aria-hidden="true" />
+        <ChatCircleText size={16} weight={open ? 'fill' : 'regular'} aria-hidden="true" />
+        <span className="truncate">{t('Feedback')}</span>
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label={t('Send feedback')}
-          className="absolute bottom-full left-0 z-50 mb-2 w-[300px] max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-raised p-3 text-fg shadow-[0_8px_24px_-8px_oklch(0_0_0/0.35)]"
+          className="absolute bottom-full left-0 z-50 mb-2 w-[300px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-raised p-3 text-fg shadow-[0_8px_24px_-8px_oklch(0_0_0/0.35)]"
         >
           {sent ? (
             <div className="space-y-3 py-2 text-center">

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import { drillCards, drillTargets, drillTotal } from '@/lib/fsrs/dashboard';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -323,14 +322,6 @@ export default function StudyWorkspace() {
   const [allNodes, setAllNodes] = useState<RepertoireNode[]>([]);
   const [allEdges, setAllEdges] = useState<RepertoireEdge[]>([]);
   const [allCards, setAllCards] = useState<FSRSCard[]>([]);
-  // Sidebar progress counts only positions the user is drilled on (their own moves).
-  const drillProgress = useMemo(() => {
-    const targets = drillTargets(repertoires, allEdges);
-    return {
-      learned: drillCards(allCards, targets).filter((c) => c.reps > 0).length,
-      total: drillTotal(targets),
-    };
-  }, [repertoires, allEdges, allCards]);
   const [deviations, setDeviations] = useState<DeviationReport[]>([]);
 
   // Training state
@@ -1641,8 +1632,6 @@ export default function StudyWorkspace() {
       <StudySidebar
         activeTab={studyNavTab}
         onSelectTab={navigateToTab}
-        learnedVariationsCount={drillProgress.learned}
-        totalVariationsCap={drillProgress.total}
         className="hidden md:flex"
       />
 
@@ -1671,8 +1660,6 @@ export default function StudyWorkspace() {
                   setMobileSidebarOpen(false);
                 }}
                 onCloseMobile={() => setMobileSidebarOpen(false)}
-                learnedVariationsCount={drillProgress.learned}
-                totalVariationsCap={drillProgress.total}
               />
             </motion.div>
           </div>

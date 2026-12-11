@@ -2684,4 +2684,5 @@ export const vi: Record<string, string> = {
   "Feedback message is required": "Hãy nhập nội dung góp ý",
   "Feedback message is too long": "Nội dung góp ý quá dài",
   "Too many feedback messages, try again later": "Bạn gửi quá nhiều góp ý, hãy thử lại sau ít phút",
+  "Account menu": "Menu tài khoản",
 };

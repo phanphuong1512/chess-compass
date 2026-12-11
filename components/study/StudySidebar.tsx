@@ -12,7 +12,7 @@ import {
   Trophy,
   Medal,
   Fire,
-  CaretDown,
+  CaretUpDown,
   X,
   SignOut,
   Crosshair,
@@ -32,8 +32,6 @@ export type { StudyNavTab };
 interface StudySidebarProps {
   activeTab: StudyNavTab;
   onSelectTab: (tab: StudyNavTab) => void;
-  learnedVariationsCount?: number;
-  totalVariationsCap?: number;
   className?: string;
   onCloseMobile?: () => void;
 }
@@ -41,8 +39,6 @@ interface StudySidebarProps {
 export default function StudySidebar({
   activeTab,
   onSelectTab,
-  learnedVariationsCount = 0,
-  totalVariationsCap = 0,
   className = '',
   onCloseMobile,
 }: StudySidebarProps) {
@@ -85,10 +81,6 @@ export default function StudySidebar({
     },
   ];
 
-  const progressPercent = Math.min(
-    100,
-    Math.round((learnedVariationsCount / Math.max(totalVariationsCap, 1)) * 100)
-  );
 
   return (
     <aside className={`w-[232px] shrink-0 bg-rail text-rail-fg flex flex-col justify-between h-full select-none ${className}`}>
@@ -147,34 +139,20 @@ export default function StudySidebar({
         </nav>
       </div>
 
-      <div className="space-y-2.5 border-t border-rail-fg/15 p-3">
-        <div className="px-1">
-          <div className="mb-1 flex items-center justify-between text-xs text-rail-fg-2">
-            <span>{t('Positions drilled')}</span>
-            <span className="tabular-nums text-rail-fg">
-              {totalVariationsCap > 0 ? `${learnedVariationsCount} / ${totalVariationsCap}` : t('None yet')}
-            </span>
-          </div>
-          <div
-            className="h-1 w-full overflow-hidden rounded-full bg-rail-fg/15"
-            role="progressbar"
-            aria-label={t('Positions drilled at least once')}
-            aria-valuenow={progressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div className="h-full rounded-full bg-rail-fg transition-[width] duration-300" style={{ width: `${progressPercent}%` }} />
-          </div>
+      <div className="space-y-3 border-t border-rail-fg/15 p-3">
+        {/* Utility row: labeled, so nobody has to guess what an icon does */}
+        <div className={`relative grid gap-1 ${user ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {user && <FeedbackMenu />}
+          <SettingsMenu />
         </div>
 
-        <div className="relative flex items-center gap-1">
-          <div className="min-w-0 flex-1">
-        {/* User Auth Section */}
+        {/* Account */}
         {!user ? (
           <button
             type="button"
             onClick={loginWithGoogle}
-            className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-rail-fg px-2.5 py-2 text-xs font-semibold text-rail transition-colors duration-150 hover:bg-rail-fg/90"
+            disabled={isLoading}
+            className="flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-rail-fg px-2.5 text-xs font-semibold text-rail transition-colors duration-150 hover:bg-rail-fg/90 disabled:opacity-60"
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -202,57 +180,57 @@ export default function StudySidebar({
               type="button"
               aria-expanded={userMenuOpen}
               aria-haspopup="menu"
+              aria-label={t('Account menu')}
               onClick={() => setUserMenuOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between rounded-lg p-1.5 text-left transition-colors hover:bg-rail-hover"
+              className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 ${
+                userMenuOpen ? 'bg-rail-active' : 'hover:bg-rail-hover'
+              }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                {user.picture ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.picture}
-                    alt={user.name}
-                    width={28}
-                    height={28}
-                    className="h-7 w-7 rounded-full object-cover shrink-0"
-                  />
-                ) : (
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rail-fg font-bold text-xs text-rail">
-                    {(user.name || user.email)[0].toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-rail-fg">{user.name}</p>
-                  <p className="truncate text-2xs text-rail-fg-2">{user.email}</p>
-                </div>
-              </div>
-              <CaretDown size={14} weight="bold" className={`text-rail-fg-2 shrink-0 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+              {user.picture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.picture}
+                  alt=""
+                  width={32}
+                  height={32}
+                  referrerPolicy="no-referrer"
+                  className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-rail-fg/20"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rail-fg text-xs font-bold text-rail"
+                >
+                  {(user.name || user.email)[0].toUpperCase()}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold leading-5 text-rail-fg">{user.name || user.email}</span>
+                <span className="block truncate text-2xs text-rail-fg-2" title={user.email}>{user.email}</span>
+              </span>
+              <CaretUpDown size={14} weight="bold" aria-hidden="true" className="shrink-0 text-rail-fg-2" />
             </button>
 
-            {/* Dropdown Menu */}
             {userMenuOpen && (
-              <div role="menu" className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl z-50">
-                <div className="px-2.5 py-1.5 border-b border-fg/5 mb-1">
-                  <p className="text-xs font-bold text-fg truncate">{user.name}</p>
-                  <p className="text-2xs text-fg-2 truncate">{user.email}</p>
+              <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl">
+                <div className="mb-1 border-b border-fg/5 px-2.5 py-1.5">
+                  <p className="truncate text-xs font-bold text-fg">{user.name}</p>
+                  <p className="truncate text-2xs text-fg-2">{user.email}</p>
                 </div>
                 <LeaderboardNameEditor />
                 <button
                   type="button"
                   role="menuitem"
                   onClick={logout}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-loss hover:bg-loss/10 transition-colors cursor-pointer"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-loss transition-colors hover:bg-loss/10"
                 >
-                  <SignOut size={15} weight="bold" />
+                  <SignOut size={15} weight="bold" aria-hidden="true" />
                   <span>{t('Sign out')}</span>
                 </button>
               </div>
             )}
           </div>
         )}
-          </div>
-          {user && <FeedbackMenu />}
-          <SettingsMenu />
-        </div>
       </div>
     </aside>
   );
