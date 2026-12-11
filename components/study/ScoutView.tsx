@@ -6,14 +6,12 @@ import { AlertTriangle, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { Repertoire } from '@/types/chess';
 import {
-  fetchAndIndexOpponent,
   loadSavedOpponents,
   SCOUT_MAX_GAMES,
   opponentKey,
   persistSavedOpponent,
   removeSavedOpponent,
   type IndexedOpponentSample,
-  type OpponentPlatform,
   type SavedOpponent,
 } from '@/lib/chess/opponentScout';
 import {
@@ -28,6 +26,8 @@ import {
 import { errorText, type Translator } from '@/lib/i18n';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
+import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
+import { accountsLabel, fetchAndIndexAccounts, platformLabel, sampleAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
 import { useOpponentDossier } from '@/components/study/useOpponentDossier';
 import { useAuth } from '@/lib/auth/useAuth';
 
@@ -47,43 +47,18 @@ const SIZE_KEY = 'cc_scout_size';
 type SampleSize = 100 | 500 | 2000 | 'all';
 const SAMPLE_SIZES: SampleSize[] = [100, 500, 2000, 'all'];
 
-const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
-
 /** "Last 6 months", plus the time controls / game type when they are not the defaults. */
 function shortFilterLabel(f: ScoutFilters, t: Translator, tag: string): string {
   const p = filterParts(f, t, tag);
   return [p.period, p.allTimeControls ? null : p.timeControls, p.allGameTypes ? null : p.gameType].filter(Boolean).join(' · ');
 }
 
-function PlatformToggle({ value, onChange }: { value: OpponentPlatform; onChange: (p: OpponentPlatform) => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="grid shrink-0 grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Platform')}>
-      {(['chesscom', 'lichess'] as const).map((p) => (
-        <button
-          key={p}
-          type="button"
-          onClick={() => onChange(p)}
-          aria-pressed={value === p}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-            value === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-          }`}
-        >
-          <PlatformLogo platform={p} size={13} />
-          <span>{platformLabel(p)}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLine }: ScoutViewProps) {
   const { t, tag, num } = useI18n();
   const { user, loginWithGoogle } = useAuth();
-  const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
   const [size, setSizeState] = useState<SampleSize>('all');
   const [progress, setProgress] = useState<number | null>(null);
-  const [username, setUsername] = useState('');
+  const accountList = useAccountList(null);
   const [saved, setSaved] = useState<SavedOpponent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,9 +91,8 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     } catch {}
   };
 
-  const run = async (p: OpponentPlatform, name: string, f: ScoutFilters = filters) => {
-    const clean = name.trim();
-    if (!clean || loading) return;
+  const run = async (accounts: PlayerAccount[], f: ScoutFilters = filters) => {
+    if (accounts.length === 0 || loading) return;
     const problem = filtersProblem(f);
     if (problem) {
       setError(t(problem));
@@ -129,18 +103,28 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     setError(null);
     setProgress(0);
     try {
-      const indexed = await fetchAndIndexOpponent(p, clean, 'all', {
+      const { sample: indexed, failures } = await fetchAndIndexAccounts(accounts, 'all', {
         filters: f,
         maxGames: size === 'all' ? null : size,
         onProgress: setProgress,
       });
+      const failed = failures.map((x) =>
+        t('{name} on {platform} could not be loaded: {reason}', {
+          name: x.account.username,
+          platform: platformLabel(x.account.platform),
+          reason: errorText(x.error, t, 'Could not fetch games.'),
+        })
+      );
       if (indexed.games.length === 0) {
-        setError(t('No games found for {name} on {site} with these filters ({filters}).', { name: clean, site: platformLabel(p), filters: describeFilters(f, t, tag) }));
+        setError([t('No games found for {name} with these filters ({filters}).', { name: accountsLabel(accounts), filters: describeFilters(f, t, tag) }), ...failed].join(' '));
         return;
       }
-      setSaved(persistSavedOpponent(indexed.opponent));
+      if (failed.length > 0) setError(failed.join(' '));
+      let nextSaved = saved;
+      for (const o of indexed.accounts ?? [indexed.opponent]) nextSaved = persistSavedOpponent(o);
+      setSaved(nextSaved);
       onSampleLoaded(indexed);
-      setUsername('');
+      accountList.setAccounts([]);
       setFiltersOpen(false);
     } catch (err) {
       setError(errorText(err, t, 'Could not fetch games.'));
@@ -193,27 +177,12 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        run(platform, username);
+        run(accountList.resolve());
       }}
-      className={compact ? 'flex flex-col gap-2 sm:flex-row sm:items-center' : 'space-y-3'}
+      className={compact ? 'flex flex-col gap-2 sm:flex-row sm:items-start' : 'space-y-3'}
       aria-label={t('Scout a player')}
     >
-      <div className={`flex flex-1 flex-col gap-2 sm:flex-row ${compact ? '' : ''}`}>
-        <PlatformToggle value={platform} onChange={setPlatform} />
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder={t('{site} username…', { site: platformLabel(platform) })}
-            aria-label={t('Username')}
-            name="opponent"
-            autoComplete="off"
-            spellCheck={false}
-            className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
-          />
-        </div>
-      </div>
+      <AccountListInput list={accountList} disabled={loading} name="opponent" />
       <div className="flex gap-2">
         <button
           type="button"
@@ -231,7 +200,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         </button>
         <button
           type="submit"
-          disabled={loading || !username.trim()}
+          disabled={loading || !accountList.ready}
           className={`flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60 ${compact ? '' : 'flex-1'}`}
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
@@ -252,7 +221,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     <ScoutFiltersPanel
       value={filters}
       onChange={setFilters}
-      onApply={withApply && sample ? () => run(sample.opponent.platform, sample.opponent.username, filters) : undefined}
+      onApply={withApply && sample ? () => run(sampleAccounts(sample), filters) : undefined}
       applying={loading}
     />
   );
@@ -264,7 +233,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           <div className="space-y-2">
             <h1 className="font-narrow text-3xl font-bold text-fg">{t('Scout a player')}</h1>
             <p className="max-w-xl text-sm text-fg-2">
-              {t('Enter any Chess.com or Lichess username: an opponent you are about to play, or your own account.')}
+              {t('Enter any Chess.com or Lichess username: an opponent you are about to play, or your own account. Add more accounts of the same player to analyse all their games together.')}
             </p>
           </div>
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -287,10 +256,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => {
-                        setPlatform(o.platform);
-                        run(o.platform, o.username);
-                      }}
+                      onClick={() => run([{ platform: o.platform, username: o.username }])}
                       className="inline-flex items-center gap-1.5 font-semibold text-fg hover:text-ink"
                     >
                       <PlatformLogo platform={o.platform} size={13} />
@@ -320,11 +286,11 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
             <button
               type="button"
               disabled={loading}
-              onClick={() => run(sample.opponent.platform, sample.opponent.username, appliedFilters ?? filters)}
+              onClick={() => run(sampleAccounts(sample), appliedFilters ?? filters)}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {t('Refresh {name}', { name: sample.opponent.username })}
+              {t('Refresh {name}', { name: accountsLabel(sampleAccounts(sample)) })}
             </button>
           </div>
           {progressLine}

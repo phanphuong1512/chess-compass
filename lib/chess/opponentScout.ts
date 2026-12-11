@@ -124,6 +124,11 @@ export interface IndexedOpponentSample {
   filters?: ScoutFilters;
   /** The game limit the sample was fetched with, when it was reached: older games were left out. */
   limitReached?: number;
+  /**
+   * The accounts whose games were combined, when there is more than one. `opponent` then
+   * describes the group (names joined, platform of the first account).
+   */
+  accounts?: SavedOpponent[];
 }
 
 export interface OpponentMoveStat extends OpponentIndexedMove {
@@ -339,6 +344,54 @@ function indexSingleImportedGame(
 /**
  * Indexes raw PGN games by normalized 4-field FEN position & opponent color.
  */
+/** Adds one indexed game's moves (the scouted side only, once per position) to a position index. */
+export function addGameToPositions(
+  positions: IndexedOpponentSample['positions'],
+  parsed: OpponentGameSummary
+): void {
+  const winnerKey: 'white' | 'draws' | 'black' =
+    parsed.result === 'draw'
+      ? 'draws'
+      : parsed.result === 'win'
+      ? parsed.side === 'w'
+        ? 'white'
+        : 'black'
+      : parsed.side === 'w'
+      ? 'black'
+      : 'white';
+
+  const seenPositionsInGame = new Set<string>();
+
+  for (let ply = 0; ply < parsed.moves.length; ply++) {
+    const step = parsed.moves[ply];
+    const stepTurn: 'w' | 'b' = step.beforeFen.split(' ')[1] === 'b' ? 'b' : 'w';
+    if (stepTurn !== parsed.side) continue;
+
+    if (seenPositionsInGame.has(step.beforeFen4)) continue;
+    seenPositionsInGame.add(step.beforeFen4);
+
+    let posMap = positions[parsed.side].get(step.beforeFen4);
+    if (!posMap) {
+      posMap = new Map();
+      positions[parsed.side].set(step.beforeFen4, posMap);
+    }
+
+    let moveEntry = posMap.get(step.san);
+    if (!moveEntry) {
+      moveEntry = {
+        san: step.san,
+        uci: step.uci,
+        matches: [],
+        results: { white: 0, draws: 0, black: 0 },
+      };
+      posMap.set(step.san, moveEntry);
+    }
+
+    moveEntry.matches.push({ gameId: parsed.id, ply });
+    moveEntry.results[winnerKey]++;
+  }
+}
+
 export function indexOpponentGames(
   games: ImportedGame[],
   opponent: SavedOpponent,
@@ -367,47 +420,7 @@ export function indexOpponentGames(
 
     indexed.push(parsed);
 
-    const winnerKey: 'white' | 'draws' | 'black' =
-      parsed.result === 'draw'
-        ? 'draws'
-        : parsed.result === 'win'
-        ? parsed.side === 'w'
-          ? 'white'
-          : 'black'
-        : parsed.side === 'w'
-        ? 'black'
-        : 'white';
-
-    const seenPositionsInGame = new Set<string>();
-
-    for (let ply = 0; ply < parsed.moves.length; ply++) {
-      const step = parsed.moves[ply];
-      const stepTurn: 'w' | 'b' = step.beforeFen.split(' ')[1] === 'b' ? 'b' : 'w';
-      if (stepTurn !== parsed.side) continue;
-
-      if (seenPositionsInGame.has(step.beforeFen4)) continue;
-      seenPositionsInGame.add(step.beforeFen4);
-
-      let posMap = positions[parsed.side].get(step.beforeFen4);
-      if (!posMap) {
-        posMap = new Map();
-        positions[parsed.side].set(step.beforeFen4, posMap);
-      }
-
-      let moveEntry = posMap.get(step.san);
-      if (!moveEntry) {
-        moveEntry = {
-          san: step.san,
-          uci: step.uci,
-          matches: [],
-          results: { white: 0, draws: 0, black: 0 },
-        };
-        posMap.set(step.san, moveEntry);
-      }
-
-      moveEntry.matches.push({ gameId: parsed.id, ply });
-      moveEntry.results[winnerKey]++;
-    }
+    addGameToPositions(positions, parsed);
   }
 
   return {

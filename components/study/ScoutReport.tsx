@@ -5,6 +5,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Brain, ChevronDown, ChevronRight, Lock, Search, Shield, Swords, Timer } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
+import { platformLabel, sampleAccounts } from '@/lib/chess/playerAccounts';
 import { BlurredAuthGate } from '@/components/study/AuthGate';
 import { InfoTip } from '@/components/study/InfoTip';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
@@ -145,8 +146,15 @@ function PlayerCardPanel({
             onClick={onToggleFilters}
             className="mt-0.5 inline-flex items-center gap-1.5 rounded text-xs tabular-nums text-fg-2 hover:text-fg"
           >
-            <PlatformLogo platform={sample.opponent.platform} size={13} />
-            <span>{sample.opponent.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} · {periodLabel} · {tp(d.overall.games, '{n} game', '{n} games')}</span>
+            {[...new Set(sampleAccounts(sample).map((a) => a.platform))].map((p) => (
+              <PlatformLogo key={p} platform={p} size={13} />
+            ))}
+            <span>
+              {sampleAccounts(sample).length > 1
+                ? tp(sampleAccounts(sample).length, '{n} account', '{n} accounts')
+                : platformLabel(sample.opponent.platform)}{' '}
+              · {periodLabel} · {tp(d.overall.games, '{n} game', '{n} games')}
+            </span>
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </div>

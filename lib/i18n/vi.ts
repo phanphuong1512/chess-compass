@@ -2710,4 +2710,18 @@ export const vi: Record<string, string> = {
   "Connect and sync games": "Kết nối và đồng bộ ván đấu",
   "Import PGN instead": "Hoặc nhập PGN",
   "Sign in": "Đăng nhập",
+  // Several accounts per player
+  "Add another account…": "Thêm tài khoản khác…",
+  "Up to {n} accounts": "Tối đa {n} tài khoản",
+  "Add this account to the list; its games are analysed together with the others.": "Thêm tài khoản này vào danh sách; ván của nó được phân tích chung với các tài khoản khác.",
+  "Usernames use only letters, digits, - and _.": "Tên tài khoản chỉ gồm chữ cái, chữ số, - và _.",
+  "Add every account you play on; their games are scanned together.": "Thêm mọi tài khoản bạn chơi; ván của tất cả được quét chung.",
+  "{name} on {platform} could not be loaded: {reason}": "Không tải được {name} trên {platform}: {reason}",
+  "No games found for {name} in {period}.": "Không tìm thấy ván nào của {name} trong {period}.",
+  "Enter the accounts to review": "Nhập các tài khoản cần ôn",
+  "Add one or more of your accounts (Chess.com, Lichess, or both). Their games are downloaded and reviewed together, so every position you see comes from your own games.": "Thêm một hoặc nhiều tài khoản của bạn (Chess.com, Lichess hoặc cả hai). Ván của chúng được tải về và ôn chung, nên mọi thế cờ bạn thấy đều lấy từ chính các ván của bạn.",
+  "{n} account": "{n} tài khoản",
+  "{n} accounts": "{n} tài khoản",
+  "No games found for {name} with these filters ({filters}).": "Không tìm thấy ván nào của {name} với bộ lọc này ({filters}).",
+  "Enter any Chess.com or Lichess username: an opponent you are about to play, or your own account. Add more accounts of the same player to analyse all their games together.": "Nhập bất kỳ tài khoản Chess.com hoặc Lichess nào: đối thủ sắp gặp, hoặc chính bạn. Thêm các tài khoản khác của cùng người chơi để phân tích chung tất cả ván của họ.",
 };

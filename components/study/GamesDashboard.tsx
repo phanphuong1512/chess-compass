@@ -497,22 +497,28 @@ export default function GamesDashboard({
                   {/* Add New Account Form */}
                   <div className="border-t border-fg/[0.08] pt-3">
                     <div className="flex gap-1.5 items-center min-w-0">
-                      <select
-                        aria-label={t('Platform')}
-
-                        value={newPlatform}
-                        onChange={(e) => setNewPlatform(e.target.value as any)}
-                        className="shrink-0 rounded-xl border border-fg/10 bg-canvas px-2 py-1.5 text-xs text-fg outline-none cursor-pointer"
-                      >
-                        <option value="chesscom">Chess.com</option>
-                        <option value="lichess">Lichess</option>
-                      </select>
+                      <div className="flex shrink-0 rounded-xl bg-canvas p-0.5" role="group" aria-label={t('Platform')}>
+                        {(['chesscom', 'lichess'] as const).map((pl) => (
+                          <button
+                            key={pl}
+                            type="button"
+                            onClick={() => setNewPlatform(pl)}
+                            aria-pressed={newPlatform === pl}
+                            title={pl === 'chesscom' ? 'Chess.com' : 'Lichess'}
+                            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                              newPlatform === pl ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-3 opacity-60 hover:opacity-100'
+                            }`}
+                          >
+                            <PlatformLogo platform={pl} size={14} />
+                          </button>
+                        ))}
+                      </div>
 
                       <input
                         type="text"
                         value={newUsername}
                         onChange={(e) => setNewUsername(e.target.value)}
-                        placeholder={t('Username')}
+                        placeholder={newPlatform === 'lichess' ? t('Lichess username') : t('Chess.com username')}
                         onKeyDown={(e) => e.key === 'Enter' && handleAddAccount()}
                         className="flex-1 min-w-0 w-full rounded-xl border border-fg/10 bg-canvas px-2.5 py-1.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70"
                       />

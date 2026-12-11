@@ -24,12 +24,16 @@ import { loadMyName } from '@/components/study/useOpponentDossier';
 import { analyzeMoveHeuristics } from '@/lib/chess/chessflareHeuristics';
 import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
 import { collectMistakes, hasEvals, type PlayerMistake } from '@/lib/chess/mistakes';
+import { type IndexedOpponentSample, type PlyEval } from '@/lib/chess/opponentScout';
 import {
-  fetchAndIndexOpponent,
-  type IndexedOpponentSample,
-  type OpponentPlatform,
-  type PlyEval,
-} from '@/lib/chess/opponentScout';
+  accountsLabel,
+  fetchAndIndexAccounts,
+  parseAccounts,
+  platformLabel,
+  sampleAccounts,
+  type PlayerAccount,
+} from '@/lib/chess/playerAccounts';
+import AccountListInput, { AccountChips, useAccountList } from '@/components/study/AccountListInput';
 import { DEFAULT_SCOUT_FILTERS, TIME_CLASSES, type PeriodFilter, type TimeClass } from '@/lib/chess/scoutFilters';
 
 const ACCOUNT_KEY = 'cc_mistake_account';
@@ -47,7 +51,6 @@ const PERIOD_OPTIONS: Array<{ id: Exclude<PeriodFilter, 'custom' | 'all'>; label
 type Phase = 'asking' | 'wrong' | 'hinted' | 'solved' | 'solution';
 type ClassFilter = 'all' | TimeClass;
 
-const platformLabel = (p: OpponentPlatform) => (p === 'chesscom' ? 'Chess.com' : 'Lichess');
 const fmtDate = (iso: string, tag: string) => {
   const ms = Date.parse(iso);
   return Number.isNaN(ms) ? iso : new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
@@ -65,28 +68,17 @@ function sanOf(fen: string, uci: string): string | null {
   }
 }
 
-interface Account {
-  platform: OpponentPlatform;
-  username: string;
-}
-
-function loadAccount(): Account {
-  try {
-    const raw = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null') as Partial<Account> | null;
-    if (raw && (raw.platform === 'chesscom' || raw.platform === 'lichess') && typeof raw.username === 'string') {
-      return { platform: raw.platform, username: raw.username };
-    }
-  } catch {}
-  const chesscom = loadMyName('chesscom');
-  if (chesscom) return { platform: 'chesscom', username: chesscom };
-  const lichess = loadMyName('lichess');
-  return { platform: lichess ? 'lichess' : 'chesscom', username: lichess };
+/** Older installs stored no list: start from the names saved for head-to-head. */
+function savedNames(): PlayerAccount[] {
+  return parseAccounts([
+    { platform: 'chesscom', username: loadMyName('chesscom') },
+    { platform: 'lichess', username: loadMyName('lichess') },
+  ]);
 }
 
 export default function MistakeReviewView() {
   const { t, tp, tag } = useI18n();
-  const [platform, setPlatform] = useState<OpponentPlatform>('chesscom');
-  const [username, setUsername] = useState('');
+  const accountList = useAccountList(ACCOUNT_KEY, savedNames);
   const [period, setPeriod] = useState<Exclude<PeriodFilter, 'custom' | 'all'>>('3m');
   const [sample, setSample] = useState<IndexedOpponentSample | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,9 +95,6 @@ export default function MistakeReviewView() {
   const [bestMoves, setBestMoves] = useState<Map<string, string | null>>(new Map());
 
   useEffect(() => {
-    const a = loadAccount();
-    setPlatform(a.platform);
-    setUsername(a.username);
     try {
       const ids = JSON.parse(localStorage.getItem(SOLVED_KEY) || '[]') as unknown;
       if (Array.isArray(ids)) setSolved(new Set(ids.filter((x): x is string => typeof x === 'string')));
@@ -113,21 +102,29 @@ export default function MistakeReviewView() {
   }, []);
 
   const load = async () => {
-    const clean = username.trim();
-    if (!clean || loading) return;
+    if (loading) return;
+    const accounts = accountList.resolve();
+    if (accounts.length === 0) return;
     setLoading(true);
     setError(null);
     try {
-      const result = await fetchAndIndexOpponent(platform, clean, 'all', {
+      const { sample: result, failures } = await fetchAndIndexAccounts(accounts, 'all', {
         filters: { ...DEFAULT_SCOUT_FILTERS, period },
         maxGames: MAX_GAMES,
       });
-      localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ platform, username: clean }));
+      const failed = failures.map((f) =>
+        t('{name} on {platform} could not be loaded: {reason}', {
+          name: f.account.username,
+          platform: platformLabel(f.account.platform),
+          reason: errorText(f.error, t, 'Could not fetch games.'),
+        })
+      );
       if (result.games.length === 0) {
         setSample(null);
-        setError(t('No games found for {name} on {platform} in {period}.', { name: clean, platform: platformLabel(platform), period: t(PERIOD_OPTIONS.find((p) => p.id === period)?.label ?? '') }));
+        setError([t('No games found for {name} in {period}.', { name: accountsLabel(accounts), period: t(PERIOD_OPTIONS.find((p) => p.id === period)?.label ?? '') }), ...failed].join(' '));
         return;
       }
+      if (failed.length > 0) setError(failed.join(' '));
       setSample(result);
       setEvalOverrides(new Map());
       setScanError(null);
@@ -259,7 +256,6 @@ export default function MistakeReviewView() {
       : phase === 'asking' || phase === 'wrong'
       ? [{ from: active.playedUci.slice(0, 2), to: active.playedUci.slice(2, 4), color: 'red' }]
       : [];
-  const account = sample?.opponent.username ?? username.trim();
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 text-fg sm:px-6 sm:py-6">
@@ -275,42 +271,13 @@ export default function MistakeReviewView() {
           e.preventDefault();
           load();
         }}
-        className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-end sm:p-4"
+        className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-start sm:p-4"
         aria-label={t('Account to review')}
       >
-        <div className="space-y-1">
-          <span className="block text-xs font-medium text-fg-2">{t('Platform')}</span>
-          <div className="grid grid-cols-2 rounded-lg bg-sunken p-0.5" role="group" aria-label={t('Platform')}>
-            {(['chesscom', 'lichess'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPlatform(p)}
-                aria-pressed={platform === p}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  platform === p ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
-                }`}
-              >
-                {platformLabel(p)}
-              </button>
-            ))}
-          </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <span className="block text-xs font-medium text-fg-2">{t('Accounts')}</span>
+          <AccountListInput list={accountList} disabled={loading} />
         </div>
-        <label className="flex-1 space-y-1">
-          <span className="block text-xs font-medium text-fg-2">{t('Account')}</span>
-          <span className="relative block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder={t('{platform} username…', { platform: platformLabel(platform) })}
-              name="account"
-              autoComplete="off"
-              spellCheck={false}
-              className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
-            />
-          </span>
-        </label>
         <label className="space-y-1">
           <span className="block text-xs font-medium text-fg-2">{t('Games from')}</span>
           <select
@@ -327,7 +294,7 @@ export default function MistakeReviewView() {
         </label>
         <button
           type="submit"
-          disabled={loading || !username.trim()}
+          disabled={loading || !accountList.ready}
           className="flex items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
@@ -344,9 +311,9 @@ export default function MistakeReviewView() {
 
       {!sample && !loading && !error && (
         <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center">
-          <p className="text-sm font-semibold text-fg">{t('Enter the account to review')}</p>
+          <p className="text-sm font-semibold text-fg">{t('Enter the accounts to review')}</p>
           <p className="mx-auto mt-1 max-w-md text-xs text-fg-2">
-            {t('Games are downloaded from {platform} for that account. Nothing is shown until you load one, so every position you see comes from its own games.', { platform: platformLabel(platform) })}
+            {t('Add one or more of your accounts (Chess.com, Lichess, or both). Their games are downloaded and reviewed together, so every position you see comes from your own games.')}
           </p>
         </div>
       )}
@@ -355,11 +322,8 @@ export default function MistakeReviewView() {
         <section aria-label={t('Sample')} className="rounded-xl border border-line bg-surface p-3 sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 text-sm">
-              <p className="text-fg">
-                <span className="font-semibold" translate="no">{account}</span>
-                <span className="text-fg-3"> {t('on {platform}', { platform: platformLabel(sample.opponent.platform) })}</span>
-              </p>
-              <p className="mt-0.5 text-xs tabular-nums text-fg-2">
+              <AccountChips accounts={sampleAccounts(sample)} />
+              <p className="mt-1.5 text-xs tabular-nums text-fg-2">
                 {tp(sample.games.length, '{n} game', '{n} games')} · {t('{n} analysed', { n: summary.gamesWithEvals })} · {tp(summary.total, '{n} mistake', '{n} mistakes')}
                 {summary.bySeverity.blunder ? t(', {n} of them blunders', { n: summary.bySeverity.blunder }) : ''}
                 {summary.worstPhase ? t('. Most come in the {phase}.', { phase: t(PHASE_LABELS[summary.worstPhase]) }) : ''}
@@ -381,9 +345,9 @@ export default function MistakeReviewView() {
           </div>
           {unanalysed.length > 0 && !scan && (
             <p className="mt-2 text-xs text-fg-3">
-              {sample.opponent.platform === 'chesscom'
-                ? t('Chess.com games come without evaluations, so they are analysed here with Stockfish.')
-                : t('Only Lichess games that were analysed on Lichess carry evaluations; the rest are analysed here with Stockfish.')}
+              {sample.games.some((g) => g.platform === 'lichess')
+                ? t('Only Lichess games that were analysed on Lichess carry evaluations; the rest are analysed here with Stockfish.')
+                : t('Chess.com games come without evaluations, so they are analysed here with Stockfish.')}
             </p>
           )}
           {scanError && <p className="mt-2 text-xs text-loss">{scanError}</p>}

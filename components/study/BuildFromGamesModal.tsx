@@ -20,7 +20,8 @@ import { fetchChessComGames } from '@/lib/api/chesscom';
 import { fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { db } from '@/lib/db';
 import { createCard } from '@/lib/fsrs/scheduler';
-import { LichessLogoIcon, ChessComLogoIcon } from '@/components/icons/PlatformIcons';
+import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
+import { parseAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
 
 export interface DetectedOpening {
   key: string;
@@ -39,6 +40,16 @@ interface BuildFromGamesModalProps {
   existingRepertoires?: Repertoire[];
 }
 
+const ACCOUNTS_KEY = 'cc_build_accounts';
+
+/** Names saved by earlier versions, which had one Chess.com and one Lichess field. */
+function legacyAccounts(): PlayerAccount[] {
+  return parseAccounts([
+    { platform: 'chesscom', username: localStorage.getItem('cc_chesscom_username') || localStorage.getItem('gma_chesscom_username') || '' },
+    { platform: 'lichess', username: localStorage.getItem('cc_lichess_username') || localStorage.getItem('gma_lichess_username') || '' },
+  ]);
+}
+
 export default function BuildFromGamesModal({
   isOpen,
   onClose,
@@ -50,8 +61,7 @@ export default function BuildFromGamesModal({
   const [step, setStep] = useState<'input' | 'analyzing' | 'select'>('input');
 
   // Input states
-  const [lichessUsername, setLichessUsername] = useState('');
-  const [chesscomUsername, setChesscomUsername] = useState('');
+  const accountList = useAccountList(ACCOUNTS_KEY, legacyAccounts);
 
   // Scanning & Detection states
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -65,16 +75,6 @@ export default function BuildFromGamesModal({
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Load saved usernames from localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedLichess = localStorage.getItem('cc_lichess_username') || localStorage.getItem('gma_lichess_username') || '';
-      const savedChesscom = localStorage.getItem('cc_chesscom_username') || localStorage.getItem('gma_chesscom_username') || '';
-      setLichessUsername(savedLichess);
-      setChesscomUsername(savedChesscom);
-    }
-  }, []);
 
   if (!isOpen) return null;
 
@@ -96,19 +96,12 @@ export default function BuildFromGamesModal({
 
   // Step 1 -> Analyze Games
   const handleAnalyzeGames = async () => {
-    const lichess = lichessUsername.trim();
-    const chesscom = chesscomUsername.trim();
-
-    if (!lichess && !chesscom) {
+    const accounts = accountList.resolve();
+    if (accounts.length === 0) {
       setError(t('Enter at least one Chess.com or Lichess username.'));
       return;
     }
-
-    // Save to localStorage
-    if (typeof window !== 'undefined') {
-      if (lichess) localStorage.setItem('cc_lichess_username', lichess);
-      if (chesscom) localStorage.setItem('cc_chesscom_username', chesscom);
-    }
+    const ownNames = new Set(accounts.map((a) => a.username.toLowerCase()));
 
     setError(null);
     setIsAnalyzing(true);
@@ -127,91 +120,90 @@ export default function BuildFromGamesModal({
         sanMoves: string[];
       }> = [];
 
-      // 1. Fetch Lichess games
-      if (lichess) {
-        try {
-          const lichessGames = await fetchLichessGames(lichess, 80);
-          for (const g of lichessGames) {
-            const isWhite = g.white.toLowerCase() === lichess.toLowerCase();
-            const isBlack = g.black.toLowerCase() === lichess.toLowerCase();
-            if (!isWhite && !isBlack) continue;
+      for (const account of accounts) {
+        const name = account.username;
+        if (account.platform === 'lichess') {
+          try {
+            const lichessGames = await fetchLichessGames(name, 80);
+            for (const g of lichessGames) {
+              const isWhite = g.white.toLowerCase() === name.toLowerCase();
+              const isBlack = g.black.toLowerCase() === name.toLowerCase();
+              if (!isWhite && !isBlack) continue;
 
-            const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : 'draw';
-            // Extract SAN moves from PGN
-            let sanMoves: string[] = [];
-            try {
-              const c = new Chess();
-              c.loadPgn(g.pgn);
-              sanMoves = c.history();
-            } catch {
-              // fallback: token split
-              sanMoves = g.pgn
-                .replace(/\[.*?\]/g, '')
-                .replace(/\d+\./g, '')
-                .trim()
-                .split(/\s+/)
-                .filter(Boolean);
+              const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : 'draw';
+              // Extract SAN moves from PGN
+              let sanMoves: string[] = [];
+              try {
+                const c = new Chess();
+                c.loadPgn(g.pgn);
+                sanMoves = c.history();
+              } catch {
+                // fallback: token split
+                sanMoves = g.pgn
+                  .replace(/\[.*?\]/g, '')
+                  .replace(/\d+\./g, '')
+                  .trim()
+                  .split(/\s+/)
+                  .filter(Boolean);
+              }
+
+              allRawGames.push({
+                platform: 'lichess',
+                white: g.white,
+                black: g.black,
+                winner,
+                openingName: g.opening || t('Unknown opening'),
+                sanMoves,
+              });
             }
-
-            allRawGames.push({
-              platform: 'lichess',
-              white: g.white,
-              black: g.black,
-              winner,
-              openingName: g.opening || t('Unknown opening'),
-              sanMoves,
-            });
+          } catch (err) {
+            console.warn('Lichess scan warning:', err);
           }
-        } catch (err) {
-          console.warn('Lichess scan warning:', err);
-        }
-      }
+        } else {
+          try {
+            const chesscomGames = await fetchChessComGames(name, 3);
+            for (const g of chesscomGames) {
+              const isWhite = g.white.toLowerCase() === name.toLowerCase();
+              const isBlack = g.black.toLowerCase() === name.toLowerCase();
+              if (!isWhite && !isBlack) continue;
 
-      // 2. Fetch Chess.com games
-      if (chesscom) {
-        try {
-          const chesscomGames = await fetchChessComGames(chesscom, 3);
-          for (const g of chesscomGames) {
-            const isWhite = g.white.toLowerCase() === chesscom.toLowerCase();
-            const isBlack = g.black.toLowerCase() === chesscom.toLowerCase();
-            if (!isWhite && !isBlack) continue;
+              const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : 'draw';
 
-            const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : 'draw';
-
-            let openingName = t('Unknown opening');
-            const ecoMatch = g.pgn.match(/\[ECOUrl "([^"]+)"\]/);
-            if (ecoMatch && ecoMatch[1]) {
-              openingName = formatOpeningName(ecoMatch[1]);
+              let openingName = t('Unknown opening');
+              const ecoMatch = g.pgn.match(/\[ECOUrl "([^"]+)"\]/);
+              if (ecoMatch && ecoMatch[1]) {
+                openingName = formatOpeningName(ecoMatch[1]);
             } else {
-              const nameMatch = g.pgn.match(/\[Opening "([^"]+)"\]/);
-              if (nameMatch && nameMatch[1]) openingName = nameMatch[1];
-            }
+                const nameMatch = g.pgn.match(/\[Opening "([^"]+)"\]/);
+                if (nameMatch && nameMatch[1]) openingName = nameMatch[1];
+              }
 
-            let sanMoves: string[] = [];
-            try {
-              const c = new Chess();
-              c.loadPgn(g.pgn);
-              sanMoves = c.history();
-            } catch {
-              sanMoves = g.pgn
-                .replace(/\[.*?\]/g, '')
-                .replace(/\d+\./g, '')
-                .trim()
-                .split(/\s+/)
-                .filter(Boolean);
-            }
+              let sanMoves: string[] = [];
+              try {
+                const c = new Chess();
+                c.loadPgn(g.pgn);
+                sanMoves = c.history();
+              } catch {
+                sanMoves = g.pgn
+                  .replace(/\[.*?\]/g, '')
+                  .replace(/\d+\./g, '')
+                  .trim()
+                  .split(/\s+/)
+                  .filter(Boolean);
+              }
 
-            allRawGames.push({
-              platform: 'chesscom',
-              white: g.white,
-              black: g.black,
-              winner,
-              openingName,
-              sanMoves,
-            });
+              allRawGames.push({
+                platform: 'chesscom',
+                white: g.white,
+                black: g.black,
+                winner,
+                openingName,
+                sanMoves,
+              });
+            }
+          } catch (err) {
+            console.warn('Chess.com scan warning:', err);
           }
-        } catch (err) {
-          console.warn('Chess.com scan warning:', err);
         }
       }
 
@@ -238,9 +230,7 @@ export default function BuildFromGamesModal({
       >();
 
       for (const g of allRawGames) {
-        const isWhite =
-          (lichess && g.white.toLowerCase() === lichess.toLowerCase()) ||
-          (chesscom && g.white.toLowerCase() === chesscom.toLowerCase());
+        const isWhite = ownNames.has(g.white.toLowerCase());
         const side: 'white' | 'black' = isWhite ? 'white' : 'black';
 
         const rawOpName = g.openingName || t('Unknown opening');
@@ -553,77 +543,10 @@ export default function BuildFromGamesModal({
 
               {/* Input Cards */}
               <div className="space-y-3 mb-4">
-                {/* 1. Chess.com Username Card */}
-                <div
-                  className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
-                    chesscomUsername.trim()
-                      ? 'border-win/40 bg-canvas'
-                      : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
-                  }`}
-                >
-                  {/* Official Chess.com Icon Circle */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-win/10 border border-win/20">
-                    <ChessComLogoIcon size={22} />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <span className="block text-2xs font-bold text-fg-2">
-                      {t('CHESS.COM USERNAME')}
-                    </span>
-                    <input
-                      type="text"
-                      value={chesscomUsername}
-                      onChange={(e) => setChesscomUsername(e.target.value)}
-                      placeholder={t('e.g. hikaru')}
-                      disabled={isAnalyzing}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
-                      className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
-                    />
-                  </div>
-
-                  {/* Green Checkmark Badge */}
-                  {chesscomUsername.trim() && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
-                      <Check className="h-4 w-4" />
-                    </div>
-                  )}
-                </div>
-
-                {/* 2. Lichess Username Card */}
-                <div
-                  className={`rounded-2xl border transition p-3.5 px-4 flex items-center gap-3.5 ${
-                    lichessUsername.trim()
-                      ? 'border-win/40 bg-canvas'
-                      : 'border-fg/10 bg-canvas/70 focus-within:border-win/40'
-                  }`}
-                >
-                  {/* Official Lichess Icon Circle */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg/5 border border-fg/10 text-fg">
-                    <LichessLogoIcon size={22} />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <span className="block text-2xs font-bold text-fg-2">
-                      {t('LICHESS USERNAME')}
-                    </span>
-                    <input
-                      type="text"
-                      value={lichessUsername}
-                      onChange={(e) => setLichessUsername(e.target.value)}
-                      placeholder={t('e.g. magnuscarlsen')}
-                      disabled={isAnalyzing}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeGames()}
-                      className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder-fg-3 mt-0.5"
-                    />
-                  </div>
-
-                  {/* Green Checkmark Badge */}
-                  {lichessUsername.trim() && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-win/15 border border-win/40 text-win">
-                      <Check className="h-4 w-4" />
-                    </div>
-                  )}
-                </div>
+                <AccountListInput list={accountList} disabled={isAnalyzing} />
+                <p className="text-xs text-fg-3">
+                  {t('Add every account you play on; their games are scanned together.')}
+                </p>
               </div>
 
               {/* Security Note */}
@@ -678,7 +601,7 @@ export default function BuildFromGamesModal({
                 <button
                   type="button"
                   onClick={handleAnalyzeGames}
-                  disabled={isAnalyzing || (!lichessUsername.trim() && !chesscomUsername.trim())}
+                  disabled={isAnalyzing || !accountList.ready}
                   className="flex items-center gap-2 rounded-xl bg-ink hover:bg-ink disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-on-ink transition active:scale-[0.98] cursor-pointer"
                 >
                   {isAnalyzing ? (

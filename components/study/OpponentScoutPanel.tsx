@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import type { ChessColor } from '@/types/chess';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
+import { fetchAndIndexAccounts, sampleAccounts } from '@/lib/chess/playerAccounts';
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import {
   fetchAndIndexOpponent,
@@ -148,6 +149,25 @@ export default function OpponentScoutPanel({
     }
   };
 
+  /** A sample of several accounts (loaded on the Scout page) is refreshed with the same accounts and filters. */
+  const refreshAccounts = async (current: IndexedOpponentSample) => {
+    setLoading(true);
+    setErrorMsg(null);
+    setGameFilter(null);
+    try {
+      const { sample: indexed } = await fetchAndIndexAccounts(
+        sampleAccounts(current),
+        current.cadence,
+        current.filters ? { filters: current.filters } : {}
+      );
+      onSampleLoaded(indexed);
+    } catch (err) {
+      setErrorMsg(errorText(err, t, 'Could not fetch opponent games.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     runScout(platform, username, cadence);
@@ -217,8 +237,10 @@ export default function OpponentScoutPanel({
         <div className="rounded-xl border border-ink/30 bg-ink/[0.06] p-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-surface border border-line shrink-0 text-fg">
-                <PlatformLogo platform={sample.opponent.platform} size={14} />
+              <span className="inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-lg bg-surface border border-line px-1 shrink-0 text-fg">
+                {[...new Set(sampleAccounts(sample).map((a) => a.platform))].map((p) => (
+                  <PlatformLogo key={p} platform={p} size={14} />
+                ))}
               </span>
               <span className="font-extrabold text-sm text-fg truncate">
                 {sample.opponent.username}
@@ -238,11 +260,9 @@ export default function OpponentScoutPanel({
             <button
               type="button"
               onClick={() =>
-                runScout(
-                  sample.opponent.platform,
-                  sample.opponent.username,
-                  sample.cadence
-                )
+                sample.accounts && sample.accounts.length > 1
+                  ? refreshAccounts(sample)
+                  : runScout(sample.opponent.platform, sample.opponent.username, sample.cadence)
               }
               disabled={loading}
               className="p-1.5 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg hover:text-fg transition-colors cursor-pointer"
