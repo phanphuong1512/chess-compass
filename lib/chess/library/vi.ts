@@ -4,7 +4,7 @@
 
 export const COURSE_TEXT_VI: Record<string, { description: string; summary: string }> = {
   "course_caro_kann": {
-    description: "Cách đáp 1.e4 vững chắc, cấu trúc Tốt lành mạnh: ...d5 tranh trung tâm ngay, và Tượng ô trắng được đưa ra ngoài trước khi đi ...e6.",
+    description: "Phản hồi vững chắc trước 1.e4, cấu trúc Tốt lành mạnh: ...d5 tranh trung tâm ngay, và Tượng ô trắng được đưa ra ngoài trước khi đi ...e6.",
     summary: "Gặp biến Cổ điển (3.Nc3/3.Nd2 dxe4 4.Nxe4), bạn đi 4...Bf5 để đổi con Tượng khó phát huy và dựng thế ...c6/...e6. Gặp biến Tiến Tốt, bạn phát triển ...Bf5, ...e6 rồi phá bằng ...c5. Biến Đổi quân và Tấn công Panov dẫn tới cấu trúc đối xứng hoặc Tốt cô lập, nơi bạn nắm các kế hoạch tiêu chuẩn. Biến Hai Mã và các nước thứ hai khác được bao quát theo cách các kiện tướng đối phó.",
   },
   "course_catalan": {
