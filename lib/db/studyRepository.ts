@@ -1,3 +1,5 @@
+import { checkLineLimit } from '@/lib/billing/lines';
+import { PremiumRequiredError } from '@/lib/billing/errors';
 import type { D1DatabaseLike } from './d1';
 import type {
   DeviationReport,
@@ -289,13 +291,31 @@ export interface MoveInput {
   annotation?: unknown;
 }
 
+/** Free plan: refuses moves that would take the user's line count past `limit` (see lib/billing/lines.ts). */
+async function enforceLineLimit(
+  db: D1DatabaseLike,
+  userId: string,
+  repertoireId: string,
+  moves: Array<{ fromFen: string; toFen: string }>,
+  limit: number
+): Promise<void> {
+  const { results } = await db
+    .prepare('SELECT repertoire_id, from_node_id, to_node_id FROM study_edges WHERE user_id = ?')
+    .bind(userId)
+    .all<{ repertoire_id: string; from_node_id: string; to_node_id: string }>();
+  const existing = results.map((r) => ({ repertoireId: r.repertoire_id, fromNodeId: r.from_node_id, toNodeId: r.to_node_id }));
+  const added = moves.map((m) => ({ repertoireId, fromNodeId: fenToNodeId(m.fromFen), toNodeId: fenToNodeId(m.toFen) }));
+  const check = checkLineLimit(existing, added, limit);
+  if (!check.ok) throw new PremiumRequiredError('lines', limit, check.before);
+}
+
 /** Records moves (validated as legal) plus a card for each target position. Returns the stored edges. */
 export async function recordMoves(
   db: D1DatabaseLike,
   userId: string,
   repertoireIdInput: unknown,
   moves: MoveInput[],
-  options: { initialLearned?: boolean } = {}
+  options: { initialLearned?: boolean; lineLimit?: number | null } = {}
 ): Promise<RepertoireEdge[]> {
   if (!Array.isArray(moves) || moves.length === 0) throw new StudyValidationError('Missing moves');
   if (moves.length > MAX_BATCH) throw new StudyValidationError('Too many moves');
@@ -307,6 +327,9 @@ export async function recordMoves(
   });
 
   const repertoireId = await requireRepertoire(db, userId, repertoireIdInput);
+  if (typeof options.lineLimit === 'number') {
+    await enforceLineLimit(db, userId, repertoireId, validated, options.lineLimit);
+  }
   const now = Date.now();
   const saved: RepertoireEdge[] = [];
 

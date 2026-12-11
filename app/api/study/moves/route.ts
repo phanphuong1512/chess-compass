@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
 import { deleteEdges, getGraph, recordMoves, updateEdges } from '@/lib/db/studyRepository';
+import { getUserPlan } from '@/lib/billing/paymentRepository';
+import { limitsFor } from '@/lib/billing/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,13 +19,16 @@ export async function POST(request: NextRequest) {
   return withStudyUser('study moves POST', async ({ db, userId }) => {
     const body = (await request.json()) ?? {};
     const initialLearned = Boolean(body.initialLearned);
+    // Free plan: line cap checked on the server; Premium has none.
+    const { isPremium } = await getUserPlan(db, userId);
+    const lineLimit = limitsFor(isPremium).lines;
 
     if (Array.isArray(body.moves)) {
-      const saved = await recordMoves(db, userId, body.repertoireId, body.moves, { initialLearned });
+      const saved = await recordMoves(db, userId, body.repertoireId, body.moves, { initialLearned, lineLimit });
       return NextResponse.json({ success: true, count: saved.length });
     }
 
-    const [edge] = await recordMoves(db, userId, body.repertoireId, [body], { initialLearned });
+    const [edge] = await recordMoves(db, userId, body.repertoireId, [body], { initialLearned, lineLimit });
     return NextResponse.json({
       success: true,
       data: {

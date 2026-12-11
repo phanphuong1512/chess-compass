@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getD1Database, type D1DatabaseLike } from '@/lib/db/d1';
 import { RepertoireNotFoundError, StudyValidationError } from '@/lib/db/studyRepository';
+import { PremiumRequiredError, premiumRequiredBody } from '@/lib/billing/errors';
 
 type Handler = (ctx: { db: D1DatabaseLike; userId: string }) => Promise<NextResponse>;
 
@@ -12,7 +13,7 @@ function withNoStore(response: NextResponse): NextResponse {
 
 /**
  * Wraps an /api/study/* handler: 401 without a session, 503 without D1,
- * 400/404 for validation and ownership errors, 500 (no internal details) otherwise.
+ * 400/404 for validation and ownership errors, 402 PREMIUM_REQUIRED for a free-plan limit, 500 (no internal details) otherwise.
  */
 export async function withStudyUser(label: string, handler: Handler): Promise<NextResponse> {
   const user = await getCurrentUser();
@@ -30,6 +31,9 @@ export async function withStudyUser(label: string, handler: Handler): Promise<Ne
       return withNoStore(
         NextResponse.json({ error: 'repertoire_not_found', repertoireId: err.repertoireId }, { status: 404 })
       );
+    }
+    if (err instanceof PremiumRequiredError) {
+      return withNoStore(NextResponse.json(premiumRequiredBody(err), { status: 402 }));
     }
     if (err instanceof StudyValidationError || err instanceof SyntaxError) {
       return withNoStore(

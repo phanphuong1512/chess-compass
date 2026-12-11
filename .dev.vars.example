@@ -4,3 +4,18 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 # Random string, at least 32 bytes. Generate with: openssl rand -hex 32
 AUTH_SECRET=
+
+# Payments: VietQR bank transfer confirmed by a SePay webhook (see docs/PAYMENTS.md).
+# No defaults: while any of these is empty, checkout is closed and /api/payments/* answer 503.
+# Production: `npx wrangler secret put <NAME>` for each.
+# Bank code as SePay names it, e.g. MBBank
+SEPAY_BANK_NAME=
+# Receiving account number
+SEPAY_ACCOUNT_NO=
+# Account holder, UPPER CASE without accents
+SEPAY_ACCOUNT_NAME=
+# The API key set on this project's SePay webhook (a new one, not the ITV project's)
+SEPAY_WEBHOOK_API_KEY=
+# Order code prefix, letters A-Z only; must not overlap ITV
+PAYMENT_ORDER_PREFIX=CO
+PAYMENT_ORDER_TTL_MINUTES=30

@@ -1,0 +1,303 @@
+import type { D1DatabaseLike } from '@/lib/db/d1';
+import type { PaymentConfig } from './config';
+import { generateOrderCode, extractOrderCode } from './orderCode';
+import { LIFETIME_EXPIRES_AT, PLANS, isLifetime, isPlanId, isPremiumAt, type PlanId } from './plans';
+
+export type OrderStatus = 'pending' | 'paid' | 'expired' | 'underpaid';
+
+interface OrderRow {
+  id: number;
+  user_id: string;
+  order_code: string;
+  plan: string;
+  amount: number;
+  status: OrderStatus;
+  gateway_transaction_id: string | null;
+  paid_amount: number | null;
+  expires_at: number;
+  paid_at: number | null;
+}
+
+export interface UserPlan {
+  plan: string;
+  premiumExpiresAt: number | null;
+  isPremium: boolean;
+  isLifetime: boolean;
+}
+
+export async function getUserPlan(db: D1DatabaseLike, userId: string, now = Date.now()): Promise<UserPlan> {
+  const row = await db
+    .prepare('SELECT plan, premium_expires_at FROM users WHERE id = ?')
+    .bind(userId)
+    .first<{ plan: string | null; premium_expires_at: number | null }>();
+  const expires = row?.premium_expires_at ?? null;
+  const premium = isPremiumAt(expires, now);
+  return { plan: premium ? row?.plan ?? 'free' : 'free', premiumExpiresAt: expires, isPremium: premium, isLifetime: isLifetime(expires) };
+}
+
+/* ── Orders ─────────────────────────────────────────────────────────────── */
+
+export interface OrderView {
+  orderCode: string;
+  plan: PlanId;
+  amount: number;
+  planName: string;
+  expiresAt: string;
+  qrUrl: string;
+  bankInfo: { bankName: string; accountNo: string; accountName: string; amount: number; content: string };
+}
+
+export function qrUrlFor(config: PaymentConfig, amount: number, orderCode: string): string {
+  const q = new URLSearchParams({
+    acc: config.accountNo,
+    bank: config.bankName,
+    amount: String(amount),
+    des: orderCode,
+    template: 'compact',
+  });
+  return `https://qr.sepay.vn/img?${q.toString()}`;
+}
+
+function toView(row: OrderRow, config: PaymentConfig): OrderView {
+  const plan = PLANS[row.plan as PlanId];
+  return {
+    orderCode: row.order_code,
+    plan: row.plan as PlanId,
+    amount: row.amount,
+    planName: plan?.name ?? row.plan,
+    expiresAt: new Date(row.expires_at).toISOString(),
+    qrUrl: qrUrlFor(config, row.amount, row.order_code),
+    bankInfo: {
+      bankName: config.bankName,
+      accountNo: config.accountNo,
+      accountName: config.accountName,
+      amount: row.amount,
+      content: row.order_code,
+    },
+  };
+}
+
+export class InvalidPlanError extends Error {}
+
+/**
+ * Creates an order for `planInput`, priced from PLANS (never from the client). Pressing the
+ * button again for the same plan returns the open order instead of a new one.
+ */
+export async function createOrder(
+  db: D1DatabaseLike,
+  userId: string,
+  planInput: unknown,
+  config: PaymentConfig,
+  now = Date.now(),
+  makeCode: (prefix: string) => string = generateOrderCode
+): Promise<OrderView> {
+  if (!isPlanId(planInput)) throw new InvalidPlanError('invalid_plan');
+  const plan = PLANS[planInput];
+
+  const open = await db
+    .prepare(
+      `SELECT * FROM payment_orders WHERE user_id = ? AND plan = ? AND status = 'pending' AND expires_at > ?
+       ORDER BY created_at DESC LIMIT 1`
+    )
+    .bind(userId, plan.id, now)
+    .first<OrderRow>();
+  if (open) return toView(open, config);
+
+  const expiresAt = now + config.orderTtlMinutes * 60_000;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = makeCode(config.orderPrefix);
+    try {
+      await db
+        .prepare(
+          `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
+        )
+        .bind(userId, code, plan.id, plan.amount, expiresAt, now, now)
+        .run();
+    } catch (err) {
+      if (/UNIQUE/i.test(String(err))) continue;
+      throw err;
+    }
+    const row = await db.prepare('SELECT * FROM payment_orders WHERE order_code = ?').bind(code).first<OrderRow>();
+    if (row) return toView(row, config);
+  }
+  throw new Error('could not allocate an order code');
+}
+
+/** The order's status for its owner only (null for anyone else); a stale pending order becomes expired. */
+export async function getOrderStatus(
+  db: D1DatabaseLike,
+  userId: string,
+  orderCode: string,
+  now = Date.now()
+): Promise<{ status: OrderStatus; plan: string; amount: number; paidAt: string | null; expiresAt: string } | null> {
+  if (typeof orderCode !== 'string' || orderCode.length > 32) return null;
+  await db
+    .prepare(`UPDATE payment_orders SET status = 'expired', updated_at = ? WHERE order_code = ? AND user_id = ? AND status = 'pending' AND expires_at <= ?`)
+    .bind(now, orderCode, userId, now)
+    .run();
+  const row = await db
+    .prepare('SELECT * FROM payment_orders WHERE order_code = ? AND user_id = ?')
+    .bind(orderCode, userId)
+    .first<OrderRow>();
+  if (!row) return null;
+  return {
+    status: row.status,
+    plan: row.plan,
+    amount: row.amount,
+    paidAt: row.paid_at ? new Date(row.paid_at).toISOString() : null,
+    expiresAt: new Date(row.expires_at).toISOString(),
+  };
+}
+
+/* ── Premium grants ─────────────────────────────────────────────────────── */
+
+/**
+ * SQL that extends users.premium_expires_at by a plan, atomically and in the same rules as
+ * extendPremium(): on top of time left, lifetime stays lifetime. Binds: plan, durationMs (or
+ * null for lifetime), now, userId.
+ */
+const EXTEND_SQL = `UPDATE users SET
+    plan = CASE WHEN premium_expires_at >= ${LIFETIME_EXPIRES_AT} THEN plan ELSE ?1 END,
+    premium_expires_at = CASE
+      WHEN premium_expires_at >= ${LIFETIME_EXPIRES_AT} OR ?2 IS NULL THEN ${LIFETIME_EXPIRES_AT}
+      ELSE MIN(MAX(COALESCE(premium_expires_at, 0), ?3) + ?2, ${LIFETIME_EXPIRES_AT})
+    END
+  WHERE id = ?4`;
+
+/** Owner tool: give a user Premium by hand (refunds, support). days = null means lifetime. */
+export async function grantPremium(db: D1DatabaseLike, userId: string, days: number | null, now = Date.now()): Promise<UserPlan> {
+  const plan = days === null ? 'premium_lifetime' : 'premium_manual';
+  await db.prepare(EXTEND_SQL).bind(plan, days === null ? null : days * 86_400_000, now, userId).run();
+  return getUserPlan(db, userId, now);
+}
+
+/* ── SePay webhook ──────────────────────────────────────────────────────── */
+
+export interface SepayPayload {
+  id?: unknown;
+  gateway?: unknown;
+  transactionDate?: unknown;
+  accountNumber?: unknown;
+  code?: unknown;
+  content?: unknown;
+  transferType?: unknown;
+  transferAmount?: unknown;
+  referenceCode?: unknown;
+  description?: unknown;
+}
+
+export interface WebhookResult {
+  status: number;
+  body: { success: boolean; error?: string };
+  /** One short line for the server log; never contains the Authorization header. */
+  log: string;
+}
+
+/** Compares two strings in time that depends only on their lengths. */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  const n = Math.max(ea.length, eb.length);
+  for (let i = 0; i < n; i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : null);
+
+/**
+ * Handles one SePay webhook call. Every authenticated call answers 200 {success: true}, also
+ * when it is ignored, so SePay does not retry forever; only a bad key (401), missing config
+ * (503) or a real failure (thrown, 500) make SePay send it again, and a retry is harmless
+ * because a transaction id is never processed twice.
+ */
+export async function handleSepayWebhook(
+  db: D1DatabaseLike,
+  config: PaymentConfig | null,
+  authorization: string | null,
+  payload: SepayPayload,
+  now = Date.now()
+): Promise<WebhookResult> {
+  const ok = (log: string): WebhookResult => ({ status: 200, body: { success: true }, log });
+  if (!config || !config.webhookApiKey) {
+    return { status: 503, body: { success: false, error: 'payments_not_configured' }, log: 'sepay: not configured' };
+  }
+  if (!authorization || !constantTimeEqual(authorization.trim(), `Apikey ${config.webhookApiKey}`)) {
+    return { status: 401, body: { success: false, error: 'unauthorized' }, log: 'sepay: bad api key' };
+  }
+
+  const txId = str(payload.id);
+  const amount = typeof payload.transferAmount === 'number' ? payload.transferAmount : Number(payload.transferAmount);
+  if (payload.transferType !== 'in') return ok(`sepay tx=${txId}: ignored (not incoming)`);
+  const account = str(payload.accountNumber);
+  if (account && account !== config.accountNo) return ok(`sepay tx=${txId}: ignored (other account)`);
+
+  const orderCode = extractOrderCode(config.orderPrefix, str(payload.code), str(payload.content), str(payload.description));
+  // No code of ours: another project on the shared account, or an ordinary transfer. Store nothing.
+  if (!orderCode) return ok(`sepay tx=${txId}: ignored (no ${config.orderPrefix} code)`);
+  if (!txId || !Number.isFinite(amount) || amount <= 0) {
+    return { status: 400, body: { success: false, error: 'invalid_payload' }, log: `sepay ${orderCode}: invalid payload` };
+  }
+  const paidAmount = Math.round(amount);
+  const raw = JSON.stringify(payload);
+
+  const seen = await db
+    .prepare(
+      `SELECT 1 AS x FROM payment_orders WHERE gateway_transaction_id = ?1
+       UNION ALL SELECT 1 FROM payment_unmatched WHERE gateway_transaction_id = ?1 LIMIT 1`
+    )
+    .bind(txId)
+    .first<{ x: number }>();
+  if (seen) return ok(`sepay tx=${txId} ${orderCode}: duplicate, skipped`);
+
+  const unmatched = async (reason: string) => {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO payment_unmatched (gateway_transaction_id, order_code, amount, reason, raw_webhook, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(txId, orderCode, paidAmount, reason, raw, now)
+      .run();
+    return ok(`sepay tx=${txId} ${orderCode} ${paidAmount}: unmatched (${reason})`);
+  };
+
+  const order = await db.prepare('SELECT * FROM payment_orders WHERE order_code = ?').bind(orderCode).first<OrderRow>();
+  if (!order) return unmatched('no_such_order');
+  if (order.status === 'paid') return unmatched('already_paid');
+  if (order.status === 'underpaid') return unmatched('order_underpaid');
+
+  if (paidAmount < order.amount) {
+    await db
+      .prepare(
+        `UPDATE payment_orders SET status = 'underpaid', paid_amount = ?, gateway_transaction_id = ?, raw_webhook = ?, updated_at = ?
+         WHERE id = ? AND status IN ('pending', 'expired')`
+      )
+      .bind(paidAmount, txId, raw, now, order.id)
+      .run();
+    return ok(`sepay tx=${txId} ${orderCode} ${paidAmount}/${order.amount}: underpaid`);
+  }
+
+  // Paid in full. Late payments (expired order) are honoured: the money is real.
+  const late = order.status === 'expired' || order.expires_at <= now;
+  const plan = PLANS[order.plan as PlanId];
+  const durationMs = plan ? (plan.durationDays === null ? null : plan.durationDays * 86_400_000) : null;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE payment_orders SET status = 'paid', paid_at = ?, paid_amount = ?, gateway_transaction_id = ?, raw_webhook = ?, updated_at = ?
+         WHERE id = ? AND status IN ('pending', 'expired')`
+      )
+      .bind(now, paidAmount, txId, raw, now, order.id),
+    // Runs only if the update above claimed the order for this transaction.
+    db
+      .prepare(`${EXTEND_SQL} AND EXISTS (SELECT 1 FROM payment_orders WHERE id = ?5 AND gateway_transaction_id = ?6 AND status = 'paid')`)
+      .bind(order.plan, durationMs, now, order.user_id, order.id, txId),
+  ]);
+  const after = await db
+    .prepare('SELECT gateway_transaction_id FROM payment_orders WHERE id = ?')
+    .bind(order.id)
+    .first<{ gateway_transaction_id: string | null }>();
+  if (after?.gateway_transaction_id !== txId) return unmatched('already_paid');
+  return ok(`sepay tx=${txId} ${orderCode} ${paidAmount}: paid${late ? ' (late, honoured)' : ''}`);
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { claimUsage } from '@/lib/billing/premiumEvents';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, History, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
@@ -115,6 +116,18 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     setLoading(true);
     setError(null);
     setProgress(0);
+    // Free plan: one scouted player (this set of accounts) counts once a month.
+    const subject = [
+      ...accounts.map((a) => `${a.platform}:${a.username}`),
+      ...(pgn ? [`pgn:${pgn.player}`] : []),
+    ]
+      .map((x) => x.toLowerCase())
+      .sort()
+      .join(',');
+    if (!(await claimUsage('scout', subject))) {
+      setLoading(false);
+      return;
+    }
     try {
       const { sample: indexed, failures } = await fetchAndIndexSources(
         accounts,

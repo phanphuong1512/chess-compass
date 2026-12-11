@@ -26,8 +26,8 @@ export function wrapNodeSqlite(rawDb: NodeSqliteDatabase): D1DatabaseLike {
           return { results: rows as T[], success: true };
         },
         async run() {
-          rawDb.prepare(query).run(...boundArgs);
-          return { success: true };
+          const info = rawDb.prepare(query).run(...boundArgs) as { changes?: number | bigint } | undefined;
+          return { success: true, meta: { changes: Number(info?.changes ?? 0) } };
         },
         async first<T = unknown>(colName?: string) {
           const row = rawDb.prepare(query).get(...boundArgs) as Record<string, unknown> | undefined;

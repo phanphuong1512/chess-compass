@@ -1,0 +1,28 @@
+## 1. Server
+
+- [x] 1.1 Migration 0004 (users plan columns, payment_orders, payment_unmatched, usage_events)
+- [x] 1.2 Plans and limits in lib/billing/plans.ts; GET /api/payments/plans
+- [x] 1.3 Config from env, refusing to run with missing values or an ITV-overlapping prefix
+- [x] 1.4 POST /api/payments/orders and GET /api/payments/orders/{code}
+- [x] 1.5 SePay webhook (auth, ignore rules, idempotency, underpaid, late, lifetime)
+- [x] 1.6 /api/auth/me returns plan, premiumExpiresAt, isPremium
+- [x] 1.7 Line cap in POST /api/study/moves; POST/GET /api/usage for scout and game review
+- [x] 1.8 Tests for all of the above (lib/billing/__tests__)
+
+## 2. UI
+
+- [x] 2.1 /pricing page from the server's plans; checkout dialog with polling
+- [x] 2.2 Settings → Billing with plan and usage; Premium in the account menu
+- [x] 2.3 Upgrade dialog on PREMIUM_REQUIRED; limits wired into scout, game review, linked accounts
+- [x] 2.4 Sign-in returns to the page it started from
+- [x] 2.5 Checked at 1366 and 390 px
+
+## 3. Owner (human)
+
+- [ ] 3.1 Create the SePay webhook and set the production secrets (docs/PAYMENTS.md)
+- [ ] 3.2 Apply 0004 remotely, deploy, and make one real test purchase
+
+## Notes
+
+- 2026-12-11 claude: code done and checked end to end on local D1 (order → webhook → Premium,
+  ITV ignored, wrong key 401). Next: owner tasks 3.1–3.2, then archive; open: none

@@ -1,14 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
+import { getD1Database } from '@/lib/db/d1';
+import { getUserPlan } from '@/lib/billing/paymentRepository';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const user = await getCurrentUser();
+  let plan = { plan: 'free', premiumExpiresAt: null as string | null, isPremium: false, isLifetime: false };
+  if (user) {
+    const db = await getD1Database();
+    if (db) {
+      try {
+        const p = await getUserPlan(db, user.id);
+        plan = { ...p, premiumExpiresAt: p.premiumExpiresAt ? new Date(p.premiumExpiresAt).toISOString() : null };
+      } catch {
+        // users.plan missing (migration 0004 not applied yet): report the free plan
+      }
+    }
+  }
   return NextResponse.json(
     {
       success: true,
-      user,
+      user: user ? { ...user, ...plan } : null,
     },
     { headers: { 'Cache-Control': 'no-store, private' } }
   );

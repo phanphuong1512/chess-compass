@@ -1,12 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Check, Loader2, Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Check, Crown, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
-import { tk, LOCALES, LOCALE_NAMES } from '@/lib/i18n';
+import { tk, LOCALES, LOCALE_NAMES, formatNumber } from '@/lib/i18n';
 import { BOARD_THEMES } from '@/lib/board/prefs';
 import { MAX_ACCOUNTS } from '@/lib/chess/playerAccounts';
+import { limitsFor, PREMIUM_HIGHLIGHTS } from '@/lib/billing/plans';
+import { notifyPremiumRequired } from '@/lib/billing/premiumEvents';
 import { checkAccountExists } from '@/lib/api/accountExists';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
@@ -15,11 +18,12 @@ import { ThemeSwitchRow } from './SettingsMenu';
 import { useBoardPrefs } from './useBoardPrefs';
 import { useMyProgress } from './useMyProgress';
 
-type Tab = 'profile' | 'appearance' | 'connections';
+type Tab = 'profile' | 'appearance' | 'connections' | 'billing';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'profile', label: tk('Account') },
   { id: 'appearance', label: tk('Appearance') },
   { id: 'connections', label: tk('Connections') },
+  { id: 'billing', label: tk('Billing') },
 ];
 
 const CARD = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
@@ -371,6 +375,8 @@ function writeAccounts(list: StoredAccount[]) {
 
 function ConnectionsTab() {
   const { t, tag } = useI18n();
+  const { user } = useAuth();
+  const accountLimit = limitsFor(Boolean(user?.isPremium)).linkedAccounts;
   const [accounts, setAccounts] = React.useState<StoredAccount[]>([]);
   const [platform, setPlatform] = React.useState<Platform>('lichess');
   const [username, setUsername] = React.useState('');
@@ -394,8 +400,9 @@ function ConnectionsTab() {
       setError(t('This account is already linked.'));
       return;
     }
-    if (accounts.length >= MAX_ACCOUNTS) {
-      setError(t('Up to {n} accounts.', { n: MAX_ACCOUNTS }));
+    if (accounts.length >= accountLimit) {
+      if (accountLimit < MAX_ACCOUNTS) notifyPremiumRequired({ limit: 'linked_accounts', max: accountLimit, used: accounts.length });
+      else setError(t('Up to {n} accounts.', { n: MAX_ACCOUNTS }));
       return;
     }
     setChecking(true);
@@ -486,6 +493,113 @@ function ConnectionsTab() {
   );
 }
 
+/* ── Billing ─────────────────────────────────────────────────────────────── */
+
+interface UsageData {
+  monthly: Array<{ kind: 'scout' | 'game_review'; used: number; limit: number | null }>;
+  lines: { used: number; limit: number | null };
+}
+
+function Meter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+  const { t, locale } = useI18n();
+  const pct = limit ? Math.min(100, (used / limit) * 100) : 0;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-fg">{label}</span>
+        <span className="text-fg-2 tabular-nums">
+          {limit === null ? t('{n} · no limit', { n: formatNumber(locale, used) }) : `${formatNumber(locale, used)} / ${formatNumber(locale, limit)}`}
+        </span>
+      </div>
+      {/* The bar is always drawn, empty for Premium, so the rows keep one height. */}
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken">
+        <div className={`h-full rounded-full ${pct >= 100 ? 'bg-warn' : 'bg-ink'}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function BillingTab() {
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const [usage, setUsage] = React.useState<UsageData | null>(null);
+
+  React.useEffect(() => {
+    let live = true;
+    fetch('/api/usage', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && j?.data && setUsage(j.data as UsageData))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [user?.isPremium]);
+
+  const premium = Boolean(user?.isPremium);
+  const until =
+    premium && user?.premiumExpiresAt && !user.isLifetime
+      ? new Date(user.premiumExpiresAt).toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+      : null;
+  const monthly = (kind: 'scout' | 'game_review') => usage?.monthly.find((m) => m.kind === kind);
+
+  return (
+    <div className="space-y-5">
+      <section className={CARD}>
+        <div className="flex items-center gap-3">
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${premium ? 'bg-ink/15 text-ink' : 'bg-sunken text-fg-2'}`}>
+            <Crown size={20} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-fg">{premium ? t('Premium') : t('Free plan')}</h2>
+            <p className="text-xs text-fg-2">
+              {!premium ? t('Every core feature, with monthly limits.') : user?.isLifetime ? t('Premium for life.') : t('Until {date}', { date: until ?? '' })}
+            </p>
+          </div>
+        </div>
+
+        {!premium && (
+          <>
+            <p className="mt-5 text-sm font-medium text-fg-2">{t('With Premium:')}</p>
+            <ul className="mt-3 space-y-2.5">
+              {PREMIUM_HIGHLIGHTS.map((h) => (
+                <li key={h} className="flex items-start gap-2.5 text-sm text-fg">
+                  <Check size={16} className="mt-0.5 shrink-0 text-win" aria-hidden="true" />
+                  {t(h)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <div className="mt-6 flex justify-end">
+          {!user?.isLifetime && (
+            <Link href="/pricing" className={PRIMARY}>
+              {premium ? t('Extend Premium') : t('See plans')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <Section title={t('Usage')} description={t('Monthly counts reset on the 1st (UTC).')}>
+        <div className="min-h-[9rem] space-y-4">
+          {usage ? (
+            <>
+              <Meter label={t('Repertoire lines')} used={usage.lines.used} limit={usage.lines.limit} />
+              <Meter label={t('Players scouted this month')} used={monthly('scout')?.used ?? 0} limit={monthly('scout')?.limit ?? null} />
+              <Meter label={t('Games reviewed this month')} used={monthly('game_review')?.used ?? 0} limit={monthly('game_review')?.limit ?? null} />
+            </>
+          ) : (
+            <div className="flex h-[9rem] items-center justify-center text-fg-3">
+              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+            </div>
+          )}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
 export default function SettingsView() {
@@ -512,7 +626,7 @@ export default function SettingsView() {
     <div className="w-full">
       <div className="w-full lg:w-[70%]">
         <h1 className="font-narrow text-3xl font-bold text-fg">{t('Settings')}</h1>
-        <div role="tablist" aria-label={t('Settings')} className="mt-6 flex border-b border-line">
+        <div role="tablist" aria-label={t('Settings')} className="mt-6 flex overflow-x-auto border-b border-line [scrollbar-width:none]">
           {TABS.map((x) => (
             <button
               key={x.id}
@@ -522,7 +636,7 @@ export default function SettingsView() {
               aria-selected={tab === x.id}
               aria-controls="settings-panel"
               onClick={() => choose(x.id)}
-              className={`-mb-px flex-1 border-b-2 px-3 py-3 text-sm font-semibold transition-colors sm:flex-none sm:px-6 ${
+              className={`-mb-px flex-1 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold transition-colors sm:flex-none sm:px-6 ${
                 tab === x.id ? 'border-ink text-fg' : 'border-transparent text-fg-2 hover:text-fg'
               }`}
             >
@@ -531,7 +645,7 @@ export default function SettingsView() {
           ))}
         </div>
         <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className="mt-6">
-          {tab === 'profile' ? <ProfileTab /> : tab === 'appearance' ? <AppearanceTab /> : <ConnectionsTab />}
+          {tab === 'profile' ? <ProfileTab /> : tab === 'appearance' ? <AppearanceTab /> : tab === 'connections' ? <ConnectionsTab /> : <BillingTab />}
         </div>
       </div>
     </div>

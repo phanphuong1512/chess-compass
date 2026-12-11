@@ -1,0 +1,49 @@
+## ADDED Requirements
+
+### Requirement: Premium plans priced on the server
+The system SHALL offer Premium for 30 days at 20.000đ, 180 days at 100.000đ, 365 days at
+200.000đ and for life at 300.000đ, from one server-side table that the pricing page reads. An
+order SHALL be priced from that table only; any amount sent by the client SHALL be ignored.
+
+#### Scenario: Client sends its own amount
+- **WHEN** a signed-in user creates an order with plan `premium_1m` and amount 1
+- **THEN** the order's amount is 20.000đ
+
+#### Scenario: Same plan twice
+- **WHEN** a user presses Pay twice for the same plan while the first order is still open
+- **THEN** both presses return the same order code
+
+### Requirement: Bank transfer confirmed by SePay
+The system SHALL accept SePay webhooks only with the configured API key, compared in constant
+time, and SHALL answer 503 when payments are not configured. It SHALL ignore, without storing
+anything, outgoing transfers, transfers to another account and transfers without this project's
+order code.
+
+#### Scenario: Another project's transfer
+- **WHEN** a webhook arrives whose content is `ITV12P34567`
+- **THEN** it is answered 200 and nothing is stored
+
+### Requirement: Premium granted exactly once
+A full payment SHALL mark its order paid and extend Premium by the plan's days on top of any time
+left; a lifetime plan SHALL never expire. A transaction id SHALL be applied at most once, an order
+SHALL be paid at most once, and a payment below the price SHALL mark the order underpaid without
+granting Premium. A full payment after the order expired SHALL still be honoured.
+
+#### Scenario: Renewing with time left
+- **WHEN** a user with 10 days of Premium pays for 30 days
+- **THEN** they have 40 days of Premium
+
+#### Scenario: Webhook sent twice
+- **WHEN** SePay sends the same transaction again
+- **THEN** Premium is not extended a second time
+
+### Requirement: Free-plan limits
+Free users SHALL be limited to 500 repertoire lines, 5 scouted players and 10 Stockfish game
+reviews per calendar month (UTC), and 2 linked game accounts; Premium users SHALL have no line,
+scout or review limit and up to 10 linked accounts. Past a limit the API SHALL answer 402 with
+code `PREMIUM_REQUIRED` and the UI SHALL offer the plans. Editing or reviewing existing lines
+SHALL never be blocked.
+
+#### Scenario: Sixth player in a month
+- **WHEN** a free user scouts a sixth different player in one month
+- **THEN** the scout does not run and the upgrade dialog opens

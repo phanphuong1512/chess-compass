@@ -182,6 +182,18 @@ export default function StudySidebar({
                   <GearSix size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
                   {t('Settings')}
                 </Link>
+                <Link
+                  href={user.isPremium ? '/settings#billing' : '/pricing'}
+                  role="menuitem"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    onCloseMobile?.();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
+                >
+                  <Crown size={17} aria-hidden="true" className="shrink-0 text-ink" />
+                  {user.isPremium ? t('Premium') : t('Go Premium')}
+                </Link>
                 <ThemeSwitchRow />
                 <LanguageRow />
                 <div className="my-1 border-t border-line" />
@@ -222,13 +234,17 @@ export default function StudySidebar({
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold leading-5 text-rail-fg">{me?.name || user.name || user.email}</span>
+                <span className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-rail-fg">
+                  <span className="truncate">{me?.name || user.name || user.email}</span>
+                  {user.isPremium && <Crown size={14} weight="fill" className="shrink-0 text-ink" aria-label="Premium" />}
+                </span>
                 {me ? (
                   <>
                     <span className="block text-2xs leading-4 text-rail-fg-2">
                       <span className="font-semibold text-warn">{t('Lv. {n}', { n: me.level })}</span>
                       {' · '}
                       <span className="tabular-nums">{t('{xp} XP', { xp: compactNumber(me.totalXp, tag) })}</span>
+
                     </span>
                     <span
                       className="mt-1 block h-1.5 overflow-hidden rounded-full bg-rail-fg/15"

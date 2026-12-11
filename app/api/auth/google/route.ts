@@ -6,6 +6,7 @@ import {
   OAUTH_STATE_COOKIE,
   OAUTH_STATE_MAX_AGE_SECONDS,
 } from '@/lib/auth';
+import { RETURN_TO_COOKIE, safeReturnTo } from '@/lib/auth/returnTo';
 
 export async function GET(request: NextRequest) {
   const config = await getAuthConfig();
@@ -39,5 +40,18 @@ export async function GET(request: NextRequest) {
     path: '/api/auth',
     maxAge: OAUTH_STATE_MAX_AGE_SECONDS,
   });
+  // ?returnTo=/pricing brings the user back to where they pressed "sign in".
+  const returnTo = safeReturnTo(request.nextUrl.searchParams.get('returnTo'));
+  if (returnTo) {
+    response.cookies.set({
+      name: RETURN_TO_COOKIE,
+      value: returnTo,
+      httpOnly: true,
+      secure: proto === 'https',
+      sameSite: 'lax',
+      path: '/api/auth',
+      maxAge: OAUTH_STATE_MAX_AGE_SECONDS,
+    });
+  }
   return response;
 }

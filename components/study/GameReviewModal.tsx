@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { claimUsage } from '@/lib/billing/premiumEvents';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { moveComment } from '@/lib/chess/moveComment';
 import { errorText, tk } from '@/lib/i18n';
@@ -51,6 +52,7 @@ import {
   gameReviewMemoryCache,
   invalidateGameReview,
   getGameReviewKey,
+  getCachedGameReview,
 } from '@/lib/chess/gameReview';
 import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import { INITIAL_CP } from '@/lib/chess/lichessModel';
@@ -330,6 +332,17 @@ export default function GameReviewModal({
       setProgressPercent(15);
       setProgressText(force ? t('Re-analysing with Stockfish 19…') : t('Loading the game analysis…'));
 
+      // Free plan: count this game against the monthly review limit. A review already saved on
+      // this device costs nothing, and the same game again in one month counts once.
+      (force ? Promise.resolve(null) : getCachedGameReview(game))
+        .then((saved) => (saved ? true : claimUsage('game_review', cacheKey)))
+        .then((allowed) => {
+      if (!mountedRef.current || analysisRunIdRef.current !== runId) return;
+      if (!allowed) {
+        setAnalysisError(t('Monthly limit of Stockfish reviews reached on the free plan.'));
+        setIsLoading(false);
+        return;
+      }
       analyzeFullGameAsync(
         game,
         userColor,
@@ -355,8 +368,9 @@ export default function GameReviewModal({
           setAnalysisError(errorText(err, t, 'Engine analysis failed.'));
           setIsLoading(false);
         });
+      });
     },
-    [game, userColor, dag, activeRepertoire]
+    [game, userColor, dag, activeRepertoire, cacheKey]
   );
 
   useEffect(() => {

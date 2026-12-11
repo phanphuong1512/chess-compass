@@ -1,0 +1,224 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { wrapNodeSqlite } from '../../db/sqliteAdapter';
+import type { D1DatabaseLike } from '../../db/d1';
+import type { PaymentConfig } from '../config';
+import { createOrder, getOrderStatus, getUserPlan, grantPremium, handleSepayWebhook, InvalidPlanError } from '../paymentRepository';
+import { recordUsage } from '../usageRepository';
+import { PremiumRequiredError } from '../errors';
+import { recordMoves, upsertRepertoire } from '../../db/studyRepository';
+import { LIFETIME_EXPIRES_AT } from '../plans';
+import { Chess } from 'chess.js';
+
+const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let DatabaseSync: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  DatabaseSync = require('node:sqlite').DatabaseSync;
+} catch {
+  // node:sqlite needs Node >= 22.13
+}
+const skip = !DatabaseSync;
+
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 11, 10, 0, 0);
+const KEY = 'test-key-123';
+const CONFIG: PaymentConfig = {
+  bankName: 'MBBank',
+  accountNo: '0001112223',
+  accountName: 'NGUYEN VAN A',
+  webhookApiKey: KEY,
+  orderPrefix: 'CO',
+  orderTtlMinutes: 30,
+};
+const AUTH = `Apikey ${KEY}`;
+
+async function freshDb(): Promise<D1DatabaseLike> {
+  const raw = new DatabaseSync(':memory:');
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
+    raw.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
+  }
+  const db = wrapNodeSqlite(raw);
+  for (const id of ['alice', 'bob']) {
+    await db
+      .prepare('INSERT INTO users (id, email, name, picture, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, `${id}@example.com`, id, '', NOW, NOW)
+      .run();
+  }
+  return db;
+}
+
+let codeSeq = 0;
+const fixedCode = () => `CO${['7K3QF9XA', 'ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ', '23456789'][codeSeq++ % 5]}`;
+
+function hook(content: string, amount: number, id: number | string = 999001, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    gateway: 'MBBank',
+    transactionDate: '2026-12-11 10:00:00',
+    accountNumber: CONFIG.accountNo,
+    code: null,
+    content,
+    transferType: 'in',
+    transferAmount: amount,
+    referenceCode: 'TEST1',
+    description: content,
+    ...extra,
+  };
+}
+
+async function count(db: D1DatabaseLike, sql: string): Promise<number> {
+  return Number((await db.prepare(sql).first<{ n: number }>())?.n ?? 0);
+}
+
+test('1. price comes from the server; a bad plan is refused', { skip }, async () => {
+  const db = await freshDb();
+  const order = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW);
+  assert.equal(order.amount, 20_000);
+  assert.match(order.orderCode, /^CO[A-HJ-NP-Z2-9]{8}$/);
+  assert.ok(order.qrUrl.startsWith('https://qr.sepay.vn/img?'));
+  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=20000'));
+  assert.equal(order.bankInfo.content, order.orderCode);
+  await assert.rejects(() => createOrder(db, 'alice', 'premium_free_forever', CONFIG, NOW), InvalidPlanError);
+  await assert.rejects(() => createOrder(db, 'alice', { plan: 'premium_1m', amount: 1 }, CONFIG, NOW), InvalidPlanError);
+});
+
+test('2. buying twice for the same plan returns the same open order', { skip }, async () => {
+  const db = await freshDb();
+  const a = await createOrder(db, 'alice', 'premium_6m', CONFIG, NOW);
+  const b = await createOrder(db, 'alice', 'premium_6m', CONFIG, NOW + 60_000);
+  assert.equal(a.orderCode, b.orderCode);
+  const c = await createOrder(db, 'alice', 'premium_12m', CONFIG, NOW);
+  assert.notEqual(a.orderCode, c.orderCode);
+  const late = await createOrder(db, 'alice', 'premium_6m', CONFIG, NOW + 31 * 60_000);
+  assert.notEqual(a.orderCode, late.orderCode);
+});
+
+test('only the owner sees an order; a stale order turns expired', { skip }, async () => {
+  const db = await freshDb();
+  const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW);
+  assert.equal(await getOrderStatus(db, 'bob', o.orderCode, NOW), null);
+  assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'pending');
+  assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW + 31 * 60_000))?.status, 'expired');
+});
+
+test('3. webhook key: wrong or missing → 401, not configured → 503', { skip }, async () => {
+  const db = await freshDb();
+  assert.equal((await handleSepayWebhook(db, CONFIG, null, hook('x', 1), NOW)).status, 401);
+  assert.equal((await handleSepayWebhook(db, CONFIG, 'Apikey nope', hook('x', 1), NOW)).status, 401);
+  assert.equal((await handleSepayWebhook(db, CONFIG, KEY, hook('x', 1), NOW)).status, 401);
+  assert.equal((await handleSepayWebhook(db, null, AUTH, hook('x', 1), NOW)).status, 503);
+  assert.equal((await handleSepayWebhook(db, { ...CONFIG, webhookApiKey: '' }, 'Apikey ', hook('x', 1), NOW)).status, 503);
+});
+
+test('4–6. paid in full grants Premium once, however often SePay calls', { skip }, async () => {
+  const db = await freshDb();
+  const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
+  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 20_000, 1), NOW + 60_000);
+  assert.deepEqual([r.status, r.body], [200, { success: true }]);
+  assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'paid');
+  const plan = await getUserPlan(db, 'alice', NOW + 60_000);
+  assert.ok(plan.isPremium);
+  assert.equal(plan.premiumExpiresAt, NOW + 60_000 + 30 * DAY);
+
+  // 5. the same webhook again
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 20_000, 1), NOW + 120_000);
+  // 6. another transaction id for the same order
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 20_000, 2), NOW + 180_000);
+  assert.equal((await getUserPlan(db, 'alice', NOW)).premiumExpiresAt, NOW + 60_000 + 30 * DAY);
+  // the second payment is kept for a refund
+  assert.equal(await count(db, "SELECT COUNT(*) AS n FROM payment_unmatched WHERE reason = 'already_paid'"), 1);
+});
+
+test('7. underpaid: no Premium', { skip }, async () => {
+  const db = await freshDb();
+  const o = await createOrder(db, 'alice', 'premium_6m', CONFIG, NOW, fixedCode);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 99_000, 7), NOW);
+  assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'underpaid');
+  assert.equal((await getUserPlan(db, 'alice', NOW)).isPremium, false);
+});
+
+test("8–9. another project's transfer and outgoing money are ignored and not stored", { skip }, async () => {
+  const db = await freshDb();
+  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook('ITV12P34567', 19_000, 8), NOW);
+  assert.deepEqual([r.status, r.body], [200, { success: true }]);
+  const out = await handleSepayWebhook(db, CONFIG, AUTH, hook('CO7K3QF9XA', 20_000, 9, { transferType: 'out' }), NOW);
+  assert.equal(out.status, 200);
+  const other = await handleSepayWebhook(db, CONFIG, AUTH, hook('CO7K3QF9XA', 20_000, 10, { accountNumber: '999' }), NOW);
+  assert.equal(other.status, 200);
+  assert.equal(await count(db, 'SELECT COUNT(*) AS n FROM payment_unmatched'), 0);
+  assert.equal(await count(db, "SELECT COUNT(*) AS n FROM payment_orders WHERE status != 'pending'"), 0);
+});
+
+test('10. code inside bank text or in lower case still matches', { skip }, async () => {
+  const db = await freshDb();
+  const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, () => 'CO7K3QF9XA');
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(`MBVCB.123456.${o.orderCode.toLowerCase()}.CT tu 0123 NGUYEN VAN A`, 20_000, 11), NOW);
+  assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'paid');
+});
+
+test('11. 10 days left + 30-day plan = 40 days', { skip }, async () => {
+  const db = await freshDb();
+  await db.prepare("UPDATE users SET plan = 'premium_1m', premium_expires_at = ? WHERE id = 'alice'").bind(NOW + 10 * DAY).run();
+  const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 20_000, 12), NOW);
+  assert.equal((await getUserPlan(db, 'alice', NOW)).premiumExpiresAt, NOW + 40 * DAY);
+});
+
+test('late payment in full is honoured; unknown code is logged', { skip }, async () => {
+  const db = await freshDb();
+  const o = await createOrder(db, 'alice', 'premium_lifetime', CONFIG, NOW, fixedCode);
+  await getOrderStatus(db, 'alice', o.orderCode, NOW + 3600_000); // expires
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 300_000, 13), NOW + 3600_000);
+  const plan = await getUserPlan(db, 'alice', NOW);
+  assert.ok(plan.isLifetime && plan.premiumExpiresAt === LIFETIME_EXPIRES_AT);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook('COZZZZZZZZ', 20_000, 14), NOW);
+  assert.equal(await count(db, "SELECT COUNT(*) AS n FROM payment_unmatched WHERE reason = 'no_such_order'"), 1);
+});
+
+test('grantPremium adds days by hand', { skip }, async () => {
+  const db = await freshDb();
+  const p = await grantPremium(db, 'bob', 7, NOW);
+  assert.equal(p.premiumExpiresAt, NOW + 7 * DAY);
+});
+
+test('12. free limits: usage past the cap needs Premium; Premium and expiry', { skip }, async () => {
+  const db = await freshDb();
+  for (let i = 0; i < 5; i++) await recordUsage(db, 'alice', 'scout', `player${i}`, false, NOW);
+  await recordUsage(db, 'alice', 'scout', 'player0', false, NOW); // same player again is free
+  await assert.rejects(() => recordUsage(db, 'alice', 'scout', 'player5', false, NOW), PremiumRequiredError);
+  const ok = await recordUsage(db, 'alice', 'scout', 'player5', true, NOW);
+  assert.equal(ok.limit, null);
+  // next month starts again
+  await recordUsage(db, 'alice', 'scout', 'player6', false, Date.UTC(2027, 0, 2));
+
+  await db.prepare("UPDATE users SET premium_expires_at = ? WHERE id = 'bob'").bind(NOW - 1).run();
+  assert.equal((await getUserPlan(db, 'bob', NOW)).isPremium, false);
+});
+
+test('12. line cap is enforced on the server for free users', { skip }, async () => {
+  const db = await freshDb();
+  await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Rep', color: 'white' });
+  const after = (fen: string, san: string) => {
+    const c = new Chess(fen);
+    c.move(san);
+    return c.fen();
+  };
+  const start = new Chess().fen();
+  const e4 = after(start, 'e4');
+  const d4 = after(start, 'd4');
+  const c4 = after(start, 'c4');
+  await recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'e4', toFen: e4 }, { fromFen: start, san: 'd4', toFen: d4 }], { lineLimit: 2 });
+  await assert.rejects(
+    () => recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'c4', toFen: c4 }], { lineLimit: 2 }),
+    PremiumRequiredError
+  );
+  // extending a line at the cap is fine
+  const e4e5 = after(e4, 'e5');
+  await recordMoves(db, 'alice', 'r1', [{ fromFen: e4, san: 'e5', toFen: e4e5 }], { lineLimit: 2 });
+  // Premium (no limit)
+  await recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'c4', toFen: c4 }], { lineLimit: null });
+});

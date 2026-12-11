@@ -16,7 +16,7 @@ export default function WorkspaceFooter({ gutter }: { gutter: string }) {
   return (
     <footer className="mt-10 border-t border-line">
       <div className={gutter}>
-      <div className="flex flex-col gap-3 pt-5 pb-20 text-xs sm:flex-row sm:items-center sm:justify-between sm:pb-5 sm:pr-16 xl:pr-0">
+      <div className="flex flex-col gap-3 pt-5 pb-20 text-xs sm:flex-row sm:items-center sm:justify-between sm:pb-5 sm:pr-24 xl:pr-0">
         <span className="text-fg-3">
           <span className="tabular-nums">© {new Date().getFullYear()} Chess Compass</span>
           <span className="mx-2 hidden sm:inline" aria-hidden="true">·</span>

@@ -10,6 +10,7 @@ import {
   isValidOAuthState,
   type AuthUser,
 } from '@/lib/auth';
+import { RETURN_TO_COOKIE, safeReturnTo } from '@/lib/auth/returnTo';
 import { getD1Database } from '@/lib/db/d1';
 
 export async function GET(request: NextRequest) {
@@ -113,7 +114,9 @@ export async function GET(request: NextRequest) {
     const sessionToken = await signSession(user, authSecret);
 
     // 5. Create redirect response and set HTTP-only cookie
-    const response = NextResponse.redirect(homeUrl);
+    const returnTo = safeReturnTo(request.cookies.get(RETURN_TO_COOKIE)?.value);
+    const response = NextResponse.redirect(returnTo ? `${proto}://${host}${returnTo}` : homeUrl);
+    response.cookies.delete({ name: RETURN_TO_COOKIE, path: '/api/auth' });
     response.cookies.set({
       name: COOKIE_NAME,
       value: sessionToken,

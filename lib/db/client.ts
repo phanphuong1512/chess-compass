@@ -1,3 +1,4 @@
+import { handlePremiumRequired } from '@/lib/billing/premiumEvents';
 import type {
   Repertoire,
   RepertoireNode,
@@ -36,6 +37,8 @@ async function sendWithRepertoireSync(url: string, init: RequestInit): Promise<R
     if (!created.ok) break;
     res = await fetch(url, init);
   }
+  // A free-plan limit (e.g. the line cap): open the upgrade dialog.
+  await handlePremiumRequired(res);
   return res;
 }
 

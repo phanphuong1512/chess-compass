@@ -41,6 +41,9 @@ import { createCard } from '@/lib/fsrs/scheduler';
 import { TIME_CLASSES, clockLabel, timeClassOf } from '@/lib/chess/scoutFilters';
 import { TIME_CLASS_ICONS } from '@/components/study/ScoutFiltersInline';
 import { platformLabel } from '@/lib/chess/playerAccounts';
+import { useAuth } from '@/lib/auth/useAuth';
+import { limitsFor } from '@/lib/billing/plans';
+import { notifyPremiumRequired } from '@/lib/billing/premiumEvents';
 
 import { db } from '@/lib/db';
 import { getGameReviewKey } from '@/lib/chess/gameReview';
@@ -95,6 +98,7 @@ export default function GamesDashboard({
   onAddToTraining,
 }: GamesDashboardProps) {
   const { t, tp } = useI18n();
+  const { user: authUser } = useAuth();
   // Connected Accounts
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
   // False until localStorage is read, so a returning user never sees the connect card flash.
@@ -328,6 +332,11 @@ export default function GamesDashboard({
   // Add Account handler
   const handleAddAccount = async () => {
     if (!newUsername.trim()) return;
+    const accountLimit = limitsFor(Boolean(authUser?.isPremium)).linkedAccounts;
+    if (accounts.length >= accountLimit) {
+      notifyPremiumRequired({ limit: 'linked_accounts', max: accountLimit, used: accounts.length });
+      return;
+    }
     setIsAddingAccount(true);
     const newAcc: ConnectedAccount = {
       id: String(Date.now()),

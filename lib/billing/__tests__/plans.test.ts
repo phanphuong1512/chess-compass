@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FEATURES, FREE_LIMITS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, perMonth, savingPercent } from '../plans';
+import { MAX_ACCOUNTS } from '../../chess/playerAccounts';
+
+test('owner pricing: 20k a month, 6 months for 5, 12 months for 10', () => {
+  assert.equal(PLANS.premium_1m.amount, 20_000);
+  assert.equal(PLANS.premium_6m.amount, 100_000);
+  assert.equal(PLANS.premium_12m.amount, 200_000);
+  assert.equal(freeMonths(PLANS.premium_6m), 1);
+  assert.equal(freeMonths(PLANS.premium_12m), 2);
+  assert.equal(freeMonths(PLANS.premium_1m), 0);
+});
+
+test('saving and per-month price are computed, not stated', () => {
+  assert.equal(savingPercent(PLANS.premium_1m), 0);
+  assert.equal(savingPercent(PLANS.premium_6m), 16);
+  assert.equal(savingPercent(PLANS.premium_12m), 16);
+  assert.equal(perMonth(PLANS.premium_12m), 16_000);
+  assert.equal(savingPercent({ amount: 999_999, months: 1 }), 0);
+});
+
+test('plan ids are validated', () => {
+  assert.ok(isPlanId('premium_6m'));
+  assert.ok(!isPlanId('toString'));
+  assert.ok(!isPlanId('premium_99m'));
+});
+
+test('limits agree with the app', () => {
+  assert.equal(PREMIUM_LIMITS.linkedAccounts, MAX_ACCOUNTS);
+  assert.ok(FREE_LIMITS.linkedAccounts < PREMIUM_LIMITS.linkedAccounts);
+  assert.equal(new Set(FEATURES.map((f) => f.id)).size, FEATURES.length);
+});
+
+import { LIFETIME_EXPIRES_AT, extendPremium, isPremiumAt } from '../plans';
+const DAY = 86_400_000;
+
+test('extending adds to time left, never resets it', () => {
+  const now = 1_800_000_000_000;
+  assert.equal(extendPremium(now + 10 * DAY, PLANS.premium_1m, now), now + 40 * DAY);
+  assert.equal(extendPremium(now - 5 * DAY, PLANS.premium_1m, now), now + 30 * DAY);
+  assert.equal(extendPremium(null, PLANS.premium_12m, now), now + 365 * DAY);
+});
+
+test('lifetime is 300k, never expires, and stays lifetime', () => {
+  const now = 1_800_000_000_000;
+  assert.equal(PLANS.premium_lifetime.amount, 300_000);
+  assert.equal(extendPremium(now + DAY, PLANS.premium_lifetime, now), LIFETIME_EXPIRES_AT);
+  assert.equal(extendPremium(LIFETIME_EXPIRES_AT, PLANS.premium_1m, now), LIFETIME_EXPIRES_AT);
+  assert.equal(savingPercent(PLANS.premium_lifetime), 0);
+});
+
+test('isPremiumAt compares with now', () => {
+  assert.ok(isPremiumAt(2000, 1000));
+  assert.ok(!isPremiumAt(1000, 1000));
+  assert.ok(!isPremiumAt(null, 1000));
+});

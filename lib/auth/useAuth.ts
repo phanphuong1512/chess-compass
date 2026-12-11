@@ -3,9 +3,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { AuthUser } from './index';
 import { clearLocalStudyCache } from '@/lib/db/client';
+import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
+
+/** The signed-in user as /api/auth/me returns it, with their plan. */
+export interface MeUser extends AuthUser {
+  plan?: string;
+  premiumExpiresAt?: string | null;
+  isPremium?: boolean;
+  isLifetime?: boolean;
+}
 
 export function useAuth() {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<MeUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const checkUser = useCallback(async () => {
@@ -26,10 +35,14 @@ export function useAuth() {
 
   useEffect(() => {
     checkUser();
+    // A payment or a manual grant changed the plan: refresh without a reload.
+    window.addEventListener(PLAN_CHANGED_EVENT, checkUser);
+    return () => window.removeEventListener(PLAN_CHANGED_EVENT, checkUser);
   }, [checkUser]);
 
-  const loginWithGoogle = useCallback(() => {
-    window.location.href = '/api/auth/google';
+  const loginWithGoogle = useCallback((returnTo?: string) => {
+    const q = typeof returnTo === 'string' && returnTo.startsWith('/') ? `?returnTo=${encodeURIComponent(returnTo)}` : '';
+    window.location.href = `/api/auth/google${q}`;
   }, []);
 
   const logout = useCallback(async () => {

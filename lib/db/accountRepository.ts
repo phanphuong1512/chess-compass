@@ -2,7 +2,8 @@ import type { D1DatabaseLike } from './d1';
 
 /**
  * Tables holding one user's rows, children before parents so foreign keys never block a delete.
- * study_nodes is shared (positions keyed by FEN) and holds no user data.
+ * study_nodes is shared (positions keyed by FEN) and holds no user data. payment_orders and
+ * payment_unmatched are kept on purpose: they are the record of money received.
  */
 export const USER_TABLES = [
   'study_review_logs',
@@ -11,6 +12,7 @@ export const USER_TABLES = [
   'study_edges',
   'study_repertoires',
   'feedback',
+  'usage_events',
 ] as const;
 
 /** Deletes every row the user owns and their users row, in one batch. */
