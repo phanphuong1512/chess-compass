@@ -6,10 +6,14 @@ import React, { useState, useMemo } from 'react';
 import { RotateCcw, Sparkles, Target, Check, X, Upload, Download, BookOpen, Plus, GitMerge } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
-import { cardMix, drillCards, drillTargets, dueForecast, lastReviewedAt } from '@/lib/fsrs/dashboard';
+import { cardMix, drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
+import { InfoTip } from './InfoTip';
 import { findDuplicateFamilyGroups } from '@/lib/chess/openingFamily';
 import type { Repertoire, FSRSCard, RepertoireEdge } from '@/types/chess';
-import { isCardDueForReview } from '@/lib/fsrs/scheduler';
+import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
+
+/** Lv1 to Lv5: one hue, stronger as the interval grows. */
+const LEVEL_COLORS = ['bg-win/25', 'bg-win/45', 'bg-win/65', 'bg-win/85', 'bg-win'];
 
 interface RepertoireDashboardProps {
   repertoires: Repertoire[];
@@ -318,12 +322,36 @@ export default function RepertoireDashboard({
           </section>
 
           <section aria-labelledby="coverage-heading" className="rounded-xl border border-line bg-surface p-5">
-            <h2 id="coverage-heading" className="text-sm font-medium text-fg-2">
-              {t('Repertoire learned')}
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 id="coverage-heading" className="text-sm font-medium text-fg-2">
+                {t('Repertoire learned')}
+              </h2>
+              <InfoTip
+                label={t('How levels work')}
+                title={t('How levels work')}
+                widthClassName="w-72"
+                popoverWidth={288}
+                content={
+                  <>
+                    <p>{t('Each position you drill climbs a level when you play the right move, and comes back after a longer break:')}</p>
+                    <ul className="mt-1.5 space-y-0.5 tabular-nums">
+                      {SRS_STEP_DAYS.map((d, i) => (
+                        <li key={d} className="flex items-center gap-2">
+                          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${LEVEL_COLORS[i]}`} />
+                          <span className="font-semibold text-fg">Lv{i + 1}</span>
+                          <span>{t('review again after {n}d', { n: d })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-1.5">{t('A wrong move sends the position back to Lv1. New means you have not drilled it yet. Reach Lv5 and you know the line by heart.')}</p>
+                  </>
+                }
+              />
+            </div>
             {(() => {
-              const all = cardMix(cards, repertoires.reduce((s, r) => s + getRepTelemetry(r).totalLines, 0));
-              const pct = all.total > 0 ? Math.round(((all.solid + all.due + all.learning) / all.total) * 100) : 0;
+              const all = levelMix(cards, repertoires.reduce((s, r) => s + getRepTelemetry(r).totalLines, 0));
+              const studied = all.total - all.unseen;
+              const pct = all.total > 0 ? Math.round((studied / all.total) * 100) : 0;
               return (
                 <>
                   <p className="mt-1 font-narrow text-4xl font-bold leading-none text-fg tabular-nums">
@@ -333,17 +361,21 @@ export default function RepertoireDashboard({
                   <StackedBar
                     className="mt-3"
                     segments={[
-                      { value: all.solid, className: 'bg-win', label: t('Solid') },
-                      { value: all.due, className: 'bg-ink', label: t('Due') },
-                      { value: all.learning, className: 'bg-warn', label: t('Learning') },
-                      { value: all.unseen, className: 'bg-transparent', label: t('Not studied') },
+                      ...all.levels
+                        .map((value, i) => ({ value, className: LEVEL_COLORS[i], label: `Lv${i + 1}` }))
+                        .reverse(),
+                      { value: all.unseen, className: 'bg-transparent', label: t('New') },
                     ]}
                   />
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-                    <LegendDot className="bg-win">{t('Solid')} {all.solid}</LegendDot>
-                    <LegendDot className="bg-ink">{t('Due')} {all.due}</LegendDot>
-                    <LegendDot className="bg-warn">{t('Learning')} {all.learning}</LegendDot>
-                    <LegendDot className="bg-fg/15">{t('New')} {all.unseen}</LegendDot>
+                    <LegendDot className="bg-fg/15">
+                      {t('New')} <span className="tabular-nums">{all.unseen}</span>
+                    </LegendDot>
+                    {all.levels.map((n, i) => (
+                      <LegendDot key={i} className={LEVEL_COLORS[i]}>
+                        Lv{i + 1} <span className="tabular-nums">{n}</span>
+                      </LegendDot>
+                    ))}
                   </div>
                 </>
               );

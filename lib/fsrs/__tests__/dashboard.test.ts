@@ -72,3 +72,18 @@ test('only the repertoire side\'s positions are drilled', async () => {
   const kept = drillCards([mk('after-e4', 'r'), mk('after-e5', 'r'), mk('after-e4', 'other'), mk('after-e4')], targets);
   assert.deepEqual(kept.map((c) => `${c.nodeId}/${c.repertoireId ?? ''}`), ['after-e4/r', 'after-e4/']);
 });
+
+test('levelMix puts each studied card on one level by its interval', async () => {
+  const { levelMix } = await import('../dashboard');
+  const cards = [
+    card({ state: 'learning', scheduledDays: 0 }),
+    card({ state: 'relearning', scheduledDays: 0, lapses: 1 }),
+    card({ scheduledDays: 1 }),
+    card({ scheduledDays: 3 }),
+    card({ scheduledDays: 10 }),
+    card({ scheduledDays: 14 }),
+    card({ scheduledDays: 45 }),
+    card({ reps: 0, state: 'new' }),
+  ];
+  assert.deepEqual(levelMix(cards, 10), { unseen: 3, levels: [3, 1, 1, 1, 1], total: 10 });
+});

@@ -1,5 +1,5 @@
 import type { FSRSCard } from '@/types/chess';
-import { isCardDueForReview } from './scheduler';
+import { SRS_STEP_DAYS, getCurrentStepIndex, isCardDueForReview } from './scheduler';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -58,6 +58,31 @@ export function cardMix(cards: FSRSCard[], totalPositions: number, now: number =
   const studied = learning + due + solid;
   const total = Math.max(totalPositions, studied);
   return { unseen: total - studied, learning, due, solid, total };
+}
+
+export interface LevelMix {
+  /** Never studied. */
+  unseen: number;
+  /** levels[0] is Lv1 … levels[4] is Lv5. */
+  levels: number[];
+  total: number;
+}
+
+/**
+ * How studied positions split by level, from the interval until the next review: Lv1 under 3 days
+ * (and cards still in learning or relearning), Lv2 from 3, Lv3 from 7, Lv4 from 14, Lv5 from 30.
+ * The same thresholds hold in step-ladder and FSRS mode, so a level means the same in both.
+ */
+export function levelMix(cards: FSRSCard[], totalPositions: number): LevelMix {
+  const levels = SRS_STEP_DAYS.map(() => 0);
+  let studied = 0;
+  for (const card of cards) {
+    if (card.reps === 0 || card.state === 'new') continue;
+    studied++;
+    levels[Math.max(0, getCurrentStepIndex(card, SRS_STEP_DAYS))]++;
+  }
+  const total = Math.max(totalPositions, studied);
+  return { unseen: total - studied, levels, total };
 }
 
 /** Timestamp of the most recent review across all cards, or null if none. */
