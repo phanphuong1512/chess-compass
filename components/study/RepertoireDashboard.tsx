@@ -3,7 +3,7 @@
 import type { Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
-import { BadgeCheck, ScanSearch, Swords, UserRound, ArrowRight, RotateCcw, Sparkles, Target, Check, X, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
+import { ScanSearch, Swords, UserRound, ArrowRight, RotateCcw, Sparkles, Target, Check, X, BookOpen, Plus, GitMerge, GraduationCap, Repeat } from 'lucide-react';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
@@ -487,7 +487,9 @@ export default function RepertoireDashboard({
                     {i < steps.length - 1 && (
                       <span
                         aria-hidden="true"
-                        className={`absolute left-1/2 top-6 hidden h-1 w-full -translate-y-1/2 rounded-full sm:block ${step.done && nextDone ? 'bg-win' : step.done ? 'bg-win/35' : 'bg-fg/10'}`}
+                        // From this node's edge to the next one's, with a small gap: the line never runs under a node.
+                        style={{ left: 'calc(50% + 32px)', width: 'calc(100% - 64px)' }}
+                        className={`absolute top-6 hidden h-[3px] -translate-y-1/2 rounded-full sm:block ${step.done && nextDone ? 'bg-win' : step.done ? 'bg-win/35' : 'bg-fg/10'}`}
                       />
                     )}
                     {isCurrent && (
@@ -507,15 +509,18 @@ export default function RepertoireDashboard({
                       disabled={step.done}
                       aria-current={isCurrent ? 'step' : undefined}
                       aria-label={step.done ? t('{step}: done', { step: step.label }) : step.label}
-                      className={`relative z-[1] flex h-12 w-12 items-center justify-center rounded-full transition-colors disabled:cursor-default ${
-                        step.done
-                          ? 'bg-surface text-win'
-                          : isCurrent
-                            ? `${step.tint} ring-2 ring-ink ring-offset-2 ring-offset-surface`
-                            : `${step.tint} hover:brightness-125`
+                      className={`relative z-[1] flex h-12 w-12 items-center justify-center rounded-full bg-surface transition-colors disabled:cursor-default ${
+                        isCurrent ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''
                       }`}
                     >
-                      {step.done ? <BadgeCheck className="h-11 w-11 fill-win/20" strokeWidth={1.75} aria-hidden="true" /> : <Icon className="h-5 w-5" aria-hidden="true" />}
+                      {/* Every node is the same 48px disc; only its fill and icon change. */}
+                      <span
+                        className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                          step.done ? 'bg-win text-surface' : `${step.tint} ${isCurrent ? '' : 'hover:brightness-125'}`
+                        }`}
+                      >
+                        {step.done ? <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> : <Icon className="h-5 w-5" aria-hidden="true" />}
+                      </span>
                     </button>
                     <span className={`mt-2.5 text-center text-xs font-semibold leading-tight ${step.done ? 'text-fg-3' : 'text-fg'}`}>{step.label}</span>
                     {step.note && !step.done && (
