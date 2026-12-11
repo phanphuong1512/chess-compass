@@ -106,6 +106,7 @@ import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { useAuth } from '@/lib/auth/useAuth';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
+import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import {
   computeHeatmapSquares,
   enrichCandidatesWithChessFlareMetrics,
@@ -1432,19 +1433,15 @@ export default function StudyWorkspace() {
     }
   }, [activeRepertoireId]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === 'ArrowLeft') navigatePrev();
-      else if (e.key === 'ArrowRight') navigateNext();
-      else if (e.key === 'Home') navigateFirst();
-      else if (e.key === 'End') navigateLast();
-      else if (e.key === 'f') setOrientation((o) => (o === 'white' ? 'black' : 'white'));
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigatePrev, navigateNext, navigateFirst, navigateLast]);
+  // Keyboard navigation (scoped to active repertoire builder so other tabs keep their own key handlers)
+  useBoardKeyNav({
+    enabled: studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board' && !isTraining,
+    onPrev: navigatePrev,
+    onNext: navigateNext,
+    onFirst: navigateFirst,
+    onLast: navigateLast,
+    onFlip: () => setOrientation((o) => (o === 'white' ? 'black' : 'white')),
+  });
 
   const needsOnboarding = shouldShowOnboarding({
     initialLoadDone: !authLoading && initialLoadDone,

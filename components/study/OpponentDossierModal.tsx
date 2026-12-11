@@ -237,12 +237,18 @@ export function MoveSheet({
   sans,
   startPly = 0,
   markPly,
+  activePly,
+  onSelectPly,
   className = '',
 }: {
   sans: string[];
   startPly?: number;
   /** Absolute ply index (0 = White's first move) to highlight. */
   markPly?: number;
+  /** Currently inspected ply index (0-based), or -1 when at start position. */
+  activePly?: number;
+  /** Optional click handler to jump to any played ply. */
+  onSelectPly?: (ply: number) => void;
   className?: string;
 }) {
   const cells: Array<{ n: number; w: { san: string; ply: number } | null; b: { san: string; ply: number } | null }> = [];
@@ -257,8 +263,32 @@ export function MoveSheet({
     if (ply % 2 === 0) cell.w = { san, ply };
     else cell.b = { san, ply };
   });
-  const mv = (m: { san: string; ply: number } | null) =>
-    m ? <span className={m.ply === markPly ? 'mark-move font-semibold' : ''}>{m.san}</span> : <span className="text-fg-3">…</span>;
+  const mv = (m: { san: string; ply: number } | null) => {
+    if (!m) return <span className="text-fg-3">…</span>;
+    const isActive = activePly !== undefined && m.ply === activePly;
+    const isFuture = activePly !== undefined && m.ply > activePly;
+    if (onSelectPly) {
+      return (
+        <button
+          type="button"
+          onClick={() => onSelectPly(m.ply)}
+          aria-current={isActive ? 'step' : undefined}
+          className={`rounded px-1 -mx-1 transition-colors cursor-pointer hover:bg-sunken hover:text-ink ${
+            isActive
+              ? 'bg-ink/15 font-semibold text-ink'
+              : m.ply === markPly
+                ? 'mark-move font-semibold'
+                : isFuture
+                  ? 'text-fg-3'
+                  : 'text-fg'
+          }`}
+        >
+          {m.san}
+        </button>
+      );
+    }
+    return <span className={m.ply === markPly ? 'mark-move font-semibold' : ''}>{m.san}</span>;
+  };
   return (
     <ol className={`flex flex-wrap gap-y-1 text-sm tabular-nums ${className}`} aria-label={formatLine(sans, startPly)}>
       {cells.map((c) => (

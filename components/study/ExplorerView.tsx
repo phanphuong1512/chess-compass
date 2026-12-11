@@ -24,6 +24,7 @@ import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '@/lib/chess/dag';
 import { extractRepertoireLines } from '@/lib/chess/repertoireTree';
 import { lookupOpeningByFen } from '@/lib/chess/openings';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
+import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import {
   buildLineTree,
   coursesAt,
@@ -247,20 +248,13 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
   const go = useCallback((to: number) => setCursor(Math.max(0, Math.min(moves.length, to))), [moves.length]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-      if (e.key === 'ArrowLeft') go(cursor - 1);
-      else if (e.key === 'ArrowRight') go(cursor + 1);
-      else if (e.key === 'Home') go(0);
-      else if (e.key === 'End') go(moves.length);
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go, cursor, moves.length]);
+  useBoardKeyNav({
+    enabled: moves.length > 0,
+    onPrev: () => go(cursor - 1),
+    onNext: () => go(cursor + 1),
+    onFirst: () => go(0),
+    onLast: () => go(moves.length),
+  });
 
   // Repertoire lines of the chosen colour.
   const repLines = useMemo<RepLine[]>(() => {

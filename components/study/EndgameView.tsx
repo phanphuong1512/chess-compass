@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import ChessBoard from './ChessBoard';
+import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { FAMILIES, POSITIONS, positionById, type EndgamePosition } from '@/lib/endgame/catalog';
 import { DrillSession, type HeroMoveResult } from '@/lib/endgame/session';
@@ -372,6 +373,14 @@ function PositionScreen({
     // Warm the tablebase cache for the first move.
     probe(position.fen).catch(() => setError(t('The tablebase is unavailable right now. Check your connection and try again.')));
   }, [position, t]);
+
+  useBoardKeyNav({
+    enabled: mode === 'lesson' && position.lesson.length > 1,
+    onPrev: () => setStep((s) => Math.max(0, s - 1)),
+    onNext: () => setStep((s) => Math.min(position.lesson.length - 1, s + 1)),
+    onFirst: () => setStep(0),
+    onLast: () => setStep(position.lesson.length - 1),
+  });
 
   const session = sessionRef.current;
 

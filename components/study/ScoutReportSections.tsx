@@ -23,6 +23,7 @@ import {
   type RepertoireTarget,
 } from '@/components/study/OpponentDossierModal';
 import type { OpponentDossier, Tally, TargetLine } from '@/lib/chess/dossier';
+import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import type { DossierReading } from '@/lib/chess/dossier/insights';
 import {
   ago,
@@ -809,6 +810,14 @@ export function RepertoirePanel({
     setCursor(0);
   };
 
+  useBoardKeyNav({
+    enabled: tab === 'openings' && path.length > 0,
+    onPrev: () => setCursor((c) => Math.max(0, c - 1)),
+    onNext: () => setCursor((c) => Math.min(path.length, c + 1)),
+    onFirst: () => setCursor(0),
+    onLast: () => setCursor(path.length),
+  });
+
   const arrows = moves.slice(0, 3).map((m, i) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: i === 0 ? 'blue' : 'paleGrey' }));
   const navBtn = 'rounded-md p-2 text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-35';
 
@@ -888,7 +897,14 @@ export function RepertoirePanel({
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> {t('Reset')}
               </button>
             </div>
-            {path.length > 0 && <MoveSheet sans={path.slice(0, cursor)} className="mt-2" />}
+            {path.length > 0 && (
+              <MoveSheet
+                sans={path}
+                activePly={cursor > 0 ? cursor - 1 : -1}
+                onSelectPly={(ply) => setCursor(ply + 1)}
+                className="mt-2"
+              />
+            )}
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-fg">
