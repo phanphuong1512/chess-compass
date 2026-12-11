@@ -2,47 +2,66 @@
 
 import React from 'react';
 import { usePathname } from 'next/navigation';
-import { ChatCircleText, Bug, Lightbulb, DotsThree, CheckCircle } from '@phosphor-icons/react';
+import { ChatCircleDots, ChatCircleText, CaretDown, Check, CheckCircle, PaperPlaneTilt, X } from '@phosphor-icons/react';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { FEEDBACK_MAX_LENGTH, type FeedbackCategory } from '@/lib/feedback/validate';
+import { useAuth } from '@/lib/auth/useAuth';
+import { FEEDBACK_MAX_LENGTH, FEEDBACK_MIN_LENGTH, type FeedbackCategory } from '@/lib/feedback/validate';
 import { tk } from '@/lib/i18n';
-import { usePopover } from './usePopover';
 
-const CATEGORIES: Array<{ value: FeedbackCategory; label: string; Icon: React.ElementType }> = [
-  { value: 'bug', label: tk('Bug'), Icon: Bug },
-  { value: 'idea', label: tk('Idea'), Icon: Lightbulb },
-  { value: 'other', label: tk('Other'), Icon: DotsThree },
+const SUBJECTS: Array<{ value: FeedbackCategory; label: string }> = [
+  { value: 'bug', label: tk('Bug report') },
+  { value: 'idea', label: tk('Feature request') },
+  { value: 'other', label: tk('General feedback') },
 ];
 
 /**
- * Feedback button in the sidebar footer (signed-in users only). The dialog is positioned
- * against the footer's utility row, which must be `relative`.
+ * Feedback for signed-in users: a round button fixed in the bottom-right corner of every page,
+ * opening a dialog with a subject, the message and the address replies go to.
  */
 export default function FeedbackMenu() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const pathname = usePathname();
-  const { open, setOpen, rootRef } = usePopover();
-  const [category, setCategory] = React.useState<FeedbackCategory>('bug');
+  const [open, setOpen] = React.useState(false);
+  const [subjectOpen, setSubjectOpen] = React.useState(false);
+  const [category, setCategory] = React.useState<FeedbackCategory>('other');
   const [message, setMessage] = React.useState('');
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [sent, setSent] = React.useState(false);
   const textRef = React.useRef<HTMLTextAreaElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+
+  const close = React.useCallback(() => {
+    setOpen(false);
+    setSubjectOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
 
   React.useEffect(() => {
-    if (open) {
-      setSent(false);
-      setError(null);
-      requestAnimationFrame(() => textRef.current?.focus());
-    }
+    if (!open) return;
+    setSent(false);
+    setError(null);
+    requestAnimationFrame(() => textRef.current?.focus());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (subjectOpen) setSubjectOpen(false);
+      else close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  if (!user) return null;
+
   const trimmed = message.trim();
+  const tooShort = trimmed.length < FEEDBACK_MIN_LENGTH;
   const tooLong = trimmed.length > FEEDBACK_MAX_LENGTH;
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!trimmed || tooLong || sending) return;
+    if (tooShort || tooLong || sending) return;
     setSending(true);
     setError(null);
     try {
@@ -65,108 +84,139 @@ export default function FeedbackMenu() {
     }
   };
 
+  const subject = SUBJECTS.find((s) => s.value === category) ?? SUBJECTS[2];
+
   return (
-    <div ref={rootRef}>
+    <>
       <button
+        ref={triggerRef}
         type="button"
-        aria-label={t('Send feedback')}
-        aria-expanded={open}
+        onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        onClick={() => setOpen((v) => !v)}
-        className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors duration-150 ${
-          open ? 'bg-rail-active text-rail-fg' : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
-        }`}
+        aria-label={t('Send feedback')}
+        title={t('Send feedback')}
+        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-[0_6px_20px_-6px_oklch(0_0_0/0.45)] transition-colors hover:border-ink hover:text-ink sm:bottom-5 sm:right-5"
       >
-        <ChatCircleText size={16} weight={open ? 'fill' : 'regular'} aria-hidden="true" />
-        <span className="truncate">{t('Feedback')}</span>
+        <ChatCircleText size={22} aria-hidden="true" />
       </button>
 
       {open && (
-        <div
-          role="dialog"
-          aria-label={t('Send feedback')}
-          className="absolute bottom-full left-0 z-50 mb-2 w-[300px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-raised p-3 text-fg shadow-[0_8px_24px_-8px_oklch(0_0_0/0.35)]"
-        >
-          {sent ? (
-            <div className="space-y-3 py-2 text-center">
-              <CheckCircle size={28} weight="fill" className="mx-auto text-win" aria-hidden="true" />
-              <p className="text-sm font-semibold" role="status">{t('Thanks! Your feedback was sent.')}</p>
-              <div className="flex justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSent(false)}
-                  className="rounded-lg border border-line-strong px-2.5 py-1 text-xs font-semibold text-fg hover:border-ink hover:text-ink"
-                >
-                  {t('Send another')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg px-2.5 py-1 text-xs font-semibold text-fg-2 hover:text-fg"
-                >
-                  {t('Close')}
-                </button>
-              </div>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-2xl">
+            <button
+              type="button"
+              onClick={close}
+              className="absolute right-3 top-3 rounded-lg p-1.5 text-fg-2 transition-colors hover:bg-fg/5 hover:text-fg"
+              aria-label={t('Close')}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+
+            <div className="flex flex-col items-center gap-1 border-b border-line bg-ink/[0.07] px-6 pb-5 pt-6 text-center">
+              <ChatCircleDots size={40} weight="fill" className="text-ink" aria-hidden="true" />
+              <h2 id="feedback-title" className="mt-1 text-lg font-bold">{t('Send feedback')}</h2>
+              <p className="text-sm text-fg-2">{t('Help us make Chess Compass better')}</p>
             </div>
-          ) : (
-            <form onSubmit={send} className="space-y-2.5">
-              <div>
-                <p className="text-sm font-semibold">{t('Send feedback')}</p>
-                <p className="text-2xs text-fg-3">{t('Report a bug or suggest an idea. Only the developer reads it.')}</p>
+
+            {sent ? (
+              <div className="flex flex-col items-center gap-3 px-6 py-8 text-center" role="status">
+                <CheckCircle size={36} weight="fill" className="text-win" aria-hidden="true" />
+                <p className="text-sm font-semibold">{t('Thanks! Your feedback was sent.')}</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setSent(false)} className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-sunken">
+                    {t('Send another')}
+                  </button>
+                  <button type="button" onClick={close} className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong">
+                    {t('Close')}
+                  </button>
+                </div>
               </div>
-              <div role="group" aria-label={t('Category')} className="grid grid-cols-3 gap-0.5 rounded-lg bg-sunken p-0.5">
-                {CATEGORIES.map(({ value, label, Icon }) => {
-                  const active = value === category;
-                  return (
+            ) : (
+              <form onSubmit={send} className="space-y-4 px-6 pb-6 pt-5">
+                <div>
+                  <p id="feedback-subject" className="mb-1.5 text-sm font-medium">{t('Subject')}</p>
+                  <div className="relative w-fit">
                     <button
-                      key={value}
                       type="button"
-                      aria-pressed={active}
-                      onClick={() => setCategory(value)}
-                      className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors duration-150 ${
-                        active ? 'bg-raised text-fg ring-1 ring-line-strong' : 'text-fg-2 hover:text-fg'
-                      }`}
+                      aria-haspopup="listbox"
+                      aria-expanded={subjectOpen}
+                      aria-labelledby="feedback-subject"
+                      onClick={() => setSubjectOpen((v) => !v)}
+                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-sunken px-3.5 text-sm transition-colors hover:border-ink"
                     >
-                      <Icon size={14} weight={active ? 'fill' : 'regular'} aria-hidden="true" />
-                      {t(label)}
+                      {t(subject.label)}
+                      <CaretDown size={14} className={`text-fg-2 transition-transform ${subjectOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </button>
-                  );
-                })}
-              </div>
-              <label className="block">
-                <span className="sr-only">{t('Message')}</span>
-                <textarea
-                  ref={textRef}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e);
-                  }}
-                  rows={5}
-                  maxLength={FEEDBACK_MAX_LENGTH + 200}
-                  placeholder={category === 'bug' ? t('What happened, and what did you expect?') : t('What would make the app better for you?')}
-                  className="block w-full resize-y rounded-lg border border-line bg-sunken px-2.5 py-2 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none"
-                />
-              </label>
-              <div className="flex items-center justify-between gap-2">
-                <p
-                  className={`text-2xs tabular-nums ${error || tooLong ? 'text-loss' : 'text-fg-3'}`}
-                  role={error ? 'alert' : undefined}
-                >
-                  {error ?? `${trimmed.length}/${FEEDBACK_MAX_LENGTH}`}
+                    {subjectOpen && (
+                      <ul role="listbox" aria-labelledby="feedback-subject" className="absolute left-0 top-full z-10 mt-1 w-56 rounded-xl border border-line bg-raised p-1 shadow-xl">
+                        {SUBJECTS.map((s) => (
+                          <li key={s.value}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={s.value === category}
+                              onClick={() => {
+                                setCategory(s.value);
+                                setSubjectOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-fg/5 ${s.value === category ? 'bg-fg/5' : ''}`}
+                            >
+                              {t(s.label)}
+                              {s.value === category && <Check size={14} weight="bold" className="text-ink" aria-hidden="true" />}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+
+                <label className="block">
+                  <span className="mb-1.5 flex items-baseline justify-between text-sm font-medium">
+                    {t('Message')}
+                    <span className={`text-2xs tabular-nums ${tooLong ? 'text-loss' : 'text-fg-3'}`}>
+                      {tooShort ? `${trimmed.length}/${FEEDBACK_MIN_LENGTH}` : `${trimmed.length}/${FEEDBACK_MAX_LENGTH}`}
+                    </span>
+                  </span>
+                  <textarea
+                    ref={textRef}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={4}
+                    placeholder={
+                      category === 'bug'
+                        ? t('What happened, and what did you expect?')
+                        : category === 'idea'
+                          ? t('What would make the app better for you?')
+                          : t('Tell us what is on your mind…')
+                    }
+                    className="w-full resize-y rounded-xl border border-line-strong bg-sunken px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink"
+                  />
+                </label>
+
+                <p className="text-xs text-fg-2">
+                  {t('Replies go to {email}.', { email: user.email })}
                 </p>
+
+                {error && (
+                  <p className="text-xs text-loss" role="alert">
+                    {error}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  disabled={!trimmed || tooLong || sending}
-                  className="rounded-lg bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={tooShort || tooLong || sending}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {sending ? t('Sending…') : t('Send')}
+                  <PaperPlaneTilt size={16} aria-hidden="true" />
+                  {sending ? t('Sending…') : t('Send feedback')}
                 </button>
-              </div>
-            </form>
-          )}
+              </form>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -59,6 +59,18 @@ export function streakFor(days: Iterable<number>, now: number): number {
   return n;
 }
 
+/** Longest run of consecutive days in `days` (any order, duplicates allowed). */
+export function bestStreakFor(days: Iterable<number>): number {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    run = i > 0 && sorted[i] === sorted[i - 1] + 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
 /** Public leaderboard name: 3-20 letters, digits, "_" or "-". Returns the trimmed name or null. */
 export function validLeaderboardName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;

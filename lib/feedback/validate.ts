@@ -1,6 +1,8 @@
 export const FEEDBACK_CATEGORIES = ['bug', 'idea', 'other'] as const;
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
 
+/** Short enough for one sentence, long enough to say what happened. */
+export const FEEDBACK_MIN_LENGTH = 10;
 export const FEEDBACK_MAX_LENGTH = 2000;
 export const FEEDBACK_PAGE_MAX_LENGTH = 200;
 
@@ -34,6 +36,7 @@ export function validateFeedback(body: unknown): FeedbackValidation {
   if (typeof b.message !== 'string') return { ok: false, error: 'Feedback message is required' };
   const message = b.message.trim();
   if (!message) return { ok: false, error: 'Feedback message is required' };
+  if (message.length < FEEDBACK_MIN_LENGTH) return { ok: false, error: 'Feedback message is too short' };
   if (message.length > FEEDBACK_MAX_LENGTH) return { ok: false, error: 'Feedback message is too long' };
   return { ok: true, value: { category: b.category, message, page: normalizeFeedbackPage(b.page) } };
 }

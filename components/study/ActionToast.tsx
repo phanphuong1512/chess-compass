@@ -39,7 +39,7 @@ export default function ActionToast({
     <div
       role={toast.tone === 'error' ? 'alert' : 'status'}
       aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
-      className="fixed bottom-4 right-4 z-[110] flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-xl border border-line bg-raised p-3 text-sm text-fg shadow-2xl"
+      className="fixed bottom-20 right-4 z-[110] flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-xl border border-line bg-raised p-3 text-sm text-fg shadow-2xl"
     >
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${toast.tone === 'success' ? 'text-win' : 'text-loss'}`} aria-hidden="true" />
       <p className="min-w-0 flex-1 leading-snug">{toast.message}</p>

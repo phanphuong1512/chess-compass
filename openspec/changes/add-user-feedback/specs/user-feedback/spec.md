@@ -2,7 +2,8 @@
 
 ### Requirement: Signed-in users can send feedback
 The system SHALL let a signed-in user send a feedback message with a category (`bug`, `idea` or
-`other`) and a text of 1 to 2000 characters from the sidebar of every study view, and SHALL store
+`other`) and a text of 10 to 2000 characters from a round button fixed at the bottom-right corner
+of every study view, and SHALL store
 it in D1 with the user's id, the page path it was sent from, and the time.
 
 #### Scenario: User reports a bug
@@ -10,7 +11,7 @@ it in D1 with the user's id, the page path it was sent from, and the time.
 - **THEN** the message is stored and the dialog confirms it was sent
 
 #### Scenario: Empty or oversized message
-- **WHEN** the message is empty after trimming or longer than 2000 characters
+- **WHEN** the message is shorter than 10 characters after trimming or longer than 2000 characters
 - **THEN** the server answers 400 and nothing is stored
 
 #### Scenario: Signed-out visitor

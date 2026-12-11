@@ -43,3 +43,11 @@ test('public names', () => {
   for (let i = 0; i < 200; i++) assert.ok(validLeaderboardName(randomLeaderboardName()));
   assert.equal(randomLeaderboardName(() => 0.999999).length <= 20, true);
 });
+
+test('bestStreakFor finds the longest run of days', async () => {
+  const { bestStreakFor } = await import('../xp');
+  assert.equal(bestStreakFor([]), 0);
+  assert.equal(bestStreakFor([5]), 1);
+  assert.equal(bestStreakFor([9, 1, 2, 3, 3, 7, 8]), 3);
+  assert.equal(bestStreakFor([10, 11, 12, 13, 1, 2]), 4);
+});

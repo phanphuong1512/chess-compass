@@ -12,7 +12,8 @@ import {
   Trophy,
   Medal,
   Fire,
-  CaretUpDown,
+  CaretUp,
+  UserCircle,
   X,
   SignOut,
   Crosshair,
@@ -20,13 +21,19 @@ import {
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
-import SettingsMenu from './SettingsMenu';
+import SettingsMenu, { LanguageRow, ThemeSwitchRow } from './SettingsMenu';
 import { GoogleSignInButton } from './AuthGate';
-import FeedbackMenu from './FeedbackMenu';
 import { usePopover } from './usePopover';
 import LeaderboardNameEditor from './LeaderboardNameEditor';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
+import { XP_PER_LEVEL } from '@/lib/progress/xp';
+import { useMyProgress } from './useMyProgress';
+
+/** "24k" style numbers for the account card. */
+function compactNumber(n: number, tag: string): string {
+  return new Intl.NumberFormat(tag, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+}
 
 export type { StudyNavTab };
 
@@ -44,8 +51,11 @@ export default function StudySidebar({
   onCloseMobile,
 }: StudySidebarProps) {
   const { user, isLoading, loginWithGoogle, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const { open: userMenuOpen, setOpen: setUserMenuOpen, rootRef: userMenuRef } = usePopover();
+  // Public name, total XP and level from real reviews; the card falls back to the email without them.
+  // Refetched when the menu opens so a renamed account shows at once.
+  const me = useMyProgress(user ? `${user.id}:${userMenuOpen}` : null);
 
   type NavItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
   const groups: Array<{ label: string; items: NavItem[] }> = [
@@ -140,26 +150,51 @@ export default function StudySidebar({
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-rail-fg/15 p-3">
-        {/* Utility row: labeled, so nobody has to guess what an icon does */}
-        <div className={`relative grid gap-1 ${user ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          {user && <FeedbackMenu />}
-          <SettingsMenu />
-        </div>
-
-        {/* Account */}
+      <div className="border-t border-rail-fg/15 p-3">
         {!user ? (
-          <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} fullWidth text="signin" />
+          <div className="space-y-2">
+            <SettingsMenu />
+            <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} fullWidth text="signin" />
+          </div>
         ) : (
           <div ref={userMenuRef} className="relative">
+            {userMenuOpen && (
+              <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl">
+                <Link
+                  href="/profile"
+                  role="menuitem"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    onCloseMobile?.();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
+                >
+                  <UserCircle size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  {t('My profile')}
+                </Link>
+                <LeaderboardNameEditor />
+                <ThemeSwitchRow />
+                <LanguageRow />
+                <div className="my-1 border-t border-line" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={logout}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-loss transition-colors hover:bg-loss/10"
+                >
+                  <SignOut size={17} aria-hidden="true" />
+                  {t('Sign out')}
+                </button>
+              </div>
+            )}
             <button
               type="button"
               aria-expanded={userMenuOpen}
               aria-haspopup="menu"
               aria-label={t('Account menu')}
               onClick={() => setUserMenuOpen((prev) => !prev)}
-              className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 ${
-                userMenuOpen ? 'bg-rail-active' : 'hover:bg-rail-hover'
+              className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors duration-150 ${
+                userMenuOpen ? 'border-ink bg-rail-active' : 'border-rail-fg/15 hover:border-ink/60 hover:bg-rail-hover'
               }`}
             >
               {user.picture ? (
@@ -167,44 +202,42 @@ export default function StudySidebar({
                 <img
                   src={user.picture}
                   alt=""
-                  width={32}
-                  height={32}
+                  width={40}
+                  height={40}
                   referrerPolicy="no-referrer"
-                  className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-rail-fg/20"
+                  className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-rail-fg/15"
                 />
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rail-fg text-xs font-bold text-rail"
-                >
-                  {(user.name || user.email)[0].toUpperCase()}
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rail-fg text-sm font-bold text-rail">
+                  {(me?.name || user.name || user.email)[0].toUpperCase()}
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold leading-5 text-rail-fg">{user.name || user.email}</span>
-                <span className="block truncate text-2xs text-rail-fg-2" title={user.email}>{user.email}</span>
+                <span className="block truncate text-sm font-semibold leading-5 text-rail-fg">{me?.name || user.name || user.email}</span>
+                {me ? (
+                  <>
+                    <span className="block text-2xs leading-4 text-rail-fg-2">
+                      <span className="font-semibold text-warn">{t('Lv. {n}', { n: me.level })}</span>
+                      {' · '}
+                      <span className="tabular-nums">{t('{xp} XP', { xp: compactNumber(me.totalXp, tag) })}</span>
+                    </span>
+                    <span
+                      className="mt-1 block h-1.5 overflow-hidden rounded-full bg-rail-fg/15"
+                      role="progressbar"
+                      aria-label={t('Progress to level {n}', { n: me.level + 1 })}
+                      aria-valuemin={0}
+                      aria-valuemax={XP_PER_LEVEL}
+                      aria-valuenow={me.totalXp % XP_PER_LEVEL}
+                    >
+                      <span className="block h-full rounded-full bg-warn" style={{ width: `${((me.totalXp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100}%` }} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="block truncate text-2xs text-rail-fg-2" title={user.email}>{user.email}</span>
+                )}
               </span>
-              <CaretUpDown size={14} weight="bold" aria-hidden="true" className="shrink-0 text-rail-fg-2" />
+              <CaretUp size={14} weight="bold" aria-hidden="true" className={`shrink-0 text-rail-fg-2 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
             </button>
-
-            {userMenuOpen && (
-              <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl">
-                <div className="mb-1 border-b border-fg/5 px-2.5 py-1.5">
-                  <p className="truncate text-xs font-bold text-fg">{user.name}</p>
-                  <p className="truncate text-2xs text-fg-2">{user.email}</p>
-                </div>
-                <LeaderboardNameEditor />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={logout}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-loss transition-colors hover:bg-loss/10"
-                >
-                  <SignOut size={15} weight="bold" aria-hidden="true" />
-                  <span>{t('Sign out')}</span>
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>

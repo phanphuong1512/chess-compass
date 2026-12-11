@@ -78,6 +78,7 @@ import LiveEngineBar from '@/components/study/LiveEngineBar';
 import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
 import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
+import FeedbackMenu from '@/components/study/FeedbackMenu';
 import OnboardingView from '@/components/study/OnboardingView';
 
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
@@ -88,6 +89,7 @@ const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
 const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
+const ProfileView = dynamic(() => import('@/components/study/ProfileView'));
 const LessonSession = dynamic(() => import('@/components/study/LessonSession'));
 const ExplorerView = dynamic(() => import('@/components/study/ExplorerView'));
 const MistakeReviewView = dynamic(() => import('@/components/study/MistakeReviewView'));
@@ -201,6 +203,7 @@ const TAB_TITLES: Record<StudyNavTab, string> = {
   library: tk('Opening Library'),
   leaderboard: tk('Leaderboard'),
   achievements: tk('Achievements'),
+  profile: tk('My profile'),
 };
 
 export default function StudyWorkspace() {
@@ -1734,6 +1737,9 @@ export default function StudyWorkspace() {
 
   return (
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
+      {/* Feedback: a round button fixed in the bottom-right corner of every page (signed-in users) */}
+      <FeedbackMenu />
+
       {/* 1. Desktop Persistent Left Sidebar */}
       <StudySidebar
         activeTab={studyNavTab}
@@ -2525,6 +2531,17 @@ export default function StudyWorkspace() {
               />
             ) : (
               <AchievementsView />
+            )
+          ) : studyNavTab === 'profile' ? (
+            !authUser ? (
+              <AuthRequiredCard
+                icon={Award}
+                title={t('My profile')}
+                description={t('Sign in to see your level, streaks and review history.')}
+                onSignIn={loginWithGoogle}
+              />
+            ) : (
+              <ProfileView />
             )
           ) : null}
         </div>

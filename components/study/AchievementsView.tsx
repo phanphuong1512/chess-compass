@@ -5,13 +5,11 @@ import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CheckCircle2, Lock } from 'lucide-react';
 import { db } from '@/lib/db';
-import { computeAchievements } from '@/lib/progress/achievements';
+import { computeAchievements, type Achievement } from '@/lib/progress/achievements';
 import { drillCards, drillTargets } from '@/lib/fsrs/dashboard';
 
 /** Milestones from the user's own repertoires, reviews, games and deviations; nothing invented. */
-export default function AchievementsView() {
-  const { t, tag, num } = useI18n();
-  const dateFmt = useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric' }), [tag]);
+export function useAchievements(): Achievement[] {
   const repertoires = useLiveQuery(() => db.repertoires.toArray()) ?? [];
   const cards = useLiveQuery(() => db.cards.toArray()) ?? [];
   const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray()) ?? [];
@@ -35,7 +33,61 @@ export default function AchievementsView() {
       }),
     [repertoires, reviewLogs, deviations, drilled, edges.length, gameCount]
   );
+  return achievements;
+}
 
+/** Milestone cards with progress; shared by the Achievements and Profile pages. */
+export function AchievementGrid({ achievements }: { achievements: Achievement[] }) {
+  const { t, tag, num } = useI18n();
+  const dateFmt = useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric' }), [tag]);
+  return (
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      {achievements.map((a) => {
+        const pct = Math.min(100, Math.round((a.current / a.target) * 100));
+        return (
+          <li key={a.id} className={`rounded-xl border p-4 ${a.unlocked ? 'border-line bg-surface' : 'border-line bg-sunken'}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-fg">{t(a.title)}</h2>
+                <p className="mt-0.5 text-xs text-fg-2">{t(a.rule, a.ruleParams)}</p>
+              </div>
+              {a.unlocked ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold text-win">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {a.unlockedAt ? dateFmt.format(a.unlockedAt) : t('Unlocked')}
+                </span>
+              ) : (
+                <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-medium text-fg-3">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('Locked')}
+                </span>
+              )}
+            </div>
+            <div className="mt-3 flex items-center gap-3">
+              <div
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10"
+                role="progressbar"
+                aria-label={t(a.title)}
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div className={`h-full rounded-full ${a.unlocked ? 'bg-ink' : 'bg-fg-3'}`} style={{ width: `${pct}%` }} />
+              </div>
+              <span className="text-2xs tabular-nums text-fg-2">
+                {num(Math.min(a.current, a.target))} / {num(a.target)}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function AchievementsView() {
+  const { t } = useI18n();
+  const achievements = useAchievements();
   const unlocked = achievements.filter((a) => a.unlocked).length;
 
   return (
@@ -54,47 +106,7 @@ export default function AchievementsView() {
           </div>
         </div>
 
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {achievements.map((a) => {
-            const pct = Math.min(100, Math.round((a.current / a.target) * 100));
-            return (
-              <li key={a.id} className={`rounded-xl border p-4 ${a.unlocked ? 'border-line bg-surface' : 'border-line bg-sunken'}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-fg">{t(a.title)}</h2>
-                    <p className="mt-0.5 text-xs text-fg-2">{t(a.rule, a.ruleParams)}</p>
-                  </div>
-                  {a.unlocked ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold text-win">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      {a.unlockedAt ? dateFmt.format(a.unlockedAt) : t('Unlocked')}
-                    </span>
-                  ) : (
-                    <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-medium text-fg-3">
-                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('Locked')}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <div
-                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10"
-                    role="progressbar"
-                    aria-label={t(a.title)}
-                    aria-valuenow={pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div className={`h-full rounded-full ${a.unlocked ? 'bg-ink' : 'bg-fg-3'}`} style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="text-2xs tabular-nums text-fg-2">
-                    {num(Math.min(a.current, a.target))} / {num(a.target)}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <AchievementGrid achievements={achievements} />
       </div>
     </div>
   );

@@ -1,11 +1,11 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEEDBACK_MAX_LENGTH, normalizeFeedbackPage, validateFeedback } from '../validate';
+import { FEEDBACK_MAX_LENGTH, FEEDBACK_MIN_LENGTH, normalizeFeedbackPage, validateFeedback } from '../validate';
 
 describe('validateFeedback', () => {
   test('accepts a valid body and trims the message', () => {
-    const r = validateFeedback({ category: 'bug', message: '  board flips  ', page: '/repertoire' });
-    assert.deepEqual(r, { ok: true, value: { category: 'bug', message: 'board flips', page: '/repertoire' } });
+    const r = validateFeedback({ category: 'bug', message: '  board flips over  ', page: '/repertoire' });
+    assert.deepEqual(r, { ok: true, value: { category: 'bug', message: 'board flips over', page: '/repertoire' } });
   });
 
   test('rejects unknown category, missing or blank message', () => {
@@ -16,6 +16,11 @@ describe('validateFeedback', () => {
     assert.equal(validateFeedback('bug').ok, false);
   });
 
+  test('needs at least FEEDBACK_MIN_LENGTH characters after trimming', () => {
+    assert.equal(validateFeedback({ category: 'bug', message: '  short  ' }).ok, false);
+    assert.equal(validateFeedback({ category: 'bug', message: 'a'.repeat(FEEDBACK_MIN_LENGTH) }).ok, true);
+  });
+
   test('enforces the length limit after trimming', () => {
     assert.equal(validateFeedback({ category: 'other', message: 'a'.repeat(FEEDBACK_MAX_LENGTH) }).ok, true);
     assert.equal(validateFeedback({ category: 'other', message: 'a'.repeat(FEEDBACK_MAX_LENGTH + 1) }).ok, false);
@@ -23,7 +28,7 @@ describe('validateFeedback', () => {
   });
 
   test('drops a bad page instead of rejecting', () => {
-    const r = validateFeedback({ category: 'idea', message: 'hi', page: 'https://evil.example' });
+    const r = validateFeedback({ category: 'idea', message: 'a longer idea', page: 'https://evil.example' });
     assert.ok(r.ok && r.value.page === null);
   });
 });
