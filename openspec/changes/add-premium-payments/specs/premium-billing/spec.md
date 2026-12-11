@@ -2,23 +2,26 @@
 
 ### Requirement: Premium plans priced on the server
 The system SHALL offer Premium for 30 days at 20.000đ, 180 days at 100.000đ, 365 days at
-200.000đ and for life at 300.000đ (the launch prices) while fewer than 50 distinct users have a paid
-order, and at the list prices 199.000đ, 999.000đ, 1.999.000đ and 4.990.000đ after that; a user who
-has already paid keeps the launch prices. Both come from one server-side table that the pricing page
-reads, and the page shows the list price struck through and the launch spots left while the launch
-lasts. An order SHALL be priced from that table only; any amount sent by the client SHALL be ignored.
+200.000đ and for life at 300.000đ, from one server-side table that the pricing page reads. An
+order SHALL be priced from that table only; any amount sent by the client SHALL be ignored.
 
 #### Scenario: Client sends its own amount
 - **WHEN** a signed-in user creates an order with plan `premium_1m` and amount 1
 - **THEN** the order's amount is 20.000đ
 
-#### Scenario: Launch spots used up
-- **WHEN** 50 distinct users have a paid order and a user who never paid creates a `premium_1m` order
-- **THEN** the order's amount is 199.000đ
-
 #### Scenario: Same plan twice
 - **WHEN** a user presses Pay twice for the same plan while the first order is still open
 - **THEN** both presses return the same order code
+
+### Requirement: Launch price for the first 50 buyers
+Those prices SHALL be launch prices, charged while fewer than 50 distinct users have a paid order and
+to anyone who has already paid. Other orders SHALL be priced at the list prices 199.000đ, 999.000đ,
+1.999.000đ and 4.990.000đ. During the launch the pricing page SHALL show each list price struck
+through and the launch spots left.
+
+#### Scenario: Launch spots used up
+- **WHEN** 50 distinct users have a paid order and a user who never paid creates a `premium_1m` order
+- **THEN** the order's amount is 199.000đ
 
 ### Requirement: Bank transfer confirmed by SePay
 The system SHALL accept SePay webhooks only with the configured API key, compared in constant
