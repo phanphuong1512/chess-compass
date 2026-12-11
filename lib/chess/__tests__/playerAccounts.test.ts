@@ -36,7 +36,7 @@ test('addAccount trims, rejects invalid names and duplicates, and caps the list'
   assert.equal(addAccount(list, { platform: 'chesscom', username: 'bad name!' }), list);
   list = addAccount(list, { platform: 'lichess', username: 'bob' });
   assert.equal(list.length, 2, 'same name on another platform is another account');
-  for (let i = 0; i < 10; i++) list = addAccount(list, { platform: 'lichess', username: `p${i}` });
+  for (let i = 0; i < 20; i++) list = addAccount(list, { platform: 'lichess', username: `p${i}` });
   assert.equal(list.length, MAX_ACCOUNTS);
   assert.equal(removeAccount(list, accountKey({ platform: 'chesscom', username: 'BOB' })).length, MAX_ACCOUNTS - 1);
 });

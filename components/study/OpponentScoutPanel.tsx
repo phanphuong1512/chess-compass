@@ -25,7 +25,8 @@ import {
 } from 'lucide-react';
 import type { ChessColor } from '@/types/chess';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
-import { fetchAndIndexAccounts, sampleAccounts } from '@/lib/chess/playerAccounts';
+import { fetchAndIndexAccounts, sampleAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
+import AccountsPopover from '@/components/study/AccountsPopover';
 import { RepertoireDAG, fenToNodeId } from '@/lib/chess/dag';
 import {
   fetchAndIndexOpponent,
@@ -150,13 +151,13 @@ export default function OpponentScoutPanel({
   };
 
   /** A sample of several accounts (loaded on the Scout page) is refreshed with the same accounts and filters. */
-  const refreshAccounts = async (current: IndexedOpponentSample) => {
+  const refreshAccounts = async (current: IndexedOpponentSample, accounts: PlayerAccount[] = sampleAccounts(current)) => {
     setLoading(true);
     setErrorMsg(null);
     setGameFilter(null);
     try {
       const { sample: indexed } = await fetchAndIndexAccounts(
-        sampleAccounts(current),
+        accounts,
         current.cadence,
         current.filters ? { filters: current.filters } : {}
       );
@@ -257,6 +258,12 @@ export default function OpponentScoutPanel({
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            <AccountsPopover
+              compact
+              accounts={sampleAccounts(sample)}
+              disabled={loading}
+              onApply={(accounts) => refreshAccounts(sample, accounts)}
+            />
             <button
               type="button"
               onClick={() =>

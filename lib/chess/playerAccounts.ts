@@ -21,7 +21,7 @@ export interface PlayerAccount {
 }
 
 /** Enough for anyone's real accounts, small enough to download in one go. */
-export const MAX_ACCOUNTS = 5;
+export const MAX_ACCOUNTS = 10;
 
 /** Chess.com and Lichess usernames: letters, digits, `_` and `-`, at most 30 characters. */
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{1,30}$/;

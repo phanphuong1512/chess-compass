@@ -27,6 +27,7 @@ import { errorText, type Translator } from '@/lib/i18n';
 import ScoutFiltersPanel from '@/components/study/ScoutFiltersPanel';
 import ScoutReport from '@/components/study/ScoutReport';
 import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
+import AccountsPopover from '@/components/study/AccountsPopover';
 import {
   accountKey,
   accountsLabel,
@@ -294,6 +295,12 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               {t('Scout another player')}
             </button>
             <div className="min-w-0 flex-1" />
+            <AccountsPopover
+              accounts={sampleAccounts(sample)}
+              pgnPlayer={samplePgnPlayer(sample) && accountList.pgn ? samplePgnPlayer(sample) : null}
+              disabled={loading}
+              onApply={(accounts, keepPgn) => run(accounts, appliedFilters ?? filters, keepPgn && samplePgnPlayer(sample) ? accountList.pgn : null)}
+            />
             <button
               type="button"
               disabled={loading}
