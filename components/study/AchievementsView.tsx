@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CheckCircle2, Lock } from 'lucide-react';
+import { BookOpen, Brain, CalendarCheck, CheckCircle2, GitBranch, Medal, Repeat2, Split, Swords, Target } from 'lucide-react';
 import { db } from '@/lib/db';
 import { computeAchievements, type Achievement } from '@/lib/progress/achievements';
 import { drillCards, drillTargets } from '@/lib/fsrs/dashboard';
@@ -36,47 +36,65 @@ export function useAchievements(): Achievement[] {
   return achievements;
 }
 
+const ACHIEVEMENT_ICONS: Record<string, React.ElementType> = {
+  'first-repertoire': BookOpen,
+  'reviews-25': CalendarCheck,
+  'reviews-250': Repeat2,
+  'positions-15': Target,
+  'moves-20': GitBranch,
+  'games-5': Swords,
+  'deviations-5': Split,
+  'mastered-5': Brain,
+};
+
 /** Milestone cards with progress; shared by the Achievements and Profile pages. */
 export function AchievementGrid({ achievements }: { achievements: Achievement[] }) {
   const { t, tag, num } = useI18n();
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric' }), [tag]);
   return (
-    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {achievements.map((a) => {
         const pct = Math.min(100, Math.round((a.current / a.target) * 100));
+        const Icon = ACHIEVEMENT_ICONS[a.id] ?? Medal;
         return (
-          <li key={a.id} className={`rounded-xl border p-4 ${a.unlocked ? 'border-line bg-surface' : 'border-line bg-sunken'}`}>
-            <div className="flex items-start justify-between gap-3">
+          <li key={a.id} className="flex min-h-[9.5rem] flex-col rounded-2xl border border-line bg-surface p-5">
+            <div className="flex items-start gap-4">
+              <span
+                aria-hidden="true"
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 ${
+                  a.unlocked ? 'border-warn/60 bg-warn/15 text-warn' : 'border-line bg-fg/5 text-fg-3'
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-fg">{t(a.title)}</h2>
+                <h2 className={`text-base font-bold ${a.unlocked ? 'text-fg' : 'text-fg-2'}`}>{t(a.title)}</h2>
                 <p className="mt-0.5 text-xs text-fg-2">{t(a.rule, a.ruleParams)}</p>
               </div>
-              {a.unlocked ? (
-                <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold text-win">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  {a.unlockedAt ? dateFmt.format(a.unlockedAt) : t('Unlocked')}
-                </span>
-              ) : (
-                <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-medium text-fg-3">
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('Locked')}
-                </span>
-              )}
             </div>
-            <div className="mt-3 flex items-center gap-3">
-              <div
-                className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10"
-                role="progressbar"
-                aria-label={t(a.title)}
-                aria-valuenow={pct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div className={`h-full rounded-full ${a.unlocked ? 'bg-ink' : 'bg-fg-3'}`} style={{ width: `${pct}%` }} />
-              </div>
-              <span className="text-2xs tabular-nums text-fg-2">
-                {num(Math.min(a.current, a.target))} / {num(a.target)}
-              </span>
+            <div className="mt-auto pt-4">
+              {a.unlocked ? (
+                <p className="inline-flex items-center gap-1.5 text-xs text-fg-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-win" aria-hidden="true" />
+                  {a.unlockedAt ? t('Earned {date}', { date: dateFmt.format(a.unlockedAt) }) : t('Unlocked')}
+                </p>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <div
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10"
+                    role="progressbar"
+                    aria-label={t(a.title)}
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div className="h-full rounded-full bg-warn" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-2xs tabular-nums text-fg-2">
+                    {num(Math.min(a.current, a.target))} / {num(a.target)}
+                  </span>
+                </div>
+              )}
             </div>
           </li>
         );
@@ -92,7 +110,7 @@ export default function AchievementsView() {
 
   return (
     <div className="w-full bg-canvas">
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="space-y-6">
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-narrow text-2xl font-bold text-fg">{t('Achievements')}</h1>

@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Flame, Hash, Medal, Sparkles, Trophy } from 'lucide-react';
+import { Flame, Medal, Sparkles, Trophy } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { db } from '@/lib/db';
@@ -43,45 +43,50 @@ export default function ProfileView() {
 
   const dayFmt = useMemo(() => new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), [tag]);
   const monthFmt = useMemo(() => new Intl.DateTimeFormat(tag, { month: 'short' }), [tag]);
+  const weekdayFmt = useMemo(() => new Intl.DateTimeFormat(tag, { weekday: 'short' }), [tag]);
   const unlocked = achievements.filter((a) => a.unlocked).length;
   // On narrow screens the heatmap scrolls; start at the most recent weeks.
   const scrollRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollLeft = el.scrollWidth;
-  }, [heat]);
+  }, [heat, user]);
 
   if (!user) return null;
   const name = me?.name || user.name || user.email;
   const xpInLevel = me ? me.totalXp % XP_PER_LEVEL : 0;
 
   // Month label above the first week column that starts in a new month.
+  // Short month names; Vietnamese has no short form, so "T12" is written out by hand.
+  const shortMonth = (ms: number) => (tag.startsWith('vi') ? `T${new Date(ms).getMonth() + 1}` : monthFmt.format(ms));
+  // Monday-first rows; label every other day like a contribution graph.
+  const weekdayLabels = [0, 1, 2, 3, 4, 5, 6].map((i) => (i < 6 && i % 2 === 0 ? weekdayFmt.format(new Date(2024, 0, 1 + i)) : ''));
   const monthLabels = heat.weeks.map((w, i) => {
     const m = new Date(w[0].date).getMonth();
     // No label in the last two columns: it would be cut off at the edge.
     if (i > heat.weeks.length - 3) return '';
-    return i === 0 || m !== new Date(heat.weeks[i - 1][0].date).getMonth() ? monthFmt.format(w[0].date) : '';
+    return i === 0 || m !== new Date(heat.weeks[i - 1][0].date).getMonth() ? shortMonth(w[0].date) : '';
   });
 
   return (
     <div className="w-full bg-canvas">
-      <div className="mx-auto max-w-5xl space-y-5">
-        <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center">
+      <div className="space-y-8">
+        <section className="flex flex-col gap-5 sm:flex-row sm:items-center">
           {user.picture ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.picture} alt="" width={72} height={72} referrerPolicy="no-referrer" className="h-[72px] w-[72px] shrink-0 rounded-full object-cover ring-2 ring-line" />
+            <img src={user.picture} alt="" width={96} height={96} referrerPolicy="no-referrer" className="h-24 w-24 shrink-0 rounded-full object-cover ring-4 ring-line" />
           ) : (
-            <span aria-hidden="true" className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-fg text-2xl font-bold text-canvas">
+            <span aria-hidden="true" className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-fg text-3xl font-bold text-canvas ring-4 ring-line">
               {name[0].toUpperCase()}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-narrow text-2xl font-bold text-fg">{name}</h1>
+            <h1 className="truncate font-narrow text-4xl font-bold leading-tight text-fg">{name}</h1>
             {me && (
               <div className="mt-1 flex items-center gap-3">
                 <span className="text-sm font-semibold text-warn">{t('Lv. {n}', { n: me.level })}</span>
                 <span
-                  className="h-1.5 w-40 overflow-hidden rounded-full bg-fg/10"
+                  className="h-1.5 w-32 overflow-hidden rounded-full bg-fg/10"
                   role="progressbar"
                   aria-label={t('Progress to level {n}', { n: me.level + 1 })}
                   aria-valuemin={0}
@@ -96,9 +101,9 @@ export default function ProfileView() {
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
-              {me?.rank != null && (
-                <Chip Icon={Hash} title={t('Weekly rank')}>
-                  {num(me.rank)}
+              {me?.rank != null && me.weeklyXp > 0 && (
+                <Chip Icon={Trophy} title={t('Weekly rank')}>
+                  {t('#{n} this week', { n: num(me.rank) })}
                 </Chip>
               )}
               {me && (
@@ -109,57 +114,65 @@ export default function ProfileView() {
               <Chip Icon={Flame} title={t('Current streak')}>
                 {t('{n} day streak', { n: num(me?.streak ?? 0) })}
               </Chip>
-              <Chip Icon={Trophy} title={t('Best streak')}>
+              <Chip Icon={Flame} title={t('Best streak')}>
                 {t('Best: {n} days', { n: num(bestStreak) })}
               </Chip>
             </div>
           </div>
         </section>
 
-        <section className="rounded-xl border border-line bg-surface p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-bold text-fg">{t('Reviews in the last year')}</h2>
-            <span className="text-xs tabular-nums text-fg-2">
-              {t('{n} reviews on {d} days', { n: num(heat.total), d: num(heat.activeDays) })}
-            </span>
-          </div>
+        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-base font-bold text-fg">
+            {t('{n} reviews in the last year', { n: num(heat.total) })}
+          </h2>
           <div ref={scrollRef} className="mt-4 overflow-x-auto pb-1">
-            <div className="grid min-w-[40rem] gap-[3px]" style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, minmax(0, 1fr))` }}>
-              {monthLabels.map((label, i) => (
-                <span key={`m${i}`} className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3">
-                  {label}
-                </span>
-              ))}
-              {heat.weeks.map((week, w) => (
-                <div key={w} className="grid grid-rows-7 gap-[3px]" style={{ gridColumn: w + 1, gridRow: 2 }}>
-                  {week.map((cell) =>
-                    cell.future ? (
-                      <span key={cell.date} className="aspect-square w-full" />
-                    ) : (
-                      <span
-                        key={cell.date}
-                        title={t('{n} reviews · {date}', { n: num(cell.count), date: dayFmt.format(cell.date) })}
-                        className={`aspect-square w-full rounded-[2px] ${HEAT_CLASS[cell.level]}`}
-                      />
-                    )
-                  )}
-                </div>
-              ))}
+            <div className="flex min-w-[44rem] gap-2">
+              <div className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-1 text-[10px] leading-[10px] text-fg-3" aria-hidden="true">
+                <span />
+                {weekdayLabels.map((d, i) => (
+                  <span key={i}>{d}</span>
+                ))}
+              </div>
+              <div className="grid flex-1 gap-[3px]" style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, minmax(0, 1fr))` }}>
+                {monthLabels.map((label, i) => (
+                  <span key={`m${i}`} className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3">
+                    {label}
+                  </span>
+                ))}
+                {heat.weeks.map((week, w) => (
+                  <div key={w} className="grid grid-rows-7 gap-[3px]" style={{ gridColumn: w + 1, gridRow: 2 }}>
+                    {week.map((cell) =>
+                      cell.future ? (
+                        <span key={cell.date} className="h-[10px]" />
+                      ) : (
+                        <span
+                          key={cell.date}
+                          title={t('{n} reviews · {date}', { n: num(cell.count), date: dayFmt.format(cell.date) })}
+                          className={`h-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
+                        />
+                      )
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-          <div className="mt-2 flex items-center justify-end gap-1.5 text-2xs text-fg-3">
-            {t('Less')}
-            {([0, 1, 2, 3, 4] as const).map((l) => (
-              <span key={l} className={`h-[11px] w-[11px] rounded-[2px] ${HEAT_CLASS[l]}`} />
-            ))}
-            {t('More')}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-2xs text-fg-3">
+            <span className="tabular-nums">{t('Active on {d} days', { d: num(heat.activeDays) })}</span>
+            <span className="flex items-center gap-1.5">
+              {t('Less')}
+              {([0, 1, 2, 3, 4] as const).map((l) => (
+                <span key={l} className={`h-[10px] w-[10px] rounded-[2px] ${HEAT_CLASS[l]}`} />
+              ))}
+              {t('More')}
+            </span>
           </div>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-fg">
-              <Medal className="h-4 w-4 text-fg-2" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-xl font-bold text-fg">
+              <Medal className="h-5 w-5 text-warn" aria-hidden="true" />
               {t('Achievements')}
               <span className="text-xs font-semibold tabular-nums text-fg-2">
                 {unlocked} / {achievements.length}
