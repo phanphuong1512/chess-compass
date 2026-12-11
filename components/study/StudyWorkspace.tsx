@@ -80,6 +80,7 @@ import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
 import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import FeedbackMenu from '@/components/study/FeedbackMenu';
+import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
 
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
@@ -1751,6 +1752,7 @@ export default function StudyWorkspace() {
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* Feedback: a round button fixed in the bottom-right corner of every page (signed-in users) */}
       <FeedbackMenu />
+      <AchievementUnlocked userId={authUser?.id ?? null} onViewAll={() => navigateToTab('achievements')} />
 
       {/* 1. Desktop Persistent Left Sidebar */}
       <StudySidebar
