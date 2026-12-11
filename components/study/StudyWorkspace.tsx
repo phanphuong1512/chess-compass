@@ -10,7 +10,6 @@ import {
   BookOpen,
   GraduationCap,
   GitCompare,
-  Globe,
   FileUp,
   ChevronLeft,
   ChevronRight,
@@ -69,7 +68,6 @@ import EvalBar from '@/components/study/EvalBar';
 import MoveList from '@/components/study/MoveList';
 import RepertoireTree from '@/components/study/RepertoireTree';
 import RepertoireLinesList from '@/components/study/RepertoireLinesList';
-import ExplorerPanel from '@/components/study/ExplorerPanel';
 import RepertoireGraph from '@/components/study/RepertoireGraph';
 import RepertoireDashboard from '@/components/study/RepertoireDashboard';
 import RepertoireDetail from '@/components/study/RepertoireDetail';
@@ -230,7 +228,7 @@ export default function StudyWorkspace() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [screenMode, setScreenMode] = useState<'dashboard' | 'repertoire'>('dashboard');
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
-  const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'explorer' | 'info'>('builder');
+  const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'info'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
   const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
 
@@ -2392,7 +2390,6 @@ export default function StudyWorkspace() {
                       { id: 'builder' as const, label: 'Builder', icon: Hammer },
                       { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
                       { id: 'comments' as const, label: 'Comments', icon: MessageSquare },
-                      { id: 'explorer' as const, label: 'Explorer', icon: Globe },
                       { id: 'info' as const, label: 'Info', icon: Info },
                     ].map((tab) => {
                       const Icon = tab.icon;
@@ -2446,7 +2443,7 @@ export default function StudyWorkspace() {
                         }
                         onHoverMove={setHoverPreviewUci}
                       />
-                    ) : sideTab === 'opponent' ? (
+                    ) : (
                       <OpponentScoutPanel
                         currentFen={currentFen}
                         repertoireId={activeRepertoire.id}
@@ -2458,8 +2455,6 @@ export default function StudyWorkspace() {
                         onBatchAddMoves={handleBatchAddMoves}
                         onHoverMove={setHoverPreviewUci}
                       />
-                    ) : (
-                      <ExplorerPanel fen={currentFen} onSelectMove={handleExplorerMove} />
                     )}
                   </div>
                 </div>

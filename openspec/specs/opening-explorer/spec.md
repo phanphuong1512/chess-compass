@@ -59,3 +59,10 @@ The builder's "My Elo" SHALL be taken from the accounts linked in Settings, pref
 #### Scenario: Lichess account linked
 - **WHEN** a user with a linked Lichess account rated 1,921 in blitz opens the builder
 - **THEN** the picker reads "My Elo (1,921)" with "From Lichess · name · Blitz"
+
+### Requirement: Board side panel tabs
+The repertoire board's side panel SHALL offer the Builder, Opponent, Comments and Info tabs, and no Explorer tab; move statistics are shown in the Builder tab and on the Opening explorer page.
+
+#### Scenario: Opening the side panel
+- **WHEN** the user opens a repertoire on the board
+- **THEN** the side panel shows four tabs: Builder, Opponent, Comments and Info
