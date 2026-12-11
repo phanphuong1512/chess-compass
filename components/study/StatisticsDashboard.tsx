@@ -378,7 +378,7 @@ export default function StatisticsDashboard({
   const maxVsAvg = Math.max(0.1, ...carriers.map((o) => o.vsAvg), ...draggers.map((o) => -o.vsAvg));
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 text-fg sm:px-6">
+    <div className="mx-auto w-full max-w-[1280px] space-y-6 text-fg">
       {/* 1. Header with Penguin Mascot */}
       <div className="flex flex-col gap-4">
         <div>

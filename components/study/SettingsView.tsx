@@ -90,6 +90,8 @@ function ProfileTab() {
       setName(body.data.name);
       setSaved(body.data.name);
       setStatus('saved');
+      // The leaderboard and the account card refresh on this event.
+      window.dispatchEvent(new Event('cc:leaderboard-name'));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Could not save. Try again.'));
       setStatus('idle');
@@ -491,7 +493,7 @@ export default function SettingsView() {
   };
 
   return (
-    <div className="w-full p-4 sm:p-6 lg:p-8">
+    <div className="w-full">
       <div className="mx-auto max-w-3xl">
         <h1 className="font-narrow text-3xl font-bold text-fg">{t('Settings')}</h1>
         <div role="tablist" aria-label={t('Settings')} className="mt-6 flex border-b border-line">

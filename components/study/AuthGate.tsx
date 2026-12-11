@@ -65,7 +65,7 @@ export function AuthRequiredCard({
   onSignIn,
 }: AuthRequiredCardProps) {
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
+    <div className="w-full bg-canvas">
       <div className="mx-auto mt-4 max-w-xl rounded-xl border border-line bg-surface p-6 text-center sm:p-8">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-raised text-fg-2">
           <Icon className="h-5 w-5" aria-hidden={true} />

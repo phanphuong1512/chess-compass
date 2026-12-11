@@ -302,7 +302,7 @@ export default function MistakeReviewView() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 text-fg sm:px-6 sm:py-6">
+    <div className="mx-auto w-full max-w-6xl space-y-4 text-fg">
       {!sample && (
         <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
           <header>

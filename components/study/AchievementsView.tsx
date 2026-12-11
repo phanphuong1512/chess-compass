@@ -91,7 +91,7 @@ export default function AchievementsView() {
   const unlocked = achievements.filter((a) => a.unlocked).length;
 
   return (
-    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-canvas p-4 sm:p-6 lg:p-8">
+    <div className="w-full bg-canvas">
       <div className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
           <div>

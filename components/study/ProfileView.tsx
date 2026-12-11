@@ -65,7 +65,7 @@ export default function ProfileView() {
   });
 
   return (
-    <div className="w-full bg-canvas p-4 sm:p-6 lg:p-8">
+    <div className="w-full bg-canvas">
       <div className="mx-auto max-w-5xl space-y-5">
         <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center">
           {user.picture ? (

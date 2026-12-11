@@ -66,7 +66,7 @@ export default function LibraryView({ onAddCourseToRepertoire }: LibraryViewProp
   };
 
   return (
-    <div className="w-full px-4 py-6 sm:px-6">
+    <div className="w-full">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

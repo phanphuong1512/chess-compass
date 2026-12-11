@@ -351,7 +351,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const navBtn = 'inline-flex h-9 w-10 items-center justify-center rounded-md text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent';
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-4 sm:px-6">
+    <div className="mx-auto w-full max-w-[1280px]">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-3">
           <h2 className="font-narrow text-xl font-bold text-fg">{t('Opening explorer')}</h2>

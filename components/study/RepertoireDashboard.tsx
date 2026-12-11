@@ -238,7 +238,7 @@ export default function RepertoireDashboard({
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-8 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-[1280px] space-y-8">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="due-heading" className="rounded-xl border border-line bg-surface p-5">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">

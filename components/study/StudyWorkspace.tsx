@@ -1971,9 +1971,10 @@ export default function StudyWorkspace() {
         </header>
 
         {/* Scrollable View Area: only this scrolls, the sidebar never moves. Board screens fill it;
-            other pages get side gutters, a max width and the footer at the end. */}
+            other pages get side gutters, a max width and the footer at the end. The gutter lives here
+            only, so every page lines up; views add no horizontal or top padding of their own. */}
         <div className="flex-1 overflow-y-auto">
-          <div className={fullBleed ? 'h-full' : 'mx-auto flex min-h-full w-full max-w-[88rem] flex-col lg:px-6 xl:px-10'}>
+          <div className={fullBleed ? 'h-full' : 'mx-auto flex min-h-full w-full max-w-[96rem] flex-col px-5 pt-6 sm:px-8 lg:px-[4.5rem] lg:pt-8 xl:px-24'}>
           <div className={fullBleed ? 'h-full' : 'flex-1'}>
           {/* Active Training Session */}
           {isTraining && authUser ? (

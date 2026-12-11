@@ -14,7 +14,7 @@ export default function WorkspaceFooter() {
   const { t } = useI18n();
   return (
     <footer className="mt-10 border-t border-line">
-      <div className="flex flex-col gap-3 px-4 pt-5 pb-20 text-xs sm:pb-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pr-20 lg:px-8 lg:pr-20">
+      <div className="flex flex-col gap-3 pt-5 pb-20 text-xs sm:flex-row sm:items-center sm:justify-between sm:pb-5 sm:pr-16">
         <span className="text-fg-3 tabular-nums">© {new Date().getFullYear()} Chess Compass</span>
         <nav aria-label={t('Footer')} className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="text-fg-3">{t('Powered by')}</span>

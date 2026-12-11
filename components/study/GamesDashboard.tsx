@@ -400,7 +400,7 @@ export default function GamesDashboard({
   const needsAccount = accountsLoaded && accounts.length === 0 && games.length === 0;
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-6 py-6 select-none space-y-6">
+    <div className="w-full max-w-[1400px] mx-auto select-none space-y-6">
       {/* ========================================================================= */}
       {/* HEADER: YOUR GAMES + SYNC / IMPORT PGN / ACCOUNTS (SCREENSHOT 3) */}
       {/* ========================================================================= */}
