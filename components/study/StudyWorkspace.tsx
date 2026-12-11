@@ -231,6 +231,8 @@ export default function StudyWorkspace() {
   const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'info'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
   const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
+  /** Side chosen for one branch in the chapters panel; null = the repertoire's side. */
+  const [trainingSide, setTrainingSide] = useState<'white' | 'black' | null>(null);
 
   // ChessFlare Screener Workspace state
   const [chaptersOpen, setChaptersOpen] = useState(true);
@@ -1315,8 +1317,9 @@ export default function StudyWorkspace() {
 
   // Training handlers
   const handleStartTrainingWithMode = useCallback(
-    (mode: 'review' | 'learn' | 'overstudy', filterNodeIds?: string[], title?: string) => {
+    (mode: 'review' | 'learn' | 'overstudy', filterNodeIds?: string[], title?: string, side?: 'white' | 'black') => {
       setTrainingMode(mode);
+      setTrainingSide(side ?? null);
       setTrainingTitle(title ?? null);
       setTrainingFilterNodeIds(filterNodeIds && filterNodeIds.length > 0 ? filterNodeIds : null);
       setIsTraining(true);
@@ -1988,13 +1991,13 @@ export default function StudyWorkspace() {
           {/* Active Training Session */}
           {isTraining && authUser ? (
             <LessonSession
-              key={`${trainingMode}|${trainingFilterNodeIds?.join(',') ?? 'all'}`}
+              key={`${trainingMode}|${trainingSide ?? ''}|${trainingFilterNodeIds?.join(',') ?? 'all'}`}
               cards={repertoireCards}
               nodes={nodesMap}
               edges={edgesMap}
               onUpdateCard={handleUpdateCard}
               onComplete={() => setIsTraining(false)}
-              orientation={activeRepertoire?.color || orientation}
+              orientation={trainingSide || activeRepertoire?.color || orientation}
               repertoireId={activeRepertoire?.id}
               repertoireName={activeRepertoire?.name}
               chapterTitle={trainingTitle ?? undefined}
@@ -2072,9 +2075,10 @@ export default function StudyWorkspace() {
                       moveHistory={moveHistory}
                       onSelectLine={handleSelectLine}
                       onJumpToPath={handleJumpToPath}
-                      onStartTraining={(filterIds) =>
-                        handleStartTrainingWithMode('learn', filterIds)
+                      onStartTraining={(filterIds, side, title) =>
+                        handleStartTrainingWithMode('learn', filterIds, title, side)
                       }
+                      onDeleteMove={handleDeleteMove}
                       onCollapse={() => setChaptersOpen(false)}
                     />
                   </div>
