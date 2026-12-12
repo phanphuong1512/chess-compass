@@ -444,8 +444,8 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
 
   return (
     <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-ink/50">
-      <div className="pointer-events-none relative overflow-hidden rounded-lg bg-sunken [&>[role=img]]:!h-auto [&>[role=img]]:!w-full [&>[role=img]]:aspect-square">
-        <MiniBoard fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
+      <div className="pointer-events-none relative overflow-hidden rounded-lg bg-sunken">
+        <MiniBoard fluid fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
         {imported && (
           <span className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-win text-surface ring-2 ring-surface" title={t('In your repertoires')}>
             <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label={t('In your repertoires')} />
