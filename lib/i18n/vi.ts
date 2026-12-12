@@ -3706,4 +3706,7 @@ export const vi: Record<string, string> = {
   "Chess Compass helps you build an opening repertoire, remember it and see where your own games leave it. It stands on free data and free software from the chess community, listed here with their licences.": "Chess Compass giúp bạn xây kho khai cuộc, ghi nhớ nó và thấy các ván của mình rời khỏi kho ở đâu. Trang được xây trên dữ liệu và phần mềm miễn phí của cộng đồng cờ vua, liệt kê dưới đây kèm giấy phép.",
   "Made for this site": "Làm riêng cho trang này",
   "Something missing or wrong here? Tell us with the Feedback button and we will fix it.": "Thiếu hoặc sai điều gì? Hãy báo qua nút Góp ý, chúng tôi sẽ sửa.",
+  "4+ days in the last 14": "Từ 4 ngày trở lên trong 14 ngày qua",
+  "Days with the app open in the last 14 days. Regular = 4+ days.": "Số ngày mở app trong 14 ngày qua. Thường xuyên = từ 4 ngày trở lên.",
+  "Plan, payments, last seen and usage for every account.": "Gói, thanh toán, lần truy cập gần nhất và mức sử dụng của mọi tài khoản.",
 };

@@ -4,8 +4,8 @@ import type { Translator } from '@/lib/i18n';
  * Presence rules shared by the heartbeat route and the admin dashboard. Pure, no D1.
  */
 
-/** How often an open, visible tab sends a heartbeat. */
-export const HEARTBEAT_MS = 60_000;
+/** A signed-in tab records a visit at most this often (on open, or on coming back to the tab). */
+export const VISIT_PING_MS = 30 * 60_000;
 /** A user whose last heartbeat is newer than this counts as online now. */
 export const ONLINE_WINDOW_MS = 3 * 60_000;
 /** A gap longer than this between two heartbeats starts a new visit and adds no time. */

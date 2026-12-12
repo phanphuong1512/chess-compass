@@ -5,7 +5,7 @@ import { MagnifyingGlass, CaretUp, CaretDown } from '@phosphor-icons/react';
 import type { AdminDirectoryUser, AdminUserStatus } from '@/lib/admin/metrics';
 import type { AdminCustomer } from '@/lib/admin/customers';
 import { PLAN_META, USAGE_META } from '@/lib/admin/status';
-import { formatActiveDuration, type AdminPlanStatus } from '@/lib/admin/presence';
+import type { AdminPlanStatus } from '@/lib/admin/presence';
 import { STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk, type Translator } from '@/lib/i18n';
@@ -33,8 +33,6 @@ const COLUMNS: Array<{ key: SortKey; label: string; numeric: boolean }> = [
   { key: 'createdAt', label: tk('Joined'), numeric: false },
   { key: 'lastSeen', label: tk('Last seen'), numeric: false },
   { key: 'visitDays14', label: tk('Days (14d)'), numeric: true },
-  { key: 'activeMinutes30', label: tk('Minutes (30d)'), numeric: true },
-  { key: 'totalActiveSeconds', label: tk('Total time'), numeric: true },
   { key: 'paidTotal', label: tk('Paid'), numeric: true },
   { key: 'repertoires', label: tk('Reps'), numeric: true },
   { key: 'moves', label: tk('Moves'), numeric: true },
@@ -222,7 +220,6 @@ export default function UserDirectory({
                   <tr key={u.id} className="hover:bg-sunken/60">
                     <td className="max-w-[240px] py-2 pl-3 pr-3">
                       <p className="flex items-center gap-1.5 truncate font-semibold text-fg">
-                        {u.online && <span className="h-2 w-2 shrink-0 rounded-full bg-win" title={t('Online now')} aria-label={t('Online now')} />}
                         <span className="truncate">{u.name || t('Unnamed')}</span>
                       </p>
                       <p className="truncate text-2xs text-fg-3">{u.email}</p>
@@ -241,22 +238,8 @@ export default function UserDirectory({
                       <p className="mt-0.5 text-2xs text-fg-3">{t(meta.label)}</p>
                     </td>
                     <td className="whitespace-nowrap py-2 px-3 text-fg-2">{u.createdAt > 0 ? dateFmt.format(new Date(u.createdAt)) : '—'}</td>
-                    <td className="whitespace-nowrap py-2 px-3 text-fg-2">{u.online ? <span className="font-semibold text-win">{t('Online now')}</span> : seenLabel(u.lastSeen, now, t, dateFmt)}</td>
+                    <td className="whitespace-nowrap py-2 px-3 text-fg-2">{seenLabel(u.lastSeen, now, t, dateFmt)}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.visitDays14}</td>
-                    <td className="py-2 px-3 text-right text-fg">{u.activeMinutes30}</td>
-                    <td
-                      className="whitespace-nowrap py-2 px-3 text-right font-medium text-fg"
-                      title={
-                        u.totalVisitDays > 0
-                          ? t('{minutes} min across {days} days', {
-                              minutes: u.totalActiveMinutes,
-                              days: u.totalVisitDays,
-                            })
-                          : undefined
-                      }
-                    >
-                      {formatActiveDuration(u.totalActiveSeconds, t)}
-                    </td>
                     <td className="whitespace-nowrap py-2 px-3 text-right text-fg">{u.paidTotal > 0 ? `${vnd.format(u.paidTotal)}đ` : '—'}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.repertoires}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.moves}</td>

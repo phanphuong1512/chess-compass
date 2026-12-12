@@ -14,10 +14,9 @@ import PromoCodesPanel from './PromoCodesPanel';
 import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import { PLAN_META, PLAN_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import type { CustomerMetrics } from '@/lib/admin/customers';
-import { formatActiveDuration, type AdminPlanStatus } from '@/lib/admin/presence';
+import type { AdminPlanStatus } from '@/lib/admin/presence';
 import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs';
 import { PLANS, isPlanId } from '@/lib/billing/plans';
-import AutoRefresh from './AutoRefresh';
 import { Activity, ArrowLeft, LayoutDashboard, MessageSquare, RefreshCw, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { tk, type Translator } from '@/lib/i18n';
 
@@ -263,7 +262,7 @@ export default function AdminDashboard({
           {ADMIN_TABS.map((x) => {
             const Icon = TAB_ICON[x.id];
             const active = x.id === tab;
-            const count = x.id === 'feedback' ? feedback?.filter((f) => f.resolvedAt === null).length ?? 0 : x.id === 'overview' ? c?.online.length ?? 0 : 0;
+            const count = x.id === 'feedback' ? feedback?.filter((f) => f.resolvedAt === null).length ?? 0 : 0;
             return (
               <a
                 key={x.id}
@@ -297,12 +296,6 @@ export default function AdminDashboard({
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <h1 className="font-narrow text-xl font-bold tracking-tight text-fg">{t(tabMeta.label)}</h1>
-            {c && c.presenceTracked && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-win/12 px-2 py-0.5 text-xs font-semibold text-win tabular-nums">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-win" aria-hidden="true" />
-                {t('{n} online', { n: c.online.length })}
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-3 text-xs text-fg-3">
             <span className="hidden tabular-nums sm:inline">{t('Generated {time}', { time: generatedLabel })}</span>
@@ -319,7 +312,6 @@ export default function AdminDashboard({
             </a>
           ))}
         </nav>
-        {tab === 'overview' && <AutoRefresh seconds={60} />}
 
         <main className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1320px] space-y-6 px-4 py-6 sm:px-6">
@@ -338,11 +330,10 @@ export default function AdminDashboard({
                 )}
                 {!c && <p className="text-xs text-loss">{t('Could not load plans and payments.')}</p>}
                 {c && (
-                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-6">
+                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-5">
                     {[
-                      { label: t('Online now'), value: String(c.online.length), sub: <span className="text-fg-3">{t('Tab open in the last 3 min')}</span> },
                       { label: t('Visitors today'), value: String(c.visitorsToday), sub: <span className="text-fg-3">{t('{n} in the last 7 days', { n: c.visitors7d })}</span> },
-                      { label: t('Regular users'), value: String(c.regularUsers), sub: <span className="text-fg-3">{t('~{n} min per visitor (30d)', { n: c.avgMinutesPerVisitor30d })}</span> },
+                      { label: t('Regular users'), value: String(c.regularUsers), sub: <span className="text-fg-3">{t('4+ days in the last 14')}</span> },
                       { label: t('Paying now'), value: String(c.payingNow), sub: <span className="text-fg-3">{t('of {n} users', { n: data.kpis.totalUsers })}</span> },
                       { label: t('Revenue (30d)'), value: vnd(c.revenue30d), sub: <Delta now={c.revenue30d} prev={c.revenuePrev30d} suffix={t('vs prev 30d')} format={vnd} /> },
                       { label: t('MRR (est.)'), value: vnd(c.mrr), sub: <span className="text-fg-3">{t('Conversion {n}%', { n: c.conversionPct })}</span> },
@@ -357,36 +348,11 @@ export default function AdminDashboard({
                 )}
 
                 {c && (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
+                  <div className="grid grid-cols-1 gap-4">
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
                       <SectionHead title={t('Visitors per day')} desc={t('People with the app open that day, last 30 days (UTC+7).')} />
                       <SeriesStats data={c.visitorsDaily} t={t} />
                       <ColumnChart data={c.visitorsDaily} height={140} label={t('Visitors per day')} emptyText={t('No visits recorded yet.')} />
-                    </div>
-                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                      <SectionHead title={t('Online now')} desc={t('Updates every minute.')} />
-                      {c.online.length === 0 ? (
-                        <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('Nobody has the app open right now.')}</p>
-                      ) : (
-                        <ul className="divide-y divide-line text-xs">
-                          {c.online.map((u) => (
-                            <li key={u.id} className="flex items-center gap-3 py-2">
-                              <span className="h-2 w-2 shrink-0 rounded-full bg-win" aria-hidden="true" />
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate font-semibold text-fg">{u.name || t('Unnamed')}</p>
-                                <p className="truncate text-2xs text-fg-3">{u.email}</p>
-                              </div>
-                              <PlanChip plan={u.plan} t={t} />
-                              <div className="shrink-0 text-right text-2xs tabular-nums">
-                                <p className="text-fg-3">{ago(u.lastSeenAt)}</p>
-                                {u.totalActiveSeconds > 0 && (
-                                  <p className="text-fg-2">{t('Total {time}', { time: formatActiveDuration(u.totalActiveSeconds, t) })}</p>
-                                )}
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
                   </div>
                 )}
@@ -394,7 +360,7 @@ export default function AdminDashboard({
                 {c && (
                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                     <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
-                      <SectionHead title={t('Most engaged users')} desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')} />
+                      <SectionHead title={t('Most engaged users')} desc={t('Days with the app open in the last 14 days. Regular = 4+ days.')} />
                       {regulars.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No visits recorded yet.')}</p>
                       ) : (
@@ -404,8 +370,6 @@ export default function AdminDashboard({
                               <th className="py-2 pr-3 font-semibold">{t('User')}</th>
                               <th className="py-2 px-3 font-semibold">{t('Subscription')}</th>
                               <th className="py-2 px-3 font-semibold">{t('Last 14 days')}</th>
-                              <th className="py-2 px-3 text-right font-semibold">{t('Minutes (30d)')}</th>
-                              <th className="py-2 px-3 text-right font-semibold">{t('Total time')}</th>
                               <th className="py-2 pl-3 text-right font-semibold">{t('Reviews')}</th>
                             </tr>
                           </thead>
@@ -416,7 +380,6 @@ export default function AdminDashboard({
                                 <tr key={r.id}>
                                   <td className="max-w-[220px] py-2 pr-3">
                                     <p className="flex items-center gap-1.5 truncate font-semibold text-fg">
-                                      {r.online && <span className="h-2 w-2 shrink-0 rounded-full bg-win" aria-label={t('Online now')} />}
                                       <span className="truncate">{u?.name || t('Unnamed')}</span>
                                     </p>
                                     <p className="truncate text-2xs text-fg-3">{u?.email}</p>
@@ -431,20 +394,6 @@ export default function AdminDashboard({
                                       </span>
                                       <span className="text-fg">{t('{n}/14 days', { n: r.visitDays14 })}</span>
                                     </span>
-                                  </td>
-                                  <td className="py-2 px-3 text-right text-fg">{r.activeMinutes30}</td>
-                                  <td
-                                    className="whitespace-nowrap py-2 px-3 text-right font-medium text-fg"
-                                    title={
-                                      r.totalVisitDays > 0
-                                        ? t('{minutes} min across {days} days', {
-                                            minutes: r.totalActiveMinutes,
-                                            days: r.totalVisitDays,
-                                          })
-                                        : undefined
-                                    }
-                                  >
-                                    {formatActiveDuration(r.totalActiveSeconds, t)}
                                   </td>
                                   <td className="py-2 pl-3 text-right text-fg">{u?.reviews ?? 0}</td>
                                 </tr>
@@ -468,7 +417,7 @@ export default function AdminDashboard({
 
             {tab === 'customers' && (
               <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                <SectionHead title={t('All customers')} desc={t('Plan, payments, last seen and usage for every account. Green dot = online now.')} />
+                <SectionHead title={t('All customers')} desc={t('Plan, payments, last seen and usage for every account.')} />
                 <UserDirectory users={data.userDirectory} customers={c?.customers} now={data.generatedAt} />
               </section>
             )}

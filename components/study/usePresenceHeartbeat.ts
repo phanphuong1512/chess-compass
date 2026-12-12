@@ -1,29 +1,38 @@
 'use client';
 
 import { useEffect } from 'react';
-import { HEARTBEAT_MS } from '@/lib/admin/presence';
+import { VISIT_PING_MS } from '@/lib/admin/presence';
+
+const STORAGE_KEY = 'cc:last-visit-ping';
 
 /**
- * While the user is signed in and the tab is visible, tells the server once a minute that the
- * app is open. Feeds "online now" and visit days on the admin dashboard; sends no page or content.
+ * Records a visit: once when the signed-in app opens, and again only when the tab comes back after
+ * at least VISIT_PING_MS. Feeds "last seen" and visit days on the admin dashboard. No timer: a
+ * per-minute heartbeat from every open tab cost one Worker request and three D1 operations a
+ * minute per user. Sends no page or content.
  */
 export function usePresenceHeartbeat(signedIn: boolean): void {
   useEffect(() => {
     if (!signedIn) return;
-    let last = 0;
-    const beat = () => {
+    const ping = () => {
       if (document.visibilityState !== 'visible') return;
       const now = Date.now();
-      if (now - last < HEARTBEAT_MS / 2) return;
-      last = now;
+      let last = 0;
+      try {
+        last = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+      } catch {
+        /* storage blocked: fall back to one ping per page load */
+      }
+      if (now - last < VISIT_PING_MS) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, String(now));
+      } catch {
+        /* ignore */
+      }
       fetch('/api/presence', { method: 'POST', keepalive: true }).catch(() => {});
     };
-    beat();
-    const id = window.setInterval(beat, HEARTBEAT_MS);
-    document.addEventListener('visibilitychange', beat);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener('visibilitychange', beat);
-    };
+    ping();
+    document.addEventListener('visibilitychange', ping);
+    return () => document.removeEventListener('visibilitychange', ping);
   }, [signedIn]);
 }
