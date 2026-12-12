@@ -1,36 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowFatLinesUp,
-  ArrowLeft,
-  ArrowRight,
-  ArrowCounterClockwise,
-  ArrowsLeftRight,
-  ArrowsOutLineHorizontal,
-  BookOpen,
-  Broom,
-  CheckCircle,
-  Eye,
-  Fire,
-  GitFork,
-  Hammer,
-  Horse,
-  HourglassMedium,
-  Infinity as InfinityIcon,
-  Lightbulb,
-  Lightning,
-  LinkBreak,
-  Magnet,
-  PushPin,
-  Scan,
-  ShieldSlash,
-  Shuffle,
-  Swap,
-  XCircle,
-} from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Eye, Infinity as InfinityIcon, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import ChessBoard from './ChessBoard';
+import MiniBoard from './MiniBoard';
 import PuzzlesView from './PuzzlesView';
 import { TACTIC_SECTIONS, TACTIC_TOPICS, nextTopic, topicById } from '@/lib/tactics/catalog';
 import { checkTacticMove, playUci, solutionToSan } from '@/lib/tactics/session';
@@ -44,34 +18,6 @@ import {
   type TacticsProgressMap,
 } from '@/lib/tactics/progress';
 import type { TacticId, TacticTopic } from '@/lib/tactics/types';
-
-type TopicIconComponent = React.ComponentType<{
-  size?: number | string;
-  weight?: 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
-  className?: string;
-  'aria-hidden'?: boolean;
-}>;
-
-const TOPIC_ICONS: Record<TacticId, TopicIconComponent> = {
-  pin: PushPin,
-  skewer: ArrowsOutLineHorizontal,
-  fork: GitFork,
-  'discovered-attacks': Eye,
-  'double-check': Lightning,
-  'overloaded-pieces': LinkBreak,
-  zwischenzug: Swap,
-  'x-ray': Scan,
-  zugzwang: HourglassMedium,
-  interference: ShieldSlash,
-  'greek-gift': Horse,
-  deflection: Shuffle,
-  attraction: Magnet,
-  'under-promotion': ArrowFatLinesUp,
-  desperado: Fire,
-  'counter-check': ArrowsLeftRight,
-  undermining: Hammer,
-  clearance: Broom,
-};
 
 function loadProgress(): TacticsProgressMap {
   try {
@@ -159,103 +105,101 @@ function TacticsOverview({
 
   return (
     <div className="w-full bg-canvas">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-narrow text-2xl font-bold text-fg">{t('Middlegame Tactics')}</h1>
             <p className="mt-1 max-w-2xl text-xs text-fg-2">
               {t('Master the 18 essential tactical motifs with interactive lessons and infinite themed drills.')}
             </p>
           </div>
-          <div className="w-full shrink-0 sm:w-64">
-            <div className="mb-1.5 flex items-baseline justify-between text-xs tabular-nums">
-              <span className="font-semibold text-fg">
-                {t('{done} / {total} completed', { done: summary.topicsDone, total: summary.topicsTotal })}
-              </span>
-              <span className="text-fg-2">
-                {t('{done} / {total} exercises', {
-                  done: summary.exercisesSolved,
-                  total: summary.exercisesTotal,
-                })}
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-sunken">
-              <div
-                className="h-full rounded-full bg-ink transition-[width] duration-300"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
-        </header>
+          <dl className="grid grid-cols-3 gap-4 text-right">
+            {[
+              [t('Topics'), summary.topicsTotal],
+              [t('Exercises solved'), summary.exercisesSolved],
+              [t('Completed'), summary.topicsDone],
+            ].map(([k, v]) => (
+              <div key={k as string}>
+                <dt className="text-2xs text-fg-3">{k}</dt>
+                <dd className="text-sm font-bold tabular-nums text-fg">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
 
-        {TACTIC_SECTIONS.map((section) => {
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunken" role="img" aria-label={t('{done} / {total} exercises', { done: summary.exercisesSolved, total: summary.exercisesTotal })}>
+          <div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${pct}%` }} />
+        </div>
+
+        {TACTIC_SECTIONS.map((section, sectionIndex) => {
           const items = TACTIC_TOPICS.filter((topic) => topic.section === section.id);
           const sectionTopicsDone = items.filter((topic) => topicProgress(topic, progress).done).length;
           return (
-            <section key={section.id} aria-labelledby={`section-${section.id}`} className="space-y-3.5">
-              <div className="flex items-baseline justify-between gap-3">
+            <section key={section.id} aria-labelledby={`section-${section.id}`} className="space-y-3">
+              <div className="flex items-end justify-between gap-3">
                 <div>
-                  <h2
-                    id={`section-${section.id}`}
-                    className="text-sm font-bold uppercase tracking-[0.08em] text-fg-2"
-                  >
+                  <h2 id={`section-${section.id}`} className="text-base font-bold text-fg">
+                    <span className="mr-2 tabular-nums text-fg-3">{sectionIndex + 1}.</span>
                     {t(section.title)}
                   </h2>
-                  <p className="mt-0.5 text-xs text-fg-3">{t(section.subtitle)}</p>
+                  <p className="text-xs text-fg-2">{t(section.subtitle)}</p>
                 </div>
-                <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
-                  {sectionTopicsDone} / {items.length}
+                <span className="shrink-0 text-xs tabular-nums text-fg-2">
+                  {t('{done} of {total} completed', { done: sectionTopicsDone, total: items.length })}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((topic) => {
                   const stats = topicProgress(topic, progress);
-                  const Icon = TOPIC_ICONS[topic.id];
-                  const fillPct =
-                    stats.total > 0 ? Math.round((stats.solved / stats.total) * 100) : 0;
-
+                  const first = topic.exercises[0];
+                  const fillPct = stats.total > 0 ? Math.round((stats.solved / stats.total) * 100) : 0;
                   return (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => onOpenTopic(topic.id)}
-                      className="group relative flex w-full items-center gap-4 overflow-hidden rounded-xl border border-line bg-surface p-3.5 pr-16 text-left transition-colors hover:border-line-strong hover:bg-raised"
-                    >
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                          stats.done
-                            ? 'bg-ink text-on-ink'
-                            : 'bg-[#7b4ec4] text-white'
-                        }`}
+                    <li key={topic.id}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenTopic(topic.id)}
+                        className="group flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
                       >
-                        <Icon size={26} weight="duotone" aria-hidden={true} />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-bold text-fg">{t(topic.title)}</p>
-                        <p className="mt-0.5 truncate text-xs text-fg-2">{t(topic.subtitle)}</p>
-                        {!stats.done && stats.solved > 0 && (
-                          <div className="mt-2 h-1 w-full max-w-[10rem] overflow-hidden rounded-full bg-sunken">
-                            <div
-                              className="h-full rounded-full bg-[#7b4ec4]"
-                              style={{ width: `${fillPct}%` }}
+                        {first && (
+                          <div className="shrink-0 overflow-hidden rounded-md">
+                            <MiniBoard
+                              fen={first.fen}
+                              orientation={first.fen.split(' ')[1] === 'b' ? 'black' : 'white'}
+                              size={80}
+                              label={t(topic.title)}
                             />
                           </div>
                         )}
-                      </div>
-
-                      <span
-                        className={`pointer-events-none absolute top-2.5 -right-7 w-24 rotate-45 py-0.5 text-center text-[10px] font-bold tracking-wide tabular-nums ${
-                          stats.done ? 'bg-ink text-on-ink' : 'bg-[#7b4ec4] text-white'
-                        }`}
-                      >
-                        {stats.done ? t('Done') : `${stats.solved} / ${stats.total}`}
-                      </span>
-                    </button>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-fg">
+                            <span className="mr-1.5 tabular-nums text-fg-3">{TACTIC_TOPICS.indexOf(topic) + 1}</span>
+                            {t(topic.title)}
+                          </p>
+                          <p className="mt-0.5 text-2xs text-fg-2">{t(topic.subtitle)}</p>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            {stats.done ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-win/12 px-1.5 py-0.5 text-2xs font-semibold text-win">
+                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                {t('Done')}
+                              </span>
+                            ) : (
+                              <>
+                                <span className="h-1 w-16 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+                                  <span className="block h-full rounded-full bg-ink" style={{ width: `${fillPct}%` }} />
+                                </span>
+                                <span className="text-2xs font-semibold tabular-nums text-fg-3">
+                                  {stats.solved}/{stats.total}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </section>
           );
         })}
@@ -417,15 +361,14 @@ function TopicPractice({
     [hintStage, expectedUci]
   );
 
-  const TopicIcon = TOPIC_ICONS[topic.id];
-  const followingTopic = nextTopic(topic.id);
+    const followingTopic = nextTopic(topic.id);
   const hasNextExercise = exIndex < topic.exercises.length - 1;
 
   const feedback =
     status === 'solved'
       ? {
           tone: 'bg-win/12 text-win',
-          Icon: CheckCircle,
+          Icon: CheckCircle2,
           title: t('Solved'),
           body: t(exercise.explanation),
         }
@@ -446,7 +389,7 @@ function TopicPractice({
           : at > 0
             ? {
                 tone: 'bg-win/10 text-win',
-                Icon: CheckCircle,
+                Icon: CheckCircle2,
                 title: t('Keep going!'),
                 body: t('Nice move! Opponent replies — find the continuation.'),
               }
@@ -460,37 +403,25 @@ function TopicPractice({
   return (
     <div className="w-full bg-canvas">
       <div className="mx-auto w-fit max-w-full space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onBack}
-              className="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-            >
-              <ArrowLeft size={14} weight="bold" aria-hidden={true} />
-              {t('All tactics')}
-            </button>
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2 hover:text-fg"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t('All tactics')}
+        </button>
 
-            <div className="flex items-center gap-2.5">
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                  stats.done ? 'bg-ink text-on-ink' : 'bg-[#7b4ec4] text-white'
-                }`}
-              >
-                <TopicIcon size={20} weight="duotone" aria-hidden={true} />
-              </div>
-              <div>
-                <h1 className="font-narrow text-lg font-bold leading-tight text-fg">
-                  {t(topic.title)}
-                </h1>
-                <p className="text-2xs text-fg-2">
-                  {t(topic.subtitle)} ·{' '}
-                  <span className="tabular-nums font-semibold">
-                    {stats.solved}/{stats.total}
-                  </span>
-                </p>
-              </div>
-            </div>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold tabular-nums text-fg-3">
+              {t('Topic {n} of {total}', { n: TACTIC_TOPICS.indexOf(topic) + 1, total: TACTIC_TOPICS.length })} ·{' '}
+              {t(TACTIC_SECTIONS.find((sec) => sec.id === topic.section)?.title ?? '')}
+            </p>
+            <h1 className="font-narrow text-2xl font-bold text-fg">{t(topic.title)}</h1>
+            <p className="mt-0.5 text-sm font-semibold text-fg-2">
+              {t(topic.subtitle)} · <span className="tabular-nums">{stats.solved}/{stats.total}</span>
+            </p>
           </div>
 
           <div className="seg-track" role="tablist" aria-label={t('Middlegame Tactics')}>
@@ -503,7 +434,7 @@ function TopicPractice({
                 mode === 'lessons' ? 'seg-tab-active' : ''
               }`}
             >
-              <BookOpen size={14} weight="bold" aria-hidden={true} />
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Guided lessons')}
             </button>
             <button
@@ -515,7 +446,7 @@ function TopicPractice({
                 mode === 'drills' ? 'seg-tab-active' : ''
               }`}
             >
-              <InfinityIcon size={14} weight="bold" aria-hidden={true} />
+              <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Infinite drills')}
             </button>
           </div>
@@ -547,7 +478,8 @@ function TopicPractice({
 
             <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
               <div className="border-b border-line px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-fg-3">
+                <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
                   {t('Concept')}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-fg-2">{t(topic.concept)}</p>
@@ -593,7 +525,7 @@ function TopicPractice({
                         }`}
                       >
                         {isSolved && !isCurrent && (
-                          <CheckCircle size={12} weight="fill" aria-hidden={true} />
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         )}
                         {idx + 1}
                       </button>
@@ -610,7 +542,7 @@ function TopicPractice({
                 <div className={`rounded-lg px-3 py-2.5 ${feedback.tone}`} role="status" aria-live="polite">
                   <p className="flex items-center gap-2 text-sm font-bold">
                     {feedback.Icon ? (
-                      <feedback.Icon size={16} weight="bold" aria-hidden={true} />
+                      <feedback.Icon className="h-4 w-4" aria-hidden="true" />
                     ) : (
                       <span
                         aria-hidden="true"
@@ -625,7 +557,7 @@ function TopicPractice({
                 </div>
 
                 <div>
-                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-fg-3">
+                  <p className="mb-1 text-xs font-semibold text-fg-2">
                     {t('Moves')}
                   </p>
                   <ol
@@ -670,7 +602,7 @@ function TopicPractice({
                         disabled={hintStage >= 2}
                         className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs disabled:opacity-50"
                       >
-                        <Lightbulb size={15} weight="bold" aria-hidden={true} />
+                        <Lightbulb className="h-4 w-4" aria-hidden="true" />
                         {t('Hint')}
                       </button>
                       <button
@@ -678,7 +610,7 @@ function TopicPractice({
                         onClick={revealSolution}
                         className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs"
                       >
-                        <Eye size={15} weight="bold" aria-hidden={true} />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                         {t('Show solution')}
                       </button>
                     </div>
@@ -690,7 +622,7 @@ function TopicPractice({
                       onClick={() => loadExercise(exIndex)}
                       className="btn-tactile inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs"
                     >
-                      <ArrowCounterClockwise size={15} weight="bold" aria-hidden={true} />
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       {t('Retry')}
                     </button>
                   )}
@@ -702,7 +634,7 @@ function TopicPractice({
                       className="btn-primary inline-flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-sm"
                     >
                       {t('Next exercise')}
-                      <ArrowRight size={15} weight="bold" aria-hidden={true} />
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   ) : (
                     followingTopic && (
@@ -712,7 +644,7 @@ function TopicPractice({
                         className="btn-primary inline-flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-sm"
                       >
                         {t('Next topic')}: {t(followingTopic.title)}
-                        <ArrowRight size={15} weight="bold" aria-hidden={true} />
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )
                   )}
