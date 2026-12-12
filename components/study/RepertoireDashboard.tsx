@@ -25,8 +25,14 @@ const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
 const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 
-/** Lv1 to Lv5: one hue, stronger as the interval grows. */
-const LEVEL_COLORS = ['bg-win/25', 'bg-win/45', 'bg-win/65', 'bg-win/85', 'bg-win'];
+/** Lv1 to Lv5: distinct color per mastery level, from initial recall to mastered. */
+const LEVEL_COLORS = [
+  'bg-[#F43F5E]',
+  'bg-[#F59E0B]',
+  'bg-[#3B82F6]',
+  'bg-[#A855F7]',
+  'bg-win',
+];
 
 interface RepertoireDashboardProps {
   repertoires: Repertoire[];
