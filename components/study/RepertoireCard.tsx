@@ -77,7 +77,7 @@ export default function RepertoireCard({
     >
       <div className="flex items-center gap-3.5">
         <div className="pointer-events-none shrink-0 overflow-hidden rounded-xl bg-sunken p-1">
-          <MiniBoard fen={thumbnail.fen} orientation={rep.color} lastMove={thumbnail.lastMove} size={76} label={rep.name} />
+          <MiniBoard fen={thumbnail.fen} orientation={rep.color} lastMove={thumbnail.lastMove} size={80} label={rep.name} />
         </div>
 
         <div className="min-w-0 flex-1 space-y-1.5">

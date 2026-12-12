@@ -21,23 +21,27 @@ export default function MiniBoard({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
-  // Chessground floors the board to whole device pixels per square, so a box that is not a multiple
-  // of 8 device pixels (browser zoom, 1.25x screens) leaves a sliver at the right and bottom edge.
-  const [px, setPx] = useState(size);
+  // Chessground floors cg-container to a multiple of 8 device pixels. Give cg-wrap slight
+  // headroom (+1 device px) so subpixel rounding never drops a square, then snap the outer
+  // clipped frame to cg-container's exact rendered width so zero gap shows on any edge.
+  const [wrapPx, setWrapPx] = useState(size);
+  const [framePx, setFramePx] = useState(size);
+
   useEffect(() => {
-    const snap = () => {
+    const syncWrap = () => {
       const dpr = window.devicePixelRatio || 1;
-      // +0.1 device px: layout rounds widths to 1/64 px, and 76.796875 × 1.25 would floor a whole square short.
-      setPx((Math.max(8, Math.floor((size * dpr) / 8) * 8) + 0.1) / dpr);
+      const snapped = Math.max(8, Math.floor((size * dpr) / 8) * 8);
+      setWrapPx((snapped + 1) / dpr);
     };
-    snap();
-    window.addEventListener('resize', snap);
-    return () => window.removeEventListener('resize', snap);
+    syncWrap();
+    window.addEventListener('resize', syncWrap);
+    return () => window.removeEventListener('resize', syncWrap);
   }, [size]);
 
   useEffect(() => {
-    if (!ref.current) return;
-    api.current = Chessground(ref.current, {
+    const el = ref.current;
+    if (!el) return;
+    api.current = Chessground(el, {
       fen,
       orientation,
       viewOnly: true,
@@ -46,16 +50,37 @@ export default function MiniBoard({
       animation: { enabled: false },
       drawable: { enabled: false, visible: false },
     });
+
+    const syncFrame = () => {
+      const container = el.querySelector('cg-container') as HTMLElement | null;
+      const rendered = container ? parseFloat(container.style.width) : NaN;
+      if (Number.isFinite(rendered) && rendered > 0) {
+        setFramePx(rendered);
+      } else {
+        setFramePx(wrapPx);
+      }
+    };
+    syncFrame();
+    const raf = requestAnimationFrame(syncFrame);
+    window.addEventListener('resize', syncFrame);
+
     return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncFrame);
       api.current?.destroy();
       api.current = null;
     };
-  }, [fen, orientation, lastMove, px]);
+  }, [fen, orientation, lastMove, wrapPx]);
 
   return (
-    <div role="img" aria-label={label} className="shrink-0 overflow-hidden rounded-md ring-1 ring-line" style={{ width: px, height: px }}>
-      {/* clip-path, not just overflow-hidden: chessground pieces sit on their own GPU layers, which a rounded overflow clip can miss at the corners. */}
-      <div ref={ref} className="h-full w-full [clip-path:inset(0_round_0.375rem)]" />
+    <div
+      role="img"
+      aria-label={label}
+      className="shrink-0 overflow-hidden rounded-md ring-1 ring-line [clip-path:inset(0_round_0.375rem)]"
+      style={{ width: framePx, height: framePx }}
+    >
+      {/* clip-path on the frame keeps GPU-composited pieces flush within rounded corners with no extra edge sliver. */}
+      <div ref={ref} style={{ width: wrapPx, height: wrapPx }} />
     </div>
   );
 }
