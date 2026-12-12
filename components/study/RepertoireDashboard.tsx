@@ -8,7 +8,7 @@ import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
 import { InfoTip } from './InfoTip';
-import RepertoireCard from './RepertoireCard';
+import RepertoireCard, { LEVEL_COLORS } from './RepertoireCard';
 import PremiumBanner from './PremiumBanner';
 import { useAuth } from '@/lib/auth/useAuth';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -24,15 +24,6 @@ const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
 /** Card order chosen by dragging, per user. */
 const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
-
-/** Lv1 to Lv5: distinct color per mastery level, from initial recall to mastered. */
-const LEVEL_COLORS = [
-  'bg-[#F43F5E]',
-  'bg-[#F59E0B]',
-  'bg-[#3B82F6]',
-  'bg-[#A855F7]',
-  'bg-win',
-];
 
 interface RepertoireDashboardProps {
   repertoires: Repertoire[];
@@ -166,6 +157,7 @@ export default function RepertoireDashboard({
 
     const rootEdges = repEdges.filter((e) => e.fromNodeId.includes('rnbqkbnr/pppppppp'));
     const chaptersCount = Math.max(rootEdges.length, repEdges.length > 0 ? 1 : 0);
+    const mix = levelMix(repCards, totalLines);
 
     return {
       totalLines,
@@ -174,6 +166,7 @@ export default function RepertoireDashboard({
       mistakesCount,
       progressPercent,
       chaptersCount,
+      levels: mix.levels,
       repCards,
     };
   };
