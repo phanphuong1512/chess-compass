@@ -9,6 +9,7 @@ import {
   weekStart,
   xpFor,
 } from '@/lib/progress/xp';
+import { PROMOTE_COUNT, TOP_LEAGUE, replayLeagues, weekOfDay } from '@/lib/progress/leagues';
 import { parseAvatarChoice, publicAvatar, publicName, validPublicName, type AvatarChoice, type PublicAvatar } from '@/lib/progress/identity';
 
 /**
@@ -85,6 +86,10 @@ export interface LeaderboardEntry {
   rank: number;
   name: string;
   avatar: PublicAvatar;
+  /** League index (0 = first) this week. */
+  league: number;
+  /** Week view only: inside the top places that move up at the end of the week. */
+  promotes: boolean;
   /** XP in the chosen period (the ranking key). */
   xp: number;
   weeklyXp: number;
@@ -100,9 +105,15 @@ export interface LeaderboardData {
   periodStart: number;
   weekStart: number;
   entries: LeaderboardEntry[];
+  /** Week view: the league shown (the caller's); entries are that league's players only. */
+  league: number;
+  promoteCount: number;
+  /** End of this week (next Monday 00:00 UTC). */
+  weekEndsAt: number;
   me: {
     name: string;
     avatar: PublicAvatar;
+    league: number;
     xp: number;
     weeklyXp: number;
     totalXp: number;
@@ -113,7 +124,7 @@ export interface LeaderboardData {
 }
 
 const DAY_MS = 86_400_000;
-const MAX_ENTRIES = 100;
+const MAX_ENTRIES = 1000;
 /** Logs dated in the future (a wrong client clock) do not count. */
 const CLOCK_SLACK_MS = 5 * 60_000;
 
@@ -134,6 +145,28 @@ async function countedByUser(db: D1DatabaseLike, me: string, from: number, to: n
   return new Map(results.map((r) => [r.user_id, Number(r.counted) || 0]));
 }
 
+/** Capped XP per user per week (weeks from weekOfDay), for the league replay. */
+async function weeklyXpByUser(db: D1DatabaseLike, me: string, to: number): Promise<Map<number, Map<string, number>>> {
+  const { results } = await db
+    .prepare(
+      `SELECT user_id, CAST((day + 3) / 7 AS INTEGER) AS week, SUM(MIN(n, ${MAX_COUNTED_PER_CARD_DAY})) AS counted FROM (
+         SELECT user_id, card_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
+         FROM study_review_logs
+         WHERE user_id IN (${PLAYERS}) AND reviewed_at >= 0 AND reviewed_at <= ?
+         GROUP BY user_id, card_id, day
+       ) GROUP BY user_id, week`
+    )
+    .bind(me, to)
+    .all<{ user_id: string; week: number; counted: number }>();
+  const out = new Map<number, Map<string, number>>();
+  for (const r of results) {
+    const w = Number(r.week);
+    if (!out.has(w)) out.set(w, new Map());
+    out.get(w)!.set(r.user_id, xpFor(Number(r.counted) || 0));
+  }
+  return out;
+}
+
 export async function getLeaderboard(
   db: D1DatabaseLike,
   userId: string,
@@ -148,6 +181,10 @@ export async function getLeaderboard(
     .prepare(`SELECT id, name, picture, leaderboard_name, avatar FROM users WHERE id IN (${PLAYERS})`)
     .bind(userId)
     .all<{ id: string } & IdentityRow>();
+
+  const currentWeek = weekOfDay(Math.floor(now / DAY_MS));
+  const leagues = replayLeagues(users.map((u) => u.id), await weeklyXpByUser(db, userId, start - 1), currentWeek);
+  const myLeague = leagues.get(userId) ?? 0;
 
   const [weekly, allTime, inPeriod] = await Promise.all([
     countedByUser(db, userId, start, to),
@@ -173,6 +210,7 @@ export async function getLeaderboard(
       id: u.id,
       name: publicName(u.leaderboard_name, u.name),
       avatar: publicAvatar(u.avatar, u.picture),
+      league: leagues.get(u.id) ?? 0,
       xp: xpFor(periodCounts.get(u.id) ?? 0),
       weeklyXp: xpFor(weekly.get(u.id) ?? 0),
       totalXp,
@@ -181,12 +219,16 @@ export async function getLeaderboard(
     };
   });
 
-  const ranked = [...rows].sort((a, b) => b.xp - a.xp || b.totalXp - a.totalXp || a.name.localeCompare(b.name));
+  // The week is played inside leagues: only the caller's league is ranked and shown.
+  const pool = period === 'week' ? rows.filter((r) => r.league === myLeague) : rows;
+  const ranked = [...pool].sort((a, b) => b.xp - a.xp || b.totalXp - a.totalXp || a.name.localeCompare(b.name));
 
   const entries: LeaderboardEntry[] = ranked.slice(0, MAX_ENTRIES).map((r, i) => ({
     rank: i + 1,
     name: r.name,
     avatar: r.avatar,
+    league: r.league,
+    promotes: period === 'week' && myLeague < TOP_LEAGUE && r.xp > 0 && i < PROMOTE_COUNT,
     xp: r.xp,
     weeklyXp: r.weeklyXp,
     totalXp: r.totalXp,
@@ -202,9 +244,13 @@ export async function getLeaderboard(
     periodStart: from,
     weekStart: start,
     entries,
+    league: myLeague,
+    promoteCount: PROMOTE_COUNT,
+    weekEndsAt: start + 7 * DAY_MS,
     me: {
       name: mine?.name ?? 'Player',
       avatar: mine?.avatar ?? { kind: 'initial' },
+      league: myLeague,
       xp: mine?.xp ?? 0,
       weeklyXp: mine?.weeklyXp ?? 0,
       totalXp: mine?.totalXp ?? 0,

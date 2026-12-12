@@ -66,7 +66,7 @@ describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavail
     await setLeaderboardName(db, 'bob', 'bobby');
     await setLeaderboardName(db, 'carol', 'carol99');
 
-    const view = await getLeaderboard(db, 'alice', NOW);
+    const view = await getLeaderboard(db, 'alice', NOW, 'all');
     assert.deepEqual(
       view.entries.map((e) => [e.name, e.weeklyXp, e.streak]),
       [
@@ -89,12 +89,25 @@ describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavail
     await seed(db);
     await db.prepare('UPDATE users SET picture = ? WHERE id = ?').bind('https://lh3.googleusercontent.com/a/bob', 'bob').run();
     await db.prepare('UPDATE users SET leaderboard_name = ? WHERE id = ?').bind('QuietKnight000', 'carol').run();
-    const view = await getLeaderboard(db, 'bob', NOW);
+    const view = await getLeaderboard(db, 'bob', NOW, 'all');
     const byName = new Map(view.entries.map((e) => [e.name, e]));
     assert.deepEqual([...byName.keys()].sort(), ['ALICE', 'BOB', 'CAROL']);
     assert.deepEqual(byName.get('BOB')!.avatar, { kind: 'google', url: 'https://lh3.googleusercontent.com/a/bob' });
     assert.deepEqual(byName.get('ALICE')!.avatar, { kind: 'initial' });
     assert.equal(view.me.name, 'BOB');
+  });
+
+  test('the week is played in leagues: last week\'s top player moved up', async () => {
+    const db = freshDb();
+    await seed(db);
+    // Only alice had XP last week, so she starts this week one league up, alone.
+    const alice = await getLeaderboard(db, 'alice', NOW);
+    assert.equal(alice.league, 1);
+    assert.deepEqual(alice.entries.map((e) => e.name), ['ALICE']);
+    const bob = await getLeaderboard(db, 'bob', NOW);
+    assert.equal(bob.league, 0);
+    assert.deepEqual(bob.entries.map((e) => [e.name, e.promotes]), [['CAROL', true], ['BOB', true]]);
+    assert.equal(bob.weekEndsAt, Date.UTC(2026, 11, 14));
   });
 
   test('an animal avatar replaces the picture; an empty name goes back to Google', async () => {

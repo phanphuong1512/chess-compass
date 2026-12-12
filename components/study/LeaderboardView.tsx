@@ -4,7 +4,9 @@ import { GoogleSignInButton } from '@/components/study/AuthGate';
 import PlayerAvatar from './PlayerAvatar';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Flame, Loader2, Trophy } from 'lucide-react';
+import { ArrowUp, ChevronLeft, ChevronRight, Flame, Loader2, Trophy } from 'lucide-react';
+import LeagueStrip from './LeagueStrip';
+import { TOP_LEAGUE } from '@/lib/progress/leagues';
 import { useAuth } from '@/lib/auth/useAuth';
 import { tk } from '@/lib/i18n';
 import { MAX_COUNTED_PER_CARD_DAY, XP_PER_LEVEL, XP_PER_REVIEW, type LeaderboardPeriod } from '@/lib/progress/xp';
@@ -15,6 +17,21 @@ const PERIODS: Array<{ id: LeaderboardPeriod; label: string; rankLabel: string }
   { id: 'month', label: tk('Month'), rankLabel: tk('Your rank · this month') },
   { id: 'all', label: tk('All-time'), rankLabel: tk('Your rank · all time') },
 ];
+
+const PAGE_SIZE = 30;
+const MEDAL: Record<number, string> = {
+  1: 'bg-warn text-canvas',
+  2: 'bg-fg/30 text-fg',
+  3: 'bg-warn/45 text-fg',
+};
+
+/** Rank number; in the week view the top three get a medal disc. */
+function RankMark({ rank, medal }: { rank: number; medal: boolean }) {
+  if (medal && MEDAL[rank]) {
+    return <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold tabular-nums ${MEDAL[rank]}`}>{rank}</span>;
+  }
+  return <span className="text-center text-sm font-bold tabular-nums text-fg-2">{rank}</span>;
+}
 
 function Streak({ n }: { n: number }) {
   const { t, num } = useI18n();
@@ -116,6 +133,8 @@ export default function LeaderboardView() {
   const { user, isLoading: authLoading, loginWithGoogle } = useAuth();
   const { t, num } = useI18n();
   const [period, setPeriod] = useState<LeaderboardPeriod>('week');
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [period]);
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +191,40 @@ export default function LeaderboardView() {
   const topXp = Math.max(1, ...entries.map((e) => e.xp));
   // Only players with XP stand on the podium; a podium of zeros says nothing.
   const podium = entries.filter((e) => e.rank <= 3 && e.xp > 0);
-  const rest = entries.filter((e) => !podium.includes(e));
+  const isWeek = period === 'week';
+  // Week: one ranked list (the league); month and all time: podium, then the rest.
+  const listed = isWeek ? entries : entries.filter((e) => !podium.includes(e));
+  const pages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
+  const pageRows = listed.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const zone = pageRows.filter((e) => e.promotes);
+  const others = pageRows.filter((e) => !e.promotes);
+  const myIndex = listed.findIndex((e) => e.isMe);
+  const myPage = myIndex >= 0 ? Math.floor(myIndex / PAGE_SIZE) : null;
+  const row = (e: LeaderboardEntry) => (
+    <li
+      key={e.rank}
+      className={`grid grid-cols-[2rem_2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2.5 sm:grid-cols-[2.5rem_2.25rem_minmax(0,1fr)_3.5rem_5rem] sm:px-3 ${
+        e.isMe ? 'bg-ink/10' : ''
+      }`}
+    >
+      <RankMark rank={e.rank} medal={isWeek} />
+      <PlayerAvatar avatar={e.avatar} name={e.name} size={36} />
+      <div className="min-w-0">
+        <p className="flex items-baseline gap-2">
+          <span className="truncate text-sm font-bold text-fg">{e.name}</span>
+          <span className="shrink-0 text-2xs text-fg-3">{t('Lv. {n}', { n: e.level })}</span>
+          {e.isMe && <span className="shrink-0 text-2xs font-bold text-ink">{t('YOU')}</span>}
+        </p>
+        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-fg/10" aria-hidden="true">
+          <span className="block h-full rounded-full bg-warn" style={{ width: `${(e.xp / topXp) * 100}%` }} />
+        </span>
+      </div>
+      <span className="hidden justify-end sm:flex">
+        <Streak n={e.streak} />
+      </span>
+      <span className="text-right text-sm font-bold tabular-nums text-fg">{num(e.xp)}</span>
+    </li>
+  );
   const periodInfo = PERIODS.find((p) => p.id === period)!;
 
   return shell(
@@ -216,38 +268,49 @@ export default function LeaderboardView() {
             <p className="p-8 text-center text-sm text-fg-2">{t('No players yet.')}</p>
           ) : (
             <>
-              {podium.length > 0 && (
+              {isWeek && current && (
+                <div className="border-b border-line p-3 sm:p-4">
+                  <LeagueStrip league={current.league} promoteCount={current.promoteCount} weekEndsAt={current.weekEndsAt} isTop={current.league >= TOP_LEAGUE} />
+                </div>
+              )}
+              {!isWeek && page === 0 && podium.length > 0 && (
                 <div className="border-b border-line">
                   <Podium entries={podium} />
                 </div>
               )}
-              <ol className="divide-y divide-line">
-                {rest.map((e) => (
-                  <li
-                    key={e.rank}
-                    className={`grid grid-cols-[2rem_2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[2.5rem_2.25rem_minmax(0,1fr)_3.5rem_5rem] sm:px-5 ${
-                      e.isMe ? 'bg-ink/10' : ''
-                    }`}
-                  >
-                    <span className="text-center text-sm font-bold tabular-nums text-fg-2">{e.rank}</span>
-                    <PlayerAvatar avatar={e.avatar} name={e.name} size={36} />
-                    <div className="min-w-0">
-                      <p className="flex items-baseline gap-2">
-                        <span className="truncate text-sm font-bold text-fg">{e.name}</span>
-                        <span className="shrink-0 text-2xs text-fg-3">{t('Lv. {n}', { n: e.level })}</span>
-                        {e.isMe && <span className="shrink-0 text-2xs font-bold text-ink">{t('YOU')}</span>}
-                      </p>
-                      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-fg/10" aria-hidden="true">
-                        <span className="block h-full rounded-full bg-warn" style={{ width: `${(e.xp / topXp) * 100}%` }} />
-                      </span>
-                    </div>
-                    <span className="hidden justify-end sm:flex">
-                      <Streak n={e.streak} />
+              <div className="p-2 sm:p-3">
+                {zone.length > 0 && (
+                  <div className="relative mb-2 mt-3 rounded-xl border border-win/40 bg-win/[0.06]">
+                    <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-win/40 bg-surface px-3 py-0.5 text-2xs font-bold text-win">
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                      {t('Promotion zone')}
                     </span>
-                    <span className="text-right text-sm font-bold tabular-nums text-fg">{num(e.xp)}</span>
-                  </li>
-                ))}
-              </ol>
+                    <ol className="divide-y divide-win/15 pt-1">{zone.map(row)}</ol>
+                  </div>
+                )}
+                {others.length > 0 && <ol className="divide-y divide-line">{others.map(row)}</ol>}
+              </div>
+              {pages > 1 && (
+                <nav aria-label={t('Pages')} className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs">
+                  <span className="tabular-nums text-fg-2">
+                    {t('{from}-{to} of {n} players', { from: num(page * PAGE_SIZE + 1), to: num(Math.min(listed.length, (page + 1) * PAGE_SIZE)), n: num(listed.length) })}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    {myPage !== null && myPage !== page && (
+                      <button type="button" onClick={() => setPage(myPage)} className="mr-1 font-semibold text-ink hover:text-ink-strong">
+                        {t('My position')}
+                      </button>
+                    )}
+                    <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="btn-tactile flex h-8 w-8 items-center justify-center disabled:opacity-40" aria-label={t('Previous')}>
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <span className="min-w-[3.5rem] text-center font-semibold tabular-nums text-fg">{t('{n}/{total}', { n: page + 1, total: pages })}</span>
+                    <button type="button" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="btn-tactile flex h-8 w-8 items-center justify-center disabled:opacity-40" aria-label={t('Next')}>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </span>
+                </nav>
+              )}
             </>
           )}
         </div>
