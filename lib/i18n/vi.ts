@@ -2747,6 +2747,7 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Choose a plan": "Chọn gói",
   "Knight covers the queening square": "Mã khống chế ô phong cấp",
   "A knight stops a pawn by attacking the square it promotes on. Count the knight moves to that square before anything else.": "Mã chặn tốt bằng cách tấn công ô tốt sẽ phong cấp. Trước hết, hãy đếm số nước mã cần để tới ô đó.",
   "Only Nd3 attacks c1 in time. After c1=Q the knight takes the new queen.": "Chỉ Nd3 kịp tấn công c1. Nếu c1=Q, mã ăn luôn hậu mới.",

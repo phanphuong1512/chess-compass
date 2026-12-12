@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {
-  ArrowRight,
   BadgeCheck,
   BookOpen,
   Check,
@@ -150,6 +149,7 @@ export default function PricingView() {
   const { user, loginWithGoogle } = useAuth();
   const data = usePlans();
   const [checkout, setCheckout] = React.useState<PlanId | null>(null);
+  const [selected, setSelected] = React.useState<PlanId>('premium_12m');
   const [openFaq, setOpenFaq] = React.useState<number | null>(0);
   const plans = data?.plans ?? FALLBACK.plans;
   const planOf = (id: PlanId): Plan => plans.find((p) => p.id === id) ?? PLANS[id];
@@ -165,29 +165,6 @@ export default function PricingView() {
     }
     setCheckout(id);
   };
-
-  const RowBuy = ({ plan, className, label }: { plan: Plan; className: string; label?: string }) => (
-    <button
-      type="button"
-      onClick={() => buy(plan.id)}
-      disabled={!data || !data.checkoutOpen || Boolean(user?.isLifetime)}
-      title={data && !data.checkoutOpen ? t('Payments open soon') : undefined}
-      className={`group flex h-9 w-full items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-    >
-      {!data ? (
-        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-      ) : !data.checkoutOpen ? (
-        t('Opening soon')
-      ) : !user ? (
-        t('Sign in')
-      ) : (
-        <>
-          {label ?? t('Buy now')}
-          <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </>
-      )}
-    </button>
-  );
 
   const premiumUntil =
     user?.isPremium && user.premiumExpiresAt && !user.isLifetime
@@ -224,89 +201,9 @@ export default function PricingView() {
         </div>
       )}
 
-      {/* Plans on the left as rows, Free vs Premium on the right; both reach into the page gutter at xl. */}
-      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-start gap-6 xl:-mx-16 xl:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] 2xl:mx-auto">
-        <div className="min-w-0 space-y-2.5" aria-label={t('Plans')}>
-          {ROWS.map(({ id, Icon, title, eyebrow, tone, featured }) => {
-            const plan = id === 'free' ? null : planOf(id);
-            // The row of the plan the account is on now: Free, or the Premium plan it last bought.
-            const current = Boolean(user) && (user?.isPremium ? (user.isLifetime ? 'premium_lifetime' : user.plan) === id : id === 'free');
-            const price = plan ? priceOf(plan) : 0;
-            const pm = plan && plan.months && plan.months > 1 ? perMonth({ amount: price, months: plan.months }) : null;
-            const gift = plan ? freeMonths(plan) : 0;
-            const cut = plan && launchOn ? launchDiscountPercent(plan) : 0;
-            const sub = !plan
-              ? t('Everything you need to start a repertoire.')
-              : plan.months === null
-                ? t('Pay once, Premium for good')
-                : pm
-                  ? t('≈ {price} a month, paid once', { price: formatVnd(locale, pm) })
-                  : t('No automatic renewal');
-            return (
-              <article
-                key={id}
-                className={`relative flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-3.5 py-3 sm:flex-nowrap ${
-                  current ? 'border-2 border-win' : featured ? 'border-2 border-ink' : id === 'premium_lifetime' ? 'border border-warn/50' : 'border border-line'
-                }`}
-                aria-current={current ? 'true' : undefined}
-              >
-                {current ? (
-                  <span className="absolute -top-2.5 right-4 inline-flex items-center gap-1 rounded-full bg-win px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-surface">
-                    <Check size={11} strokeWidth={3} aria-hidden="true" />
-                    {t('Current plan')}
-                  </span>
-                ) : featured && (
-                  <span className="absolute -top-2.5 right-4 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-ink">
-                    {t('Best value')}
-                  </span>
-                )}
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone.tile}`}>
-                  <Icon size={17} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className={`text-[10px] font-bold uppercase leading-4 tracking-wide ${tone.eyebrow}`}>{t(eyebrow)}</p>
-                  <h2 className="flex flex-wrap items-center gap-x-2 font-narrow text-lg font-bold leading-6 text-fg">
-                    {t(title)}
-                    {gift > 0 && <span className="font-sans text-xs font-semibold text-ink">{t('{n} months free', { n: gift })}</span>}
-                  </h2>
-                  <p className="truncate text-xs text-fg-2 tabular-nums">{sub}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className={`font-narrow text-2xl font-bold leading-none tabular-nums ${tone.price}`}>{price === 0 ? formatVnd(locale, 0) : shortVnd(locale, price)}</p>
-                  <p className="mt-1 h-4 text-xs leading-4 tabular-nums">
-                    {cut > 0 && plan && (
-                      <>
-                        <span className="text-fg-3 line-through">{shortVnd(locale, plan.listAmount)}</span>
-                        <span className="ml-1.5 font-bold text-win">−{cut}%</span>
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div className="w-full shrink-0 sm:w-[5.75rem]">
-                  {plan ? (
-                    <RowBuy plan={plan} className={tone.button} label={current ? t('Extend') : undefined} />
-                  ) : (
-                    <span className="flex h-9 items-center justify-center rounded-full bg-fg/[0.06] px-2 text-center text-xs font-bold text-fg-3">
-                      {current ? t('Your plan') : t('Free')}
-                    </span>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-          <p className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-1 pt-2 text-xs text-fg-2">
-            {data && !data.checkoutOpen
-              ? t('Every feature is free until payments open.')
-              : PROMISES.map(({ Icon, label }) => (
-                  <span key={label} className="inline-flex items-center gap-1.5">
-                    <Icon size={14} aria-hidden="true" />
-                    {t(label)}
-                  </span>
-                ))}
-          </p>
-        </div>
-
-        <section aria-labelledby="compare-heading" className="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-6 xl:sticky xl:top-6">
+      {/* Free vs Premium on the left, the plan picker on the right (first on phones). */}
+      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-start gap-6 xl:-mx-16 xl:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] 2xl:mx-auto">
+        <section aria-labelledby="compare-heading" className="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-6">
           <h2 id="compare-heading" className="sr-only">{t('Compare in detail')}</h2>
           <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
             <thead>
@@ -350,6 +247,85 @@ export default function PricingView() {
           <p className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-t border-line pt-3 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5"><QrCode size={14} aria-hidden="true" />{t('VietQR bank transfer')}</span>
             <span className="inline-flex items-center gap-1.5"><Zap size={14} aria-hidden="true" />{t('Turns on by itself')}</span>
+          </p>
+        </section>
+        {/* Plan picker: rows like radio cards; the chosen one lights up, one button pays for it. */}
+        <section aria-labelledby="plans-heading" className="order-first min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5 xl:sticky xl:top-6 xl:order-none">
+          <h2 id="plans-heading" className="font-narrow text-xl font-bold text-fg">{t('Choose a plan')}</h2>
+          <div role="radiogroup" aria-labelledby="plans-heading" className="mt-4 space-y-2.5">
+            {PLAN_IDS.map((id) => {
+              const plan = planOf(id);
+              const meta = ROWS.find((r) => r.id === id);
+              const on = selected === id;
+              const current = Boolean(user?.isPremium) && (user?.isLifetime ? 'premium_lifetime' : user?.plan) === id;
+              const price = priceOf(plan);
+              const pm = plan.months && plan.months > 1 ? perMonth({ amount: price, months: plan.months }) : null;
+              const gift = freeMonths(plan);
+              const sub =
+                plan.months === null
+                  ? t('Pay once, Premium for good')
+                  : pm
+                    ? t('≈ {price} a month, paid once', { price: formatVnd(locale, pm) })
+                    : t('No automatic renewal');
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setSelected(id)}
+                  className={`flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${
+                    on ? 'border-ink bg-ink/[0.12] ring-2 ring-ink/25 ring-offset-0' : 'border-line hover:border-line-strong hover:bg-fg/[0.03]'
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {id === 'premium_lifetime' && <Crown size={15} className="text-warn" aria-hidden="true" />}
+                      <span className="text-base font-bold text-fg">{t(meta?.title ?? PERIOD_LABEL[id])}</span>
+                      {current ? (
+                        <span className="rounded-full bg-win px-2 py-0.5 text-[10px] font-bold text-surface">{t('Current plan')}</span>
+                      ) : meta?.featured ? (
+                        <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-on-ink">{t('Best value')}</span>
+                      ) : null}
+                      {gift > 0 && <span className="text-xs font-semibold text-ink">{t('{n} months free', { n: gift })}</span>}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-fg-2 tabular-nums">{sub}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-lg font-bold leading-6 text-fg tabular-nums">{formatVnd(locale, price)}</span>
+                    {launchOn && plan.listAmount > price && (
+                      <span className="block text-xs text-fg-3 line-through tabular-nums">{formatVnd(locale, plan.listAmount)}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => buy(selected)}
+            disabled={!data || !data.checkoutOpen || Boolean(user?.isLifetime)}
+            className="btn-primary mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {!data ? (
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            ) : !data.checkoutOpen ? (
+              t('Opening soon')
+            ) : !user ? (
+              t('Sign in')
+            ) : (
+              t('Pay {price}', { price: formatVnd(locale, priceOf(planOf(selected))) })
+            )}
+          </button>
+          <p className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-fg-2">
+            {data && !data.checkoutOpen
+              ? t('Every feature is free until payments open.')
+              : PROMISES.map(({ Icon, label }) => (
+                  <span key={label} className="inline-flex items-center gap-1.5">
+                    <Icon size={14} aria-hidden="true" />
+                    {t(label)}
+                  </span>
+                ))}
           </p>
         </section>
       </div>
