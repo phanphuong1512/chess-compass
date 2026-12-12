@@ -89,6 +89,7 @@ import OnboardingView from '@/components/study/OnboardingView';
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
 const StatisticsDashboard = dynamic(() => import('@/components/study/StatisticsDashboard'));
 const PuzzlesView = dynamic(() => import('@/components/study/PuzzlesView'));
+const MiddlegameTacticsView = dynamic(() => import('@/components/study/MiddlegameTacticsView'));
 const EndgameView = dynamic(() => import('@/components/study/EndgameView'));
 const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
 const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
@@ -212,6 +213,7 @@ const TAB_TITLES: Record<StudyNavTab, string> = {
   statistics: tk('Statistics'),
   explorer: tk('Opening Explorer'),
   puzzles: tk('Tactical Puzzles'),
+  middlegame: tk('Middlegame Tactics'),
   endgames: tk('Endgames'),
   library: tk('Opening Library'),
   leaderboard: tk('Leaderboard'),
@@ -2556,6 +2558,8 @@ export default function StudyWorkspace() {
             <ExplorerView repertoires={repertoires} allNodes={allNodes} allEdges={allEdges} cards={allCards} />
           ) : studyNavTab === 'puzzles' ? (
             <PuzzlesView />
+          ) : studyNavTab === 'middlegame' ? (
+            <MiddlegameTacticsView />
           ) : studyNavTab === 'endgames' ? (
             <EndgameView />
           ) : studyNavTab === 'library' ? (

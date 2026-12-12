@@ -4,7 +4,31 @@ import { PUZZLE_OPENING_KEY } from '@/lib/chess/repertoireExtras';
 
 export const dynamic = 'force-dynamic';
 
-const ANGLES = new Set(['mix', 'opening', 'middlegame', 'endgame', 'mateIn1', 'mateIn2', 'fork', 'pin']);
+const ANGLES = new Set([
+  'mix',
+  'opening',
+  'middlegame',
+  'endgame',
+  'mateIn1',
+  'mateIn2',
+  'fork',
+  'pin',
+  'skewer',
+  'discoveredAttack',
+  'doubleCheck',
+  'deflection',
+  'intermezzo',
+  'xRayAttack',
+  'zugzwang',
+  'interference',
+  'kingsideAttack',
+  'attraction',
+  'underPromotion',
+  'sacrifice',
+  'defensiveMove',
+  'capturingDefender',
+  'clearance',
+]);
 
 /**
  * A new puzzle from the Lichess puzzle database. `angle` narrows it to a theme; `opening`

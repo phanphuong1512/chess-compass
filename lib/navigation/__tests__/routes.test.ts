@@ -25,8 +25,9 @@ describe('navigation routes', () => {
     assert.equal(pathnameToStudyTab('/onboarding'), 'repertoire');
   });
 
-  it('maps /scout and /mistakes paths correctly', () => {
+  it('maps /scout, /middlegame, and /mistakes paths correctly', () => {
     assert.equal(pathnameToStudyTab('/scout'), 'scout');
+    assert.equal(pathnameToStudyTab('/middlegame'), 'middlegame');
     assert.equal(pathnameToStudyTab('/mistakes'), 'blunder-review');
     assert.equal(pathnameToStudyTab('/games'), 'games');
   });

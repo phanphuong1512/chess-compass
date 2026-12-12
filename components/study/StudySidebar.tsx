@@ -120,15 +120,14 @@ export default function StudySidebar({
 
   type SidebarEntry =
     | ({ kind: 'link' } & NavLinkItem)
-    | { kind: 'flyout-openings'; id: 'openings'; label: string; Icon: React.ElementType }
-    | { kind: 'soon'; id: string; label: string; Icon: React.ElementType };
+    | { kind: 'flyout-openings'; id: 'openings'; label: string; Icon: React.ElementType };
 
   const groups: Array<{ label: string; items: SidebarEntry[] }> = [
     {
       label: tk('Study'),
       items: [
         { kind: 'flyout-openings', id: 'openings', label: tk('Openings'), Icon: BookOpen },
-        { kind: 'soon', id: 'middlegame', label: tk('Middlegame'), Icon: Strategy },
+        { kind: 'link', id: 'middlegame', label: tk('Middlegame'), Icon: Strategy },
         { kind: 'link', id: 'endgames', label: tk('Endgames'), Icon: Crown },
       ],
     },
@@ -262,26 +261,6 @@ export default function StudySidebar({
                             <span>{t(entry.label)}</span>
                             <CaretRight size={14} aria-hidden="true" className="ml-auto shrink-0 opacity-75" />
                           </Link>
-                        </div>
-                      </li>
-                    );
-                  }
-
-                  if (entry.kind === 'soon') {
-                    const Icon = entry.Icon;
-                    return (
-                      <li key={entry.id}>
-                        <div
-                          aria-disabled="true"
-                          className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-lg py-[7px] pl-4 pr-3 text-[15px] font-medium text-rail-fg-2/60"
-                        >
-                          <span className="flex items-center gap-3">
-                            <Icon size={18} aria-hidden="true" />
-                            <span>{t(entry.label)}</span>
-                          </span>
-                          <span className="rounded-md bg-rail-hover px-1.5 py-0.5 text-[10px] font-bold text-rail-fg-2">
-                            {t('Soon')}
-                          </span>
                         </div>
                       </li>
                     );

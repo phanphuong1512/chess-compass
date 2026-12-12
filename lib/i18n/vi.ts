@@ -10,9 +10,11 @@
  * kho khai cuộc (repertoire), ôn tập ngắt quãng (spaced repetition).
  */
 import { viEndgame } from './vi-endgame';
+import { viTactics } from './vi-tactics';
 
 export const vi: Record<string, string> = {
   ...viEndgame,
+  ...viTactics,
   'Tiếng Việt': 'Tiếng Việt',
   English: 'English',
   Language: 'Ngôn ngữ',
