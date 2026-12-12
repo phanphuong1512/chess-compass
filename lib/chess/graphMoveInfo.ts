@@ -1,4 +1,4 @@
-import { centipawnsToWinProb } from './gameReview';
+import { cpToWinPercent } from './moveGrading';
 
 /** One engine line from Lichess cloud eval (White's point of view). */
 export interface CloudPv {
@@ -12,7 +12,7 @@ export type QuickClass = 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake
 /** White's win chance (0..100) for a cloud line. */
 export function pvWinProb(pv: CloudPv): number {
   if (typeof pv.mate === 'number') return pv.mate > 0 ? 100 : 0;
-  return centipawnsToWinProb(pv.cp ?? 0);
+  return cpToWinPercent(pv.cp ?? 0);
 }
 
 /** "+0.21", "-1.40", "#3", "#-2" from White's point of view. */

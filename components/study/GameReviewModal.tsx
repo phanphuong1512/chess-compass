@@ -44,7 +44,6 @@ import {
   analyzeFullGameAsync,
   computeGameInsights,
   getGameResultBadges,
-  evalToNormalizedWin,
   type GameReviewResult,
   type MoveReviewItem,
   type MoveClassification,
@@ -56,6 +55,7 @@ import {
 } from '@/lib/chess/gameReview';
 import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import { INITIAL_CP } from '@/lib/chess/lichessModel';
+import { whiteWinChances } from '@/lib/chess/moveGrading';
 import { useStockfishLive } from '@/lib/chess/useStockfishLive';
 import LiveEngineBar from './LiveEngineBar';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
@@ -662,7 +662,7 @@ export default function GameReviewModal({
   }, [isExploring, exploreEvalCp, currentMove, reviewResult, currentPly]);
 
   const winProbWhite = useMemo(() => {
-    const clamped = 50 + 50 * evalToNormalizedWin(activeEvalCp, null);
+    const clamped = 50 + 50 * whiteWinChances(activeEvalCp, null);
     return Math.min(97, Math.max(3, clamped));
   }, [activeEvalCp]);
 
