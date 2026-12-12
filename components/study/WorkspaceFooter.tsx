@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import Link from '@/components/ui/IntentLink';
 
 const LINK = 'rounded text-fg-2 transition-colors hover:text-fg';
 
@@ -23,6 +24,9 @@ export default function WorkspaceFooter({ gutter }: { gutter: string }) {
           <span className="mt-1 block sm:mt-0 sm:inline">{t('Not affiliated with or endorsed by Chess.com or Lichess.')}</span>
         </span>
         <nav aria-label={t('Footer')} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href="/about" className={LINK}>
+            {t('About and credits')}
+          </Link>
           <span className="text-fg-3">{t('Powered by')}</span>
           <a href="https://lichess.org" target="_blank" rel="noopener noreferrer" className={LINK}>
             Lichess

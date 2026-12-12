@@ -24,6 +24,7 @@ import {
 import ChessBoard from './ChessBoard';
 import MiniBoard from './MiniBoard';
 import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
+import Link from '@/components/ui/IntentLink';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { FAMILIES, POSITIONS, positionById, positionNumber, type EndgamePosition, type FamilyId } from '@/lib/endgame/catalog';
 import { DrillSession, type HeroMoveResult } from '@/lib/endgame/session';
@@ -334,6 +335,11 @@ function EndgameCredits() {
           </React.Fragment>
         ))}
       </dl>
+      <p className="border-t border-line px-4 py-3 text-xs text-fg-3">
+        <Link href="/about" className="font-medium text-fg-2 underline underline-offset-2 hover:text-fg">
+          {t('All sources and licences')}
+        </Link>
+      </p>
     </details>
   );
 }

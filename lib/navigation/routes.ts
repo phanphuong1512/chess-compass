@@ -13,7 +13,8 @@ export type StudyNavTab =
   | 'achievements'
   | 'profile'
   | 'settings'
-  | 'pricing';
+  | 'pricing'
+  | 'about';
 
 export const STUDY_TAB_PATHS: Record<StudyNavTab, string> = {
   repertoire: '/repertoire',
@@ -31,6 +32,7 @@ export const STUDY_TAB_PATHS: Record<StudyNavTab, string> = {
   profile: '/profile',
   settings: '/settings',
   pricing: '/pricing',
+  about: '/about',
 };
 
 const PATH_TO_STUDY_TAB: Record<string, StudyNavTab> = Object.fromEntries(

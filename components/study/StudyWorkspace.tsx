@@ -98,6 +98,7 @@ const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
 import WorkspaceFooter from '@/components/study/WorkspaceFooter';
 import PricingView from '@/components/study/PricingView';
+import AboutView from '@/components/study/AboutView';
 import PremiumDialog from '@/components/study/PremiumDialog';
 
 /** Side gutter and max width shared by page content and the footer text, so both line up. */
@@ -222,6 +223,7 @@ const TAB_TITLES: Record<StudyNavTab, string> = {
   profile: tk('My profile'),
   settings: tk('Settings'),
   pricing: tk('Premium'),
+  about: tk('About and credits'),
 };
 
 export default function StudyWorkspace() {
@@ -2621,6 +2623,8 @@ export default function StudyWorkspace() {
             )
           ) : studyNavTab === 'pricing' ? (
             <PricingView />
+          ) : studyNavTab === 'about' ? (
+            <AboutView />
           ) : null}
           </div>
           {!fullBleed && <WorkspaceFooter gutter={PAGE_GUTTER} />}
