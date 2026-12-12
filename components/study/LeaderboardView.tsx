@@ -101,6 +101,32 @@ function LevelRing({ totalXp, level }: { totalXp: number; level: number }) {
   );
 }
 
+/** How XP is earned, from the constants the server counts with (lib/progress/xp.ts). */
+function XpRules() {
+  const { t, num } = useI18n();
+  const rows: Array<[string, string]> = [
+    [t('Drill review'), t('{n} XP', { n: XP_PER_REVIEW })],
+    [t('Same position a day'), t('at most {n} reviews count', { n: MAX_COUNTED_PER_CARD_DAY })],
+    [t('Next level'), t('every {n} XP', { n: num(XP_PER_LEVEL) })],
+    [t('Day streak'), t('a review that day')],
+    [t('New week'), t('Monday, 0:00 UTC')],
+  ];
+  return (
+    <section aria-labelledby="xp-rules-h" className="rounded-2xl border border-line bg-surface p-5">
+      <h2 id="xp-rules-h" className="text-sm font-bold text-fg">{t('How XP is earned')}</h2>
+      <dl className="mt-2 divide-y divide-line">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 py-2.5 text-xs">
+            <dt className="text-fg-2">{k}</dt>
+            <dd className="text-right font-bold tabular-nums text-fg">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-fg-3">{t('Puzzles, endgames and game reviews do not earn XP yet.')}</p>
+    </section>
+  );
+}
+
 /**
  * Leaderboard of real users for the week, the month or all time. Everything comes from
  * /api/leaderboard, which counts the review logs stored on the server; every signed-in user is
@@ -246,6 +272,7 @@ export default function LeaderboardView() {
           )}
         </div>
 
+        <div className="space-y-5">
         {me && (
           <aside className="rounded-2xl border border-warn/40 bg-surface p-5">
             <p className="text-2xs font-bold uppercase tracking-widest text-fg-3">{t(periodInfo.rankLabel)}</p>
@@ -271,11 +298,9 @@ export default function LeaderboardView() {
             </p>
           </aside>
         )}
+        <XpRules />
+        </div>
       </div>
-
-      <p className="text-xs text-fg-3">
-        {t('{xp} XP per drill review, at most {max} reviews of the same position a day. The week starts Monday 00:00 UTC. Level goes up every {level} XP earned in total. Streak counts consecutive days with a review.', { xp: XP_PER_REVIEW, max: MAX_COUNTED_PER_CARD_DAY, level: num(XP_PER_LEVEL) })}
-      </p>
     </>
   );
 }
