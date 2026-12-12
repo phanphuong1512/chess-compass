@@ -146,6 +146,8 @@ export async function deleteRepertoireFromD1(id: string): Promise<void> {
 export async function fetchGraphFromD1(
   repertoireId?: string
 ): Promise<{ nodes: RepertoireNode[]; edges: RepertoireEdge[]; cards: FSRSCard[] }> {
+  // Send pending reviews first so the server copy we are about to cache is current.
+  await flushCardWrites();
   try {
     const url = repertoireId
       ? `/api/study/moves?repertoireId=${encodeURIComponent(repertoireId)}`
@@ -155,6 +157,11 @@ export async function fetchGraphFromD1(
       const json = await res.json();
       if (json.success && json.data) {
         const server = json.data as { nodes: RepertoireNode[]; edges: RepertoireEdge[]; cards: FSRSCard[] };
+        // Reviews still queued (the flush failed) are newer than the server's copy.
+        if (cardQueue.length > 0) {
+          const pending = new Map(cardQueue.map((item) => [item.card.id, item.card]));
+          server.cards = server.cards.map((card) => pending.get(card.id) ?? card);
+        }
 
         // Signed-in D1 graph is authoritative: replace cached data so stale
         // nodes/edges/cards from another account never bleed through.
@@ -307,19 +314,64 @@ export async function deleteEdgesFromD1(
   }
 }
 
+// Card reviews are saved locally at once and sent to D1 in batches: one
+// request every few seconds instead of one per reviewed move.
+const CARD_FLUSH_DELAY_MS = 4000;
+const CARD_BATCH_LIMIT = 100;
+type QueuedCard = { card: FSRSCard; log?: ReviewLog };
+let cardQueue: QueuedCard[] = [];
+let cardFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let cardFlushHooked = false;
+
+/** Send every queued card review now. `keepalive` lets it outlive a closing tab. */
+export async function flushCardWrites(keepalive = false): Promise<void> {
+  if (cardFlushTimer) clearTimeout(cardFlushTimer);
+  cardFlushTimer = null;
+  while (cardQueue.length > 0) {
+    const batch = cardQueue.splice(0, CARD_BATCH_LIMIT);
+    try {
+      const res = await sendWithRepertoireSync('/api/study/cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cards: batch }),
+        keepalive,
+      });
+      // A server error may pass; try again with the next flush. A 4xx will not.
+      if (res.status >= 500) {
+        cardQueue.unshift(...batch);
+        scheduleCardFlush();
+        return;
+      }
+    } catch (err) {
+      // Offline: keep the batch for the next flush. The local copy is already saved.
+      console.warn('D1 card sync deferred:', err);
+      cardQueue.unshift(...batch);
+      scheduleCardFlush();
+      return;
+    }
+  }
+}
+
+function scheduleCardFlush() {
+  if (!cardFlushHooked && typeof window !== 'undefined') {
+    cardFlushHooked = true;
+    window.addEventListener('pagehide', () => void flushCardWrites(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') void flushCardWrites(true);
+    });
+  }
+  if (!cardFlushTimer) cardFlushTimer = setTimeout(() => void flushCardWrites(), CARD_FLUSH_DELAY_MS);
+}
+
 export async function updateCardInD1(card: FSRSCard, log?: ReviewLog): Promise<void> {
   await dexieDb.cards.put(card);
   if (log) await dexieDb.reviewLogs.put(log);
-
-  try {
-    await sendWithRepertoireSync('/api/study/cards', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ card, log }),
-    });
-  } catch (err) {
-    console.warn('D1 update card deferred:', err);
-  }
+  // A newer write of the same card replaces a queued one unless that one carries a review log.
+  const queued = cardQueue.findIndex((item) => item.card.id === card.id && !item.log);
+  if (queued >= 0) cardQueue.splice(queued, 1);
+  cardQueue.push({ card, log });
+  if (cardQueue.length >= CARD_BATCH_LIMIT) void flushCardWrites();
+  else scheduleCardFlush();
 }
 
 export async function fetchDeviationsFromD1(repertoireId?: string): Promise<DeviationReport[]> {

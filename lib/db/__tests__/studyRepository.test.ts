@@ -17,6 +17,7 @@ import {
   StudyValidationError,
   updateEdges,
   upsertCard,
+  upsertCards,
   upsertRepertoire,
 } from '../studyRepository';
 import { STARTING_FEN } from '../../chess/dag';
@@ -139,6 +140,29 @@ describe('study repository (D1 schema from migrations/)', { skip: !DatabaseSync 
     await deleteRepertoire(db, 'alice', 'r1');
     const after = await getGraph(db, 'alice');
     assert.equal(after.edges.length + after.cards.length, 0);
+  });
+
+  test('a card batch is written in one go, or not at all when a repertoire is unknown', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Mine', color: 'white' });
+    await recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'e4' }]);
+    await recordMoves(db, 'alice', 'r1', [{ fromFen: STARTING_FEN, san: 'd4' }]);
+    const { cards } = await getGraph(db, 'alice', 'r1');
+
+    const saved = await upsertCards(db, 'alice', [
+      { card: { ...cards[0], reps: 1, state: 'review' }, log: { rating: 3, reviewedAt: 5 } },
+      { card: { ...cards[1], reps: 2, state: 'review' } },
+    ]);
+    assert.deepEqual(saved.map((c) => c.reps), [1, 2]);
+
+    const ghost = { ...cards[0], id: 'card_x_r9', nodeId: 'x', repertoireId: 'r9' };
+    await assert.rejects(
+      () => upsertCards(db, 'alice', [{ card: { ...cards[0], reps: 7 } }, { card: ghost }]),
+      RepertoireNotFoundError
+    );
+    const after = (await getGraph(db, 'alice', 'r1')).cards;
+    assert.deepEqual(after.map((c) => c.reps).sort(), [1, 2]);
+    await assert.rejects(() => upsertCards(db, 'alice', []), StudyValidationError);
   });
 
   test('upsert keeps created_at and rejects bad input', async () => {

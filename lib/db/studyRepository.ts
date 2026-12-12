@@ -453,23 +453,26 @@ export async function deleteEdges(
 // Cards
 // ---------------------------------------------------------------------------
 
-export async function upsertCard(
-  db: D1DatabaseLike,
-  userId: string,
-  card: Partial<FSRSCard> | undefined,
-  log?: Partial<ReviewLog>
-): Promise<FSRSCard> {
-  if (!card || typeof card !== 'object') throw new StudyValidationError('Missing card');
-  const id = str(card.id, 'card.id', 300);
-  const nodeId = str(card.nodeId, 'card.nodeId', 120);
-  let repId: unknown = card.repertoireId;
-  if (!repId && id.startsWith(`card_${nodeId}_`)) repId = id.slice(`card_${nodeId}_`.length);
-  const repertoireId = await requireRepertoire(db, userId, repId);
-  if (!FSRS_STATES.has(String(card.state))) throw new StudyValidationError('Invalid card.state');
+export interface CardWrite {
+  card: Partial<FSRSCard> | undefined;
+  log?: Partial<ReviewLog>;
+}
 
+const MAX_CARDS_PER_BATCH = 200;
+
+function cardRepertoireId(card: Partial<FSRSCard>, id: string, nodeId: string): unknown {
+  if (card.repertoireId) return card.repertoireId;
+  return id.startsWith(`card_${nodeId}_`) ? id.slice(`card_${nodeId}_`.length) : undefined;
+}
+
+/** Validate one card write and build its statements (node row, card upsert, optional review log). */
+function cardStatements(db: D1DatabaseLike, userId: string, write: CardWrite, repertoireId: string, now: number) {
+  const { card, log } = write;
+  if (!card || typeof card !== 'object') throw new StudyValidationError('Missing card');
+  if (!FSRS_STATES.has(String(card.state))) throw new StudyValidationError('Invalid card.state');
   const saved: FSRSCard = {
-    id,
-    nodeId,
+    id: str(card.id, 'card.id', 300),
+    nodeId: str(card.nodeId, 'card.nodeId', 120),
     repertoireId,
     state: card.state as FSRSCard['state'],
     stability: num(card.stability, 'stability'),
@@ -482,68 +485,101 @@ export async function upsertCard(
     dueDate: num(card.dueDate, 'dueDate'),
   };
 
-  // The card's node is the normalized FEN; make sure the parent row exists.
-  const now = Date.now();
-  await db
-    .prepare(`INSERT OR IGNORE INTO study_nodes (id, fen, comments, annotations, created_at) VALUES (?, ?, '', '[]', ?)`)
-    .bind(nodeId, nodeId, now)
-    .run();
-
-  await db
-    .prepare(
-      `INSERT INTO study_cards
-       (user_id, id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(user_id, id) DO UPDATE SET
-         state = excluded.state,
-         stability = excluded.stability,
-         difficulty = excluded.difficulty,
-         elapsed_days = excluded.elapsed_days,
-         scheduled_days = excluded.scheduled_days,
-         reps = excluded.reps,
-         lapses = excluded.lapses,
-         last_review = excluded.last_review,
-         due_date = excluded.due_date`
-    )
-    .bind(
-      userId,
-      saved.id,
-      saved.nodeId,
-      repertoireId,
-      saved.state,
-      saved.stability,
-      saved.difficulty,
-      saved.elapsedDays,
-      saved.scheduledDays,
-      saved.reps,
-      saved.lapses,
-      saved.lastReview,
-      saved.dueDate
-    )
-    .run();
+  const statements = [
+    // The card's node is the normalized FEN; make sure the parent row exists.
+    db
+      .prepare(`INSERT OR IGNORE INTO study_nodes (id, fen, comments, annotations, created_at) VALUES (?, ?, '', '[]', ?)`)
+      .bind(saved.nodeId, saved.nodeId, now),
+    db
+      .prepare(
+        `INSERT INTO study_cards
+         (user_id, id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, id) DO UPDATE SET
+           state = excluded.state,
+           stability = excluded.stability,
+           difficulty = excluded.difficulty,
+           elapsed_days = excluded.elapsed_days,
+           scheduled_days = excluded.scheduled_days,
+           reps = excluded.reps,
+           lapses = excluded.lapses,
+           last_review = excluded.last_review,
+           due_date = excluded.due_date`
+      )
+      .bind(
+        userId,
+        saved.id,
+        saved.nodeId,
+        repertoireId,
+        saved.state,
+        saved.stability,
+        saved.difficulty,
+        saved.elapsedDays,
+        saved.scheduledDays,
+        saved.reps,
+        saved.lapses,
+        saved.lastReview,
+        saved.dueDate
+      ),
+  ];
 
   if (log) {
     const rating = num(log.rating, 'log.rating');
     if (![1, 2, 3, 4].includes(rating)) throw new StudyValidationError('Invalid log.rating');
     const logState = FSRS_STATES.has(String(log.state)) ? String(log.state) : saved.state;
-    await db
-      .prepare(
-        `INSERT INTO study_review_logs (user_id, card_id, rating, state, stability, difficulty, reviewed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      )
-      .bind(
-        userId,
-        saved.id,
-        rating,
-        logState,
-        num(log.stability ?? saved.stability, 'log.stability'),
-        num(log.difficulty ?? saved.difficulty, 'log.difficulty'),
-        // A review cannot be dated in the future: XP and streaks are read from this column.
-        Math.min(num(log.reviewedAt ?? now, 'log.reviewedAt'), now)
-      )
-      .run();
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO study_review_logs (user_id, card_id, rating, state, stability, difficulty, reviewed_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          userId,
+          saved.id,
+          rating,
+          logState,
+          num(log.stability ?? saved.stability, 'log.stability'),
+          num(log.difficulty ?? saved.difficulty, 'log.difficulty'),
+          // A review cannot be dated in the future: XP and streaks are read from this column.
+          Math.min(num(log.reviewedAt ?? now, 'log.reviewedAt'), now)
+        )
+    );
   }
+  return { saved, statements };
+}
 
+/**
+ * Save several card reviews in one D1 batch (one round trip, all or nothing).
+ * Every repertoire is checked before anything is written, so a
+ * `RepertoireNotFoundError` leaves no partial writes and the client can retry
+ * the whole batch after uploading that repertoire.
+ */
+export async function upsertCards(db: D1DatabaseLike, userId: string, writes: CardWrite[]): Promise<FSRSCard[]> {
+  if (!Array.isArray(writes) || writes.length === 0) throw new StudyValidationError('Missing cards');
+  if (writes.length > MAX_CARDS_PER_BATCH) throw new StudyValidationError('Too many cards');
+
+  const repertoireIds = writes.map((write) => {
+    const card = write?.card;
+    if (!card || typeof card !== 'object') throw new StudyValidationError('Missing card');
+    const id = str(card.id, 'card.id', 300);
+    const nodeId = str(card.nodeId, 'card.nodeId', 120);
+    return str(cardRepertoireId(card, id, nodeId), 'repertoireId');
+  });
+  for (const id of new Set(repertoireIds)) await requireRepertoire(db, userId, id);
+
+  const now = Date.now();
+  const built = writes.map((write, i) => cardStatements(db, userId, write, repertoireIds[i], now));
+  await db.batch(built.flatMap((b) => b.statements));
+  return built.map((b) => b.saved);
+}
+
+export async function upsertCard(
+  db: D1DatabaseLike,
+  userId: string,
+  card: Partial<FSRSCard> | undefined,
+  log?: Partial<ReviewLog>
+): Promise<FSRSCard> {
+  const [saved] = await upsertCards(db, userId, [{ card, log }]);
   return saved;
 }
 
