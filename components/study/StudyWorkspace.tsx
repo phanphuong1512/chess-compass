@@ -35,7 +35,8 @@ import {
   Crown,
   Flame,
   Check,
-  RotateCcw,
+  ChevronsLeft,
+  ChevronsRight,
   Play,
   ArrowRight,
   Plus,
@@ -2241,58 +2242,25 @@ export default function StudyWorkspace() {
                         </div>
                       </div>
 
-                      {/* Bottom Compact Navigation Bar */}
-                      <div className="flex items-center justify-between pt-0.5">
+                      {/* Bottom navigation: centred under the board. First/last use double chevrons so they read
+                          apart from one-move steps; going to the first move replaces the old Reset button. */}
+                      <div className="grid grid-cols-[1fr_auto_1fr] items-center pl-7 pr-10 pt-0.5 sm:pl-8">
+                        <div />
                         <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={navigateFirst}
-                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title={t('First Move (Home)')}
-                          >
+                          <button type="button" onClick={navigateFirst} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('First Move (Home)')} aria-label={t('First Move (Home)')}>
+                            <ChevronsLeft className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={navigatePrev} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('Previous Move (Left)')} aria-label={t('Previous Move (Left)')}>
                             <ChevronLeft className="h-4 w-4" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={navigatePrev}
-                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title={t('Previous Move (Left)')}
-                          >
-                            <ChevronLeft className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={navigateNext}
-                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title={t('Next Move (Right)')}
-                          >
+                          <button type="button" onClick={navigateNext} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('Next Move (Right)')} aria-label={t('Next Move (Right)')}>
                             <ChevronRight className="h-4 w-4" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={navigateLast}
-                            className="rounded-lg bg-fg/5 p-1.5 text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title={t('Last Move (End)')}
-                          >
-                            <ChevronRight className="h-4 w-4" />
+                          <button type="button" onClick={navigateLast} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('Last Move (End)')} aria-label={t('Last Move (End)')}>
+                            <ChevronsRight className="h-4 w-4" />
                           </button>
                         </div>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCurrentFen(STARTING_FEN);
-                              setMoveHistory([]);
-                              setCurrentMoveIndex(-1);
-                            }}
-                            className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1 text-xs text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
-                            title={t('Reset Board')}
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>{t('Reset')}</span>
-                          </button>
-
+                        <div className="flex justify-end">
                           <button
                             type="button"
                             onClick={() => {

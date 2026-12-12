@@ -7,8 +7,8 @@ import { Chess } from 'chess.js';
 import {
   BookOpen,
   ChevronDown,
-  ChevronFirst,
-  ChevronLast,
+  ChevronsLeft,
+  ChevronsRight,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -392,10 +392,12 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
+          {/* Nav centred under the board; the engine toggle sits at the right. */}
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div />
             <div className="flex items-center rounded-lg border border-line bg-surface p-0.5">
               <button type="button" className={navBtn} onClick={() => go(0)} disabled={cursor === 0} aria-label={t('First move')}>
-                <ChevronFirst className="h-4 w-4" aria-hidden="true" />
+                <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => go(cursor - 1)} disabled={cursor === 0} aria-label={t('Previous move')}>
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -404,7 +406,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => go(moves.length)} disabled={cursor >= moves.length} aria-label={t('Last move')}>
-                <ChevronLast className="h-4 w-4" aria-hidden="true" />
+                <ChevronsRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => setFlipped((f) => !f)} aria-label={t('Flip board')}>
                 <FlipBoardIcon className="h-4 w-4" />
@@ -414,7 +416,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               type="button"
               onClick={() => setEngineOn((v) => !v)}
               aria-pressed={engineOn}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 justify-self-end rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                 engineOn ? 'border-ink bg-ink/10 text-ink' : 'border-line text-fg-2 hover:text-fg'
               }`}
             >
