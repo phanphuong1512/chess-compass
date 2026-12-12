@@ -145,7 +145,7 @@ export default function StudyChaptersSidebar({
         )}
       </div>
 
-      {/* Action Buttons: + Chapter | + Position (ChessFlare StudyPanel) */}
+      {/* Action buttons: + Chapter | + Position */}
       <div className="px-3 py-2.5 grid grid-cols-2 gap-2 border-b border-fg/[0.06]">
         <button
           type="button"
@@ -233,7 +233,7 @@ export default function StudyChaptersSidebar({
         )}
       </div>
 
-      {/* Bottom CTA: Green "Learn this study" button (exact match to ChessFlare screenshot) */}
+      {/* Bottom CTA: "Learn this study" button */}
       <div className="p-3 border-t border-fg/[0.08] bg-canvas/90">
         <button
           type="button"

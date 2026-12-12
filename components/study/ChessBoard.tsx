@@ -607,7 +607,7 @@ export default function ChessBoard({
         );
       })}
 
-      {/* ChessFlare On-Board Move Evaluation Heatmap Badges */}
+      {/* Engine score labels on squares (heatmap) */}
       {heatmapTags?.map((tag) => {
         const pos = getSquareStyle(tag.square);
         if (!pos) return null;

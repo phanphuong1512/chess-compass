@@ -330,7 +330,7 @@ export default function OpponentScoutPanel({
         </div>
       )}
 
-      {/* Search Form (ChessFlare OpponentPanel pattern) */}
+      {/* Search form */}
       {(showSearchForm || !sample) && (
         <form
           onSubmit={handleSubmit}

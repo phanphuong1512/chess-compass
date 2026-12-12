@@ -73,16 +73,16 @@ import {
   type RepertoireGap,
 } from '@/lib/chess/chessbookBuilder';
 import {
-  CHESSFLARE_ELO_RANGES,
+  ELO_RANGES,
   USER_ELO_STORAGE_KEY,
   DEFAULT_USER_ELO,
   buildUserEloRange,
   eloToChessbookBracket,
-  HEURISTIC_BADGE_META,
-  enrichCandidatesWithChessFlareMetrics,
+  MOVE_BADGES,
+  enrichCandidates,
   analyzeMoveHeuristics,
-  type ChessFlareBadgeId,
-} from '@/lib/chess/chessflareHeuristics';
+  type MoveBadgeId,
+} from '@/lib/chess/moveInsights';
 import {
   normalizeFen4,
   type IndexedOpponentSample,
@@ -132,10 +132,10 @@ function formatCompactGames(n: number): string {
   return `${Math.round(n / 1000)}k`;
 }
 
-function HeuristicBadgePill({ badgeId, inline = false }: { badgeId: ChessFlareBadgeId | null; inline?: boolean }) {
+function HeuristicBadgePill({ badgeId, inline = false }: { badgeId: MoveBadgeId | null; inline?: boolean }) {
   const { t } = useI18n();
   if (!badgeId) return null;
-  const meta = HEURISTIC_BADGE_META[badgeId];
+  const meta = MOVE_BADGES[badgeId];
   if (!meta) return null;
   return (
     <span
@@ -244,7 +244,7 @@ export default function ChessbookBuilderPanel({
 
   const activeBucket = useMemo(() => {
     if (!selectedEloBucketId) return null;
-    return CHESSFLARE_ELO_RANGES.find((b) => b.id === selectedEloBucketId) ?? null;
+    return ELO_RANGES.find((b) => b.id === selectedEloBucketId) ?? null;
   }, [selectedEloBucketId]);
 
   const effectiveElo = activeBucket
@@ -257,11 +257,11 @@ export default function ChessbookBuilderPanel({
 
   const lichessRatings = useMemo(() => {
     if (activeBucket) return activeBucket.lichessRatings;
-    const closest = CHESSFLARE_ELO_RANGES.reduce((best, cur) => {
+    const closest = ELO_RANGES.reduce((best, cur) => {
       const midA = (best.minElo + best.maxElo) / 2;
       const midB = (cur.minElo + cur.maxElo) / 2;
       return Math.abs(midB - userElo) < Math.abs(midA - userElo) ? cur : best;
-    }, CHESSFLARE_ELO_RANGES[3]);
+    }, ELO_RANGES[3]);
     return closest.lichessRatings;
   }, [activeBucket, userElo]);
 
@@ -349,7 +349,7 @@ export default function ChessbookBuilderPanel({
   }, [currentFen, currentIncidence, repertoire.color, dag, repertoire.id, liveExplorer, ratingBracket, engineEval, bookVersion]);
 
   const candidateMoves = useMemo(() => {
-    return enrichCandidatesWithChessFlareMetrics(
+    return enrichCandidates(
       baseCandidates,
       currentFen,
       effectiveElo,
@@ -374,7 +374,7 @@ export default function ChessbookBuilderPanel({
     return generateMiddlegamePlans(currentFen, repertoire.color, t);
   }, [currentFen, repertoire.color, t]);
 
-  // Coach Position Suggestion from user's own imported games (ChessFlare CoachPositionSuggestion)
+  // Coach suggestion drawn from the user's own imported games
   const personalGameNovelty = useMemo(() => {
     if (typeof window === 'undefined' || isMyTurn) return null;
     try {
@@ -752,7 +752,7 @@ export default function ChessbookBuilderPanel({
   }
 
   // =========================================================================
-  // MODE: BUILDER TAB (Exact ChessFlare MostPlayedPanel + BuilderSourcePicker)
+  // MODE: BUILDER TAB (most played moves + source picker)
   // =========================================================================
   const myEloLabel = t('My Elo ({elo})', { elo: num(userElo) });
   const activePickerLabel = activeBucket
@@ -768,7 +768,7 @@ export default function ChessbookBuilderPanel({
 
   return (
     <div className="flex flex-col gap-3 text-fg">
-      {/* 1. Dynamic Context Headline (ChessFlare MostPlayedPanel) */}
+      {/* 1. Context headline */}
       <div className="space-y-2">
         <p className="text-xs font-bold text-fg px-0.5">{builderHeadline}</p>
 
@@ -867,9 +867,9 @@ export default function ChessbookBuilderPanel({
                 </p>
               </div>
 
-              {/* 6 ChessFlare Elo Range Grid */}
+              {/* Rating range grid */}
               <div className="grid grid-cols-3 gap-1.5">
-                {CHESSFLARE_ELO_RANGES.map((b) => {
+                {ELO_RANGES.map((b) => {
                   const isSel = selectedEloBucketId === b.id;
                   return (
                     <button
@@ -917,7 +917,7 @@ export default function ChessbookBuilderPanel({
         </div>
       </div>
 
-      {/* 2. Personal Coach Novelty Banner (ChessFlare CoachPositionSuggestion) */}
+      {/* 2. Coach suggestion banner */}
       {personalGameNovelty && (
         <button
           type="button"
@@ -949,7 +949,7 @@ export default function ChessbookBuilderPanel({
         </button>
       )}
 
-      {/* 3. ChessFlare 4-Column Candidate Moves Table */}
+      {/* 3. Candidate moves table */}
       <div className="rounded-xl border border-fg/10 bg-canvas/80 overflow-hidden">
         {isMyTurn ? (
           /* USER TURN: Move | Played % | Eval | Winrate */
@@ -960,7 +960,7 @@ export default function ChessbookBuilderPanel({
             <span className="text-center">{t('Winrate')}</span>
           </div>
         ) : (
-          /* OPPONENT TURN: Move | Games | Probability | Coverage (Matches Screenshot!) */
+          /* OPPONENT TURN: Move | Games | Probability | Coverage  */
           <div className="grid grid-cols-[minmax(0,1fr)_58px_54px_48px] sm:grid-cols-[minmax(0,1fr)_64px_62px_58px] gap-1 px-2.5 py-2 border-b border-fg/[0.06] text-2xs font-bold text-fg-2 bg-fg/[0.02]">
             <span>{t('Move')}</span>
             <span className="text-left">{t('Games')}</span>

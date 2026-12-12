@@ -128,11 +128,11 @@ import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfish
 import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import {
   computeHeatmapSquares,
-  enrichCandidatesWithChessFlareMetrics,
+  enrichCandidates,
   DEFAULT_USER_ELO,
   USER_ELO_STORAGE_KEY,
   eloToChessbookBracket,
-} from '@/lib/chess/chessflareHeuristics';
+} from '@/lib/chess/moveInsights';
 import { rankPositionMoves } from '@/lib/chess/chessbookBuilder';
 import {
   BUILDER_ARROW_OPTIONS_KEY,
@@ -266,7 +266,7 @@ export default function StudyWorkspace() {
   /** Side chosen for one branch in the chapters panel; null = the repertoire's side. */
   const [trainingSide, setTrainingSide] = useState<'white' | 'black' | null>(null);
 
-  // ChessFlare Screener Workspace state
+  // Builder workspace state
   const [chaptersOpen, setChaptersOpen] = useState(true);
   const [bottomDockOpen, setBottomDockOpen] = useState(true);
   const [heatmapEnabled, setHeatmapEnabled] = useState(false);
@@ -463,7 +463,7 @@ export default function StudyWorkspace() {
       eloToChessbookBracket(elo),
       effectiveEngineEval
     );
-    return enrichCandidatesWithChessFlareMetrics(
+    return enrichCandidates(
       base,
       currentFen,
       elo,
@@ -599,7 +599,7 @@ export default function StudyWorkspace() {
     [boardPathFens]
   );
 
-  // ChessFlare On-Board Heatmap Tags (only computed when heatmapEnabled === true)
+  // Engine score labels on the board (only computed when heatmapEnabled === true)
   const boardHeatmapTags = useMemo(() => {
     if (!heatmapEnabled) return null;
     return computeHeatmapSquares(
@@ -2262,7 +2262,7 @@ export default function StudyWorkspace() {
                           </button>
                         )}
                       </div>
-                      {/* EvalBar + ChessBoard + ChessFlare Vertical Floating Board Controls */}
+                      {/* EvalBar + ChessBoard + vertical board controls */}
                       <div className="flex items-stretch gap-2 min-w-0">
                         <div className="w-5 sm:w-6 shrink-0 rounded-lg overflow-hidden bg-fg/5 border border-fg/10">
                           <EvalBar score={effectiveEngineScore} orientation={orientation} />
@@ -2286,7 +2286,7 @@ export default function StudyWorkspace() {
                           />
                         </div>
 
-                        {/* ChessFlare Floating Vertical Action Icons beside Board */}
+                        {/* Action icons beside the board */}
                         <div className="flex flex-col gap-1.5 shrink-0 pt-1">
                           <button
                             type="button"
@@ -2393,7 +2393,7 @@ export default function StudyWorkspace() {
                   )}
                 </div>
 
-                {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}
+                {/* Pane 4 (Right): Live SF 19 NNUE Bar + tabs (Builder | Opponent | Comments | Explorer | Info) */}
                 <div
                   className="relative w-full lg:w-[var(--right-w)] shrink-0 border-t lg:border-t-0 lg:border-l border-fg/[0.08] bg-surface flex flex-col min-h-[520px] lg:min-h-0 lg:h-full"
                   style={{ '--right-w': `${panelSizes.right}px` } as React.CSSProperties}

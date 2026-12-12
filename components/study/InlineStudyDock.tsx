@@ -18,7 +18,7 @@ import type { ChessColor, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { localizeComment } from '@/lib/chess/library/localize';
 import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
-import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
+import type { EnrichedCandidate } from '@/lib/chess/moveInsights';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
 import { GraphMoveHoverCard, GraphMoveMenu, type GraphMoveInfo } from './GraphMoveCard';
@@ -34,7 +34,7 @@ interface InlineStudyDockProps {
   currentMoveIndex: number;
   targetGames?: number;
   ratingBracket?: string;
-  candidateMoves?: ChessFlareEnrichedCandidate[];
+  candidateMoves?: EnrichedCandidate[];
   collapsed: boolean;
   onToggleCollapse: () => void;
   onJumpToMoveIndex: (idx: number) => void;
@@ -438,7 +438,7 @@ export default function InlineStudyDock({
                     height: graphLayout.height,
                   }}
                 >
-                  {/* Subtle Alternating Vertical Ply Columns (ChessFlare Screenshot) */}
+                  {/* Alternating ply columns */}
                   {Array.from({ length: graphLayout.maxCol + 1 }).map((_, colIdx) => (
                     <div
                       key={`col-${colIdx}`}
@@ -543,7 +543,7 @@ export default function InlineStudyDock({
                 </div>
               </div>
 
-              {/* Bottom Candidate Reply Quick Chips (ChessFlare `c5 | d6 | f6` bar) */}
+              {/* Quick chips for candidate replies */}
               {bottomReplyChips.length > 0 && (
                 <div className="px-3 py-1.5 border-t border-fg/[0.06] bg-surface flex items-center justify-center gap-1.5 overflow-x-auto shrink-0">
                   <Sparkles className="h-3 w-3 text-ink shrink-0" />
@@ -575,7 +575,7 @@ export default function InlineStudyDock({
               )}
             </>
           ) : (
-            /* READING TAB (ChessFlare 2-column `# | White | Black` PGN table) */
+            /* READING TAB (two-column move table) */
             <div className="flex-1 overflow-y-auto bg-canvas/60">
               {readingRows.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-xs text-fg-3">

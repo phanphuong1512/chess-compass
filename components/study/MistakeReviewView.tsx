@@ -24,7 +24,7 @@ import ChessBoard from '@/components/study/ChessBoard';
 import LiveEngineBar from '@/components/study/LiveEngineBar';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { loadMyName } from '@/components/study/useOpponentDossier';
-import { analyzeMoveHeuristics } from '@/lib/chess/chessflareHeuristics';
+import { analyzeMoveHeuristics } from '@/lib/chess/moveInsights';
 import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
 import { collectMistakes, hasEvals, type PlayerMistake } from '@/lib/chess/mistakes';
 import { type IndexedOpponentSample, type PlyEval } from '@/lib/chess/opponentScout';

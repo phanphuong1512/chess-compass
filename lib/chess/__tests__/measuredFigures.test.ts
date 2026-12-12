@@ -6,8 +6,8 @@ import { rankPositionMoves } from '../chessbookBuilder';
 import {
   analyzeMoveHeuristics,
   computeHeatmapSquares,
-  enrichCandidatesWithChessFlareMetrics,
-} from '../chessflareHeuristics';
+  enrichCandidates,
+} from '../moveInsights';
 import type { PositionEngineEval } from '../stockfish';
 
 // A position far outside any opening book.
@@ -56,7 +56,7 @@ test('out of book with the engine: only engine lines become candidates', () => {
   const list = rankPositionMoves(OUT_OF_BOOK, 0, 'white', dag, 'rep', null, '1600-1800', engine);
   assert.deepEqual(list.map((m) => m.san).sort(), ['a3', 'h3']);
 
-  const enriched = enrichCandidatesWithChessFlareMetrics(list, OUT_OF_BOOK, 1800, dag, 'rep', 'white', engine, null);
+  const enriched = enrichCandidates(list, OUT_OF_BOOK, 1800, dag, 'rep', 'white', engine, null);
   for (const m of enriched) assert.equal(m.humanProbabilityPct, null);
   assert.equal(enriched.find((m) => m.san === 'a3')?.heuristic.quality, 'best');
   assert.equal(enriched.find((m) => m.san === 'h3')?.heuristic.quality, 'good');
@@ -65,7 +65,7 @@ test('out of book with the engine: only engine lines become candidates', () => {
 test('probability is the share of games among the listed moves', () => {
   const dag = new RepertoireDAG();
   const list = rankPositionMoves(STARTING_FEN, 1, 'black', dag, 'rep', explorer, '1600-1800', null);
-  const enriched = enrichCandidatesWithChessFlareMetrics(list, STARTING_FEN, 1800, dag, 'rep', 'black', null, explorer);
+  const enriched = enrichCandidates(list, STARTING_FEN, 1800, dag, 'rep', 'black', null, explorer);
   assert.equal(enriched.find((m) => m.san === 'e4')?.humanProbabilityPct, 70);
   assert.equal(enriched.find((m) => m.san === 'd4')?.humanProbabilityPct, 30);
 });
