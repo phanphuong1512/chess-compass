@@ -29,17 +29,16 @@ export interface Plan {
 export const LIFETIME_EXPIRES_AT = Date.UTC(9999, 11, 31);
 
 /**
- * Owner's pricing (2026-12-11): 6 months cost 5 and 12 months cost 10 at 20k a month; lifetime 300k.
- * The 1-month plan itself is 19k (list 59k), set by the owner on 2026-12-12.
- * Owner (2026-12-12): every price 1k lower (18k, 99k, 199k, 299k) so each reads as a step cheaper.
+ * Owner (2026-12-12): launch prices 29k / 129k / 229k / 599k for the first LAUNCH_SLOTS buyers;
+ * list prices 49k / 199k / 349k / 899k, charged after that. Lifetime is about 2.5 years of the yearly plan.
  */
-export const MONTHLY_PRICE = 20_000;
+export const MONTHLY_PRICE = 29_000;
 
 export const PLANS: Readonly<Record<PlanId, Plan>> = {
-  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 18_000, listAmount: 59_000, durationDays: 30, months: 1 },
-  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: MONTHLY_PRICE * 5 - 1_000, listAmount: 999_000, durationDays: 180, months: 6 },
-  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: MONTHLY_PRICE * 10 - 1_000, listAmount: 1_999_000, durationDays: 365, months: 12 },
-  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 299_000, listAmount: 4_990_000, durationDays: null, months: null },
+  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 29_000, listAmount: 49_000, durationDays: 30, months: 1 },
+  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: 129_000, listAmount: 199_000, durationDays: 180, months: 6 },
+  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: 229_000, listAmount: 349_000, durationDays: 365, months: 12 },
+  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 599_000, listAmount: 899_000, durationDays: null, months: null },
 };
 
 /** Owner (2026-12-11): the launch price holds for the first 50 paying users, then the list price applies. */
@@ -96,10 +95,10 @@ export function savingPercent(plan: Pick<Plan, 'amount' | 'months'>, monthly = M
   return Math.floor(((full - plan.amount) / full) * 100);
 }
 
-/** Months given free: 6 months cost 5, so 1 is free. */
+/** Months given free: the plan costs less than this many fewer months at the monthly price (129k < 5 × 29k, so 1). */
 export function freeMonths(plan: Pick<Plan, 'amount' | 'months'>, monthly = MONTHLY_PRICE): number {
   if (!plan.months) return 0;
-  return Math.max(0, plan.months - Math.round(plan.amount / monthly));
+  return Math.max(0, plan.months - Math.ceil(plan.amount / monthly));
 }
 
 export interface Limits {
