@@ -50,6 +50,7 @@ import {
   Search as SearchIcon,
   Upload,
   Download,
+  MoveUpRight,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from 'next/link';
@@ -2308,12 +2309,15 @@ export default function StudyWorkspace() {
 
                       {/* Arrow Layer Options Bar */}
                       <div className="flex flex-wrap items-center justify-between gap-1.5 px-1 pt-0.5 text-2xs">
-                        <div className="flex flex-wrap items-center gap-1">
-                          <span className="text-fg-3 mr-1">{t('Arrows:')}</span>
+                        {/* One row always: chips shrink their padding and the row scrolls sideways only if the board is very narrow. */}
+                        <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+                          <span className="mr-0.5 shrink-0 text-fg-3" title={t('Board arrows')} aria-label={t('Board arrows')}>
+                            <MoveUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
                           {([
-                            { key: 'showRepertoire', label: t('Repertoire'), dot: 'bg-win', needsEngine: false },
-                            { key: 'showMostPopular', label: t('Most popular'), dot: 'bg-warn', needsEngine: true },
-                            { key: 'showBestWinRate', label: t('Highest win%'), dot: 'bg-[#A855F7]', needsEngine: true },
+                            { key: 'showRepertoire', label: t('In repertoire'), dot: 'bg-win', needsEngine: false },
+                            { key: 'showMostPopular', label: t('Popular'), dot: 'bg-warn', needsEngine: true },
+                            { key: 'showBestWinRate', label: t('Wins most'), dot: 'bg-[#A855F7]', needsEngine: true },
                             { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]', needsEngine: true },
                           ] as const).map((item) => {
                             const active = arrowOptions[item.key];
@@ -2329,7 +2333,8 @@ export default function StudyWorkspace() {
                                     : undefined
                                 }
                                 onClick={() => toggleArrowOption(item.key)}
-                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                                aria-label={t('Arrows:') + ' ' + item.label}
+                                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 font-medium transition-colors cursor-pointer ${
                                   active
                                     ? 'border-line-strong bg-surface text-fg'
                                     : 'border-transparent bg-sunken/70 text-fg-3 hover:text-fg-2'
