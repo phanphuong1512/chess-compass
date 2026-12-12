@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { tk } from '@/lib/i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
@@ -17,6 +18,7 @@ import {
 import MiniBoard from './MiniBoard';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import FilterMenu from '@/components/ui/FilterMenu';
+import { LEAGUE_PIECE_SVG } from '@/components/icons/leaguePieceSvg';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
 import {
@@ -137,27 +139,41 @@ const GROUP_DOT_COLOR: Record<OpeningGroup, string> = {
   flank: 'bg-[#c99832]',
 };
 
-function DifficultyDiamonds({ level, inverted = false }: { level: 1 | 2 | 3; inverted?: boolean }) {
+/**
+ * Book-cover colours per opening group, in the same hues as the group dots: the cover, its darker
+ * spine, and the board squares tinted to match (fed to the board through its CSS variables).
+ */
+const COVER: Record<OpeningGroup, { cover: string; spine: string; light: string; dark: string }> = {
+  open: { cover: '#bb5640', spine: '#953f2d', light: '#f7e2d9', dark: '#dc9682' },
+  'semi-open': { cover: '#24806f', spine: '#195f53', light: '#e0f1ed', dark: '#84c0b4' },
+  closed: { cover: '#4069a8', spine: '#2e4e80', light: '#e0e8f4', dark: '#93abd2' },
+  flank: { cover: '#c48d2c', spine: '#976a1d', light: '#f8edd4', dark: '#e0b86f' },
+};
+
+/** Difficulty as a piece: pawn for beginner, knight for intermediate, queen for advanced. */
+const LEVEL_PIECE = { 1: 'pawn', 2: 'knight', 3: 'queen' } as const;
+
+function DifficultyPiece({
+  level,
+  size = 16,
+  fill = 'var(--fg)',
+  line = 'var(--canvas)',
+}: {
+  level: 1 | 2 | 3;
+  size?: number;
+  fill?: string;
+  line?: string;
+}) {
   return (
-    <span className="inline-flex items-center gap-[3px]" aria-hidden="true">
-      {[1, 2, 3].map((idx) => {
-        const filled = idx <= level;
-        return (
-          <span
-            key={idx}
-            className={`h-[7px] w-[7px] rotate-45 rounded-[1px] ${
-              filled
-                ? inverted
-                  ? 'bg-canvas'
-                  : 'bg-fg'
-                : inverted
-                  ? 'border border-canvas/45'
-                  : 'border border-fg-3/50'
-            }`}
-          />
-        );
-      })}
-    </span>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 45 45"
+      aria-hidden="true"
+      className="shrink-0"
+      style={{ ['--piece-fill' as string]: fill, ['--piece-line' as string]: line }}
+      dangerouslySetInnerHTML={{ __html: LEAGUE_PIECE_SVG[LEVEL_PIECE[level]] }}
+    />
   );
 }
 
@@ -248,9 +264,9 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
             value={difficulty}
             onChange={setDifficulty}
             options={[
-              { id: 'beginner', label: t('Beginner'), icon: <DifficultyDiamonds level={1} /> },
-              { id: 'intermediate', label: t('Intermediate'), icon: <DifficultyDiamonds level={2} /> },
-              { id: 'advanced', label: t('Advanced'), icon: <DifficultyDiamonds level={3} /> },
+              { id: 'beginner', label: t('Beginner'), icon: <DifficultyPiece level={1} /> },
+              { id: 'intermediate', label: t('Intermediate'), icon: <DifficultyPiece level={2} /> },
+              { id: 'advanced', label: t('Advanced'), icon: <DifficultyPiece level={3} /> },
             ]}
           />
 
@@ -296,7 +312,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
       {hasActiveFilter ? (
         matches.length > 0 ? (
           // From sm up, the same tile width as the rows of the unfiltered view, so filtering never resizes the cards.
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,196px)]">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,212px)]">
             {matches.map((c) => (
               <CourseTile key={c.id} course={c} imported={imported.has(c.id)} onOpen={onOpen} />
             ))}
@@ -379,7 +395,7 @@ function CourseRow({
         className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {courses.map((c) => (
-          <div key={c.id} className="w-[168px] shrink-0 snap-start sm:w-[196px]">
+          <div key={c.id} className="w-[172px] shrink-0 snap-start sm:w-[212px]">
             <CourseTile course={c} imported={imported.has(c.id)} onOpen={onOpen} />
           </div>
         ))}
@@ -398,38 +414,76 @@ function SideBadge({ color }: { color: 'white' | 'black' }) {
   );
 }
 
+const LEVEL_LABEL = { 1: tk('Beginner'), 2: tk('Intermediate'), 3: tk('Advanced') } as const;
+const GROUP_LABEL: Record<OpeningGroup, string> = {
+  open: tk('Open games'),
+  'semi-open': tk('Semi-open'),
+  closed: tk('Closed games'),
+  flank: tk('Flank openings'),
+};
+
+/** A course as a book: coloured cover by opening group, spine on the left, the diagram, a title label. */
 function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; imported: boolean; onOpen: (id: string) => void }) {
   const { t, tp } = useI18n();
   const { fen, lastMove } = useMemo(() => diagram(course), [course]);
   const level = difficultyLevel(difficultyOf(course));
   const group = openingGroupOf(course);
+  const c = COVER[group];
 
   return (
-    <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-ink/50">
-      <div className="pointer-events-none relative overflow-hidden rounded-lg bg-sunken">
-        <MiniBoard fluid fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
+    <article className="group relative flex h-full flex-col">
+      <div
+        className="relative rounded-[4px_10px_10px_4px] pb-2.5 pl-[18px] pr-2.5 pt-2.5 shadow-[0_8px_18px_-10px_rgba(0,0,0,0.55)] transition-transform duration-200 group-hover:-translate-y-1 group-focus-within:-translate-y-1"
+        style={{
+          backgroundColor: c.cover,
+          ['--board-light' as string]: c.light,
+          ['--board-dark' as string]: c.dark,
+        }}
+      >
+        {/* Spine and its hinge line. */}
+        <span className="absolute inset-y-0 left-0 w-2.5 rounded-l-[4px]" style={{ backgroundColor: c.spine }} aria-hidden="true" />
+        <span className="absolute inset-y-0 left-2.5 w-px bg-white/15" aria-hidden="true" />
+
+        <div className="pointer-events-none rounded-md p-1" style={{ backgroundColor: c.spine }}>
+          <MiniBoard fluid fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
+        </div>
+
+        <div className="mt-2.5 rounded-md bg-[#fbfaf6] px-2.5 py-2 text-[#22201c]">
+          <h3 className="line-clamp-2 min-h-[2.5em] font-narrow text-[15px] font-bold leading-tight">
+            <button
+              type="button"
+              onClick={() => onOpen(course.id)}
+              className="text-left after:absolute after:inset-0 after:rounded-[10px] focus-visible:outline-none group-focus-within:underline"
+            >
+              {course.title}
+            </button>
+          </h3>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-[#4a463f]">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${course.color === 'white' ? 'border-[1.5px] border-[#4a463f] bg-white' : 'bg-[#22201c]'}`}
+                aria-hidden="true"
+              />
+              {course.color === 'white' ? t('White') : t('Black')}
+            </span>
+            <span title={t(LEVEL_LABEL[level])}>
+              <DifficultyPiece level={level} size={20} fill={c.cover} line={c.spine} />
+            </span>
+          </div>
+        </div>
       </div>
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <SideBadge color={course.color} />
-        <span className="inline-flex items-center gap-1.5">
-          <span className={`h-2 w-2 rounded-full ${GROUP_DOT_COLOR[group]}`} aria-hidden="true" />
-          <DifficultyDiamonds level={level} />
-        </span>
-      </div>
-      <h3 className="mt-1.5 text-sm font-semibold leading-snug text-fg">
-        <button
-          type="button"
-          onClick={() => onOpen(course.id)}
-          className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none group-focus-within:underline"
-        >
-          {course.title}
-        </button>
-      </h3>
-      <p className="mt-0.5 truncate text-xs tabular-nums text-fg-3">{course.moves}</p>
-      <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-        <p className="text-xs tabular-nums text-fg-2">
-          {tp(course.chapters.length, '{n} chapter', '{n} chapters')} · {tp(course.lines, '{n} line', '{n} lines')}
-        </p>
+
+      <div className="mt-2.5 flex items-start justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-xs">
+            <span className="font-bold text-fg">{t(GROUP_LABEL[group])}</span>
+            <span className="h-3 w-px bg-line-strong" aria-hidden="true" />
+            <span className="text-fg-2">{t(LEVEL_LABEL[level])}</span>
+          </p>
+          <p className="mt-0.5 text-xs tabular-nums text-fg-3">
+            {tp(course.chapters.length, '{n} chapter', '{n} chapters')} · {tp(course.lines, '{n} line', '{n} lines')}
+          </p>
+        </div>
         {imported && (
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-win text-surface" title={t('In your repertoires')}>
             <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label={t('In your repertoires')} />
