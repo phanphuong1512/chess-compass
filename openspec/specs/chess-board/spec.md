@@ -58,3 +58,10 @@ The vertical eval bar's score SHALL stay inside the bar: one decimal below 10 pa
 #### Scenario: Small advantage
 - **WHEN** the engine scores the position +0.23
 - **THEN** the bar shows "+0.2" without spilling past its edges
+
+### Requirement: Resizable workspace panels
+The repertoire board screen SHALL let the user drag the borders of the chapters panel, the side panel and the bottom panel to resize them, each border showing a six-dot grip. Sizes SHALL stay within limits, reset on double-click, and be kept on the device.
+
+#### Scenario: Make the bottom panel taller
+- **WHEN** the user drags the grip above the bottom panel up by 100px
+- **THEN** the panel grows by 100px, the board shrinks to fit, and the size is the same after a reload

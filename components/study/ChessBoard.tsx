@@ -446,7 +446,7 @@ export default function ChessBoard({
   return (
     <div ref={outerRef} className="w-full min-w-0">
     <div
-      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} select-none overflow-hidden rounded-lg bg-raised shadow-lg ring-1 ring-fg/10 transition-opacity duration-200 ${
+      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} select-none overflow-hidden transition-opacity duration-200 ${
         size ? '' : 'aspect-square w-full'
       } ${dimmed ? 'opacity-80' : ''}`}
       style={size ? { width: size, height: size } : { maxWidth: maxSize }}

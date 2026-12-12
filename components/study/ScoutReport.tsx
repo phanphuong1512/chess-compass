@@ -46,6 +46,8 @@ type MoveInput = Array<{ fromFen: string; toFen: string; san: string; uci: strin
 const START4 = normalizeFen4('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
 
 export interface ScoutReportProps {
+  /** Shown as the bottom strip of the player card (the "play their Twin" banner). */
+  twinSlot?: React.ReactNode;
   sample: IndexedOpponentSample;
   games: OpponentGameSummary[];
   dossier: OpponentDossier;
@@ -1071,7 +1073,8 @@ export default function ScoutReport(props: ScoutReportProps) {
 
   return (
     <div className="space-y-4">
-      <div className="grid overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-2 lg:divide-x lg:divide-line">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-line">
         <PlayerCardPanel
           sample={sample}
           games={games}
@@ -1083,6 +1086,8 @@ export default function ScoutReport(props: ScoutReportProps) {
         <div className="border-t border-line lg:border-t-0">
           <PredictabilityPanel d={d} />
         </div>
+      </div>
+      {props.twinSlot && <div className="border-t border-line">{props.twinSlot}</div>}
       </div>
 
       {props.filtersOpen && props.filtersSlot}

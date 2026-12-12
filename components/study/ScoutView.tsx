@@ -308,8 +308,8 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           {progressLine}
           {limitNote}
           {errorBox}
-          <TwinBanner sample={sample} games={games} />
           <ScoutReport
+            twinSlot={<TwinBanner sample={sample} games={games} attached />}
             sample={sample}
             games={games}
             dossier={dossier}

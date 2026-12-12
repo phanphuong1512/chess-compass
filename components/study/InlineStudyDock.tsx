@@ -42,6 +42,8 @@ interface InlineStudyDockProps {
   onDeleteMove?: (edge: RepertoireEdge) => void | Promise<void>;
   onPromoteMove?: (edge: RepertoireEdge) => void | Promise<void>;
   onHoverMove?: (uci: string | null) => void;
+  /** Height of the open dock's body in px (the user drags it). */
+  bodyHeight?: number;
 }
 
 interface CompactTreeNode {
@@ -92,6 +94,7 @@ export default function InlineStudyDock({
   onDeleteMove,
   onPromoteMove,
   onHoverMove,
+  bodyHeight = 196,
 }: InlineStudyDockProps) {
   const { t, tp } = useI18n();
   const [dockTab, setDockTab] = useState<'graph' | 'reading'>('graph');
@@ -420,7 +423,7 @@ export default function InlineStudyDock({
 
       {/* Body */}
       {!collapsed && (
-        <div className="relative h-[196px] flex flex-col min-h-0">
+        <div className="relative flex flex-col min-h-0" style={{ height: bodyHeight }}>
           {dockTab === 'graph' ? (
             <>
               <div

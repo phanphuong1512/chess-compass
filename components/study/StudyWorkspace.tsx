@@ -1,7 +1,9 @@
 'use client';
 
 import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import PanelResizer from '@/components/study/PanelResizer';
+import { PANEL_DEFAULTS, PANEL_SIZES_KEY, clampPanel, parsePanelSizes, type PanelSizes } from '@/lib/ui/panelSizes';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
 import ActionToast, { type ActionToastData } from '@/components/study/ActionToast';
@@ -231,6 +233,29 @@ export default function StudyWorkspace() {
   const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'info'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
   const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
+  // Draggable panel sizes of the repertoire screen, kept in this browser.
+  const [panelSizes, setPanelSizes] = useState<PanelSizes>(PANEL_DEFAULTS);
+  const panelDragStart = useRef<PanelSizes>(PANEL_DEFAULTS);
+  useEffect(() => {
+    setPanelSizes(parsePanelSizes(localStorage.getItem(PANEL_SIZES_KEY)));
+  }, []);
+  const setPanel = useCallback((key: keyof PanelSizes, px: number) => {
+    setPanelSizes((prev) => {
+      const next = { ...prev, [key]: clampPanel(key, px) };
+      try {
+        localStorage.setItem(PANEL_SIZES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+  const resizerFor = (key: keyof PanelSizes, sign: 1 | -1) => ({
+    onStart: () => {
+      panelDragStart.current = panelSizes;
+    },
+    onResize: (travel: number) => setPanel(key, panelDragStart.current[key] + sign * travel),
+    onReset: () => setPanel(key, PANEL_DEFAULTS[key]),
+    onStep: (d: number) => setPanel(key, panelSizes[key] + sign * d),
+  });
   /** Side chosen for one branch in the chapters panel; null = the repertoire's side. */
   const [trainingSide, setTrainingSide] = useState<'white' | 'black' | null>(null);
 
@@ -2057,7 +2082,9 @@ export default function StudyWorkspace() {
               <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">
                 {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn this study" CTA */}
                 {!isMobile && chaptersOpen && (
-                  <div className="hidden lg:block w-[240px] xl:w-[252px] shrink-0 h-full overflow-hidden">
+                  <div className="relative hidden lg:block shrink-0 h-full" style={{ width: panelSizes.left }}>
+                    <PanelResizer axis="x" edge="right" label={t('Resize the chapters panel')} {...resizerFor('left', 1)} />
+                    <div className="h-full overflow-hidden">
                     <StudyChaptersSidebar
                       repertoire={activeRepertoire}
                       allEdges={allEdges}
@@ -2072,6 +2099,7 @@ export default function StudyWorkspace() {
                       onDeleteMove={handleDeleteMove}
                       onCollapse={() => setChaptersOpen(false)}
                     />
+                    </div>
                   </div>
                 )}
 
@@ -2329,8 +2357,10 @@ export default function StudyWorkspace() {
 
                   {/* Center-Bottom Docked Reading | Graph + Next line to prepare */}
                   {!isMobile && (
-                  <div className="hidden md:block">
+                  <div className="relative hidden md:block">
+                    {bottomDockOpen && <PanelResizer axis="y" edge="top" label={t('Resize the bottom panel')} {...resizerFor('dock', -1)} />}
                     <InlineStudyDock
+                      bodyHeight={panelSizes.dock}
                       dag={dag}
                       repertoireId={activeRepertoire.id}
                       repertoireColor={activeRepertoire.color}
@@ -2358,7 +2388,13 @@ export default function StudyWorkspace() {
                 </div>
 
                 {/* Pane 4 (Right): Live SF 19 NNUE Bar + ChessFlare Tabs (Builder | Opponent | Comments | Explorer | Info) */}
-                <div className="w-full lg:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-fg/[0.08] bg-surface flex flex-col min-h-[520px] lg:min-h-0 lg:h-full">
+                <div
+                  className="relative w-full lg:w-[var(--right-w)] shrink-0 border-t lg:border-t-0 lg:border-l border-fg/[0.08] bg-surface flex flex-col min-h-[520px] lg:min-h-0 lg:h-full"
+                  style={{ '--right-w': `${panelSizes.right}px` } as React.CSSProperties}
+                >
+                  <div className="hidden lg:contents">
+                    <PanelResizer axis="x" edge="left" label={t('Resize the side panel')} {...resizerFor('right', -1)} />
+                  </div>
                   {/* Live Stockfish 19 NNUE + Lichess cloud eval bar */}
                   <LiveEngineBar
                     engine={liveEngine}

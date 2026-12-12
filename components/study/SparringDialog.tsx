@@ -166,7 +166,7 @@ export default function SparringDialog({ setup, onClose }: { setup: SparringSetu
 
   return (
     <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-scrim p-3 backdrop-blur-sm sm:items-center sm:p-6">
-      <div role="dialog" aria-modal="true" aria-labelledby="sparring-title" className="relative w-full max-w-[1100px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="sparring-title" className="relative w-full max-w-[1320px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
         <div className="flex items-start gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <h2 id="sparring-title" className="truncate font-narrow text-lg font-bold text-fg">{setup.title}</h2>
@@ -177,10 +177,11 @@ export default function SparringDialog({ setup, onClose }: { setup: SparringSetu
           </button>
         </div>
 
-        <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="mx-auto w-full max-w-[620px]">
+        <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          {/* The board takes all the height the screen allows. */}
+          <div className="mx-auto w-full">
             <ChessBoard
-              fitViewport={40}
+              fitViewport={28}
               fen={fen}
               orientation={setup.userColor}
               lastMove={lastMove}
