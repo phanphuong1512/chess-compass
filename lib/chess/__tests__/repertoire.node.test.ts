@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, normalizeFen } from '../dag';
 import {
   calculateRetrievability,
-  calculateInterval,
   createCard,
   scheduleReview,
   predictIntervals,
@@ -69,10 +68,9 @@ test('FSRS-6 calculates retrievability with power-law forgetting curve', () => {
   // Day 0: 100% retrievability
   assert.equal(calculateRetrievability(0, stability), 1);
 
-  // Day 10 (t = S): (1 + 0.2346 * 1)^(-2.0) ≈ 0.656
+  // By FSRS's definition, recall probability is 90% after exactly S days.
   const r10 = calculateRetrievability(10, stability);
-  assert.ok(r10 > 0.60);
-  assert.ok(r10 < 0.70);
+  assert.ok(Math.abs(r10 - 0.9) < 0.005, String(r10));
 
   // Day 30: retrievability drops significantly
   const r30 = calculateRetrievability(30, stability);

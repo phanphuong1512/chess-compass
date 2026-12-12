@@ -3666,7 +3666,6 @@ export const vi: Record<string, string> = {
   "Account name": "Tên tài khoản",
   "Saved in Settings → Connections. You can change it there any time.": "Được lưu trong Cài đặt → Kết nối. Bạn có thể đổi ở đó bất cứ lúc nào.",
   "Add your Lichess or Chess.com account and your games load here right away.": "Thêm tài khoản Lichess hoặc Chess.com, các ván của bạn sẽ được tải vào đây ngay.",
-  "About and credits": "Giới thiệu và ghi công",
   "The data, engine, software, art and fonts Chess Compass is built on, with their licences.": "Dữ liệu, engine, phần mềm, hình ảnh và phông chữ mà Chess Compass sử dụng, kèm giấy phép của từng phần.",
   "All sources and licences": "Tất cả nguồn và giấy phép",
   "Data": "Dữ liệu",
@@ -3734,4 +3733,6 @@ export const vi: Record<string, string> = {
   "Saving and syncing are under maintenance {when}.": "Hệ thống lưu và đồng bộ đang bảo trì {when}.",
   "Your repertoire, reviews and progress are safe but cannot load or save until then. These work as usual:": "Kho khai cuộc, lịch ôn và tiến độ của bạn vẫn an toàn nhưng tạm thời chưa tải hay lưu được. Trong lúc chờ, các phần sau vẫn dùng bình thường:",
   "Stop": "Dừng",
+  "The 1-3-7-14-30 day ladder and the review rules are our own; the adaptive mode uses the FSRS memory model through ts-fsrs.": "Thang ôn 1-3-7-14-30 ngày và các quy tắc ôn tập là của riêng trang; chế độ thích ứng dùng mô hình trí nhớ FSRS qua thư viện ts-fsrs.",
+  "FSRS memory model for the adaptive review schedule.": "Mô hình trí nhớ FSRS cho lịch ôn thích ứng.",
 };

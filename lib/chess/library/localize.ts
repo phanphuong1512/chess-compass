@@ -1,5 +1,5 @@
 import type { Locale } from '@/lib/i18n';
-import { COURSE_TEXT_VI, IDEA_VI } from './vi';
+import { COURSE_TEXT_VI, COURSE_TITLE_VI, IDEA_VI } from './vi';
 
 /** Added by scripts/library/build.ts after any idea on a node that transposes. */
 export const TRANSPOSITION_NOTE = 'Transposes to a position covered in another line of this course.';
@@ -16,6 +16,14 @@ export function courseText(
 ): { description: string; summary: string } {
   const vi = locale === 'vi' ? COURSE_TEXT_VI[course.id] : undefined;
   return vi ?? { description: course.description, summary: course.summary };
+}
+
+/**
+ * A course title for display. Opening names stay as they are; titles such as "White vs French"
+ * are translated. The English title stays the course's identity (repertoire names, family matching).
+ */
+export function courseTitle(course: { id: string; title: string }, locale: Locale): string {
+  return (locale === 'vi' && COURSE_TITLE_VI[course.id]) || course.title;
 }
 
 /** One PGN comment in Vietnamese, or null when part of it has no translation. */

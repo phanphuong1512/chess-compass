@@ -224,7 +224,7 @@ const TAB_TITLES: Record<StudyNavTab, string> = {
   profile: tk('My profile'),
   settings: tk('Settings'),
   pricing: tk('Premium'),
-  about: tk('About and credits'),
+  about: tk('About'),
 };
 
 export default function StudyWorkspace() {

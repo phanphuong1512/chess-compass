@@ -142,6 +142,12 @@ const SECTIONS: Section[] = [
       { name: 'Next.js', href: 'https://nextjs.org', role: tk('Web framework.'), licence: 'MIT' },
       { name: 'React', href: 'https://react.dev', role: tk('User interface.'), licence: 'MIT' },
       { name: 'Tailwind CSS', href: 'https://tailwindcss.com', role: tk('Styling.'), licence: 'MIT' },
+      {
+        name: 'ts-fsrs',
+        href: 'https://github.com/open-spaced-repetition/ts-fsrs',
+        role: tk('FSRS memory model for the adaptive review schedule.'),
+        licence: 'MIT',
+      },
       { name: 'Dexie.js', href: 'https://dexie.org', role: tk('Offline storage in your browser.'), licence: 'Apache-2.0' },
       { name: 'Framer Motion', href: 'https://motion.dev', role: tk('Animation.'), licence: 'MIT' },
       { name: 'jose', href: 'https://github.com/panva/jose', role: tk('Sign-in tokens.'), licence: 'MIT' },
@@ -174,7 +180,7 @@ const OWN_WORK: Array<[string, string]> = [
   ],
   [
     tk('Spaced repetition'),
-    tk('Reviews are scheduled with our own implementation of the open FSRS algorithm.'),
+    tk('The 1-3-7-14-30 day ladder and the review rules are our own; the adaptive mode uses the FSRS memory model through ts-fsrs.'),
   ],
 ];
 
@@ -194,7 +200,7 @@ export default function AboutView() {
   return (
     <div className="mx-auto max-w-3xl space-y-10 pb-6">
       <header className="space-y-3">
-        <h1 className="font-narrow text-2xl font-bold text-fg sm:text-3xl">{t('About and credits')}</h1>
+        <h1 className="font-narrow text-2xl font-bold text-fg sm:text-3xl">{t('About')}</h1>
         <p className="text-sm leading-relaxed text-fg-2">
           {t('Chess Compass helps you build an opening repertoire, remember it and see where your own games leave it. It stands on free data and free software from the chess community, listed here with their licences.')}
         </p>

@@ -20,7 +20,7 @@ import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import FilterMenu from '@/components/ui/FilterMenu';
 import { LEAGUE_PIECE_SVG } from '@/components/icons/leaguePieceSvg';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
-import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
+import { courseText, courseTitle, localizeCoursePgn } from '@/lib/chess/library/localize';
 import {
   difficultyLevel,
   difficultyOf,
@@ -201,7 +201,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
       filterLibraryCourses(
         MASTER_COURSES,
         { side, difficulty, group, query: searchTerm },
-        (c) => courseText(c, locale)
+        (c) => ({ ...courseText(c, locale), title: courseTitle(c, locale) })
       ),
     [side, difficulty, group, searchTerm, locale]
   );
@@ -388,7 +388,7 @@ function CourseRow({
       <div
         ref={scroller}
         onScroll={measure}
-        className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-1 -mt-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pt-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {courses.map((c) => (
           <div key={c.id} className="w-[172px] shrink-0 snap-start sm:w-[212px]">
@@ -424,7 +424,7 @@ const GROUP_LABEL: Record<OpeningGroup, string> = {
  * emblem at the foot. A green ribbon marks a course already in the user's repertoires.
  */
 function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; imported: boolean; onOpen: (id: string) => void }) {
-  const { t, tp } = useI18n();
+  const { t, tp, locale } = useI18n();
   const { fen, lastMove } = useMemo(() => diagram(course), [course]);
   const level = difficultyLevel(difficultyOf(course));
   const group = openingGroupOf(course);
@@ -458,7 +458,7 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
               onClick={() => onOpen(course.id)}
               className="text-left after:absolute after:inset-0 after:rounded-[9px] focus-visible:outline-none group-focus-within:underline"
             >
-              {course.title}
+              {courseTitle(course, locale)}
             </button>
           </h3>
           <div className="pointer-events-none mt-2.5 rounded-[4px] bg-white/10 p-[3px] ring-1 ring-white/35">
@@ -537,7 +537,7 @@ function CourseDetail({
           {t('Library')}
         </button>
         <ChevronRight className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
-        <span className="truncate font-semibold text-fg">{course.title}</span>
+        <span className="truncate font-semibold text-fg">{courseTitle(course, locale)}</span>
       </nav>
 
       <header className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:p-6">
@@ -549,7 +549,7 @@ function CourseDetail({
             <SideBadge color={course.color} />
             <span className="text-xs tabular-nums text-fg-3">{course.moves}</span>
           </div>
-          <h1 className="mt-2 font-narrow text-3xl font-bold leading-tight text-fg">{course.title}</h1>
+          <h1 className="mt-2 font-narrow text-3xl font-bold leading-tight text-fg">{courseTitle(course, locale)}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">{text.description}</p>
 
           <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">

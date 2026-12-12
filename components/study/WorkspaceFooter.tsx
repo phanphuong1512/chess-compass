@@ -25,7 +25,7 @@ export default function WorkspaceFooter({ gutter }: { gutter: string }) {
         </span>
         <nav aria-label={t('Footer')} className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link href="/about" className={LINK}>
-            {t('About and credits')}
+            {t('About')}
           </Link>
           <span className="text-fg-3">{t('Powered by')}</span>
           <a href="https://lichess.org" target="_blank" rel="noopener noreferrer" className={LINK}>
