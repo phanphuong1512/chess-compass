@@ -995,14 +995,13 @@ export default function ChessbookBuilderPanel({
                       <span className="font-extrabold text-sm text-fg shrink-0">
                         <SanMoveFigurine san={m.san} color={turnColor} size={13} />
                       </span>
-                      {m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />}
-                      {m.isBookMove && (
-                        <span
-                          className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
-                          title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Named opening (ECO) move')}
-                        >
-                          BOOK
+                      {/* A theory move shows the book icon only, in place of the quality icon (no extra BOOK label). */}
+                      {m.isBookMove ? (
+                        <span className="inline-flex shrink-0" title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Named opening (ECO) move')}>
+                          <ClassificationIcon classification="book" size={13} />
                         </span>
+                      ) : (
+                        m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />
                       )}
                     </div>
                     <p className="text-2xs text-fg-2 truncate leading-tight">
@@ -1110,14 +1109,13 @@ export default function ChessbookBuilderPanel({
                     >
                       <SanMoveFigurine san={m.san} color={turnColor} size={13} />
                     </span>
-                    {m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />}
-                    {m.isBookMove && (
-                      <span
-                        className="shrink-0 rounded bg-win/15 border border-win/30 px-1 py-0 text-2xs font-mono font-bold text-win"
-                        title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Theory move (ECO)')}
-                      >
-                        BOOK
+                    {/* A theory move shows the book icon only, in place of the quality icon (no extra BOOK label). */}
+                    {m.isBookMove ? (
+                      <span className="inline-flex shrink-0" title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Theory move (ECO)')}>
+                        <ClassificationIcon classification="book" size={13} />
                       </span>
+                    ) : (
+                      m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />
                     )}
                     {m.isSavedInRepertoire && m.savedEdge && (
                       <div className="ml-auto flex items-center gap-0.5 shrink-0">
