@@ -139,15 +139,16 @@ export default function RepertoireCard({
         <LevelProgressBar percent={stats.progressPercent} levels={stats.levels} totalLines={stats.totalLines} />
 
         {(toLearn > 0 || stats.dueCount > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          // One row whatever the counts: compact chips, and the to-learn chip gives way first.
+          <div className="flex min-w-0 flex-nowrap items-center gap-1">
             {toLearn > 0 && (
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-semibold text-fg tabular-nums">
-                <GraduationCap className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
-                {t('{n} to learn', { n: num(toLearn) })}
+              <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-canvas px-1.5 py-0.5 text-xs font-semibold text-fg tabular-nums">
+                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
+                <span className="truncate">{t('{n} to learn', { n: num(toLearn) })}</span>
               </span>
             )}
             {stats.dueCount > 0 && (
-              <span className="inline-flex items-center whitespace-nowrap rounded-md bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
+              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-ink/10 px-1.5 py-0.5 text-xs font-semibold text-ink tabular-nums">
                 {t('{n} due', { n: stats.dueCount })}
               </span>
             )}

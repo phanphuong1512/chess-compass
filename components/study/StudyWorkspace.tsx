@@ -1923,18 +1923,18 @@ export default function StudyWorkspace() {
               </button>
             ) : authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex items-center gap-2">
-                {/* 3-way View switcher: Board, Graph, Overview */}
+                {/* 3-way view switcher: Overview, Graph, Board (edit) */}
                 <div className="seg-track">
                   <button
                     type="button"
-                    onClick={() => setViewMode('board')}
+                    onClick={() => setViewMode('list')}
                     className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
-                      viewMode === 'board' ? 'seg-tab-active' : ''
+                      viewMode === 'list' ? 'seg-tab-active' : ''
                     }`}
-                    title={t('Interactive Board & Moves')}
+                    title={t('Chapters Overview')}
                   >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('Board')}</span>
+                    <List className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t('Overview')}</span>
                   </button>
                   <button
                     type="button"
@@ -1949,14 +1949,14 @@ export default function StudyWorkspace() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setViewMode('list')}
+                    onClick={() => setViewMode('board')}
                     className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
-                      viewMode === 'list' ? 'seg-tab-active' : ''
+                      viewMode === 'board' ? 'seg-tab-active' : ''
                     }`}
-                    title={t('Chapters Overview')}
+                    title={t('Interactive Board & Moves')}
                   >
-                    <List className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('Overview')}</span>
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t('Board')}</span>
                   </button>
                 </div>
 
@@ -2080,7 +2080,8 @@ export default function StudyWorkspace() {
                   setMoveHistory([]);
                   setCurrentMoveIndex(-1);
                   setScreenMode('repertoire');
-                  setViewMode('board');
+                  // Opening a repertoire from My repertoires starts on its overview; Board is one tap away.
+                  setViewMode('list');
                 }}
                 onOpenCreateModal={() => {
                   setNewRepertoireInitialMode('scratch');
