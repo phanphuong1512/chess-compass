@@ -11,7 +11,6 @@ import {
   Settings2,
   ExternalLink,
   ChevronDown,
-  Check,
   X,
   Trash2,
   Plus,
@@ -50,6 +49,7 @@ import { getGameReviewKey } from '@/lib/chess/gameReview';
 import ChessBoard from './ChessBoard';
 import GameReviewModal from './GameReviewModal';
 import CursorTip from './CursorTip';
+import TickBox from './TickBox';
 import { formatRatingDiff, ratingDiffOf, sideScore } from '@/lib/chess/gameResult';
 
 /** "12. Nf3" or "12...Nf6" for the 1-based half-move `ply`; "?" when unknown. */
@@ -492,7 +492,7 @@ export default function GamesDashboard({
                       selectedAccountId === 'all' ? 'bg-fg/5' : 'hover:bg-fg/5'
                     }`}
                   >
-                    <Check className={`h-4 w-4 shrink-0 text-ink ${selectedAccountId === 'all' ? '' : 'invisible'}`} aria-hidden="true" />
+                    <TickBox state={selectedAccountId === 'all' ? 'on' : 'off'} />
                     <span className="text-xs font-semibold text-fg">{t('All accounts')}</span>
                   </button>
 
@@ -515,7 +515,7 @@ export default function GamesDashboard({
                           title={t('Show only this account')}
                           className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
                         >
-                          <Check className={`h-4 w-4 shrink-0 text-ink ${selectedAccountId === acc.id ? '' : 'invisible'}`} aria-hidden="true" />
+                          <TickBox state={selectedAccountId === acc.id ? 'on' : 'off'} />
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken text-fg">
                             <PlatformLogo platform={acc.platform} size={14} />
                           </span>

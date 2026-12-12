@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, FileText, Loader2, Minus, Plus, RefreshCw, Trash2, Users } from 'lucide-react';
+import { AlertCircle, FileText, Loader2, Plus, RefreshCw, Trash2, Users } from 'lucide-react';
+import TickBox from './TickBox';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { checkAccountExists } from '@/lib/api/accountExists';
@@ -50,24 +51,6 @@ function writePool(key: string, list: PlayerAccount[]) {
   try {
     sessionStorage.setItem(POOL_PREFIX + key, JSON.stringify(list));
   } catch {}
-}
-
-function Tick({ state, onClick, label }: { state: 'on' | 'off' | 'some'; onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={state === 'on' ? true : state === 'off' ? false : 'mixed'}
-      aria-label={label}
-      onClick={onClick}
-      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-        state === 'off' ? 'border-line-strong bg-canvas' : 'border-ink bg-ink text-on-ink'
-      }`}
-    >
-      {state === 'on' && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
-      {state === 'some' && <Minus className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
-    </button>
-  );
 }
 
 /**
@@ -213,7 +196,7 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
           </div>
           {listedCount > 1 && (
             <div className="mb-1 flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-fg/5">
-              <Tick state={allState} onClick={toggleAll} label={t('Select all accounts')} />
+              <TickBox state={allState} onClick={toggleAll} label={t('Select all accounts')} />
               <span className="flex-1 cursor-pointer text-xs font-semibold text-fg" onClick={toggleAll}>
                 {t('All accounts')}
               </span>
@@ -224,7 +207,7 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
           <ul className="mb-3 max-h-64 space-y-1 overflow-y-auto">
             {draft.map((a) => (
               <li key={accountKey(a)} className={`group flex items-center gap-2.5 rounded-xl p-2 px-3 hover:bg-fg/5 ${selected.has(accountKey(a)) ? '' : 'opacity-60'}`}>
-                <Tick state={selected.has(accountKey(a)) ? 'on' : 'off'} onClick={() => toggleOne(accountKey(a))} label={t('Use {name}', { name: a.username })} />
+                <TickBox state={selected.has(accountKey(a)) ? 'on' : 'off'} onClick={() => toggleOne(accountKey(a))} label={t('Use {name}', { name: a.username })} />
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken">
                   <PlatformLogo platform={a.platform} size={14} />
                 </span>
@@ -247,7 +230,7 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
             ))}
             {pgnPlayer && (
               <li className={`flex items-center gap-2.5 rounded-xl p-2 px-3 hover:bg-fg/5 ${keepPgn ? '' : 'opacity-60'}`}>
-                <Tick state={keepPgn ? 'on' : 'off'} onClick={() => setKeepPgn((v) => !v)} label={t('Use {name}', { name: pgnPlayer })} />
+                <TickBox state={keepPgn ? 'on' : 'off'} onClick={() => setKeepPgn((v) => !v)} label={t('Use {name}', { name: pgnPlayer })} />
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken">
                   <FileText className="h-3.5 w-3.5 text-fg-2" aria-hidden="true" />
                 </span>
