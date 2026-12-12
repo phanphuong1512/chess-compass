@@ -3,81 +3,92 @@
 @import "chessground/assets/chessground.cburnett.css";
 
 /*
- * Chess Compass design tokens: "Scoresheet".
- * Paper (light) and Carbon (dark) share one set of semantic names; components only use
- * the names, never raw colours. Theme follows the OS unless <html data-theme> pins it.
- * See DESIGN.md for roles.
+ * Chess Compass design tokens: Warm Charcoal tactile theme ("Tactile Board").
+ * Paper (light) and Carbon (dark) share one set of semantic names; components use the semantic
+ * tokens so theme switching works cleanly across every route.
  */
 :root {
   color-scheme: light;
-  --canvas: oklch(0.968 0.006 258);
-  --surface: oklch(0.995 0.002 258);
-  --raised: oklch(1 0 0);
-  --sunken: oklch(0.942 0.008 258);
-  --fg: oklch(0.25 0.035 266);
-  --fg-2: oklch(0.4 0.032 266);
-  --fg-3: oklch(0.49 0.028 266);
-  --line: oklch(0.865 0.013 260);
-  --line-strong: oklch(0.76 0.02 260);
-  --ink: oklch(0.48 0.19 266);
-  --ink-strong: oklch(0.41 0.19 266);
-  --on-ink: oklch(0.99 0.004 260);
-  --mark: oklch(0.925 0.135 102);
-  --on-mark: oklch(0.25 0.035 266);
-  --win: oklch(0.55 0.13 155);
-  --draw: oklch(0.64 0.02 262);
-  --loss: oklch(0.56 0.19 25);
-  --warn: oklch(0.66 0.15 62);
-  --rail: oklch(0.27 0.075 266);
-  --rail-fg: oklch(0.97 0.008 260);
-  --rail-fg-2: oklch(0.84 0.035 262);
-  --rail-hover: oklch(0.32 0.08 266);
-  --rail-active: oklch(0.37 0.095 266);
-  --scrim: oklch(0.2 0.03 266 / 0.45);
-  --board-light: #e6ebf2;
-  --board-dark: #8da2bf;
+  --canvas: #f4f3ef;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #eae8e3;
+  --fg: #262421;
+  --fg-2: #57544f;
+  --fg-3: #7c7872;
+  --line: #dedbd4;
+  --line-strong: #c5c1b8;
+  --ink: #538324;
+  --ink-strong: #46711d;
+  --ink-lip: #365915;
+  --on-ink: #ffffff;
+  --btn-bg: #ebe9e4;
+  --btn-hover: #e1ded7;
+  --btn-lip: #c7c3ba;
+  --btn-top: rgb(255 255 255 / 0.72);
+  --btn-danger-bg: #f6ebe9;
+  --mark: #f4dc6a;
+  --on-mark: #262421;
+  --win: #538324;
+  --draw: #8b8882;
+  --loss: #c94e3f;
+  --warn: #d4942a;
+  --rail: #22201e;
+  --rail-fg: #f3f2ef;
+  --rail-fg-2: #b8b5ae;
+  --rail-hover: #2f2d2a;
+  --rail-active: #3c3a37;
+  --scrim: rgb(20 18 16 / 0.48);
+  --board-light: #eeeed2;
+  --board-dark: #769656;
   /* Move pills in the line graphs: a white move is a light pill, a black move a dark one,
      in both themes, like the pieces themselves. */
-  --move-w: oklch(0.975 0.004 260);
-  --move-w-fg: oklch(0.22 0.03 266);
-  --move-b: oklch(0.28 0.026 266);
-  --move-b-fg: oklch(0.96 0.006 260);
+  --move-w: #f8f7f4;
+  --move-w-fg: #262421;
+  --move-b: #383633;
+  --move-b-fg: #f3f2ef;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --canvas: oklch(0.175 0.02 266);
-  --surface: oklch(0.21 0.022 266);
-  --raised: oklch(0.245 0.024 266);
-  --sunken: oklch(0.155 0.018 266);
-  --fg: oklch(0.95 0.008 260);
-  --fg-2: oklch(0.82 0.02 262);
-  --fg-3: oklch(0.7 0.025 262);
-  --line: oklch(0.33 0.027 266);
-  --line-strong: oklch(0.44 0.032 266);
-  --ink: oklch(0.75 0.13 266);
-  --ink-strong: oklch(0.82 0.11 266);
-  --on-ink: oklch(0.18 0.03 266);
-  --mark: oklch(0.88 0.15 100);
-  --on-mark: oklch(0.2 0.03 266);
-  --win: oklch(0.73 0.14 155);
-  --draw: oklch(0.63 0.02 262);
-  --loss: oklch(0.7 0.16 25);
-  --warn: oklch(0.79 0.13 75);
-  --rail: oklch(0.135 0.022 266);
-  --rail-fg: oklch(0.95 0.008 260);
-  --rail-fg-2: oklch(0.78 0.03 262);
-  --rail-hover: oklch(0.19 0.03 266);
-  --rail-active: oklch(0.25 0.05 266);
-  --scrim: oklch(0.08 0.02 266 / 0.6);
-  --board-light: #c9d3e0;
-  --board-dark: #6f86a6;
+  --canvas: #262421;
+  --surface: #302e2b;
+  --raised: #3c3a37;
+  --sunken: #211f1d;
+  --fg: #f3f2ef;
+  --fg-2: #b9b6af;
+  --fg-3: #8d8a84;
+  --line: #403d39;
+  --line-strong: #5b5752;
+  --ink: #81b64c;
+  --ink-strong: #92c55d;
+  --ink-lip: #557e2d;
+  --on-ink: #ffffff;
+  --btn-bg: #3c3a37;
+  --btn-hover: #474441;
+  --btn-lip: #201e1c;
+  --btn-top: rgb(255 255 255 / 0.07);
+  --btn-danger-bg: #35312e;
+  --mark: #f0cf54;
+  --on-mark: #262421;
+  --win: #81b64c;
+  --draw: #8e8b85;
+  --loss: #cf5e4e;
+  --warn: #e5a93c;
+  --rail: #1e1c1a;
+  --rail-fg: #f3f2ef;
+  --rail-fg-2: #b6b3ac;
+  --rail-hover: #2d2b28;
+  --rail-active: #3c3a37;
+  --scrim: rgb(12 11 10 / 0.65);
+  --board-light: #e7e7cc;
+  --board-dark: #739354;
 }
 
 @theme inline {
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
-  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-canvas: var(--canvas);
@@ -156,7 +167,9 @@
 }
 
 @utility font-narrow {
-  font-stretch: 88%;
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 * {
@@ -180,8 +193,7 @@ body {
 body {
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  /* Archivo is variable: a touch above regular so body text reads denser, not bold. */
-  font-weight: 450;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -191,14 +203,15 @@ a,
   touch-action: manipulation;
 }
 
-/* Headings and figures use the semi-condensed cut of Archivo. */
+/* Headings and key figures use bold geometric weights without condensed squeezing. */
 h1,
 h2,
 h3,
 h4 {
-  font-stretch: 88%;
+  font-stretch: 100%;
+  font-weight: 700;
   text-wrap: balance;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 p {
@@ -393,7 +406,150 @@ cg-board square.current-premove {
  * kept as Google publishes it so the button is the one people recognise. Brand colours here are
  * Google's, not the Scoresheet palette; this is the only place they are used.
  */
+/* Tactile 3D push-buttons, pill segmented tabs, and keycaps matching the reference UI. */
 @layer components {
+  .btn-primary {
+    background-color: var(--ink);
+    color: var(--on-ink);
+    font-weight: 700;
+    border-radius: 0.75rem;
+    box-shadow: inset 0 -3px 0 0 var(--ink-lip);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.16);
+    transition: background-color 120ms ease, transform 80ms ease, box-shadow 80ms ease;
+  }
+  .btn-primary:not(:disabled):hover {
+    background-color: var(--ink-strong);
+  }
+  .btn-primary:not(:disabled):active {
+    transform: translateY(1.5px);
+    box-shadow: inset 0 -1px 0 0 var(--ink-lip);
+  }
+
+  .btn-tactile {
+    background-color: var(--btn-bg);
+    color: var(--fg);
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    box-shadow: inset 0 -3px 0 0 var(--btn-lip), inset 0 1px 0 0 var(--btn-top);
+    transition: background-color 120ms ease, color 120ms ease, transform 80ms ease, box-shadow 80ms ease;
+  }
+  .btn-tactile:not(:disabled):hover {
+    background-color: var(--btn-hover);
+  }
+  .btn-tactile:not(:disabled):active {
+    transform: translateY(1.5px);
+    box-shadow: inset 0 -1px 0 0 var(--btn-lip);
+  }
+
+  .btn-danger {
+    background-color: var(--btn-danger-bg);
+    color: var(--loss);
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    box-shadow: inset 0 -3px 0 0 var(--btn-lip), inset 0 1px 0 0 var(--btn-top);
+    transition: background-color 120ms ease, color 120ms ease, transform 80ms ease, box-shadow 80ms ease;
+  }
+  .btn-danger:not(:disabled):hover {
+    background-color: var(--btn-hover);
+  }
+  .btn-danger:not(:disabled):active {
+    transform: translateY(1.5px);
+    box-shadow: inset 0 -1px 0 0 var(--btn-lip);
+  }
+
+  .seg-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.75rem;
+    background-color: var(--sunken);
+    border: 1px solid var(--line);
+    padding: 0.25rem;
+  }
+  .seg-tab {
+    border-radius: 0.5625rem;
+    font-weight: 600;
+    color: var(--fg-2);
+    transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  }
+  .seg-tab:not(:disabled):hover {
+    color: var(--fg);
+  }
+  .seg-tab-active {
+    background-color: var(--btn-bg);
+    color: var(--fg);
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 0 var(--btn-lip), inset 0 1px 0 0 var(--btn-top);
+  }
+
+  /* Apply tactile 3D feel to primary, secondary, and danger controls across all views. */
+  :is(button, a[href]).bg-ink:not(.gsi-material-button):not(.rounded-full):not(.py-0\.5):not(.py-1) {
+    font-weight: 700;
+    border-radius: 0.75rem;
+    box-shadow: inset 0 -3px 0 0 var(--ink-lip);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.16);
+    transition: background-color 120ms ease, transform 80ms ease, box-shadow 80ms ease;
+  }
+  :is(button, a[href]).bg-ink:not(.gsi-material-button):not(.rounded-full):not(.py-0\.5):not(.py-1):not(:disabled):hover {
+    background-color: var(--ink-strong);
+  }
+  :is(button, a[href]).bg-ink:not(.gsi-material-button):not(.rounded-full):not(.py-0\.5):not(.py-1):not(:disabled):active {
+    transform: translateY(1.5px);
+    box-shadow: inset 0 -1px 0 0 var(--ink-lip);
+  }
+
+  :is(button, a[href]).border-line-strong:not(.gsi-material-button):not([role='menuitem']):not([role='tab']):not(.rounded-full):not(.py-0\.5):not(.text-loss) {
+    background-color: var(--btn-bg);
+    border-color: transparent;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 0 var(--btn-lip), inset 0 1px 0 0 var(--btn-top);
+    transition: background-color 120ms ease, color 120ms ease, transform 80ms ease, box-shadow 80ms ease;
+  }
+  :is(button, a[href]).border-line-strong:not(.gsi-material-button):not([role='menuitem']):not([role='tab']):not(.rounded-full):not(.py-0\.5):not(.text-loss):not(:disabled):hover {
+    background-color: var(--btn-hover);
+  }
+  :is(button, a[href]).border-line-strong:not(.gsi-material-button):not([role='menuitem']):not([role='tab']):not(.rounded-full):not(.py-0\.5):not(.text-loss):not(:disabled):active {
+    transform: translateY(1.5px);
+    box-shadow: inset 0 -1px 0 0 var(--btn-lip);
+  }
+
+  :is(button, a[href]).text-loss:is([class*='border'], [class*='bg-loss']):not([role='menuitem']):not(.rounded-full):not(.py-0\.5) {
+    background-color: var(--btn-danger-bg);
+    border-color: transparent;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 0 var(--btn-lip), inset 0 1px 0 0 var(--btn-top);
+    transition: background-color 120ms ease, color 120ms ease, transform 80ms ease, box-shadow 80ms ease;
+  }
+  :is(button, a[href]).text-loss:is([class*='border'], [class*='bg-loss']):not([role='menuitem']):not(.rounded-full):not(.py-0\.5):not(:disabled):hover {
+    background-color: var(--btn-hover);
+  }
+  :is(button, a[href]).text-loss:is([class*='border'], [class*='bg-loss']):not([role='menuitem']):not(.rounded-full):not(.py-0\.5):not(:disabled):active {
+    transform: translateY(1.5px);
+    box-shadow: inset 0 -1px 0 0 var(--btn-lip);
+  }
+
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding-inline: 0.4375rem;
+    border-radius: 0.4375rem;
+    border: 1px solid var(--line-strong);
+    background-color: var(--surface);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: inset 0 -1.5px 0 0 var(--btn-lip);
+  }
+
   /* "Continue as" card (48px + 4px + 20px links) is taller than the plain button: reserve it before hydration. */
   html[data-last-account] .cc-signin-slot {
     min-height: 72px;

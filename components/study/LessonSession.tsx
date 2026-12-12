@@ -500,12 +500,12 @@ export default function LessonSession({
               type="button"
               onClick={showHint}
               disabled={!yourTurn || hinted || (!drill && phase === 'play')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg hover:border-warn disabled:opacity-40"
+              className="btn-tactile inline-flex items-center gap-1.5 px-3 py-2 text-xs disabled:opacity-40"
             >
               <Lightbulb className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> {t('Hint')}
               <kbd className="text-2xs text-fg-3">H</kbd>
             </button>
-            <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-fg-2">
+            <label className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
               <input
                 type="checkbox"
                 checked={autoNext}
@@ -522,7 +522,9 @@ export default function LessonSession({
               onClick={nextLine}
               disabled={phase !== 'lineDone'}
               aria-label={t('Next line')}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-strong px-2.5 text-xs font-semibold text-fg hover:border-ink disabled:opacity-40"
+              className={`inline-flex h-9 items-center gap-1.5 px-3.5 text-xs disabled:opacity-40 ${
+                phase === 'lineDone' ? 'btn-primary' : 'btn-tactile'
+              }`}
             >
               <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> {t('Next')}
             </button>

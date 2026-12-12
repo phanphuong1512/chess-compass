@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
+import { Be_Vietnam_Pro } from 'next/font/google';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import IconButtonTips from '@/components/ui/IconButtonTips';
 import { LOCALE_COOKIE, parseLocale, translate } from '@/lib/i18n';
-import '@fontsource-variable/archivo/wdth.css';
 // Roboto 500: the font Google's "Sign in with Google" button template requires.
 import '@fontsource/roboto/500.css';
 import './globals.css';
 import { boardThemeScript } from '@/lib/board/prefs';
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-be-vietnam',
+  display: 'swap',
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
@@ -24,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#151a26',
+  themeColor: '#262421',
 };
 
 // Runs before paint so a stored theme applies without a flash; dark is the default.
@@ -37,7 +44,7 @@ export default async function RootLayout({
 }>) {
   const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   return (
-    <html lang={locale} data-theme="dark" suppressHydrationWarning>
+    <html lang={locale} data-theme="dark" className={beVietnamPro.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: boardThemeScript() }} />

@@ -340,32 +340,30 @@ export default function InlineStudyDock({
         />
       )}
       {/* Top Bar: Reading | Graph tabs + Next line to prepare CTA + Collapse */}
-      <div className="h-9 px-3 border-b border-fg/[0.06] bg-canvas flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setDockTab('reading')}
-            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
-              dockTab === 'reading'
-                ? 'bg-fg/10 text-fg'
-                : 'text-fg-2 hover:text-fg'
-            }`}
-          >
-            <ListOrdered className="h-3.5 w-3.5" />
-            <span>{t('Reading')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDockTab('graph')}
-            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
-              dockTab === 'graph'
-                ? 'bg-fg/10 text-fg'
-                : 'text-fg-2 hover:text-fg'
-            }`}
-          >
-            <GitBranch className="h-3.5 w-3.5 text-ink" />
-            <span>{t('Graph')}</span>
-          </button>
+      <div className="h-11 px-3 border-b border-fg/[0.06] bg-canvas flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <div className="seg-track">
+            <button
+              type="button"
+              onClick={() => setDockTab('reading')}
+              className={`seg-tab flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs cursor-pointer ${
+                dockTab === 'reading' ? 'seg-tab-active' : ''
+              }`}
+            >
+              <ListOrdered className="h-3.5 w-3.5" />
+              <span>{t('Reading')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDockTab('graph')}
+              className={`seg-tab flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs cursor-pointer ${
+                dockTab === 'graph' ? 'seg-tab-active' : ''
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5 text-ink" />
+              <span>{t('Graph')}</span>
+            </button>
+          </div>
 
           {activeEdge && activeEdge.sortOrder > 0 && onPromoteMove && (
             <div className="flex items-center gap-1 ml-1.5 pl-2 border-l border-fg/10">

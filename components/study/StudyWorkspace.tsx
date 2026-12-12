@@ -1896,21 +1896,19 @@ export default function StudyWorkspace() {
               <button
                 type="button"
                 onClick={() => setIsTraining(false)}
-                className="flex items-center gap-1.5 rounded-lg bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg hover:text-fg transition-colors"
+                className="btn-tactile flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 <span>{t('Exit Training')}</span>
               </button>
             ) : authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' ? (
               <div className="flex items-center gap-2">
                 {/* 3-way View switcher: Board, Graph, Overview */}
-                <div className="flex items-center gap-0.5 rounded-lg border border-fg/10 bg-fg/5 p-0.5">
+                <div className="seg-track">
                   <button
                     type="button"
                     onClick={() => setViewMode('board')}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      viewMode === 'board'
-                        ? 'bg-ink text-on-ink font-bold'
-                        : 'text-fg-2 hover:text-fg'
+                    className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
+                      viewMode === 'board' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Interactive Board & Moves')}
                   >
@@ -1920,10 +1918,8 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('graph')}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      viewMode === 'graph'
-                        ? 'bg-ink text-on-ink font-bold'
-                        : 'text-fg-2 hover:text-fg'
+                    className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
+                      viewMode === 'graph' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Interactive Diagram Graph View')}
                   >
@@ -1933,10 +1929,8 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('list')}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      viewMode === 'list'
-                        ? 'bg-ink text-on-ink font-bold'
-                        : 'text-fg-2 hover:text-fg'
+                    className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
+                      viewMode === 'list' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Chapters Overview')}
                   >
@@ -1947,7 +1941,7 @@ export default function StudyWorkspace() {
 
                 {/* Import & Export PGN Quick Controls */}
                 {activeRepertoire && (
-                  <div className="hidden sm:flex items-center gap-1">
+                  <div className="hidden sm:flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() =>
@@ -1957,10 +1951,10 @@ export default function StudyWorkspace() {
                           repertoireId: activeRepertoire.id,
                         })
                       }
-                      className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-ink hover:bg-fg/10 transition-colors cursor-pointer"
+                      className="btn-tactile flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer"
                       title={t('Import & merge PGN or Lichess Study')}
                     >
-                      <Upload className="h-3.5 w-3.5 text-ink" />
+                      <Upload className="h-3.5 w-3.5 text-fg-2" />
                       <span>{t('Import')}</span>
                     </button>
                     <button
@@ -1972,10 +1966,10 @@ export default function StudyWorkspace() {
                           repertoireId: activeRepertoire.id,
                         })
                       }
-                      className="flex items-center gap-1 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-win hover:bg-fg/10 transition-colors cursor-pointer"
+                      className="btn-tactile flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer"
                       title={t('Export repertoire to PGN (Chessbook trim/full)')}
                     >
-                      <Download className="h-3.5 w-3.5 text-win" />
+                      <Download className="h-3.5 w-3.5 text-ink" />
                       <span>{t('Export')}</span>
                     </button>
                   </div>
@@ -1985,10 +1979,10 @@ export default function StudyWorkspace() {
                 <button
                   type="button"
                   onClick={() => setShowSrsSettingsModal(true)}
-                  className="hidden sm:flex items-center gap-1.5 rounded-lg bg-fg/5 border border-fg/10 px-2.5 py-1.5 text-2xs font-bold text-fg hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
+                  className="btn-tactile hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer"
                   title={t('Configure SRS Intervals (1, 3, 7, 14, 30 days)')}
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-ink" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-fg-2" />
                   <span>{t('SRS')}</span>
                 </button>
 
@@ -1999,10 +1993,10 @@ export default function StudyWorkspace() {
                   onClick={() => setChaptersOpen((v) => !v)}
                   disabled={viewMode !== 'board'}
                   aria-pressed={viewMode === 'board' ? chaptersOpen : undefined}
-                  className={`hidden md:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-2xs font-bold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40 ${
+                  className={`hidden md:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40 ${
                     viewMode === 'board' && chaptersOpen
-                      ? 'bg-ink/15 border-ink/30 text-ink'
-                      : 'bg-fg/5 border-fg/10 text-fg hover:text-fg'
+                      ? 'btn-tactile text-ink'
+                      : 'btn-tactile'
                   }`}
                   title={viewMode === 'board' ? t('Toggle Chapters sidebar') : t('Chapters are shown on the board view')}
                 >
@@ -2230,10 +2224,10 @@ export default function StudyWorkspace() {
                           <button
                             type="button"
                             onClick={() => setHeatmapEnabled((v) => !v)}
-                            className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+                            className={`h-8 w-8 flex items-center justify-center cursor-pointer ${
                               heatmapEnabled
-                                ? 'bg-ink/20 border-ink/50 text-ink'
-                                : 'bg-fg/5 border-fg/10 text-fg-2 hover:text-fg hover:bg-fg/10'
+                                ? 'btn-primary'
+                                : 'btn-tactile text-fg-2 hover:text-fg'
                             }`}
                             title={
                               heatmapEnabled
@@ -2246,7 +2240,7 @@ export default function StudyWorkspace() {
                           <button
                             type="button"
                             onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                            className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-fg hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
+                            className="btn-tactile h-8 w-8 text-fg flex items-center justify-center cursor-pointer"
                             title={t('Flip Board (F)')}
                             aria-label={t('Flip Board (F)')}
                           >
@@ -2255,7 +2249,7 @@ export default function StudyWorkspace() {
                           <button
                             type="button"
                             onClick={() => setSideTab('builder')}
-                            className="h-8 w-8 rounded-lg border border-fg/10 bg-fg/5 text-fg-2 hover:text-ink hover:bg-fg/10 flex items-center justify-center transition-colors cursor-pointer"
+                            className="btn-tactile h-8 w-8 text-fg flex items-center justify-center cursor-pointer"
                             title={t('Open Builder Lookup')}
                           >
                             <SearchIcon className="h-4 w-4" />
@@ -2265,20 +2259,20 @@ export default function StudyWorkspace() {
 
                       {/* Bottom navigation: centred under the board. First/last use double chevrons so they read
                           apart from one-move steps; going to the first move replaces the old Reset button. */}
-                      <div className="grid grid-cols-[1fr_auto_1fr] items-center pl-7 pr-10 pt-0.5 sm:pl-8">
+                      <div className="grid grid-cols-[1fr_auto_1fr] items-center pl-7 pr-10 pt-1 sm:pl-8">
                         <div />
-                        <div className="flex items-center gap-1">
-                          <button type="button" onClick={navigateFirst} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('First Move (Home)')} aria-label={t('First Move (Home)')}>
-                            <ChevronsLeft className="h-4 w-4" />
+                        <div className="flex items-center gap-1.5">
+                          <button type="button" onClick={navigateFirst} className="btn-tactile flex h-9 w-9 items-center justify-center cursor-pointer" title={t('First Move (Home)')} aria-label={t('First Move (Home)')}>
+                            <ChevronsLeft className="h-4 w-4 stroke-[2.25]" />
                           </button>
-                          <button type="button" onClick={navigatePrev} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('Previous Move (Left)')} aria-label={t('Previous Move (Left)')}>
-                            <ChevronLeft className="h-4 w-4" />
+                          <button type="button" onClick={navigatePrev} className="btn-tactile flex h-9 w-9 items-center justify-center cursor-pointer" title={t('Previous Move (Left)')} aria-label={t('Previous Move (Left)')}>
+                            <ChevronLeft className="h-4 w-4 stroke-[2.25]" />
                           </button>
-                          <button type="button" onClick={navigateNext} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('Next Move (Right)')} aria-label={t('Next Move (Right)')}>
-                            <ChevronRight className="h-4 w-4" />
+                          <button type="button" onClick={navigateNext} className="btn-tactile flex h-9 w-9 items-center justify-center cursor-pointer" title={t('Next Move (Right)')} aria-label={t('Next Move (Right)')}>
+                            <ChevronRight className="h-4 w-4 stroke-[2.25]" />
                           </button>
-                          <button type="button" onClick={navigateLast} className="rounded-lg bg-fg/5 p-1.5 text-fg hover:bg-fg/10 transition-colors cursor-pointer" title={t('Last Move (End)')} aria-label={t('Last Move (End)')}>
-                            <ChevronsRight className="h-4 w-4" />
+                          <button type="button" onClick={navigateLast} className="btn-tactile flex h-9 w-9 items-center justify-center cursor-pointer" title={t('Last Move (End)')} aria-label={t('Last Move (End)')}>
+                            <ChevronsRight className="h-4 w-4 stroke-[2.25]" />
                           </button>
                         </div>
                         <div className="flex justify-end">
@@ -2288,7 +2282,7 @@ export default function StudyWorkspace() {
                               setTrainingFilterNodeIds(null);
                               setIsTraining(true);
                             }}
-                            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-win hover:bg-win px-3 py-1 text-xs font-extrabold text-on-ink transition cursor-pointer lg:hidden"
+                            className="btn-primary flex items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-xs cursor-pointer lg:hidden"
                           >
                             <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
                             <span>{t('Learn Study')}</span>
@@ -2400,31 +2394,31 @@ export default function StudyWorkspace() {
                     className="m-2.5 mb-1.5 shrink-0"
                   />
 
-                  <div className="flex items-center border-b border-fg/[0.08] bg-surface px-1 shrink-0">
-                    {[
-                      { id: 'builder' as const, label: 'Builder', icon: Hammer },
-                      { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
-                      { id: 'comments' as const, label: 'Comments', icon: MessageSquare },
-                      { id: 'info' as const, label: 'Info', icon: Info },
-                    ].map((tab) => {
-                      const Icon = tab.icon;
-                      const isActive = sideTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setSideTab(tab.id)}
-                          className={`flex flex-1 min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 text-2xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                            isActive
-                              ? 'border-ink text-ink'
-                              : 'border-transparent text-fg-2 hover:text-fg'
-                          }`}
-                        >
-                          <Icon className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{tab.label}</span>
-                        </button>
-                      );
-                    })}
+                  <div className="px-2.5 pb-1 shrink-0">
+                    <div className="seg-track flex w-full">
+                      {[
+                        { id: 'builder' as const, label: 'Builder', icon: Hammer },
+                        { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
+                        { id: 'comments' as const, label: 'Comments', icon: MessageSquare },
+                        { id: 'info' as const, label: 'Info', icon: Info },
+                      ].map((tab) => {
+                        const Icon = tab.icon;
+                        const isActive = sideTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setSideTab(tab.id)}
+                            className={`seg-tab flex flex-1 min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-xs whitespace-nowrap cursor-pointer ${
+                              isActive ? 'seg-tab-active' : ''
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{tab.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-3">

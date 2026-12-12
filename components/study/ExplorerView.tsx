@@ -96,7 +96,7 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg bg-sunken p-0.5">
+    <div role="group" aria-label={label} className="seg-track">
       {options.map((o) => (
         <button
           key={o.id}
@@ -104,8 +104,8 @@ function Segmented<T extends string>({
           aria-pressed={value === o.id}
           title={o.title}
           onClick={() => onChange(o.id)}
-          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-            value === o.id ? 'bg-raised text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
+          className={`seg-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs ${
+            value === o.id ? 'seg-tab-active' : ''
           }`}
         >
           {o.label}
@@ -350,7 +350,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
   /** Room kept under the board for the controls, the move list, the FEN row and the page padding. */
   const EXPLORER_BELOW_BOARD = 176;
-  const navBtn = 'inline-flex h-9 w-10 items-center justify-center rounded-md text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent';
+  const navBtn = 'btn-tactile inline-flex h-10 w-10 items-center justify-center text-fg disabled:opacity-40';
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
@@ -398,20 +398,20 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
           </div>
 
           {/* Nav centred under the board; the engine toggle sits at the right. */}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-0.5">
             <div />
-            <div className="flex items-center rounded-lg border border-line bg-surface p-0.5">
+            <div className="flex items-center gap-1.5">
               <button type="button" className={navBtn} onClick={() => go(0)} disabled={cursor === 0} aria-label={t('First move')}>
-                <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
+                <ChevronsLeft className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => go(cursor - 1)} disabled={cursor === 0} aria-label={t('Previous move')}>
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <ChevronLeft className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => go(cursor + 1)} disabled={cursor >= moves.length} aria-label={t('Next move')}>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => go(moves.length)} disabled={cursor >= moves.length} aria-label={t('Last move')}>
-                <ChevronsRight className="h-4 w-4" aria-hidden="true" />
+                <ChevronsRight className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
               </button>
               <button type="button" className={navBtn} onClick={() => setFlipped((f) => !f)} aria-label={t('Flip board')}>
                 <FlipBoardIcon className="h-4 w-4" />
@@ -421,8 +421,8 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               type="button"
               onClick={() => setEngineOn((v) => !v)}
               aria-pressed={engineOn}
-              className={`inline-flex items-center gap-1.5 justify-self-end rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                engineOn ? 'border-ink bg-ink/10 text-ink' : 'border-line text-fg-2 hover:text-fg'
+              className={`inline-flex items-center gap-1.5 justify-self-end px-3 py-2 text-xs ${
+                engineOn ? 'btn-primary' : 'btn-tactile'
               }`}
             >
               <Cpu className="h-4 w-4" aria-hidden="true" />

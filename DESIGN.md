@@ -1,38 +1,38 @@
 ---
-name: Chess Compass (Scoresheet)
-description: Opening repertoire trainer that reads like a well-kept tournament scoresheet, in Paper (light) and Carbon (dark)
+name: Chess Compass (Tactile Board)
+description: Opening repertoire trainer in warm charcoal and light stone with tactile 3D push-buttons and Be Vietnam Pro typography
 colors:
   # Paper (light). Carbon (dark) values live in app/globals.css under :root[data-theme='dark'].
-  canvas: "oklch(0.968 0.006 258)"
-  surface: "oklch(0.995 0.002 258)"
-  raised: "oklch(1 0 0)"
-  sunken: "oklch(0.942 0.008 258)"
-  fg: "oklch(0.25 0.035 266)"
-  fg-2: "oklch(0.43 0.03 266)"
-  fg-3: "oklch(0.53 0.026 266)"
-  line: "oklch(0.895 0.01 260)"
-  line-strong: "oklch(0.8 0.016 260)"
-  ink: "oklch(0.48 0.19 266)"
-  ink-strong: "oklch(0.41 0.19 266)"
-  on-ink: "oklch(0.99 0.004 260)"
-  mark: "oklch(0.925 0.135 102)"
-  on-mark: "oklch(0.25 0.035 266)"
-  win: "oklch(0.55 0.13 155)"
-  draw: "oklch(0.64 0.02 262)"
-  loss: "oklch(0.56 0.19 25)"
-  warn: "oklch(0.66 0.15 62)"
-  rail: "oklch(0.27 0.075 266)"
-  rail-fg: "oklch(0.97 0.008 260)"
-  side-w: "#f3f4f7"
-  side-b: "#262a34"
-  board-light: "#e6ebf2"
-  board-dark: "#8da2bf"
+  canvas: "#f4f3ef"
+  surface: "#ffffff"
+  raised: "#ffffff"
+  sunken: "#eae8e3"
+  fg: "#262421"
+  fg-2: "#57544f"
+  fg-3: "#7c7872"
+  line: "#dedbd4"
+  line-strong: "#c5c1b8"
+  ink: "#538324"
+  ink-strong: "#46711d"
+  on-ink: "#ffffff"
+  mark: "#f4dc6a"
+  on-mark: "#262421"
+  win: "#538324"
+  draw: "#8b8882"
+  loss: "#c94e3f"
+  warn: "#d4942a"
+  rail: "#22201e"
+  rail-fg: "#f3f2ef"
+  side-w: "#f8f7f4"
+  side-b: "#383633"
+  board-light: "#eeeed2"
+  board-dark: "#769656"
   # Board annotation brushes (chessground arrows and circles), board content only
   arrow-good: "#22C55E"
   arrow-info: "#3B82F6"
 typography:
-  family: "'Archivo Variable', system-ui, sans-serif (width axis 62 to 125)"
-  narrow: "font-stretch 88%, used for headings and big figures (.font-narrow)"
+  family: "'Be Vietnam Pro', system-ui, sans-serif (weights 400–800)"
+  narrow: "font-weight 700 geometric display/headings (.font-narrow)"
   ramp:
     2xs: "11px / 16px (labels, table meta; the floor, nothing smaller)"
     xs: "12px / 16px"
@@ -57,36 +57,31 @@ components:
     backgroundColor: "{colors.ink}"
     hoverBackgroundColor: "{colors.ink-strong}"
     textColor: "{colors.on-ink}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
+    shadow: "inset 0 -3px 0 0 var(--ink-lip)"
   button-secondary:
-    backgroundColor: "transparent"
-    border: "1px {colors.line-strong}"
+    backgroundColor: "var(--btn-bg)"
     textColor: "{colors.fg}"
+    rounded: "{rounded.xl}"
+    shadow: "inset 0 -3px 0 0 var(--btn-lip), inset 0 1px 0 0 var(--btn-top)"
 ---
 
-# Design system: Scoresheet
+# Design system: Tactile Board & Scoresheet
 
 ## Idea
 
-A chess player's most trusted document is the scoresheet: numbered moves in a grid,
-written in ballpoint, with the move that mattered circled or highlighted afterwards.
-Chess Compass borrows that object instead of a generic "dark dashboard" look.
-Moves are set in numbered cells, the key move gets a highlighter stroke, and
-interactive ink is ballpoint blue. The rest of the page stays quiet so the board and the
-numbers carry the screen.
+Chess Compass pairs the dense structure of a tournament scoresheet with warm-charcoal surfaces, crisp geometric `Be Vietnam Pro` typography, pill segmented switchers, bordered keyboard keycaps, and tactile 3D push-buttons (`btn-primary`, `btn-tactile`, `btn-danger`) whose bottom lip depresses on click.
 
-Mode: **Operate.** People come here to drill, scout and review, often minutes before a
-game. Density is welcome, decoration is not.
+Mode: **Operate.** People come here to drill, scout and review, often minutes before a game. Density and clear tactile affordance come first.
 
 ## Themes
 
-Two themes share one set of semantic names. Components use only those names
-(`bg-surface`, `text-fg-2`, `border-line`, `bg-ink`…), never raw colours.
+Two themes share one set of semantic names. Components use only those names (`bg-surface`, `text-fg-2`, `border-line`, `bg-ink`…), never raw colours.
 
 | Theme | Feel | When |
 |---|---|---|
-| Carbon | blue-black carbon copy, deep ink-blue rail | default |
-| Paper | cool off-white sheet, same rail tone | chosen with the toggle |
+| Carbon | warm charcoal `#262421` canvas, `#302e2b` surfaces, `#81b64c` tactile green | default |
+| Paper | warm stone `#f4f3ef` sheet with `#ffffff` panels and `#538324` green | chosen with the toggle |
 
 Carbon (dark) is the default. The Theme control in the sidebar settings menu (gear, next to the account) switches to Paper and
 stores the choice as `cc_theme` in localStorage. A pre-paint script in `app/layout.tsx`
@@ -99,30 +94,21 @@ attribute.
   Panels are separated by a 1px `line`, not by shadows.
 - **fg / fg-2 / fg-3**: primary text, secondary text, meta. All three pass 4.5:1 on
   surface in both themes.
-- **ink**: the one interactive colour (buttons, links, focus ring, selected tab, current
-  nav). If something is blue, you can press it or it is selected.
-- **mark**: canary highlighter. Only for the move or value that matters on a sheet
-  (`.mark-move`), and text selection. Never a button colour.
-- **win / draw / loss**: results, always in that order and always from the side of the
-  player whose games are shown: their wins are green, their losses red, in Scout as
-  everywhere else. Green never means "bad for them". Words, not colour,
-  say what a figure means for the reader.
+- **ink**: tactile green interactive colour (primary push-buttons, active highlights, focus ring, current nav).
+- **mark**: canary highlighter. Only for the move or value that matters on a sheet (`.mark-move`), and text selection. Never a button colour.
+- **win / draw / loss**: results, always in that order and always from the side of the player whose games are shown: their wins are green, their losses red, in Scout as everywhere else. Words, not colour, say what a figure means for the reader.
 - **warn**: time trouble, streak flames, low-sample warnings.
-- **rail**: the sidebar, a deep ink-blue band that frames the sheet in both themes.
-- **side-w / side-b**: the colour of White and Black pieces in eval bars and
-  White/draw/Black bars. Theme-independent, because White is white.
+- **rail**: the sidebar, a warm dark band (`#1e1c1a` / `#22201e`) framing the workspace in both themes.
+- **side-w / side-b**: the colour of White and Black pieces in eval bars and White/draw/Black bars.
 
 ## Type
 
-Archivo Variable, self-hosted (`@fontsource-variable/archivo`, OFL-1.1). Its width axis
-gives one family two voices: normal width for reading, `font-narrow` (88%) for headings
-and big figures, so numbers stay compact without a second typeface.
+`Be Vietnam Pro`, loaded via `next/font/google` with full Latin and Vietnamese diacritics (`400`, `500`, `600`, `700`, `800`).
 
 - Sentence case everywhere. No uppercase eyebrow labels, no letter-spaced caps.
 - `tabular-nums` on every number that sits in a column or changes.
-- Monospace is not used for UI labels. Move text uses the same family with tabular
-  figures.
-- 11px (`text-2xs`) is the smallest size in the product.
+- Body text sits at medium `500`, with buttons and tab pills at bold `600–700` for high legibility.
+- `11px` (`text-2xs`) is the smallest size in the product.
 
 ## Layout
 
