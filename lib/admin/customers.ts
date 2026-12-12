@@ -35,6 +35,8 @@ export interface CustomerRawData {
   users: CustomerUserRow[];
   /** null when the visit table is missing (migration 0006 not applied). */
   visits: VisitDayRow[] | null;
+  /** All-time per-user totals from user_visit_days when available. */
+  visitTotals?: Record<string, { days: number; seconds: number }> | null;
   orders: PaidOrderRow[];
 }
 
@@ -49,6 +51,9 @@ export interface AdminCustomer {
   visitDays14: number;
   visitDays30: number;
   activeMinutes30: number;
+  totalVisitDays: number;
+  totalActiveSeconds: number;
+  totalActiveMinutes: number;
   usage: UsageLevel;
 }
 
@@ -58,6 +63,7 @@ export interface AdminOnlineUser {
   email: string;
   lastSeenAt: number;
   plan: AdminPlanStatus;
+  totalActiveSeconds: number;
 }
 
 export interface CustomerMetrics {
@@ -131,7 +137,9 @@ export function buildCustomerMetrics(
     let d14 = 0;
     let d30 = 0;
     let s30 = 0;
+    let totalSecondsLoaded = 0;
     for (const v of visits) {
+      totalSecondsLoaded += v.activeSeconds;
       if (v.day >= day14) d14++;
       if (v.day >= day30) {
         d30++;
@@ -140,13 +148,26 @@ export function buildCustomerMetrics(
       }
       if (v.day >= day7) visitors7.add(u.id);
     }
+    const allTime = raw.visitTotals?.[u.id];
+    const totalActiveSeconds = Math.max(totalSecondsLoaded, allTime?.seconds ?? 0);
+    const totalVisitDays = Math.max(visits.length, allTime?.days ?? 0);
+    const totalActiveMinutes = Math.round(totalActiveSeconds / 60);
     seconds30 += s30;
     const usage = usageLevel(d14);
     if (usage === 'regular') regularUsers++;
     const orders = ordersByUser.get(u.id) ?? [];
     if (orders.length > 0) everPaid++;
     const isOnline = u.lastSeenAt !== null && now - u.lastSeenAt <= ONLINE_WINDOW_MS;
-    if (isOnline) online.push({ id: u.id, name: u.name, email: u.email, lastSeenAt: u.lastSeenAt as number, plan });
+    if (isOnline) {
+      online.push({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        lastSeenAt: u.lastSeenAt as number,
+        plan,
+        totalActiveSeconds,
+      });
+    }
     customers[u.id] = {
       id: u.id,
       plan,
@@ -158,6 +179,9 @@ export function buildCustomerMetrics(
       visitDays14: d14,
       visitDays30: d30,
       activeMinutes30: Math.round(s30 / 60),
+      totalVisitDays,
+      totalActiveSeconds,
+      totalActiveMinutes,
       usage,
     };
   }

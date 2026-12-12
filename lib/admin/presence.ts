@@ -1,3 +1,5 @@
+import type { Translator } from '@/lib/i18n';
+
 /**
  * Presence rules shared by the heartbeat route and the admin dashboard. Pure, no D1.
  */
@@ -37,4 +39,15 @@ export function planStatus(
   if (typeof premiumExpiresAt !== 'number') return 'free';
   if (premiumExpiresAt >= lifetimeFrom) return 'lifetime';
   return premiumExpiresAt > now ? 'premium' : 'expired';
+}
+
+/** Human-readable cumulative duration ("<1m", "24m", "2h 15m") from total active seconds. */
+export function formatActiveDuration(totalSeconds: number, t: Translator): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '—';
+  if (totalSeconds < 60) return t('<1m');
+  const mins = Math.round(totalSeconds / 60);
+  if (mins < 60) return t('{m}m', { m: mins });
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? t('{h}h {m}m', { h, m }) : t('{h}h', { h });
 }

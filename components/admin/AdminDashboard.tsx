@@ -14,7 +14,7 @@ import PromoCodesPanel from './PromoCodesPanel';
 import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import { PLAN_META, PLAN_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import type { CustomerMetrics } from '@/lib/admin/customers';
-import type { AdminPlanStatus } from '@/lib/admin/presence';
+import { formatActiveDuration, type AdminPlanStatus } from '@/lib/admin/presence';
 import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs';
 import { PLANS, isPlanId } from '@/lib/billing/plans';
 import AutoRefresh from './AutoRefresh';
@@ -240,8 +240,13 @@ export default function AdminDashboard({
   };
   const regulars = c
     ? Object.values(c.customers)
-        .filter((x) => x.visitDays14 > 0)
-        .sort((a, b) => b.visitDays14 - a.visitDays14 || b.activeMinutes30 - a.activeMinutes30)
+        .filter((x) => x.visitDays14 > 0 || x.totalActiveSeconds > 0)
+        .sort(
+          (a, b) =>
+            b.visitDays14 - a.visitDays14 ||
+            b.totalActiveSeconds - a.totalActiveSeconds ||
+            b.activeMinutes30 - a.activeMinutes30
+        )
         .slice(0, 8)
     : [];
   const tabMeta = ADMIN_TABS.find((x) => x.id === tab) ?? ADMIN_TABS[0];
@@ -372,7 +377,12 @@ export default function AdminDashboard({
                                 <p className="truncate text-2xs text-fg-3">{u.email}</p>
                               </div>
                               <PlanChip plan={u.plan} t={t} />
-                              <span className="shrink-0 text-2xs text-fg-3 tabular-nums">{ago(u.lastSeenAt)}</span>
+                              <div className="shrink-0 text-right text-2xs tabular-nums">
+                                <p className="text-fg-3">{ago(u.lastSeenAt)}</p>
+                                {u.totalActiveSeconds > 0 && (
+                                  <p className="text-fg-2">{t('Total {time}', { time: formatActiveDuration(u.totalActiveSeconds, t) })}</p>
+                                )}
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -395,6 +405,7 @@ export default function AdminDashboard({
                               <th className="py-2 px-3 font-semibold">{t('Subscription')}</th>
                               <th className="py-2 px-3 font-semibold">{t('Last 14 days')}</th>
                               <th className="py-2 px-3 text-right font-semibold">{t('Minutes (30d)')}</th>
+                              <th className="py-2 px-3 text-right font-semibold">{t('Total time')}</th>
                               <th className="py-2 pl-3 text-right font-semibold">{t('Reviews')}</th>
                             </tr>
                           </thead>
@@ -422,6 +433,19 @@ export default function AdminDashboard({
                                     </span>
                                   </td>
                                   <td className="py-2 px-3 text-right text-fg">{r.activeMinutes30}</td>
+                                  <td
+                                    className="whitespace-nowrap py-2 px-3 text-right font-medium text-fg"
+                                    title={
+                                      r.totalVisitDays > 0
+                                        ? t('{minutes} min across {days} days', {
+                                            minutes: r.totalActiveMinutes,
+                                            days: r.totalVisitDays,
+                                          })
+                                        : undefined
+                                    }
+                                  >
+                                    {formatActiveDuration(r.totalActiveSeconds, t)}
+                                  </td>
                                   <td className="py-2 pl-3 text-right text-fg">{u?.reviews ?? 0}</td>
                                 </tr>
                               );

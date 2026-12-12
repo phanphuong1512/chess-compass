@@ -9,17 +9,23 @@ import { secondsToAdd } from '@/lib/admin/presence';
 export async function recordPresence(db: D1DatabaseLike, userId: string, now = Date.now()): Promise<void> {
   if (!userId) throw new Error('userId required');
   const day = dayKey(now);
-  const prev = await db
-    .prepare('SELECT last_at FROM user_visit_days WHERE user_id = ? AND day = ?')
-    .bind(userId, day)
-    .first<{ last_at: number }>();
-  const add = prev ? secondsToAdd(now - Number(prev.last_at)) : 0;
+  const row = await db
+    .prepare(
+      `SELECT u.last_seen_at AS user_last_seen, v.last_at AS day_last_at
+       FROM users u
+       LEFT JOIN user_visit_days v ON v.user_id = u.id AND v.day = ?
+       WHERE u.id = ?`
+    )
+    .bind(day, userId)
+    .first<{ user_last_seen: number | null; day_last_at: number | null }>();
+  const prevAt = Math.max(Number(row?.day_last_at ?? 0), Number(row?.user_last_seen ?? 0));
+  const add = prevAt > 0 ? secondsToAdd(now - prevAt) : 0;
   await db.batch([
     db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').bind(now, userId),
     db
       .prepare(
-        `INSERT INTO user_visit_days (user_id, day, first_at, last_at, active_seconds) VALUES (?, ?, ?, ?, 0)
-         ON CONFLICT(user_id, day) DO UPDATE SET last_at = excluded.last_at, active_seconds = active_seconds + ?`
+        `INSERT INTO user_visit_days (user_id, day, first_at, last_at, active_seconds) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, day) DO UPDATE SET last_at = excluded.last_at, active_seconds = active_seconds + excluded.active_seconds`
       )
       .bind(userId, day, now, now, add),
   ]);

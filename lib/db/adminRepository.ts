@@ -178,20 +178,40 @@ export async function loadCustomerRawData(db: D1DatabaseLike, sinceDay: string):
   }));
 
   let visits: VisitDayRow[] | null = null;
+  let visitTotals: Record<string, { days: number; seconds: number }> | null = null;
   if (presence) {
     try {
-      const { results } = await db
-        .prepare('SELECT user_id, day, last_at, active_seconds FROM user_visit_days WHERE day >= ?')
-        .bind(sinceDay)
-        .all<Record<string, unknown>>();
+      const [{ results }, { results: totalRows }] = await Promise.all([
+        db
+          .prepare('SELECT user_id, day, last_at, active_seconds FROM user_visit_days WHERE day >= ?')
+          .bind(sinceDay)
+          .all<Record<string, unknown>>(),
+        db
+          .prepare(
+            `SELECT user_id, COUNT(*) AS total_days, COALESCE(SUM(active_seconds), 0) AS total_seconds
+             FROM user_visit_days
+             GROUP BY user_id`
+          )
+          .all<Record<string, unknown>>(),
+      ]);
       visits = (results || []).map((r) => ({
         userId: String(r.user_id ?? ''),
         day: String(r.day ?? ''),
         lastAt: Number(r.last_at ?? 0),
         activeSeconds: Number(r.active_seconds ?? 0),
       }));
+      visitTotals = {};
+      for (const row of totalRows || []) {
+        const uid = String(row.user_id ?? '');
+        if (!uid) continue;
+        visitTotals[uid] = {
+          days: Number(row.total_days ?? 0),
+          seconds: Number(row.total_seconds ?? 0),
+        };
+      }
     } catch {
       visits = null;
+      visitTotals = null;
     }
   }
 
@@ -208,5 +228,5 @@ export async function loadCustomerRawData(db: D1DatabaseLike, sinceDay: string):
     paidAt: Number(r.paid_at ?? 0),
   }));
 
-  return { users, visits, orders };
+  return { users, visits, visitTotals, orders };
 }

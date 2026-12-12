@@ -36,6 +36,8 @@ test('plans, online users, regulars and revenue', () => {
   assert.equal(m.customers.a.usage, 'regular');
   assert.equal(m.customers.b.usage, 'idle');
   assert.equal(m.customers.a.activeMinutes30, 40);
+  assert.equal(m.customers.a.totalActiveMinutes, 40);
+  assert.equal(m.customers.a.totalVisitDays, 4);
   assert.equal(m.visitorsToday, 1);
   assert.equal(m.revenueTotal, 657_000);
   assert.equal(m.revenue30d, 29_000);
@@ -43,6 +45,35 @@ test('plans, online users, regulars and revenue', () => {
   assert.equal(m.mrr, 29_000);
   assert.equal(m.avgMinutesPerVisitor30d, 21);
   assert.equal(m.revenueByPlan[0].plan, 'premium_lifetime');
+});
+
+test('all-time total minutes and days accumulate beyond the 30-day window', () => {
+  const m = buildCustomerMetrics(
+    {
+      users: [
+        { id: 'a', email: 'a@x', name: 'A', createdAt: now - 120 * DAY_MS, premiumExpiresAt: null, lastSeenAt: now - 60_000 },
+        { id: 'b', email: 'b@x', name: 'B', createdAt: now - 120 * DAY_MS, premiumExpiresAt: null, lastSeenAt: null },
+      ],
+      visits: [
+        { userId: 'a', day: d(2), lastAt: now - 2 * DAY_MS, activeSeconds: 600 },
+        { userId: 'b', day: d(45), lastAt: now - 45 * DAY_MS, activeSeconds: 1800 },
+      ],
+      visitTotals: {
+        a: { days: 12, seconds: 5_400 },
+      },
+      orders: [],
+    },
+    { now }
+  );
+  assert.equal(m.customers.a.activeMinutes30, 10);
+  assert.equal(m.customers.a.totalActiveSeconds, 5_400);
+  assert.equal(m.customers.a.totalActiveMinutes, 90);
+  assert.equal(m.customers.a.totalVisitDays, 12);
+
+  assert.equal(m.customers.b.activeMinutes30, 0);
+  assert.equal(m.customers.b.totalActiveSeconds, 1800);
+  assert.equal(m.customers.b.totalActiveMinutes, 30);
+  assert.equal(m.customers.b.totalVisitDays, 1);
 });
 
 test('missing visit table means presence is not tracked yet', () => {

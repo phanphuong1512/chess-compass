@@ -5,7 +5,7 @@ import { MagnifyingGlass, CaretUp, CaretDown } from '@phosphor-icons/react';
 import type { AdminDirectoryUser, AdminUserStatus } from '@/lib/admin/metrics';
 import type { AdminCustomer } from '@/lib/admin/customers';
 import { PLAN_META, USAGE_META } from '@/lib/admin/status';
-import type { AdminPlanStatus } from '@/lib/admin/presence';
+import { formatActiveDuration, type AdminPlanStatus } from '@/lib/admin/presence';
 import { STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk, type Translator } from '@/lib/i18n';
@@ -21,16 +21,20 @@ type Row = AdminDirectoryUser & {
   online: boolean;
   visitDays14: number;
   activeMinutes30: number;
+  totalActiveSeconds: number;
+  totalActiveMinutes: number;
+  totalVisitDays: number;
   usage: AdminCustomer['usage'];
 };
 
-type SortKey = 'lastSeen' | 'createdAt' | 'paidTotal' | 'visitDays14' | 'activeMinutes30' | 'repertoires' | 'moves' | 'reviews';
+type SortKey = 'lastSeen' | 'createdAt' | 'paidTotal' | 'visitDays14' | 'activeMinutes30' | 'totalActiveSeconds' | 'repertoires' | 'moves' | 'reviews';
 
 const COLUMNS: Array<{ key: SortKey; label: string; numeric: boolean }> = [
   { key: 'createdAt', label: tk('Joined'), numeric: false },
   { key: 'lastSeen', label: tk('Last seen'), numeric: false },
   { key: 'visitDays14', label: tk('Days (14d)'), numeric: true },
   { key: 'activeMinutes30', label: tk('Minutes (30d)'), numeric: true },
+  { key: 'totalActiveSeconds', label: tk('Total time'), numeric: true },
   { key: 'paidTotal', label: tk('Paid'), numeric: true },
   { key: 'repertoires', label: tk('Reps'), numeric: true },
   { key: 'moves', label: tk('Moves'), numeric: true },
@@ -90,6 +94,9 @@ export default function UserDirectory({
           online: c?.online ?? false,
           visitDays14: c?.visitDays14 ?? 0,
           activeMinutes30: c?.activeMinutes30 ?? 0,
+          totalActiveSeconds: c?.totalActiveSeconds ?? 0,
+          totalActiveMinutes: c?.totalActiveMinutes ?? 0,
+          totalVisitDays: c?.totalVisitDays ?? 0,
           usage: c?.usage ?? 'idle',
         };
       }),
@@ -237,6 +244,19 @@ export default function UserDirectory({
                     <td className="whitespace-nowrap py-2 px-3 text-fg-2">{u.online ? <span className="font-semibold text-win">{t('Online now')}</span> : seenLabel(u.lastSeen, now, t, dateFmt)}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.visitDays14}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.activeMinutes30}</td>
+                    <td
+                      className="whitespace-nowrap py-2 px-3 text-right font-medium text-fg"
+                      title={
+                        u.totalVisitDays > 0
+                          ? t('{minutes} min across {days} days', {
+                              minutes: u.totalActiveMinutes,
+                              days: u.totalVisitDays,
+                            })
+                          : undefined
+                      }
+                    >
+                      {formatActiveDuration(u.totalActiveSeconds, t)}
+                    </td>
                     <td className="whitespace-nowrap py-2 px-3 text-right text-fg">{u.paidTotal > 0 ? `${vnd.format(u.paidTotal)}đ` : '—'}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.repertoires}</td>
                     <td className="py-2 px-3 text-right text-fg">{u.moves}</td>
