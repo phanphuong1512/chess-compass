@@ -165,8 +165,9 @@ export default function SparringDialog({ setup, onClose }: { setup: SparringSetu
   const botMoves = moves.filter((m) => m.by === 'bot').length;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-scrim p-3 backdrop-blur-sm sm:items-center sm:p-6">
-      <div role="dialog" aria-modal="true" aria-labelledby="sparring-title" className="relative w-full max-w-[1320px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+    <div className="fixed inset-0 z-[120] overflow-y-auto bg-canvas">
+      {/* Full-screen play view: the board sits on the page itself, not inside a floating card. */}
+      <div role="dialog" aria-modal="true" aria-labelledby="sparring-title" className="mx-auto w-full max-w-[1320px]">
         <div className="flex items-start gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <h2 id="sparring-title" className="truncate font-narrow text-lg font-bold text-fg">{setup.title}</h2>
@@ -182,6 +183,7 @@ export default function SparringDialog({ setup, onClose }: { setup: SparringSetu
           <div className="mx-auto w-full">
             <ChessBoard
               fitViewport={28}
+              maxSize={1100}
               fen={fen}
               orientation={setup.userColor}
               lastMove={lastMove}

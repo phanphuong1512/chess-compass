@@ -444,9 +444,16 @@ export default function ChessBoard({
   }, []);
 
   return (
-    <div ref={outerRef} className="w-full min-w-0">
     <div
-      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} select-none overflow-hidden transition-opacity duration-200 ${
+      ref={outerRef}
+      className="w-full min-w-0"
+      // The board can move without a scroll or resize (a centred dialog growing), so chessground's
+      // cached square bounds go stale and a click lands one square off. Re-measure on every press.
+      onPointerDownCapture={() => groundRef.current?.state.dom.bounds.clear()}
+      onTouchStartCapture={() => groundRef.current?.state.dom.bounds.clear()}
+    >
+    <div
+      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} group/board select-none overflow-hidden transition-opacity duration-200 ${
         size ? '' : 'aspect-square w-full'
       } ${dimmed ? 'opacity-80' : ''}`}
       style={size ? { width: size, height: size } : { maxWidth: maxSize }}
@@ -636,11 +643,17 @@ export default function ChessBoard({
           onPointerCancel={onResizeEnd}
           onDoubleClick={() => saveChosen(null)}
           onKeyDown={onResizeKey}
-          className="group absolute bottom-0 right-0 z-40 flex h-6 w-6 cursor-nwse-resize touch-none items-end justify-end p-1 focus-visible:outline-offset-[-2px]"
+          className="group absolute bottom-0 right-0 z-40 flex h-7 w-7 cursor-nwse-resize touch-none items-end justify-end p-[3px] focus-visible:outline-offset-[-2px]"
         >
-          <svg viewBox="0 0 12 12" className="h-3 w-3 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true">
-            <path d="M11 4 4 11M11 8 8 11" stroke="rgb(0 0 0 / 0.55)" strokeWidth="3" strokeLinecap="round" />
-            <path d="M11 4 4 11M11 8 8 11" stroke="rgb(255 255 255 / 0.95)" strokeWidth="1.5" strokeLinecap="round" />
+          {/* A thin corner bracket on the board's own corner: reads as "drag this corner" and covers almost
+              nothing. Faint until the pointer is over the board, full while hovered or dragged. */}
+          <svg
+            viewBox="0 0 16 16"
+            className="h-4 w-4 opacity-0 transition-opacity group-hover/board:opacity-70 group-hover:!opacity-100 group-focus-visible:!opacity-100 group-active:!opacity-100"
+            aria-hidden="true"
+          >
+            <path d="M15 4v11H4" fill="none" stroke="rgb(0 0 0 / 0.45)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M15 4v11H4" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
       )}

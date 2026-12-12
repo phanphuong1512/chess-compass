@@ -65,3 +65,10 @@ The repertoire board screen SHALL let the user drag the borders of the chapters 
 #### Scenario: Make the bottom panel taller
 - **WHEN** the user drags the grip above the bottom panel up by 100px
 - **THEN** the panel grows by 100px, the board shrinks to fit, and the size is the same after a reload
+
+### Requirement: Clicks land on the square under the pointer
+The board SHALL map every press to the square under the pointer, even after the board moved on the page without a scroll or resize (for example inside a dialog whose height changed).
+
+#### Scenario: Board moved by a growing dialog
+- **WHEN** the play view grows after a few moves and the user then clicks a4
+- **THEN** a4 is selected, not a5
