@@ -97,6 +97,7 @@ const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView
 const ScoutView = dynamic(() => import('@/components/study/ScoutView'));
 const AchievementsView = dynamic(() => import('@/components/study/AchievementsView'));
 import WorkspaceFooter from '@/components/study/WorkspaceFooter';
+import DbStatusBanner from '@/components/study/DbStatusBanner';
 import PricingView from '@/components/study/PricingView';
 import AboutView from '@/components/study/AboutView';
 import PremiumDialog from '@/components/study/PremiumDialog';
@@ -2031,6 +2032,8 @@ export default function StudyWorkspace() {
             ) : null}
           </div>
         </header>
+
+        <DbStatusBanner />
 
         {/* Scrollable View Area: only this scrolls, the sidebar never moves. Board screens fill it;
             other pages get side gutters, a max width and the footer at the end. The gutter lives here

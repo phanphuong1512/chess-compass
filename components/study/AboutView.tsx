@@ -3,6 +3,7 @@
 import React from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
+import { PIECE_SETS } from '@/lib/board/prefs';
 
 /**
  * About and credits. Lists only what the site really uses: the data it reads, the engine it
@@ -14,6 +15,7 @@ interface Credit {
   name: string;
   href: string;
   role: string;
+  roleVars?: Record<string, string>;
   licence: string;
   licenceHref?: string;
 }
@@ -117,6 +119,14 @@ const SECTIONS: Section[] = [
         licence: 'GPLv2+',
         licenceHref: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html',
       },
+      ...PIECE_SETS.filter((p) => p.id !== 'cburnett').map((p) => ({
+        name: p.name,
+        href: 'https://github.com/lichess-org/lila/blob/master/COPYING.md',
+        role: tk('Piece set by {author}, as published with Lichess. Choose it in Settings.'),
+        roleVars: { author: p.author },
+        licence: p.license,
+        licenceHref: p.licenseUrl,
+      })),
       {
         name: 'chess.js',
         href: 'https://github.com/jhlywa/chess.js',
@@ -218,7 +228,7 @@ export default function AboutView() {
               <li key={item.name} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
                 <div className="min-w-0 flex-1">
                   <ExternalLink href={item.href}>{item.name}</ExternalLink>
-                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{t(item.role)}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{t(item.role, item.roleVars)}</p>
                 </div>
                 {item.licenceHref ? (
                   <ExternalLink

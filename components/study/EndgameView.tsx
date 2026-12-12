@@ -1,5 +1,6 @@
 'use client';
 
+import { replyDelay } from '@/lib/board/prefs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
@@ -485,7 +486,7 @@ function PositionScreen({
           setMistake({ ...res, uci });
           return;
         }
-        const wait = 350 - (Date.now() - started);
+        const wait = replyDelay(350) - (Date.now() - started);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         setDisplayFen(s.fen);
         setLastMove(s.lastMove);

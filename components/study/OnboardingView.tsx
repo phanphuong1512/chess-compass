@@ -334,12 +334,6 @@ export default function OnboardingView({
                   </div>
                 )}
 
-                {statusMessage && isAnalyzing && (
-                  <div className="flex items-center gap-2.5 rounded-lg border border-line bg-sunken px-3.5 py-2.5 text-xs text-fg-2">
-                    <CircleNotch size={16} weight="bold" className="shrink-0 animate-spin text-ink" aria-hidden="true" />
-                    <span>{statusMessage}</span>
-                  </div>
-                )}
 
                 <button
                   type="submit"
@@ -349,7 +343,8 @@ export default function OnboardingView({
                   {isAnalyzing ? (
                     <>
                       <CircleNotch size={16} weight="bold" className="animate-spin" aria-hidden="true" />
-                      <span>{t('Analyzing your games...')}</span>
+                      {/* The step in progress lives in the button, so the form never grows a line while it runs. */}
+                      <span aria-live="polite">{statusMessage ?? t('Analyzing your games...')}</span>
                     </>
                   ) : (
                     <>

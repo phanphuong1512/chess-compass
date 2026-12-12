@@ -184,11 +184,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
     </div>
   );
 
-  const progressLine = loading && progress !== null && (
-    <p className="text-xs tabular-nums text-fg-2" aria-live="polite">
-      {progress > 0 ? t('Downloaded {n} games…', { n: num(progress) }) : t('Contacting the server…')}
-    </p>
-  );
+  // Progress lives inside the button that started it, so nothing pops in under the form and
+  // pushes the page down while games download.
+  const busyLabel = progress && progress > 0 ? t('Downloaded {n} games…', { n: num(progress) }) : t('Downloading games…');
 
   const limitNote = sample?.limitReached && (
     <p className="text-xs text-fg-2">
@@ -219,7 +217,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-6 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
-          {loading ? t('Downloading games…') : t('Scout')}
+          <span className="tabular-nums" aria-live="polite">{loading ? busyLabel : t('Scout')}</span>
         </button>
       </div>
     </form>
@@ -265,7 +263,6 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
           </div>
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
             {searchForm}
-            {progressLine}
             {errorBox}
           </div>
         </div>
@@ -302,10 +299,9 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {t('Refresh {name}', { name: accountsLabel(sampleAccounts(sample)) })}
+              <span className="tabular-nums" aria-live="polite">{loading ? busyLabel : t('Refresh {name}', { name: accountsLabel(sampleAccounts(sample)) })}</span>
             </button>
           </div>
-          {progressLine}
           {limitNote}
           {errorBox}
           <ScoutReport

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "chessground/assets/chessground.base.css";
 @import "chessground/assets/chessground.cburnett.css";
+@import "./pieces.css";
 
 /*
  * Chess Compass design tokens: Warm Charcoal tactile theme ("Tactile Board").
@@ -673,4 +674,30 @@ cg-board square.current-premove {
     --text-4xl: 2.07rem;
     --text-5xl: 2.76rem;
   }
+}
+
+/* Piece motion styles (Settings → Board appearance). Lift raises the gliding piece; landings and
+   capture bursts are played from lib/board/motionEffect.ts. */
+.cg-wrap[data-motion='lift'] piece {
+  transition: scale 120ms ease-out, filter 120ms ease-out;
+}
+.cg-wrap[data-motion='lift'] piece.anim {
+  scale: 1.14;
+  filter: drop-shadow(0 7px 5px rgb(0 0 0 / 0.35));
+  z-index: 8;
+}
+.cg-wrap[data-motion='swoop'] piece.anim {
+  filter: blur(0.4px) drop-shadow(0 3px 3px rgb(0 0 0 / 0.25));
+}
+.cg-wrap .cc-capture-burst {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px var(--burst), inset 0 0 14px var(--burst);
+  z-index: 9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-wrap[data-motion] piece.anim { scale: none; filter: none; }
 }

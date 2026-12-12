@@ -1,5 +1,6 @@
 'use client';
 
+import { replyDelay } from '@/lib/board/prefs';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
@@ -156,7 +157,7 @@ export default function PuzzlesView({ source, onSolved }: { source?: PuzzleSourc
       setLastMove({ from: reply.from, to: reply.to });
       setAt(step.next);
       setBusy(false);
-    }, 450);
+    }, replyDelay(450));
   };
 
   const reveal = () => {

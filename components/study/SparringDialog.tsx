@@ -1,5 +1,6 @@
 'use client';
 
+import { replyDelay } from '@/lib/board/prefs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { BookOpen, Cpu, Flag, Loader2, RotateCcw, Undo2, X, AlertTriangle } from 'lucide-react';
@@ -104,7 +105,7 @@ export default function SparringDialog({ setup, onClose }: { setup: SparringSetu
         played = { san: m.san, fenAfter: pos.fen(), from: m.from, to: m.to, by: 'bot', source: { kind: 'engine', loss: Math.max(0, best - c.score) } };
       }
       // A short pause so the reply is seen as a move, not a jump.
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, replyDelay(350)));
       if (id !== gameId.current) return;
       setMoves([...history, played]);
       setThinking(false);

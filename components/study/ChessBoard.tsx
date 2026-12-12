@@ -14,6 +14,8 @@ import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { boardSize, BOARD_DEFAULT_MAX, dragBoardSize, parseStoredSize } from '@/lib/chess/boardSize';
+import { motionStyleById } from '@/lib/board/prefs';
+import { landingOn, playLanding } from '@/lib/board/motionEffect';
 import { playMoveSound, playCaptureSound, playErrorSound, soundForChange } from '@/lib/chess/audio';
 
 import type { BoardArrowBadgeTone } from '@/lib/chess/builderArrows';
@@ -116,6 +118,11 @@ export default function ChessBoard({
 }: ChessBoardProps) {
   const { t } = useI18n();
   const [boardPrefs] = useBoardPrefs();
+  const motionStyle = motionStyleById(boardPrefs.motion);
+  const motionRef = useRef(motionStyle);
+  motionRef.current = motionStyle;
+  // Placement last drawn, so a landing touch plays once per real move and not on a snap-back.
+  const placementRef = useRef<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const outerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname() || '/';
@@ -390,8 +397,8 @@ export default function ChessBoard({
       lastMove: lastMoveArray,
       coordinates: showCoordinates && boardPrefs.coordinates,
       animation: {
-        enabled: true,
-        duration: 200,
+        enabled: motionStyle.durationMs > 0,
+        duration: motionStyle.durationMs,
       },
       selectable: { enabled: true },
       draggable: { enabled: true, showGhost: true },
@@ -406,6 +413,11 @@ export default function ChessBoard({
         },
       },
       events: {
+        move: (_orig, dest, captured) => {
+          const m = motionRef.current;
+          placementRef.current = groundRef.current?.getFen() ?? null;
+          if (containerRef.current) playLanding(containerRef.current, dest, m.effect, !!captured, m.durationMs);
+        },
         select: (key) => {
           onSelectSquare?.(key ?? null);
         },
@@ -417,12 +429,19 @@ export default function ChessBoard({
       },
     };
 
+    const prevPlacement = placementRef.current;
     if (!groundRef.current) {
       groundRef.current = Chessground(containerRef.current, config);
     } else {
       groundRef.current.set(config);
     }
-  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, autoShapes, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
+    const placement = chess.fen().split(' ')[0];
+    placementRef.current = placement;
+    if (prevPlacement && prevPlacement !== placement && shownLast && motionStyle.effect !== 'none') {
+      const { landed, captured } = landingOn(prevPlacement, placement, shownLast.to);
+      if (landed) playLanding(containerRef.current, shownLast.to, motionStyle.effect, captured, motionStyle.durationMs);
+    }
+  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, motionStyle, autoShapes, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
 
   // Helper to convert algebraic square ("e4") to percentage CSS coordinates
   const getSquareStyle = useCallback(
@@ -525,6 +544,7 @@ export default function ChessBoard({
       {/* Chessground DOM container */}
       <div
         ref={containerRef}
+        data-motion={motionStyle.effect}
         className="w-full h-full"
         style={{
           width: '100%',

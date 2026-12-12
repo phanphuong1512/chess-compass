@@ -557,31 +557,6 @@ export default function BuildFromGamesModal({
                 <span>{t('Only your public games are scanned. We never ask for a password.')}</span>
               </div>
 
-              {/* Analyzing Progress Card (Screenshot 2) */}
-              {isAnalyzing && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mb-6 rounded-2xl border border-ink/30 bg-surface p-3.5 px-4 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-3">
-                    <Loader2 className="h-5 w-5 animate-spin text-ink shrink-0" />
-                    <span className="text-sm font-medium text-fg">
-                      {scannedGamesCount > 0
-                        ? tp(scannedGamesCount, 'Analysing {n} game…', 'Analysing {n} games…')
-                        : t('Connecting to Lichess and Chess.com…')}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCancelAnalysis}
-                    className="text-xs text-fg-2 hover:text-fg transition-colors cursor-pointer"
-                  >
-                    {t('Cancel')}
-                  </button>
-                </motion.div>
-              )}
-
               {/* Error Alert */}
               {error && (
                 <div className="mb-4 flex items-center gap-2 rounded-xl border border-loss/30 bg-loss/10 p-3 text-xs text-loss">
@@ -594,11 +569,10 @@ export default function BuildFromGamesModal({
               <div className="flex items-center justify-end gap-3 pt-2 border-t border-fg/[0.06]">
                 <button
                   type="button"
-                  onClick={onClose}
-                  disabled={isAnalyzing}
+                  onClick={isAnalyzing ? handleCancelAnalysis : onClose}
                   className="rounded-xl border border-fg/10 bg-raised px-5 py-2.5 text-xs font-semibold text-fg hover:bg-line transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {t('Cancel')}
+                  {isAnalyzing ? t('Stop') : t('Cancel')}
                 </button>
                 <button
                   type="button"
@@ -609,7 +583,12 @@ export default function BuildFromGamesModal({
                   {isAnalyzing ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-on-ink" />
-                      <span>{t('Analysing…')}</span>
+                      {/* Progress stays inside the button so nothing appears above and shifts the form. */}
+                      <span className="tabular-nums" aria-live="polite">
+                        {scannedGamesCount > 0
+                          ? tp(scannedGamesCount, 'Analysing {n} game…', 'Analysing {n} games…')
+                          : t('Connecting to Lichess and Chess.com…')}
+                      </span>
                     </>
                   ) : (
                     <>

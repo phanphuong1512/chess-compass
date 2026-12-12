@@ -1,5 +1,6 @@
 'use client';
 
+import { replyDelay } from '@/lib/board/prefs';
 import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -205,7 +206,7 @@ export default function LessonSession({
     later(() => {
       push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t, locale) });
       setPly((p) => p + 1);
-    }, ply === 0 ? 300 : OPP_DELAY);
+    }, replyDelay(ply === 0 ? 300 : OPP_DELAY));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, ply, steps]);
 

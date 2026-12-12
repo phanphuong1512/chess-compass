@@ -1,5 +1,6 @@
 'use client';
 
+import { replyDelay } from '@/lib/board/prefs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Eye, Infinity as InfinityIcon, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -326,7 +327,7 @@ function TopicPractice({
         setLastMove({ from: afterReply.from, to: afterReply.to });
         setAt(result.next);
         setBusy(false);
-      }, 360);
+      }, replyDelay(360));
     },
     [at, busy, exercise, fen, onMarkSolved, status]
   );

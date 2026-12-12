@@ -6,7 +6,7 @@ import { ArrowRight, Check, Crown, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { tk, LOCALES, LOCALE_NAMES, formatNumber } from '@/lib/i18n';
-import { BOARD_THEMES } from '@/lib/board/prefs';
+import { BOARD_THEMES, DEFAULT_MOTION, MOTION_STYLES, PIECE_SETS, motionStyleById, pieceUrl } from '@/lib/board/prefs';
 import { MAX_ACCOUNTS } from '@/lib/chess/playerAccounts';
 import {
   readConnectedAccounts,
@@ -384,6 +384,57 @@ function AppearanceTab() {
                   </button>
                 );
               })}
+            </div>
+            <h3 className="mt-6 border-t border-line pt-4 text-sm font-semibold text-fg">{t('Piece set')}</h3>
+            <div role="radiogroup" aria-label={t('Piece set')} className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-5 lg:grid-cols-7">
+              {PIECE_SETS.map((set) => {
+                const active = prefs.pieceSet === set.id;
+                const knight = pieceUrl(set.id, 'w', 'N');
+                return (
+                  <button
+                    key={set.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setPrefs({ pieceSet: set.id })}
+                    className="group flex flex-col items-center gap-1.5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-12 w-12 items-center justify-center rounded-lg border-2 bg-[var(--board-light,#e6ebf2)] transition-colors ${
+                        active ? 'border-ink' : 'border-transparent group-hover:border-line-strong'
+                      }`}
+                    >
+                      {knight ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={knight} alt="" loading="lazy" className="h-10 w-10" />
+                      ) : (
+                        <span className="cg-wrap relative h-10 w-10">
+                          {React.createElement('piece', { className: 'knight white', style: { width: '100%', height: '100%', transform: 'none', backgroundSize: 'contain' } })}
+                        </span>
+                      )}
+                    </span>
+                    <span className={`text-2xs ${active ? 'font-semibold text-fg' : 'text-fg-2'}`}>{set.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-6 border-t border-line pt-4">
+              <label htmlFor="piece-motion" className="text-sm font-semibold text-fg">{t('Piece animation')}</label>
+              <p className="text-xs text-fg-2">{t('How fast pieces glide and the pause before the reply. Lift, Bounce, Impact and Swoop add a landing touch to your moves and the replies.')}</p>
+              <select
+                id="piece-motion"
+                value={prefs.motion}
+                onChange={(e) => setPrefs({ motion: e.target.value })}
+                className="mt-2 w-full max-w-xs rounded-lg border border-line bg-raised px-3 py-2 text-sm text-fg"
+              >
+                {MOTION_STYLES.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.id === DEFAULT_MOTION ? t('{label} (default)', { label: t(m.label) }) : t(m.label)}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-xs text-fg-3">{t(motionStyleById(prefs.motion).description)}</p>
             </div>
             <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-4">
               <div>

@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getD1Database, type D1DatabaseLike } from '@/lib/db/d1';
 import { RepertoireNotFoundError, StudyValidationError } from '@/lib/db/studyRepository';
 import { PremiumRequiredError, premiumRequiredBody } from '@/lib/billing/errors';
+import { DB_OUTAGE_HEADER, isDbOutageError, outageUntil } from '@/lib/db/outage';
 
 type Handler = (ctx: { db: D1DatabaseLike; userId: string }) => Promise<NextResponse>;
 
@@ -22,7 +23,9 @@ export async function withStudyUser(label: string, handler: Handler): Promise<Ne
   }
   const db = await getD1Database();
   if (!db) {
-    return withNoStore(NextResponse.json({ error: 'Database unavailable' }, { status: 503 }));
+    const res = NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+    res.headers.set(DB_OUTAGE_HEADER, new Date(Date.now() + 5 * 60_000).toISOString());
+    return withNoStore(res);
   }
   try {
     return withNoStore(await handler({ db, userId: user.id }));
@@ -39,6 +42,11 @@ export async function withStudyUser(label: string, handler: Handler): Promise<Ne
       return withNoStore(
         NextResponse.json({ error: err instanceof SyntaxError ? 'Invalid JSON body' : err.message }, { status: 400 })
       );
+    }
+    if (isDbOutageError(err)) {
+      const res = NextResponse.json({ error: 'db_unavailable' }, { status: 503 });
+      res.headers.set(DB_OUTAGE_HEADER, new Date(outageUntil(err, Date.now())).toISOString());
+      return withNoStore(res);
     }
     console.error(`${label} error:`, err);
     return withNoStore(NextResponse.json({ error: 'Internal error' }, { status: 500 }));
