@@ -42,8 +42,6 @@ import type { RepertoireDAG } from '@/lib/chess/dag';
 import { fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import {
   analyzeFullGameAsync,
-  computeGameInsights,
-  getGameResultBadges,
   type GameReviewResult,
   type MoveReviewItem,
   type MoveClassification,
@@ -56,6 +54,7 @@ import {
 import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import { INITIAL_CP } from '@/lib/chess/lichessModel';
 import { whiteWinChances } from '@/lib/chess/moveGrading';
+import { computeGameInsights, getGameResultBadges } from '@/lib/chess/gameInsights';
 import { useStockfishLive } from '@/lib/chess/useStockfishLive';
 import LiveEngineBar from './LiveEngineBar';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
@@ -472,7 +471,7 @@ export default function GameReviewModal({
     if (viewMode !== 'detail' || isExploring || !reviewResult || totalPlies === 0 || currentPly !== totalPlies) {
       return null;
     }
-    return getGameResultBadges(baseGameFen, game.result, game.pgn);
+    return getGameResultBadges(baseGameFen, game.result, game.pgn, game.termination);
   }, [viewMode, isExploring, reviewResult, totalPlies, currentPly, baseGameFen, game.result, game.pgn]);
 
   // Extract all retryable mistakes for the user
