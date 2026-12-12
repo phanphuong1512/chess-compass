@@ -13,6 +13,7 @@ export const USER_TABLES = [
   'study_repertoires',
   'feedback',
   'usage_events',
+  'user_visit_days',
 ] as const;
 
 /** Deletes every row the user owns and their users row, in one batch. */

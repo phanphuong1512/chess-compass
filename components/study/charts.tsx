@@ -81,16 +81,24 @@ export function ColumnChart({
   data,
   height = 96,
   label,
-  formatValue = (v: number) => String(v),
+  formatValue: formatFn,
+  valueFormat,
   emptyText,
 }: {
   data: Column[];
   height?: number;
   label: string;
   formatValue?: (v: number) => string;
+  /** Serializable alternative to formatValue for server components: 'compact' shows 20K, 1.2M. */
+  valueFormat?: 'compact';
   /** Shown in place of the columns when every value is zero. */
   emptyText?: string;
 }) {
+  const formatValue =
+    formatFn ??
+    (valueFormat === 'compact'
+      ? (v: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)
+      : (v: number) => String(v));
   const max = Math.max(1, ...data.map((d) => d.value));
   if (emptyText && data.every((d) => d.value === 0)) {
     return (

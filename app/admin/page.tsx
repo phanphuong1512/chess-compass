@@ -5,13 +5,16 @@ import { notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdminUser } from '@/lib/auth/admin';
 import { getD1Database } from '@/lib/db/d1';
-import { loadAdminRawData } from '@/lib/db/adminRepository';
+import { loadAdminRawData, loadCustomerRawData } from '@/lib/db/adminRepository';
+import { buildCustomerMetrics, type CustomerMetrics } from '@/lib/admin/customers';
+import { parseAdminTab } from '@/lib/admin/tabs';
 import { listFeedbackForAdmin, type AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import type { D1DatabaseLike } from '@/lib/db/d1';
 import {
   ACTIVITY_LOOKBACK_DAYS,
   buildAdminDashboard,
   DAY_MS,
+  dayKey,
 } from '@/lib/admin/metrics';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
@@ -38,7 +41,17 @@ async function loadFeedback(db: D1DatabaseLike): Promise<{ feedback: AdminFeedba
   }
 }
 
-export default async function AdminPage() {
+async function loadCustomers(db: D1DatabaseLike, now: number): Promise<CustomerMetrics | null> {
+  try {
+    return buildCustomerMetrics(await loadCustomerRawData(db, dayKey(now - 60 * DAY_MS)), { now });
+  } catch (err) {
+    console.error('admin customers load error:', err);
+    return null;
+  }
+}
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
+  const tab = parseAdminTab((await searchParams).tab);
   const user = await getCurrentUser();
   if (!isAdminUser(user)) notFound();
   const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
@@ -49,6 +62,8 @@ export default async function AdminPage() {
     return (
       <AdminDashboard
         data={null}
+        customers={null}
+        tab={tab}
         adminEmail={user!.email}
         error={tk('Database unavailable')}
         feedback={null}
@@ -59,11 +74,14 @@ export default async function AdminPage() {
 
   const now = Date.now();
   const feedbackProps = await loadFeedback(db);
+  const customers = await loadCustomers(db, now);
   try {
     const raw = await loadAdminRawData(db, now - ACTIVITY_LOOKBACK_DAYS * DAY_MS);
     return (
       <AdminDashboard
         data={buildAdminDashboard(raw, { now })}
+        customers={customers}
+        tab={tab}
         adminEmail={user!.email}
         {...feedbackProps}
         {...lang}
@@ -77,6 +95,8 @@ export default async function AdminPage() {
     return (
       <AdminDashboard
         data={null}
+        customers={customers}
+        tab={tab}
         adminEmail={user!.email}
         {...feedbackProps}
         error={

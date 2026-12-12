@@ -6,6 +6,7 @@ import type {
   ReviewHourBucket,
   UserTotals,
 } from '@/lib/admin/metrics';
+import type { CustomerRawData, CustomerUserRow, PaidOrderRow, VisitDayRow } from '@/lib/admin/customers';
 
 /**
  * Admin-only cross-user reads. Import only from app/admin after isAdminUser().
@@ -74,6 +75,19 @@ export async function loadAdminRawData(
     userId: String(row.user_id ?? ''),
     at: Number(row.at ?? 0),
   }));
+  // An open tab counts as activity too (migration 0006); skipped when the table is missing.
+  try {
+    const { results } = await db
+      .prepare('SELECT user_id, first_at, last_at FROM user_visit_days WHERE last_at >= ?')
+      .bind(since)
+      .all<Record<string, unknown>>();
+    for (const r of results || []) {
+      activity.push({ userId: String(r.user_id ?? ''), at: Number(r.first_at ?? 0) });
+      activity.push({ userId: String(r.user_id ?? ''), at: Number(r.last_at ?? 0) });
+    }
+  } catch {
+    /* presence not migrated yet */
+  }
 
   const reviewHoursRes = await db
     .prepare(
@@ -135,4 +149,64 @@ export async function loadAdminRawData(
     cardStates,
     deviationPlatforms,
   };
+}
+
+/**
+ * Plans, payments and presence for the customer view. Missing presence (migration 0006 not
+ * applied) gives visits: null and lastSeenAt: null instead of an error.
+ */
+export async function loadCustomerRawData(db: D1DatabaseLike, sinceDay: string): Promise<CustomerRawData> {
+  let usersRes;
+  let presence = true;
+  try {
+    usersRes = await db
+      .prepare('SELECT id, email, name, created_at, premium_expires_at, last_seen_at FROM users')
+      .all<Record<string, unknown>>();
+  } catch {
+    presence = false;
+    usersRes = await db
+      .prepare('SELECT id, email, name, created_at, premium_expires_at FROM users')
+      .all<Record<string, unknown>>();
+  }
+  const users: CustomerUserRow[] = (usersRes.results || []).map((row) => ({
+    id: String(row.id ?? ''),
+    email: String(row.email ?? ''),
+    name: String(row.name ?? ''),
+    createdAt: Number(row.created_at ?? 0),
+    premiumExpiresAt: row.premium_expires_at == null ? null : Number(row.premium_expires_at),
+    lastSeenAt: row.last_seen_at == null ? null : Number(row.last_seen_at),
+  }));
+
+  let visits: VisitDayRow[] | null = null;
+  if (presence) {
+    try {
+      const { results } = await db
+        .prepare('SELECT user_id, day, last_at, active_seconds FROM user_visit_days WHERE day >= ?')
+        .bind(sinceDay)
+        .all<Record<string, unknown>>();
+      visits = (results || []).map((r) => ({
+        userId: String(r.user_id ?? ''),
+        day: String(r.day ?? ''),
+        lastAt: Number(r.last_at ?? 0),
+        activeSeconds: Number(r.active_seconds ?? 0),
+      }));
+    } catch {
+      visits = null;
+    }
+  }
+
+  const { results: orderRows } = await db
+    .prepare(
+      `SELECT user_id, plan, COALESCE(paid_amount, amount) AS amount, COALESCE(paid_at, updated_at) AS paid_at
+       FROM payment_orders WHERE status = 'paid'`
+    )
+    .all<Record<string, unknown>>();
+  const orders: PaidOrderRow[] = (orderRows || []).map((r) => ({
+    userId: String(r.user_id ?? ''),
+    plan: String(r.plan ?? ''),
+    amount: Number(r.amount ?? 0),
+    paidAt: Number(r.paid_at ?? 0),
+  }));
+
+  return { users, visits, orders };
 }

@@ -120,6 +120,7 @@ import {
 } from '@/lib/chess/onboardingInsights';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { useAuth } from '@/lib/auth/useAuth';
+import { usePresenceHeartbeat } from './usePresenceHeartbeat';
 import { AuthRequiredCard, SignInDialog } from '@/components/study/AuthGate';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
 import { useStockfishLive, type FormattedPvMove } from '@/lib/chess/useStockfishLive';
@@ -307,6 +308,7 @@ export default function StudyWorkspace() {
 
   // Auth & New-User Onboarding
   const { user: authUser, isLoading: authLoading, loginWithGoogle } = useAuth();
+  usePresenceHeartbeat(!!authUser);
   // Signed-out visitors who try to save something get a small sign-in dialog, not a redirect.
   const [signInPromptOpen, setSignInPromptOpen] = useState(false);
   const closeSignInPrompt = useCallback(() => setSignInPromptOpen(false), []);

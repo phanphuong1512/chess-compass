@@ -12,29 +12,33 @@ import UserDirectory from './UserDirectory';
 import FeedbackInbox from './FeedbackInbox';
 import PromoCodesPanel from './PromoCodesPanel';
 import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
-import { STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
+import { PLAN_META, PLAN_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
+import type { CustomerMetrics } from '@/lib/admin/customers';
+import type { AdminPlanStatus } from '@/lib/admin/presence';
+import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs';
+import { PLANS, isPlanId } from '@/lib/billing/plans';
+import AutoRefresh from './AutoRefresh';
+import { Activity, ArrowLeft, LayoutDashboard, MessageSquare, RefreshCw, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { tk, type Translator } from '@/lib/i18n';
 
-const SECTIONS = [
-  { id: 'overview', label: tk('Overview') },
-  { id: 'feedback', label: tk('Feedback') },
-  { id: 'promo-codes', label: tk('Discount codes') },
-  { id: 'trends', label: tk('Trends') },
-  { id: 'retention', label: tk('Retention') },
-  { id: 'study', label: tk('Study') },
-  { id: 'users', label: tk('Users') },
-];
+const TAB_ICON: Record<AdminTab, LucideIcon> = {
+  overview: LayoutDashboard,
+  customers: Users,
+  revenue: Wallet,
+  engagement: Activity,
+  feedback: MessageSquare,
+};
 
 const WEEKDAYS = [tk('Mon'), tk('Tue'), tk('Wed'), tk('Thu'), tk('Fri'), tk('Sat'), tk('Sun')];
 
-function Delta({ now, prev, suffix }: { now: number; prev: number; suffix?: string }) {
+function Delta({ now, prev, suffix, format = String }: { now: number; prev: number; suffix?: string; format?: (n: number) => string }) {
   const d = now - prev;
   const cls = d > 0 ? 'text-win' : d < 0 ? 'text-loss' : 'text-fg-3';
   const pct = prev > 0 ? ` (${d >= 0 ? '+' : ''}${Math.round((d / prev) * 100)}%)` : '';
   return (
     <span className={cls}>
-      {d > 0 ? '▲' : d < 0 ? '▼' : '•'} {d >= 0 ? '+' : ''}
-      {d}
+      {d > 0 ? '▲' : d < 0 ? '▼' : '•'} {d >= 0 ? '+' : '-'}
+      {format(Math.abs(d))}
       {pct} {suffix && <span className="text-fg-3">{suffix}</span>}
     </span>
   );
@@ -131,6 +135,9 @@ function SectionHead({ title, desc, aside }: { title: string; desc?: string; asi
 
 interface AdminDashboardProps {
   data: AdminDashboardData | null;
+  /** null when plans and payments could not be loaded. */
+  customers: CustomerMetrics | null;
+  tab: AdminTab;
   adminEmail: string;
   /** A translation key. */
   error?: string;
@@ -210,6 +217,8 @@ function BreakdownCard({
 
 export default function AdminDashboard({
   data,
+  customers,
+  tab,
   adminEmail,
   error,
   feedback,
@@ -222,55 +231,279 @@ export default function AdminDashboard({
   const generatedLabel = `${dateTimeFmt(tag).format(new Date(data ? data.generatedAt : Date.now()))} (UTC+7)`;
   const vsPrev = t('vs prev');
 
+  const c = customers;
+  const userById = new Map((data?.userDirectory ?? []).map((u) => [u.id, u]));
+  const vnd = (n: number) => `${new Intl.NumberFormat('vi-VN').format(Math.round(n))}đ`;
+  const ago = (ms: number) => {
+    const min = Math.max(0, Math.floor(((data?.generatedAt ?? Date.now()) - ms) / 60_000));
+    return min < 1 ? t('just now') : t('{n} min ago', { n: min });
+  };
+  const regulars = c
+    ? Object.values(c.customers)
+        .filter((x) => x.visitDays14 > 0)
+        .sort((a, b) => b.visitDays14 - a.visitDays14 || b.activeMinutes30 - a.activeMinutes30)
+        .slice(0, 8)
+    : [];
+  const tabMeta = ADMIN_TABS.find((x) => x.id === tab) ?? ADMIN_TABS[0];
+
   return (
-    <div className="h-dvh overflow-y-auto bg-canvas text-fg">
-      <header className="sticky top-0 z-20 border-b border-line-strong bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <BrandMark size={28} className="text-fg" />
-            <span className="font-narrow text-base font-bold tracking-tight text-fg">Chess Compass</span>
-            <span className="rounded-md bg-ink/12 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-ink">Admin</span>
+    <div className="flex h-dvh bg-canvas text-fg">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
+        <div className="flex h-14 items-center gap-2.5 px-5">
+          <BrandMark size={24} className="shrink-0 text-fg" />
+          <span className="whitespace-nowrap font-narrow text-sm font-bold tracking-tight text-fg">Chess Compass</span>
+          <span className="rounded-md bg-ink/12 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-ink">Admin</span>
+        </div>
+        <nav aria-label={t('Dashboard sections')} className="flex-1 space-y-0.5 px-3 py-3">
+          {ADMIN_TABS.map((x) => {
+            const Icon = TAB_ICON[x.id];
+            const active = x.id === tab;
+            const count = x.id === 'feedback' ? feedback?.filter((f) => f.resolvedAt === null).length ?? 0 : x.id === 'overview' ? c?.online.length ?? 0 : 0;
+            return (
+              <a
+                key={x.id}
+                href={x.id === 'overview' ? '/admin' : `/admin?tab=${x.id}`}
+                aria-current={active ? 'page' : undefined}
+                className={`flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                  active ? 'bg-ink/12 text-fg' : 'text-fg-2 hover:bg-sunken hover:text-fg'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1">{t(x.label)}</span>
+                {count > 0 && (
+                  <span className={`rounded-full px-1.5 text-2xs font-bold tabular-nums ${x.id === 'overview' ? 'bg-win/15 text-win' : 'bg-ink/15 text-ink'}`}>
+                    {count}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+        </nav>
+        <div className="space-y-2 border-t border-line p-4 text-xs text-fg-3">
+          <p className="truncate" title={adminEmail}>{adminEmail}</p>
+          <a href="/repertoire" className="inline-flex items-center gap-1.5 font-semibold text-fg-2 hover:text-fg">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('Back to app')}
+          </a>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="font-narrow text-xl font-bold tracking-tight text-fg">{t(tabMeta.label)}</h1>
+            {c && c.presenceTracked && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-win/12 px-2 py-0.5 text-xs font-semibold text-win tabular-nums">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-win" aria-hidden="true" />
+                {t('{n} online', { n: c.online.length })}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-4 text-xs text-fg-2">
-            <span className="hidden lg:inline">{t('Signed in as {email}', { email: adminEmail })}</span>
-            <span className="hidden tabular-nums text-fg-3 sm:inline">{t('Generated {time}', { time: generatedLabel })}</span>
-            <a
-              href="/admin"
-              className="rounded-lg border border-line-strong px-2.5 py-1 text-xs font-semibold text-fg hover:border-ink hover:text-ink"
-            >
+          <div className="flex items-center gap-3 text-xs text-fg-3">
+            <span className="hidden tabular-nums sm:inline">{t('Generated {time}', { time: generatedLabel })}</span>
+            <a href={tab === 'overview' ? '/admin' : `/admin?tab=${tab}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-2.5 py-1 font-semibold text-fg hover:border-ink">
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Refresh')}
             </a>
-            <a
-              href="/repertoire"
-              className="rounded-lg border border-line-strong px-2.5 py-1 text-xs font-semibold text-fg hover:border-ink hover:text-ink"
-            >
-              {t('Back to app')}
-            </a>
           </div>
-        </div>
-        {data && !error && (
-          <nav aria-label={t('Dashboard sections')} className="mx-auto flex max-w-[1320px] gap-1 overflow-x-auto px-4 pb-2 sm:px-6">
-            {SECTIONS.map((s) => (
-              <a key={s.id} href={`#${s.id}`} className="whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold text-fg-2 hover:bg-sunken hover:text-fg">
-                {t(s.label)}
-              </a>
-            ))}
-          </nav>
-        )}
-      </header>
+        </header>
+        <nav aria-label={t('Dashboard sections')} className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-2 md:hidden">
+          {ADMIN_TABS.map((x) => (
+            <a key={x.id} href={x.id === 'overview' ? '/admin' : `/admin?tab=${x.id}`} className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${x.id === tab ? 'bg-ink/12 text-fg' : 'text-fg-2'}`}>
+              {t(x.label)}
+            </a>
+          ))}
+        </nav>
+        {tab === 'overview' && <AutoRefresh seconds={60} />}
 
-      <main className="mx-auto max-w-[1320px] space-y-8 px-4 py-6 sm:px-6">
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-[1320px] space-y-6 px-4 py-6 sm:px-6">
         {error || !data ? (
           <section className="rounded-xl border border-line bg-surface p-6">
-            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Product overview')}</h1>
-            <p className="mt-2 text-sm text-loss">{t(error ?? 'Metrics unavailable.')}</p>
+            <p className="text-sm text-loss">{t(error ?? 'Metrics unavailable.')}</p>
           </section>
         ) : (
           <>
-            {/* Overview */}
-            <section id="overview" className="scroll-mt-28 space-y-4">
+            {tab === 'overview' && (
+              <>
+                {c && !c.presenceTracked && (
+                  <p className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-xs text-fg-2">
+                    {t('Online and visit figures need migration 0006_user_presence.sql. Apply it with wrangler d1 migrations apply chess-compass-db.')}
+                  </p>
+                )}
+                {!c && <p className="text-xs text-loss">{t('Could not load plans and payments.')}</p>}
+                {c && (
+                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-6">
+                    {[
+                      { label: t('Online now'), value: String(c.online.length), sub: <span className="text-fg-3">{t('Tab open in the last 3 min')}</span> },
+                      { label: t('Visitors today'), value: String(c.visitorsToday), sub: <span className="text-fg-3">{t('{n} in the last 7 days', { n: c.visitors7d })}</span> },
+                      { label: t('Regular users'), value: String(c.regularUsers), sub: <span className="text-fg-3">{t('~{n} min per visitor (30d)', { n: c.avgMinutesPerVisitor30d })}</span> },
+                      { label: t('Paying now'), value: String(c.payingNow), sub: <span className="text-fg-3">{t('of {n} users', { n: data.kpis.totalUsers })}</span> },
+                      { label: t('Revenue (30d)'), value: vnd(c.revenue30d), sub: <Delta now={c.revenue30d} prev={c.revenuePrev30d} suffix={t('vs prev 30d')} format={vnd} /> },
+                      { label: t('MRR (est.)'), value: vnd(c.mrr), sub: <span className="text-fg-3">{t('Conversion {n}%', { n: c.conversionPct })}</span> },
+                    ].map((cell) => (
+                      <div key={cell.label} className="bg-surface p-4">
+                        <p className="text-xs font-medium text-fg-2">{cell.label}</p>
+                        <p className="mt-1.5 font-narrow text-3xl font-bold leading-none text-fg tabular-nums">{cell.value}</p>
+                        <p className="mt-2 text-2xs tabular-nums">{cell.sub}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {c && (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
+                      <SectionHead title={t('Visitors per day')} desc={t('People with the app open that day, last 30 days (UTC+7).')} />
+                      <SeriesStats data={c.visitorsDaily} t={t} />
+                      <ColumnChart data={c.visitorsDaily} height={140} label={t('Visitors per day')} emptyText={t('No visits recorded yet.')} />
+                    </div>
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                      <SectionHead title={t('Online now')} desc={t('Updates every minute.')} />
+                      {c.online.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('Nobody has the app open right now.')}</p>
+                      ) : (
+                        <ul className="divide-y divide-line text-xs">
+                          {c.online.map((u) => (
+                            <li key={u.id} className="flex items-center gap-3 py-2">
+                              <span className="h-2 w-2 shrink-0 rounded-full bg-win" aria-hidden="true" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-fg">{u.name || t('Unnamed')}</p>
+                                <p className="truncate text-2xs text-fg-3">{u.email}</p>
+                              </div>
+                              <PlanChip plan={u.plan} t={t} />
+                              <span className="shrink-0 text-2xs text-fg-3 tabular-nums">{ago(u.lastSeenAt)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {c && (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
+                      <SectionHead title={t('Most engaged users')} desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')} />
+                      {regulars.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No visits recorded yet.')}</p>
+                      ) : (
+                        <table className="w-full text-left text-xs tabular-nums">
+                          <thead className="text-fg-3">
+                            <tr className="border-b border-line">
+                              <th className="py-2 pr-3 font-semibold">{t('User')}</th>
+                              <th className="py-2 px-3 font-semibold">{t('Subscription')}</th>
+                              <th className="py-2 px-3 font-semibold">{t('Last 14 days')}</th>
+                              <th className="py-2 px-3 text-right font-semibold">{t('Minutes (30d)')}</th>
+                              <th className="py-2 pl-3 text-right font-semibold">{t('Reviews')}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-line">
+                            {regulars.map((r) => {
+                              const u = userById.get(r.id);
+                              return (
+                                <tr key={r.id}>
+                                  <td className="max-w-[220px] py-2 pr-3">
+                                    <p className="flex items-center gap-1.5 truncate font-semibold text-fg">
+                                      {r.online && <span className="h-2 w-2 shrink-0 rounded-full bg-win" aria-label={t('Online now')} />}
+                                      <span className="truncate">{u?.name || t('Unnamed')}</span>
+                                    </p>
+                                    <p className="truncate text-2xs text-fg-3">{u?.email}</p>
+                                  </td>
+                                  <td className="py-2 px-3"><PlanChip plan={r.plan} t={t} /></td>
+                                  <td className="py-2 px-3">
+                                    <span className="flex items-center gap-2">
+                                      <span className="flex gap-[2px]" aria-hidden="true">
+                                        {Array.from({ length: 14 }, (_, i) => (
+                                          <span key={i} className={`h-3 w-1.5 rounded-sm ${i < r.visitDays14 ? (r.usage === 'regular' ? 'bg-win' : 'bg-warn') : 'bg-fg/10'}`} />
+                                        ))}
+                                      </span>
+                                      <span className="text-fg">{t('{n}/14 days', { n: r.visitDays14 })}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-2 px-3 text-right text-fg">{r.activeMinutes30}</td>
+                                  <td className="py-2 pl-3 text-right text-fg">{u?.reviews ?? 0}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                    <BreakdownCard
+                      t={t}
+                      title={t('Users by plan')}
+                      emptyText={t('No users yet.')}
+                      segments={PLAN_ORDER.map((p) => ({ value: c.planCounts[p], className: PLAN_META[p].dot, label: t(PLAN_META[p].label) }))}
+                      items={PLAN_ORDER.map((p) => ({ label: t(PLAN_META[p].label), count: c.planCounts[p], dotClass: PLAN_META[p].dot }))}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+
+            {tab === 'customers' && (
+              <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                <SectionHead title={t('All customers')} desc={t('Plan, payments, last seen and usage for every account. Green dot = online now.')} />
+                <UserDirectory users={data.userDirectory} customers={c?.customers} now={data.generatedAt} />
+              </section>
+            )}
+
+            {tab === 'revenue' && (
+              <>
+                {c && (
+                  <>
+                    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line xl:grid-cols-4">
+                      {[
+                        { label: t('Revenue (all time)'), value: vnd(c.revenueTotal), sub: t('{n} paying users ever', { n: c.everPaid }) },
+                        { label: t('Revenue (30d)'), value: vnd(c.revenue30d), sub: t('{n} paid orders', { n: c.orders30d }) },
+                        { label: t('MRR (est.)'), value: vnd(c.mrr), sub: t('Running plans spread per month; lifetime left out') },
+                        { label: t('Paying now'), value: String(c.payingNow), sub: t('{p} subscriptions · {l} lifetime · {e} expired', { p: c.planCounts.premium, l: c.planCounts.lifetime, e: c.planCounts.expired }) },
+                      ].map((cell) => (
+                        <div key={cell.label} className="bg-surface p-4">
+                          <p className="text-xs font-medium text-fg-2">{cell.label}</p>
+                          <p className="mt-1.5 font-narrow text-3xl font-bold leading-none text-fg tabular-nums">{cell.value}</p>
+                          <p className="mt-2 text-2xs text-fg-3 tabular-nums">{cell.sub}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                      <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
+                        <SectionHead title={t('Revenue per day')} desc={t('Paid orders, last 30 days (UTC+7).')} />
+                        <ColumnChart data={c.revenueDaily} height={140} label={t('Revenue per day')} valueFormat="compact" emptyText={t('No payments in the last 30 days.')} />
+                      </div>
+                      <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                        <SectionHead title={t('Revenue by plan')} desc={t('All paid orders.')} />
+                        {c.revenueByPlan.length === 0 ? (
+                          <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No paid orders yet.')}</p>
+                        ) : (
+                          <ul className="divide-y divide-line text-xs tabular-nums">
+                            {c.revenueByPlan.map((r) => (
+                              <li key={r.plan} className="flex items-center justify-between gap-3 py-2">
+                                <span className="font-semibold text-fg">{isPlanId(r.plan) ? t(PLANS[r.plan].name) : r.plan}</span>
+                                <span className="text-fg-2">
+                                  {t('{n} orders', { n: r.orders })} · <span className="font-semibold text-fg">{vnd(r.amount)}</span>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+            <section className="rounded-xl border border-line bg-surface p-5 space-y-3">
+              <SectionHead title={t('Discount codes')} desc={t('Percent off at checkout. The price is worked out on the server; a user can use each code once.')} />
+              <PromoCodesPanel />
+            </section>
+              </>
+            )}
+
+            {tab === 'engagement' && (
+              <>
+            <section className="space-y-4">
               <div className="space-y-1">
-                <h1 className="font-narrow text-2xl font-bold tracking-tight text-fg">{t('Product overview')}</h1>
+                <h1 className="text-sm font-bold text-fg">{t('Product metrics')}</h1>
                 <p className="text-sm text-fg-2 tabular-nums">{t(data.headline, data.headlineParams)}</p>
               </div>
 
@@ -328,28 +561,10 @@ export default function AdminDashboard({
                 </div>
               </div>
             </section>
-
-            {/* Feedback */}
-            <section id="feedback" className="scroll-mt-28 rounded-xl border border-line bg-surface p-5 space-y-3">
-              <SectionHead title={t('User feedback')} desc={t('Messages sent from the Feedback button in the app, newest first.')} />
-              {feedback ? (
-                <FeedbackInbox items={feedback} />
-              ) : (
-                <p className="text-xs text-loss">{t(feedbackError ?? 'Could not load feedback.')}</p>
-              )}
-            </section>
-
-            {/* Discount codes */}
-            <section id="promo-codes" className="scroll-mt-28 rounded-xl border border-line bg-surface p-5 space-y-3">
-              <SectionHead title={t('Discount codes')} desc={t('Percent off at checkout. The price is worked out on the server; a user can use each code once.')} />
-              <PromoCodesPanel />
-            </section>
-
-            {/* Trends */}
-            <section id="trends" className="scroll-mt-28 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {[
                 { title: t('Signups per day'), desc: t('New Google accounts per day, last 30 days (UTC+7).'), series: data.signupsDaily, empty: t('No signups in the last 30 days.') },
-                { title: t('Active users per day'), desc: t('Signed in or studied that day. Browsing alone is not recorded.'), series: data.activeDaily, empty: t('No recorded user activity in the last 30 days.') },
+                { title: t('Active users per day'), desc: t('Opened the app, signed in or studied that day.'), series: data.activeDaily, empty: t('No recorded user activity in the last 30 days.') },
                 { title: t('Reviews per day'), desc: t('FSRS review logs across all accounts, last 30 days.'), series: data.reviewsDaily, empty: t('No reviews logged in the last 30 days.') },
               ].map((c) => (
                 <div key={c.title} className="rounded-xl border border-line bg-surface p-5 space-y-4">
@@ -390,9 +605,7 @@ export default function AdminDashboard({
                 )}
               </div>
             </section>
-
-            {/* Retention */}
-            <section id="retention" className="scroll-mt-28 rounded-xl border border-line bg-surface p-5 space-y-3">
+            <section className="rounded-xl border border-line bg-surface p-5 space-y-3">
               <SectionHead
                 title={t('Weekly retention')}
                 desc={t('Share of each weekly signup cohort active in week 0 through week 7 (Monday start, UTC+7).')}
@@ -427,9 +640,7 @@ export default function AdminDashboard({
                 </table>
               </div>
             </section>
-
-            {/* Study */}
-            <section id="study" className="scroll-mt-28 space-y-4">
+            <section className="space-y-4">
               <div
                 aria-label={t('Study volume metrics')}
                 className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6"
@@ -538,19 +749,33 @@ export default function AdminDashboard({
                 />
               </div>
             </section>
+              </>
+            )}
 
-            {/* Users */}
-            <section id="users" className="scroll-mt-28 rounded-xl border border-line bg-surface p-5 space-y-3">
-              <SectionHead title={t('All users')} desc={t('Every account with status, activity and study totals. Search, filter and sort.')} />
-              <UserDirectory users={data.userDirectory} now={data.generatedAt} />
+            {tab === 'feedback' && (
+            <section className="rounded-xl border border-line bg-surface p-5 space-y-3">
+              <SectionHead title={t('User feedback')} desc={t('Messages sent from the Feedback button in the app, newest first.')} />
+              {feedback ? (
+                <FeedbackInbox items={feedback} />
+              ) : (
+                <p className="text-xs text-loss">{t(feedbackError ?? 'Could not load feedback.')}</p>
+              )}
             </section>
+            )}
 
             <footer className="pb-6 text-2xs text-fg-3">
-              {t('Figures come from D1 at request time and exclude pre-sign-in legacy data. Game sync and page views are not stored on the server.')}
+              {t('Figures come from D1 at request time. Visits count an open, visible tab once a minute; no page addresses are stored.')}
             </footer>
           </>
         )}
-      </main>
+          </div>
+        </main>
+      </div>
     </div>
   );
+}
+
+function PlanChip({ plan, t }: { plan: AdminPlanStatus; t: Translator }) {
+  const m = PLAN_META[plan];
+  return <span className={`inline-flex shrink-0 rounded-md px-1.5 py-0.5 text-2xs font-semibold ${m.chip}`}>{t(m.label)}</span>;
 }
