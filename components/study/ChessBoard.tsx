@@ -6,6 +6,7 @@ import { tk } from '@/lib/i18n';
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { Chess, type Square, type Move } from 'chess.js';
+import { nearestBadge, splitArrowBadge, spreadBadges } from '@/lib/chess/arrowBadgeLayout';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Config } from 'chessground/config';
@@ -443,6 +444,31 @@ export default function ChessBoard({
     [getSquareStyle]
   );
 
+  const arrowBadges = useMemo(() => {
+    const raw = arrows.flatMap((a) => {
+      if (!a.badge) return [];
+      const pos = getArrowBadgeStyle(a.from, a.to);
+      if (!pos) return [];
+      return [{ a, x: parseFloat(pos.left), y: parseFloat(pos.top), ...splitArrowBadge(a.badge) }];
+    });
+    const spread = spreadBadges(raw);
+    return raw.map((r, i) => ({ ...r, ...spread[i] }));
+  }, [arrows, getArrowBadgeStyle]);
+
+  const [hoveredBadge, setHoveredBadge] = useState<number | null>(null);
+  const trackBadgeHover = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== 'mouse' || arrowBadges.length < 2) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const hit = nearestBadge(arrowBadges, {
+        x: ((e.clientX - r.left) / r.width) * 100,
+        y: ((e.clientY - r.top) / r.height) * 100,
+      });
+      setHoveredBadge((prev) => (prev === hit ? prev : hit));
+    },
+    [arrowBadges]
+  );
+
   // Clean up
   useEffect(() => {
     return () => {
@@ -465,6 +491,8 @@ export default function ChessBoard({
         size ? '' : 'aspect-square w-full'
       } ${dimmed ? 'opacity-80' : ''}`}
       style={size ? { width: size, height: size } : { maxWidth: maxSize }}
+      onPointerMove={trackBadgeHover}
+      onPointerLeave={() => setHoveredBadge(null)}
     >
       {/* Chessground DOM container */}
       <div
@@ -571,11 +599,8 @@ export default function ChessBoard({
         );
       })}
 
-      {/* On-arrow recommendation % badges */}
-      {arrows.map((a, idx) => {
-        if (!a.badge) return null;
-        const pos = getArrowBadgeStyle(a.from, a.to);
-        if (!pos) return null;
+      {/* On-arrow labels: the value only, the full name on the label the pointer is near. */}
+      {arrowBadges.map(({ a, x, y, name, short }, idx) => {
         const toneClass =
           a.badgeTone === 'popular'
             ? 'bg-warn text-stone-950 border-stone-950/25'
@@ -586,16 +611,22 @@ export default function ChessBoard({
             : a.badgeTone === 'engine'
             ? 'bg-[#3B82F6] text-white border-black/25'
             : 'bg-surface text-fg border-line-strong';
+        const hot = hoveredBadge === idx;
+        const full = name && (hot || arrowBadges.length === 1);
         return (
           <div
             key={`arrow-badge-${a.from}-${a.to}-${idx}`}
-            className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
-            style={pos}
+            className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-150 ${
+              hot ? 'z-40' : 'z-30'
+            } ${hoveredBadge !== null && !hot ? 'opacity-40' : 'opacity-100'}`}
+            style={{ left: `${x}%`, top: `${y}%` }}
           >
             <span
-              className={`inline-block whitespace-nowrap rounded-full border px-1.5 py-[1px] text-2xs font-bold leading-tight tabular-nums shadow-sm ${toneClass}`}
+              className={`inline-block max-w-[16rem] truncate whitespace-nowrap rounded-full border px-1.5 py-[1px] text-2xs font-bold leading-tight tabular-nums shadow-sm ${toneClass} ${
+                hot ? 'ring-2 ring-white/80 brightness-110' : ''
+              }`}
             >
-              {a.badge}
+              {full ? `${name} · ${short}` : short}
             </span>
           </div>
         );
