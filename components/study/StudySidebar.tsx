@@ -1,5 +1,7 @@
 'use client';
 
+import BrandMark from '@/components/icons/BrandMark';
+
 import React from 'react';
 import Link from 'next/link';
 import {
@@ -97,9 +99,7 @@ export default function StudySidebar({
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <Link href="/repertoire" className="flex items-center gap-2.5 rounded-lg">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rail-fg text-rail">
-              <Compass size={20} weight="bold" />
-            </span>
+            <BrandMark size={32} />
             <span className="font-narrow text-base font-bold tracking-tight">Chess Compass</span>
           </Link>
           {onCloseMobile && (

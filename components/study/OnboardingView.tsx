@@ -1,5 +1,7 @@
 'use client';
 
+import BrandMark from '@/components/icons/BrandMark';
+
 import { GoogleSignInButton } from '@/components/study/AuthGate';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useState } from 'react';
@@ -10,7 +12,6 @@ import {
   BookOpen,
   Check,
   CircleNotch,
-  Compass,
   Crosshair,
   MagnifyingGlass,
   Moon,
@@ -216,9 +217,7 @@ export default function OnboardingView({
               </button>
             )}
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rail text-rail-fg">
-                <Compass size={18} weight="bold" aria-hidden="true" />
-              </span>
+              <BrandMark size={32} className="text-fg" />
               <span className="font-narrow text-base font-bold tracking-tight text-fg">
                 Chess Compass
               </span>

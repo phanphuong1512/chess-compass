@@ -1,3 +1,4 @@
+import BrandMark from '@/components/icons/BrandMark';
 import React from 'react';
 import {
   ColumnChart,
@@ -225,6 +226,7 @@ export default function AdminDashboard({
       <header className="sticky top-0 z-20 border-b border-line-strong bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
+            <BrandMark size={28} className="text-fg" />
             <span className="font-narrow text-base font-bold tracking-tight text-fg">Chess Compass</span>
             <span className="rounded-md bg-ink/12 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-ink">Admin</span>
           </div>
