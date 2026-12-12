@@ -144,7 +144,7 @@ function DifficultyDiamonds({ level, inverted = false }: { level: 1 | 2 | 3; inv
         return (
           <span
             key={idx}
-            className={`h-[6px] w-[6px] rotate-45 rounded-[1px] ${
+            className={`h-[7px] w-[7px] rotate-45 rounded-[1px] ${
               filled
                 ? inverted
                   ? 'bg-canvas'
@@ -195,7 +195,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
   const sections = useMemo(() => librarySections(MASTER_COURSES), []);
 
   const pillClass = (active: boolean) =>
-    `inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+    `inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] transition-colors ${
       active
         ? 'bg-fg font-bold text-canvas'
         : 'border border-line bg-surface/80 font-semibold text-fg-2 hover:border-line-strong hover:text-fg'
@@ -227,8 +227,8 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
 
       {/* Two-row tactile filter bar */}
       <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t('Filter by side')} className="seg-track">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div role="group" aria-label={t('Filter by side')} className="seg-track rounded-full p-1">
             {([
               { id: 'all' as const, label: t('All') },
               { id: 'white' as const, label: t('Play White') },
@@ -239,15 +239,15 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
                 type="button"
                 aria-pressed={side === item.id}
                 onClick={() => setSide(item.id)}
-                className={`seg-tab inline-flex items-center gap-1.5 px-3 py-1 text-xs ${side === item.id ? 'seg-tab-active' : ''}`}
+                className={`seg-tab inline-flex h-8 items-center gap-2 rounded-full px-4 text-[13px] ${side === item.id ? 'seg-tab-active' : ''}`}
               >
-                {item.id !== 'all' && <ChessKingIcon color={item.id} size={14} />}
+                {item.id !== 'all' && <ChessKingIcon color={item.id} size={18} />}
                 <span>{item.label}</span>
               </button>
             ))}
           </div>
 
-          <span className="mx-0.5 hidden h-5 w-px bg-line sm:inline-block" aria-hidden="true" />
+          <span className="mx-0.5 hidden h-6 w-px bg-line sm:inline-block" aria-hidden="true" />
 
           <div role="group" aria-label={t('Filter by difficulty')} className="flex flex-wrap items-center gap-2">
             <button
@@ -280,7 +280,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
           </div>
         </div>
 
-        <div role="group" aria-label={t('Filter by opening group')} className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={t('Filter by opening group')} className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             aria-pressed={group === 'all'}
@@ -304,7 +304,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
                 onClick={() => setGroup(active ? 'all' : item.id)}
                 className={pillClass(active)}
               >
-                <span className={`h-2 w-2 rounded-full ${GROUP_DOT_COLOR[item.id]}`} aria-hidden="true" />
+                <span className={`h-2.5 w-2.5 rounded-full ${GROUP_DOT_COLOR[item.id]}`} aria-hidden="true" />
                 <span>{item.label}</span>
               </button>
             );
@@ -430,7 +430,7 @@ function SideBadge({ color }: { color: 'white' | 'black' }) {
   const { t } = useI18n();
   return (
     <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-1.5 py-0.5 text-2xs font-semibold text-fg-2">
-      <ChessKingIcon color={color} size={12} />
+      <ChessKingIcon color={color} size={14} />
       {color === 'white' ? t('White') : t('Black')}
     </span>
   );

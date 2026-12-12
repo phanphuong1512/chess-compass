@@ -196,6 +196,9 @@ export function ChessQueenIcon({ color = 'white', size = 16, className = '' }: C
 
 export function ChessKingIcon({ color = 'white', size = 16, className = '' }: ChessPieceIconProps) {
   const isWhite = color === 'white';
+  const fill = isWhite ? '#F8F7F4' : '#1E1C1A';
+  const stroke = isWhite ? '#262421' : '#E6E3DD';
+  const detail = isWhite ? '#5C5852' : '#CFCCC5';
   return (
     <svg
       width={size}
@@ -205,26 +208,43 @@ export function ChessKingIcon({ color = 'white', size = 16, className = '' }: Ch
       xmlns="http://www.w3.org/2000/svg"
       className={`shrink-0 select-none ${className}`}
     >
-      {/* Crown cross */}
-      <line x1="12" y1="3" x2="12" y2="7" stroke={isWhite ? '#94A3B8' : '#64748B'} strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="10" y1="5" x2="14" y2="5" stroke={isWhite ? '#94A3B8' : '#64748B'} strokeWidth="1.5" strokeLinecap="round" />
-      {/* Crown body */}
+      {/* Cross finial */}
       <path
-        d="M7 9C7 7.5 8.5 7 12 7C15.5 7 17 7.5 17 9C17 11.5 15.5 13.5 15 18H9C8.5 13.5 7 11.5 7 9Z"
-        fill={isWhite ? '#F8FAFC' : '#1E293B'}
-        stroke={isWhite ? '#94A3B8' : '#64748B'}
+        d="M12 2.2V6.6M9.8 4.4H14.2"
+        stroke={isWhite ? '#F8F7F4' : '#E6E3DD'}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 2.2V6.6M9.8 4.4H14.2"
+        stroke={stroke}
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      {/* Staunton double-lobed crown */}
+      <path
+        d="M12 8.2C10.5 6.4 6.2 6.7 5.2 9.4C4.4 11.6 6.1 14.2 8.1 15.6H15.9C17.9 14.2 19.6 11.6 18.8 9.4C17.8 6.7 13.5 6.4 12 8.2Z"
+        fill={fill}
+        stroke={stroke}
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
-      <rect
-        x="6"
-        y="18"
-        width="12"
-        height="2.5"
-        rx="1"
-        fill={isWhite ? '#E2E8F0' : '#0F172A'}
-        stroke={isWhite ? '#94A3B8' : '#64748B'}
-        strokeWidth="1.5"
+      {/* Central crown rib */}
+      <path d="M12 8.2V15.5" stroke={detail} strokeWidth="1.35" strokeLinecap="round" />
+      {/* Upper collar + pedestal base */}
+      <path
+        d="M7.6 15.6C9.8 14.9 14.2 14.9 16.4 15.6L17.3 18.3C14.7 17.4 9.3 17.4 6.7 18.3L7.6 15.6Z"
+        fill={fill}
+        stroke={stroke}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.2 18.3C9.2 17.4 14.8 17.4 17.8 18.3L18.2 20.4C15 19.5 9 19.5 5.8 20.4L6.2 18.3Z"
+        fill={fill}
+        stroke={stroke}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
       />
     </svg>
   );
