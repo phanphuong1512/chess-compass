@@ -626,7 +626,7 @@ export default function SettingsView() {
     <div className="w-full">
       <div className="w-full lg:w-[70%]">
         <h1 className="font-narrow text-3xl font-bold text-fg">{t('Settings')}</h1>
-        <div role="tablist" aria-label={t('Settings')} className="mt-6 flex overflow-x-auto border-b border-line [scrollbar-width:none]">
+        <div role="tablist" aria-label={t('Settings')} className="mt-6 flex overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
           {TABS.map((x) => (
             <button
               key={x.id}
@@ -636,8 +636,8 @@ export default function SettingsView() {
               aria-selected={tab === x.id}
               aria-controls="settings-panel"
               onClick={() => choose(x.id)}
-              className={`-mb-px flex-1 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold transition-colors sm:flex-none sm:px-6 ${
-                tab === x.id ? 'border-ink text-fg' : 'border-transparent text-fg-2 hover:text-fg'
+              className={`flex-1 whitespace-nowrap px-2 py-3 text-sm font-semibold transition-colors sm:flex-none sm:px-6 ${
+                tab === x.id ? 'text-fg shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-fg-2 hover:text-fg'
               }`}
             >
               {t(x.label)}
