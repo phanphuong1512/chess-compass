@@ -133,17 +133,17 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * One palette for the opening types, used for the book covers, the board tint on each cover and
- * the dots in the type menu. Openness reads as temperature: open games warm red, semi-open the
- * red-blue mix (plum), closed games cool navy; flank openings sit off that axis in teal. Covers
- * step in lightness too (red lightest, navy darkest) so they stay apart for colour-blind readers,
- * and all four keep white type above 4.5:1. `dot` is a lighter tone that shows on dark surfaces.
+ * One palette for the opening types: coral for open games (attack and speed, warmer than an
+ * error red), teal for semi-open (between warm and cool, and apart from the green "success"
+ * colour), steel blue for closed (calm, structured), amber for flank openings (clear against the
+ * other three). Covers use a deep shade of each hue so white type stays above 5:1; the bright
+ * shade marks the dots on dark surfaces, the deep one on light. Board squares are tinted to match.
  */
 const COVER: Record<OpeningGroup, { cover: string; light: string; dark: string; dot: string }> = {
-  open: { cover: '#b8452f', light: '#f8e3db', dark: '#e0a08c', dot: '#d65f45' },
-  'semi-open': { cover: '#7a3b6e', light: '#f2e4ef', dark: '#c59cbe', dot: '#a65d98' },
-  closed: { cover: '#253f6b', light: '#e1e8f3', dark: '#95aacd', dot: '#4f78b8' },
-  flank: { cover: '#1d7068', light: '#dff0ec', dark: '#86c1b6', dot: '#2f9a8c' },
+  open: { cover: '#b44a33', light: '#f9e4dd', dark: '#e4a593', dot: 'bg-[#b44a33] dark:bg-[#e06c53]' },
+  'semi-open': { cover: '#1a6f6a', light: '#ddf2f0', dark: '#7fc6c0', dot: 'bg-[#1a6f6a] dark:bg-[#38b2ac]' },
+  closed: { cover: '#2f5aa8', light: '#e2eaf8', dark: '#98b4e6', dot: 'bg-[#2f5aa8] dark:bg-[#5b8def]' },
+  flank: { cover: '#8a5d10', light: '#f8eed6', dark: '#e2bf72', dot: 'bg-[#8a5d10] dark:bg-[#e2ad46]' },
 };
 
 /** Difficulty as a piece: pawn for beginner, knight for intermediate, queen for advanced. */
@@ -279,7 +279,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
               { id: 'flank' as const, label: t('Flank openings'), hint: '1.c4 / 1.Nf3' },
             ]).map((o) => ({
               ...o,
-              icon: <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: COVER[o.id].dot }} aria-hidden="true" />,
+              icon: <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${COVER[o.id].dot}`} aria-hidden="true" />,
             }))}
           />
         </div>
