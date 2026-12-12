@@ -8,7 +8,6 @@ export const viTactics: Record<string, string> = {
   Completed: 'Hoàn thành',
   '{done} of {total} completed': 'Xong {done}/{total} chủ đề',
   'Topic {n} of {total}': 'Chủ đề {n}/{total}',
-  '{done} / {total} exercises': '{done}/{total} bài tập',
   'Middlegame Tactics': 'Chiến thuật trung cuộc',
   'Practice all 18 chess tactical motifs from Lichess Practice: pins, skewers, forks, zugzwang, Greek gift, interference, and more.':
     'Luyện tập trọn bộ 18 đòn chiến thuật trung cuộc kinh điển từ Lichess Practice: đòn giằng, đòn xiên, bắt đôi, chiếu kép, Zugzwang, Greek Gift và nhiều hơn nữa.',
