@@ -1,0 +1,49 @@
+{
+  "id": "course_grunfeld",
+  "title": "Grünfeld Defence",
+  "color": "black",
+  "moves": "1. d4 Nf6 2. c4 g6 3. Nc3 d5",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "g6",
+    "Nc3",
+    "d5"
+  ],
+  "description": "Give White a big centre, then attack it with pieces and the ...c5 break. Dynamic and sharp.",
+  "summary": "Against the Exchange Variation you trade on c3 and hit d4 with ...Bg7, ...c5, ...Nc6 and ...Qa5. Against Bf4 and the quiet Nf3 lines you castle and counter with ...c5 or ...dxc4. The g7-bishop is the key piece in every line.",
+  "lines": 67,
+  "positions": 233,
+  "maxDepth": 13,
+  "coverage": 66.8,
+  "masterGames": 44390,
+  "ideas": 4,
+  "chapters": [
+    {
+      "name": "Grünfeld Defense: Exchange Variation",
+      "lines": 28
+    },
+    {
+      "name": "Grünfeld Defense: Three Knights Variation",
+      "lines": 15
+    },
+    {
+      "name": "Grünfeld Defense: Russian Variation",
+      "lines": 6
+    },
+    {
+      "name": "Grünfeld Defense: Brinckmann Attack",
+      "lines": 4
+    },
+    {
+      "name": "Grünfeld Defense: Stockholm Variation",
+      "lines": 8
+    },
+    {
+      "name": "Other lines",
+      "lines": 6
+    }
+  ],
+  "systems": []
+}

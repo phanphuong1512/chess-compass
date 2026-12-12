@@ -1,0 +1,33 @@
+{
+  "id": "course_scandinavian",
+  "title": "Scandinavian Defence",
+  "color": "black",
+  "moves": "1. e4 d5",
+  "firstMoves": [
+    "e4",
+    "d5"
+  ],
+  "description": "Hit e4 at once and take back with the queen: a clear, easy structure with little theory.",
+  "summary": "After 2.exd5 Qxd5 3.Nc3 the queen goes to a5, pinning the knight. Then ...Nf6, ...c6 and ...Bf5 or ...Bg4 give a Caro-Kann-like position with the queen already out. Other second moves are covered as masters meet them.",
+  "lines": 65,
+  "positions": 123,
+  "maxDepth": 13,
+  "coverage": 68.9,
+  "masterGames": 24938,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Scandinavian Defense: Main Line",
+      "lines": 57
+    },
+    {
+      "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+      "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 3
+    }
+  ],
+  "systems": []
+}

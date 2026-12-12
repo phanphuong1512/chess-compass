@@ -1,0 +1,45 @@
+{
+  "id": "course_dutch",
+  "title": "Dutch Defence",
+  "color": "black",
+  "moves": "1. d4 f5",
+  "firstMoves": [
+    "d4",
+    "f5"
+  ],
+  "description": "Fight for e4 with the f-pawn: kingside space and attacking chances. The Leningrad set-up keeps the king safe.",
+  "summary": "Against 2.c4 and g3 you play the Leningrad: ...Nf6, ...g6, ...Bg7, ...O-O and ...d6, then ...Qe8 and ...e5. Against the Staunton Gambit 2.e4 you take the pawn. Other second moves are covered as masters meet them.",
+  "lines": 73,
+  "positions": 176,
+  "maxDepth": 12,
+  "coverage": 48.3,
+  "masterGames": 29020,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Dutch Defense: Semi-Leningrad Variation",
+      "lines": 31
+    },
+    {
+      "name": "Dutch Defense: Leningrad Variation",
+      "lines": 4
+    },
+    {
+      "name": "Dutch Defense: Hopton Attack",
+      "lines": 9
+    },
+    {
+      "name": "Dutch Defense: Raphael Variation",
+      "lines": 6
+    },
+    {
+      "name": "Dutch Defense: Queen's Knight Variation",
+      "lines": 8
+    },
+    {
+      "name": "Other lines",
+      "lines": 15
+    }
+  ],
+  "systems": []
+}

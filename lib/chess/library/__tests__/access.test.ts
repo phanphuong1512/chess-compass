@@ -82,3 +82,11 @@ test('difficultyOf and filterLibraryCourses filter across side, difficulty, grou
     ['course_sicilian_classical']
   );
 });
+
+test('popular ranks by master games that stay inside the course', () => {
+  const cs = [
+    { id: 'wide', color: 'black' as const, firstMoves: [], masterGames: 1000, coverage: 5 },
+    { id: 'narrow', color: 'black' as const, firstMoves: ['e4', 'c5'], masterGames: 300, coverage: 60 },
+  ];
+  assert.deepEqual(librarySections(cs, 2)[0].courses.map((c) => c.id), ['narrow', 'wide']);
+});

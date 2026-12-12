@@ -1,0 +1,31 @@
+{
+  "id": "course_elephant_gambit",
+  "title": "Elephant Gambit",
+  "color": "black",
+  "moves": "1. e4 e5 2. Nf3 d5",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "d5"
+  ],
+  "description": "Hit e4 on move two: open, fast play in exchange for a slightly worse position.",
+  "summary": "After 3.exd5 Black chooses ...e4, gaining space with tempo, or ...Bd6, defending e5 and developing. Where masters' games run out, White's replies come from the engine, so you also see the best way to meet the gambit.",
+  "lines": 49,
+  "positions": 136,
+  "maxDepth": 11,
+  "coverage": 81.2,
+  "masterGames": 289,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Elephant Gambit: Paulsen Countergambit",
+      "lines": 18
+    },
+    {
+      "name": "Other lines",
+      "lines": 31
+    }
+  ],
+  "systems": []
+}

@@ -1,0 +1,29 @@
+{
+  "id": "course_vs_caro_kann",
+  "title": "White vs Caro-Kann",
+  "color": "white",
+  "moves": "1. e4 c6",
+  "firstMoves": [
+    "e4",
+    "c6"
+  ],
+  "description": "The Advance Variation: grab space with e5 and play against Black's light-squared bishop.",
+  "summary": "After 2.d4 d5 3.e5 Black chooses between ...Bf5 and an early ...c5. Against ...Bf5 you play the Short system with Nf3, Be2, O-O and c3; against ...c5 you take on c5 and keep the pawn as long as it is safe. Black's second moves other than ...d5 are covered as masters meet them.",
+  "lines": 67,
+  "positions": 157,
+  "maxDepth": 14,
+  "coverage": 63.2,
+  "masterGames": 111624,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Caro-Kann Defense: Advance Variation",
+      "lines": 65
+    },
+    {
+      "name": "Other lines",
+      "lines": 2
+    }
+  ],
+  "systems": []
+}

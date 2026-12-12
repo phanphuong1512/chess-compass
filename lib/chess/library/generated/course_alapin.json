@@ -1,0 +1,34 @@
+{
+  "id": "course_alapin",
+  "title": "Alapin Sicilian",
+  "color": "white",
+  "moves": "1. e4 c5 2. c3",
+  "firstMoves": [
+    "e4",
+    "c5",
+    "c3"
+  ],
+  "description": "Prepare d4 with c3 so you can recapture with a pawn and keep a full centre. Little theory, clear plans.",
+  "summary": "Black must hit the centre at once with 2...d5 or 2...Nf6. After 2...d5 exd5 Qxd5 d4 the queen is exposed and White often gets an isolated pawn with active pieces. After 2...Nf6 e5 Nd5 d4 White has space. Other replies are covered as masters meet them.",
+  "lines": 71,
+  "positions": 210,
+  "maxDepth": 14,
+  "coverage": 57.9,
+  "masterGames": 39207,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Alapin Variation",
+      "lines": 43
+    },
+    {
+      "name": "Sicilian Defense: Delayed Alapin Variation",
+      "lines": 10
+    },
+    {
+      "name": "Other lines",
+      "lines": 18
+    }
+  ],
+  "systems": []
+}

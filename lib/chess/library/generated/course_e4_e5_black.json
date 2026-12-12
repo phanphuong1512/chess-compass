@@ -1,0 +1,33 @@
+{
+  "id": "course_e4_e5_black",
+  "title": "1.e4 e5 for Black",
+  "color": "black",
+  "moves": "1. e4 e5",
+  "firstMoves": [
+    "e4",
+    "e5"
+  ],
+  "description": "A complete classical answer to 1.e4: the Closed Spanish, the Giuoco Piano, and replies to the Scotch, Vienna and gambits.",
+  "summary": "You play 2...Nc6 against 2.Nf3. Against the Ruy Lopez you choose 3...a6 and the Closed Spanish; against the Italian 3...Bc5; against the Scotch you take and hit e4 with ...Nf6. The Vienna, King's Gambit and other second moves are covered as masters meet them.",
+  "lines": 34,
+  "positions": 113,
+  "maxDepth": 12,
+  "coverage": 51.1,
+  "masterGames": 332635,
+  "ideas": 5,
+  "chapters": [
+    {
+      "name": "Ruy Lopez: Closed",
+      "lines": 9
+    },
+    {
+      "name": "Italian Game: Classical Variation",
+      "lines": 8
+    },
+    {
+      "name": "Other lines",
+      "lines": 17
+    }
+  ],
+  "systems": []
+}

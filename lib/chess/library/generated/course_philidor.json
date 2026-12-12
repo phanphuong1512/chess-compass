@@ -1,0 +1,35 @@
+{
+  "id": "course_philidor",
+  "title": "Philidor Defence",
+  "color": "black",
+  "moves": "1. e4 e5 2. Nf3 d6",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "d6"
+  ],
+  "description": "Defend e5 with a pawn and build the Hanham set-up: solid, compact and hard to break down.",
+  "summary": "After 3.d4 you play ...Nf6 first, so that after Nc3 ...Nbd7 holds e5 without allowing a queen trade. Then ...Be7, ...O-O, ...c6 and ...Qc7 complete the Hanham. Black is cramped but sound; the course shows the traps White sets on f7.",
+  "lines": 55,
+  "positions": 119,
+  "maxDepth": 13,
+  "coverage": 73,
+  "masterGames": 6612,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Philidor Defense: Lion Variation",
+      "lines": 40
+    },
+    {
+      "name": "Philidor Defense: Nimzowitsch Variation",
+      "lines": 7
+    },
+    {
+      "name": "Other lines",
+      "lines": 8
+    }
+  ],
+  "systems": []
+}

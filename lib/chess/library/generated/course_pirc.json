@@ -1,0 +1,41 @@
+{
+  "id": "course_pirc",
+  "title": "Pirc Defence",
+  "color": "black",
+  "moves": "1. e4 d6 2. d4 Nf6 3. Nc3 g6",
+  "firstMoves": [
+    "e4",
+    "d6",
+    "d4",
+    "Nf6",
+    "Nc3",
+    "g6"
+  ],
+  "description": "Let White build a centre, then strike at it from the flanks with ...Bg7, ...c5 or ...e5.",
+  "summary": "Against the Austrian Attack 4.f4 you castle and strike with ...c5. Against the 150 Attack (Be3, Qd2) you often play ...c6 and ...b5 before castling. Against quiet lines with Nf3 and Be2 you castle and play ...c6 or ...e5.",
+  "lines": 64,
+  "positions": 140,
+  "maxDepth": 12,
+  "coverage": 56.9,
+  "masterGames": 20606,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Pirc Defense: Austrian Attack",
+      "lines": 23
+    },
+    {
+      "name": "Pirc Defense: Classical Variation",
+      "lines": 9
+    },
+    {
+      "name": "Pirc Defense: Byrne Variation",
+      "lines": 10
+    },
+    {
+      "name": "Other lines",
+      "lines": 22
+    }
+  ],
+  "systems": []
+}

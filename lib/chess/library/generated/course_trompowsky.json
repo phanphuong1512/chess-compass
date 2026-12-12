@@ -1,0 +1,30 @@
+{
+  "id": "course_trompowsky",
+  "title": "Trompowsky Attack",
+  "color": "white",
+  "moves": "1. d4 Nf6 2. Bg5",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "Bg5"
+  ],
+  "description": "Hit the f6-knight on move two and take Black out of the usual Indian structures.",
+  "summary": "Against 2...Ne4 the bishop drops to f4 and f3 chases the knight. Against 2...e6 you take the centre with e4. Against 2...c5 and 2...d5 the course follows the master main lines, often with Bxf6 to damage Black's pawns.",
+  "lines": 77,
+  "positions": 171,
+  "maxDepth": 11,
+  "coverage": 60.1,
+  "masterGames": 23860,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Trompowsky Attack: Classical Defense",
+      "lines": 15
+    },
+    {
+      "name": "Other lines",
+      "lines": 62
+    }
+  ],
+  "systems": []
+}

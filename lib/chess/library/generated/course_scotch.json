@@ -1,0 +1,54 @@
+{
+  "id": "course_scotch",
+  "title": "Scotch Game and Scotch Gambit",
+  "color": "white",
+  "moves": "1. e4 e5 2. Nf3 Nc6 3. d4",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "d4"
+  ],
+  "description": "Open the centre on move three. Two systems in one course: the Scotch Game (4.Nxd4) and the Scotch Gambit (4.Bc4).",
+  "summary": "After 3...exd4 the course teaches both recaptures. The Scotch Game takes back with the knight and fights against ...Bc5 and ...Nf6 with Be3, c3 or Nxc6 and e5. The Scotch Gambit develops first and leaves the pawn, aiming at f7 and fast attacks. Each system is its own chapter.",
+  "lines": 104,
+  "positions": 219,
+  "maxDepth": 13,
+  "coverage": 85.2,
+  "masterGames": 23542,
+  "ideas": 5,
+  "chapters": [
+    {
+      "name": "Scotch Game: Mieses Variation",
+      "lines": 29
+    },
+    {
+      "name": "Italian Game: Scotch Gambit",
+      "lines": 13
+    },
+    {
+      "name": "Scotch Game: Classical Variation",
+      "lines": 23
+    },
+    {
+      "name": "Scotch Game: Scotch Gambit",
+      "lines": 13
+    },
+    {
+      "name": "Italian Game: Classical Variation",
+      "lines": 10
+    },
+    {
+      "name": "Scotch Game: Malaniuk Variation",
+      "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 11
+    }
+  ],
+  "systems": [
+    "r1bqkbnr/pppp1ppp/2n5/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq -"
+  ]
+}

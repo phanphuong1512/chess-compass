@@ -1,0 +1,47 @@
+{
+  "id": "course_accelerated_dragon",
+  "title": "Accelerated Dragon",
+  "color": "black",
+  "moves": "1. e4 c5",
+  "firstMoves": [
+    "e4",
+    "c5"
+  ],
+  "description": "The Dragon bishop without ...d6: ...g6 early so ...d5 can come in one move. Includes the Hyper-Accelerated move order.",
+  "summary": "After 2.Nf3 the course teaches both 2...Nc6 with ...g6 (Accelerated) and 2...g6 at once (Hyper-Accelerated), each as its own system. Against the Maróczy Bind you play ...Bg7, ...Nf6, ...d6 and ...O-O and loosen the clamp later. Against the Rossolimo and other anti-Sicilians the fianchetto stays.",
+  "lines": 63,
+  "positions": 187,
+  "maxDepth": 12,
+  "coverage": 60.7,
+  "masterGames": 627286,
+  "ideas": 4,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Accelerated Dragon",
+      "lines": 21
+    },
+    {
+      "name": "Sicilian Defense: Hyperaccelerated Dragon",
+      "lines": 14
+    },
+    {
+      "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
+      "lines": 10
+    },
+    {
+      "name": "Sicilian Defense: Alapin Variation",
+      "lines": 9
+    },
+    {
+      "name": "Sicilian Defense: Closed",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 3
+    }
+  ],
+  "systems": [
+    "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -"
+  ]
+}

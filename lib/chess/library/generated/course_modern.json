@@ -1,0 +1,41 @@
+{
+  "id": "course_modern",
+  "title": "Modern Defence",
+  "color": "black",
+  "moves": "1. e4 g6",
+  "firstMoves": [
+    "e4",
+    "g6"
+  ],
+  "description": "Bishop to g7 before any knight comes out: the most flexible answer to 1.e4.",
+  "summary": "After 2.d4 Bg7 3.Nc3 d6 Black keeps every structure open: ...a6 and ...b5, ...c6 and ...d5, or ...e5. White may take a big centre; your plan is to undermine it. Other second moves are covered as masters meet them.",
+  "lines": 83,
+  "positions": 194,
+  "maxDepth": 12,
+  "coverage": 39.3,
+  "masterGames": 35861,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Modern Defense: Standard Defense",
+      "lines": 30
+    },
+    {
+      "name": "Pirc Defense: Austrian Attack",
+      "lines": 14
+    },
+    {
+      "name": "Pirc Defense: Classical Variation",
+      "lines": 7
+    },
+    {
+      "name": "King's Indian Defense",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 26
+    }
+  ],
+  "systems": []
+}

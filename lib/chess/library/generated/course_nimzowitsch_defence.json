@@ -1,0 +1,33 @@
+{
+  "id": "course_nimzowitsch_defence",
+  "title": "Nimzowitsch Defence",
+  "color": "black",
+  "moves": "1. e4 Nc6",
+  "firstMoves": [
+    "e4",
+    "Nc6"
+  ],
+  "description": "1...Nc6 hits d4 and e5 and keeps Black's choices wide: ...d5, ...e5 or ...d6.",
+  "summary": "Against 2.d4 you play ...d5; after e5 the bishop goes to f5 and ...e6 and ...f6 hit the chain, like a French with the light bishop outside. Against 2.Nf3 you choose ...d6 and a Pirc-like set-up. Other second moves are covered as masters meet them.",
+  "lines": 53,
+  "positions": 112,
+  "maxDepth": 11,
+  "coverage": 70.5,
+  "masterGames": 6513,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Nimzowitsch Defense: Williams Variation",
+      "lines": 27
+    },
+    {
+      "name": "Nimzowitsch Defense: Scandinavian Variation",
+      "lines": 15
+    },
+    {
+      "name": "Other lines",
+      "lines": 11
+    }
+  ],
+  "systems": []
+}

@@ -1,0 +1,45 @@
+{
+  "id": "course_qid",
+  "title": "Queen's Indian Defence",
+  "color": "black",
+  "moves": "1. d4 Nf6 2. c4 e6 3. Nf3 b6",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e6",
+    "Nf3",
+    "b6"
+  ],
+  "description": "Control e4 from b7 instead of fighting for d5 with pawns: a solid, flexible answer to 3.Nf3.",
+  "summary": "Against 4.g3 you hit c4 with ...Ba6. Against the Petrosian 4.a3 the bishop goes to b7 and ...d5 follows. Against 4.Nc3 you pin with ...Bb4, Nimzo-style. Lines follow master practice.",
+  "lines": 69,
+  "positions": 203,
+  "maxDepth": 13,
+  "coverage": 62,
+  "masterGames": 59306,
+  "ideas": 4,
+  "chapters": [
+    {
+      "name": "Queen's Indian Defense: Fianchetto Variation",
+      "lines": 37
+    },
+    {
+      "name": "Queen's Indian Defense: Kasparov-Petrosian Variation",
+      "lines": 12
+    },
+    {
+      "name": "Queen's Indian Defense: Kasparov Variation",
+      "lines": 8
+    },
+    {
+      "name": "Queen's Indian Defense: Spassky System",
+      "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 7
+    }
+  ],
+  "systems": []
+}

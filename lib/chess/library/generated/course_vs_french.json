@@ -1,0 +1,29 @@
+{
+  "id": "course_vs_french",
+  "title": "White vs French",
+  "color": "white",
+  "moves": "1. e4 e6",
+  "firstMoves": [
+    "e4",
+    "e6"
+  ],
+  "description": "The Advance Variation: space on the kingside, a locked centre and Black's light-squared bishop shut in.",
+  "summary": "After 2.d4 d5 3.e5 Black attacks the chain with ...c5, ...Nc6, ...Qb6 and ...Nge7-f5. You hold d4 with c3 and Nf3 and pick between solid lines with Be2 and a3-b4, and the active Bd3 set-up. Other second moves are covered as masters meet them.",
+  "lines": 73,
+  "positions": 154,
+  "maxDepth": 13,
+  "coverage": 64.8,
+  "masterGames": 158336,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "French Defense: Advance Variation",
+      "lines": 71
+    },
+    {
+      "name": "Other lines",
+      "lines": 2
+    }
+  ],
+  "systems": []
+}

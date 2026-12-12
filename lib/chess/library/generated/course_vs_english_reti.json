@@ -1,0 +1,42 @@
+{
+  "id": "course_vs_english_reti",
+  "title": "Black vs English and Réti",
+  "color": "black",
+  "moves": "1. c4 / 1. Nf3",
+  "firstMoves": [],
+  "description": "One answer to the flank openings: ...e5 against 1.c4 and ...d5 against 1.Nf3.",
+  "summary": "Against the English you play 1...e5, a Sicilian with colours reversed, and develop ...Nf6, ...Nc6 and ...Bb4 or ...d5. Against the Réti you take the centre with 1...d5 and choose a solid Queen's Gambit type position. 1.e4, 1.d4 and other first moves are left to their own courses.",
+  "lines": 70,
+  "positions": 234,
+  "maxDepth": 11,
+  "coverage": 5.9,
+  "masterGames": 2997412,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "English Opening: King's English Variation",
+      "lines": 24
+    },
+    {
+      "name": "English Opening: Agincourt Defense",
+      "lines": 7
+    },
+    {
+      "name": "King's Indian Attack: Keres Variation",
+      "lines": 8
+    },
+    {
+      "name": "Queen's Gambit Declined: Ragozin Defense",
+      "lines": 5
+    },
+    {
+      "name": "Queen's Pawn Game",
+      "lines": 4
+    },
+    {
+      "name": "Other lines",
+      "lines": 22
+    }
+  ],
+  "systems": []
+}

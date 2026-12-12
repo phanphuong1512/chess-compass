@@ -5,6 +5,13 @@ export interface CourseSpec {
   color: 'white' | 'black';
   /** SAN moves from the start position that define the course (both sides). */
   root: string[];
+  /** Shown instead of the numbered root moves when the course has several first moves. */
+  movesLabel?: string;
+  /**
+   * Gambit courses that teach a move the engine dislikes on purpose: a spec choice far below the
+   * engine's best becomes a report warning instead of stopping the build.
+   */
+  allowDubious?: boolean;
   /** One or two sentences for the Library card. */
   description: string;
   /** Short paragraph shown on the card's detail: what the repertoire aims for. */
@@ -25,6 +32,12 @@ export interface CourseSpec {
     chapterPly: number;
     /** Chapters with fewer lines merge into their parent opening name. */
     minChapterLines: number;
+    /**
+     * For gambits masters rarely play: where the Masters database has fewer than minGames games,
+     * the opponent's replies come from the engine instead (its best `count` moves within
+     * `withinCp` of the best), so the course still shows the critical defences.
+     */
+    engineReplies?: { count: number; withinCp: number };
   };
   /** Our move by position: key = SAN path from the start (space-separated), value = SAN. */
   choices?: Record<string, string>;

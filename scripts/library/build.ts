@@ -169,7 +169,9 @@ async function buildTree(spec: CourseSpec, report: Report) {
     if (forced) {
       if (deep && best !== undefined && ce!.pvs.length >= 3) {
         const ev = pvOurs.get(forced);
-        if (ev !== undefined && best - ev >= SPEC_BLUNDER_CP) {
+        if (ev !== undefined && best - ev >= SPEC_BLUNDER_CP && spec.allowDubious) {
+          report.warnings.push(`${label}: spec choice ${forced} is ${best - ev}cp worse than ${bestSan} (kept: gambit course)`);
+        } else if (ev !== undefined && best - ev >= SPEC_BLUNDER_CP) {
           throw new Error(`${label}: spec choice ${forced} is ${best - ev}cp worse than ${bestSan} (depth ${ce!.depth})`);
         }
         if (ev === undefined) report.warnings.push(`${label}: spec choice ${forced} is outside the engine's top ${ce!.pvs.length}`);
@@ -244,10 +246,50 @@ async function buildTree(spec: CourseSpec, report: Report) {
     if (ply >= p.maxPly && !(tactical && ply < p.maxPly + 4)) return;
     const m = await masters(fen);
     const total = m ? games(m) : 0;
-    if (!m || total < p.minGames) return;
     const ex = exclude.get(key);
     const inc = include.get(key);
     const kids: TreeNode[] = [];
+    if (!m || total < p.minGames) {
+      if (!p.engineReplies) return;
+      const ce = await cloudEval(fen);
+      if (!ce || ce.depth < MIN_ENGINE_DEPTH || ce.pvs.length === 0) return;
+      const replies: Array<{ san: string; uci: string; score: number }> = [];
+      for (const pv of ce.pvs) {
+        const uci = pv.moves.split(' ')[0];
+        let san: string;
+        try {
+          san = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+        } catch {
+          continue;
+        }
+        if (ex?.has(san) || replies.some((r) => r.san === san)) continue;
+        replies.push({ san, uci, score: -sign * pvScore(pv) });
+      }
+      if (replies.length === 0) return;
+      const bestReply = Math.max(...replies.map((r) => r.score));
+      const chosen = replies
+        .filter((r) => bestReply - r.score <= p.engineReplies!.withinCp)
+        .slice(0, p.engineReplies.count);
+      // Replies the spec asks for by name join even when the engine ranks them lower.
+      for (const san of inc ?? []) {
+        if (chosen.some((r) => r.san === san)) continue;
+        try {
+          const mv = new Chess(fen).move(san);
+          chosen.push({ san: mv.san, uci: mv.from + mv.to + (mv.promotion ?? ''), score: bestReply });
+        } catch {
+          throw new Error(`${spec.id}: include ${san} is illegal at ${label(node)}`);
+        }
+      }
+      report.lines.push(`| ${label(node)} | ${chosen.map((r) => r.san).join(', ')} | engine replies | ${total} | – | – |`);
+      for (const r of chosen) {
+        const after = new Chess(fen).move(r.san).after;
+        kids.push({
+          ply, san: r.san, uci: r.uci, fenBefore: fen, fenAfter: after, ours: false, reach: node.reach / chosen.length,
+          share: node.share, children: [], parent: node,
+        });
+      }
+    }
+    if (m && total >= p.minGames) {
     for (const mv of [...m.moves].sort((a, b) => games(b) - games(a))) {
       const n = games(mv);
       const r = node.reach * (n / total);
@@ -264,6 +306,7 @@ async function buildTree(spec: CourseSpec, report: Report) {
         ply, san: mv.san, uci: mv.uci, fenBefore: fen, fenAfter: after, ours: false, reach: r,
         share: node.share, opening: mv.opening?.name, children: [], parent: node,
       });
+    }
     }
     for (const k of kids) {
       node.children.push(k);
@@ -465,7 +508,7 @@ async function buildCourse(spec: CourseSpec): Promise<CatalogEntry> {
     id: spec.id,
     title: spec.title,
     color: spec.color,
-    moves: spec.root.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${s}` : s)).join(' '),
+    moves: spec.movesLabel ?? spec.root.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${s}` : s)).join(' '),
     firstMoves: spec.root,
     description: spec.description,
     summary: spec.summary,

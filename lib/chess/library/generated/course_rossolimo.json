@@ -1,0 +1,32 @@
+{
+  "id": "course_rossolimo",
+  "title": "Rossolimo Attack",
+  "color": "white",
+  "moves": "1. e4 c5 2. Nf3 Nc6 3. Bb5",
+  "firstMoves": [
+    "e4",
+    "c5",
+    "Nf3",
+    "Nc6",
+    "Bb5"
+  ],
+  "description": "Pin the c6-knight instead of opening the centre: a strategic anti-Sicilian with doubled c-pawns as the target.",
+  "summary": "After 3.Bb5 White castles, often gives the bishop for the knight and plays d3, c3 or b3 with a long, positional game. Against ...g6, ...e6 and ...d6 the plans differ slightly, and each is its own chapter.",
+  "lines": 72,
+  "positions": 182,
+  "maxDepth": 13,
+  "coverage": 68.7,
+  "masterGames": 40033,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
+      "lines": 35
+    },
+    {
+      "name": "Other lines",
+      "lines": 37
+    }
+  ],
+  "systems": []
+}

@@ -1,0 +1,48 @@
+{
+  "id": "course_vs_scandi_alekhine_pirc",
+  "title": "White vs Scandinavian, Alekhine and Pirc",
+  "color": "white",
+  "moves": "1. e4",
+  "firstMoves": [
+    "e4"
+  ],
+  "description": "One course for the rarer replies to 1.e4: 1...d5, 1...Nf6, 1...d6 and 1...g6.",
+  "summary": "Against the Scandinavian you take on d5 and develop with tempo on the queen. Against the Alekhine you accept the space with e5, d4 and Nf3. Against the Pirc and Modern you play the 150 Attack with Be3, Qd2 and h4. 1...e5, 1...c5, 1...e6 and 1...c6 are left to their own courses.",
+  "lines": 74,
+  "positions": 219,
+  "maxDepth": 12,
+  "coverage": 4.9,
+  "masterGames": 1368125,
+  "ideas": 6,
+  "chapters": [
+    {
+      "name": "Modern Defense: Standard Defense",
+      "lines": 5
+    },
+    {
+      "name": "Alekhine Defense: Modern Variation",
+      "lines": 16
+    },
+    {
+      "name": "Philidor Defense: Lion Variation",
+      "lines": 10
+    },
+    {
+      "name": "Pirc Defense: 150 Attack",
+      "lines": 7
+    },
+    {
+      "name": "Scandinavian Defense: Main Line",
+      "lines": 6
+    },
+    {
+      "name": "Modern Defense: Standard Line",
+      "lines": 4
+    },
+    {
+      "name": "Other lines",
+      "lines": 26
+    }
+  ],
+  "systems": []
+}

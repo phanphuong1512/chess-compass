@@ -1,0 +1,42 @@
+{
+  "id": "course_grand_prix",
+  "title": "Grand Prix Attack",
+  "color": "white",
+  "moves": "1. e4 c5 2. Nc3",
+  "firstMoves": [
+    "e4",
+    "c5",
+    "Nc3"
+  ],
+  "description": "Nc3 and f4 against the Sicilian: develop quickly, castle and throw the kingside pawns and the queen at Black's king.",
+  "summary": "After 2.Nc3 and 3.f4 White plays Nf3, Bc4 or Bb5, O-O and then Qe1-h4 or f4-f5. Black's best plans are ...g6 with ...Bg7, or ...e6 with ...d5, and the course shows both. Other second moves are met the way masters meet them.",
+  "lines": 70,
+  "positions": 172,
+  "maxDepth": 14,
+  "coverage": 56.7,
+  "masterGames": 47319,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Grand Prix Attack",
+      "lines": 34
+    },
+    {
+      "name": "Sicilian Defense: Closed",
+      "lines": 6
+    },
+    {
+      "name": "Sicilian Defense: Kan Variation",
+      "lines": 7
+    },
+    {
+      "name": "Sicilian Defense: Taimanov Variation",
+      "lines": 4
+    },
+    {
+      "name": "Other lines",
+      "lines": 19
+    }
+  ],
+  "systems": []
+}

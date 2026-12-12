@@ -1,0 +1,36 @@
+{
+  "id": "course_nimzo_larsen",
+  "title": "Nimzo-Larsen Attack",
+  "color": "white",
+  "moves": "1. b3",
+  "firstMoves": [
+    "b3"
+  ],
+  "description": "1.b3 and Bb2: control e5 from the long diagonal and choose the centre later.",
+  "summary": "The bishop goes to b2 at once. Against 1...e5 it hits the e5-pawn and White adds e3, Bb5 and Nf3. Against 1...d5 and 1...Nf6 White plays e3, Nf3 and c4: a reversed Queen's Indian with an extra tempo.",
+  "lines": 60,
+  "positions": 124,
+  "maxDepth": 10,
+  "coverage": 48.3,
+  "masterGames": 11637,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Nimzo-Larsen Attack: Modern Variation",
+      "lines": 24
+    },
+    {
+      "name": "Nimzo-Larsen Attack: Classical Variation",
+      "lines": 18
+    },
+    {
+      "name": "Nimzo-Larsen Attack: Indian Variation",
+      "lines": 10
+    },
+    {
+      "name": "Other lines",
+      "lines": 8
+    }
+  ],
+  "systems": []
+}

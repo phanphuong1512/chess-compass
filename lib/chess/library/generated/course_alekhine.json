@@ -1,0 +1,41 @@
+{
+  "id": "course_alekhine",
+  "title": "Alekhine Defence",
+  "color": "black",
+  "moves": "1. e4 Nf6",
+  "firstMoves": [
+    "e4",
+    "Nf6"
+  ],
+  "description": "Invite White's pawns forward, then attack them: a provocative defence with clear targets.",
+  "summary": "After 2.e5 Nd5 3.d4 you hit e5 at once with ...d6. Against the Modern 4.Nf3 you pin with ...Bg4; against the Four Pawns and Exchange lines the course shows how to attack the big centre. Other second moves are covered as masters meet them.",
+  "lines": 66,
+  "positions": 153,
+  "maxDepth": 13,
+  "coverage": 61.6,
+  "masterGames": 21867,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Alekhine Defense: Modern Variation",
+      "lines": 26
+    },
+    {
+      "name": "Alekhine Defense: Exchange Variation",
+      "lines": 10
+    },
+    {
+      "name": "Alekhine Defense: Scandinavian Variation",
+      "lines": 9
+    },
+    {
+      "name": "Alekhine Defense: Sämisch Attack",
+      "lines": 4
+    },
+    {
+      "name": "Other lines",
+      "lines": 17
+    }
+  ],
+  "systems": []
+}

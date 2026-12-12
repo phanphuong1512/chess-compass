@@ -1,0 +1,40 @@
+{
+  "id": "course_smith_morra",
+  "title": "Smith-Morra Gambit",
+  "color": "white",
+  "moves": "1. e4 c5 2. d4 cxd4 3. c3",
+  "firstMoves": [
+    "e4",
+    "c5",
+    "d4",
+    "cxd4",
+    "c3"
+  ],
+  "description": "Give the d-pawn for open lines and a lead in development. A practical weapon against the Sicilian.",
+  "summary": "After 3...dxc3 Nxc3 White develops with Nf3, Bc4, O-O, Qe2 and Rd1, and Black's d-pawn and queen feel the pressure on the open files. If Black declines with ...Nf6 or ...d5, the game turns into an Alapin with White's centre intact.",
+  "lines": 65,
+  "positions": 143,
+  "maxDepth": 13,
+  "coverage": 75.4,
+  "masterGames": 2943,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Smith-Morra Gambit Accepted",
+      "lines": 34
+    },
+    {
+      "name": "Sicilian Defense: Alapin Variation",
+      "lines": 18
+    },
+    {
+      "name": "Sicilian Defense: Smith-Morra Gambit Declined",
+      "lines": 10
+    },
+    {
+      "name": "Other lines",
+      "lines": 3
+    }
+  ],
+  "systems": []
+}

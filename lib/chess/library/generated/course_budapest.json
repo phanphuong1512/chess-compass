@@ -1,0 +1,31 @@
+{
+  "id": "course_budapest",
+  "title": "Budapest Gambit",
+  "color": "black",
+  "moves": "1. d4 Nf6 2. c4 e5",
+  "firstMoves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e5"
+  ],
+  "description": "Give a pawn to fight 1.d4 with open lines; Black usually wins it back with ...Ng4 and ...Nc6.",
+  "summary": "After 3.dxe5 Ng4 you pile up on e5 with ...Nc6, ...Bb4+ and ...Qe7. Against 4.Bf4 and 4.Nf3 the pawn usually falls; against 4.e4 you take with the knight and keep it strong on e5.",
+  "lines": 27,
+  "positions": 56,
+  "maxDepth": 11,
+  "coverage": 86.6,
+  "masterGames": 3494,
+  "ideas": 4,
+  "chapters": [
+    {
+      "name": "Indian Defense: Budapest Gambit Accepted",
+      "lines": 25
+    },
+    {
+      "name": "Other lines",
+      "lines": 2
+    }
+  ],
+  "systems": []
+}

@@ -1,0 +1,74 @@
+{
+  "id": "course_blackmar_diemer",
+  "title": "Blackmar-Diemer Gambit",
+  "color": "white",
+  "moves": "1. d4 d5 2. e4",
+  "firstMoves": [
+    "d4",
+    "d5",
+    "e4"
+  ],
+  "description": "Give the e-pawn, then the f-pawn: open the f-file and attack before Black is developed.",
+  "summary": "After 2...dxe4 Nc3 Nf6 f3 White offers a second pawn; after ...exf3 Nxf3 White has the f-file, Bd3, O-O and Ne5. If Black declines with ...e6 or ...c6 the game turns into a French or a Caro-Kann. Where masters' games run out, the engine supplies Black's best defences.",
+  "lines": 116,
+  "positions": 338,
+  "maxDepth": 12,
+  "coverage": 74.4,
+  "masterGames": 314,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Bogoljubow Defense",
+      "lines": 4
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Teichmann Defense",
+      "lines": 5
+    },
+    {
+      "name": "Blackmar-Diemer Gambit: Lemberger Countergambit",
+      "lines": 25
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Euwe Defense",
+      "lines": 11
+    },
+    {
+      "name": "Caro-Kann Defense: Advance Variation",
+      "lines": 9
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Ziegler Defense",
+      "lines": 5
+    },
+    {
+      "name": "French Defense: Winawer Variation",
+      "lines": 8
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Gunderam Defense",
+      "lines": 3
+    },
+    {
+      "name": "French Defense: Steinitz Variation",
+      "lines": 6
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Declined: Vienna Defense",
+      "lines": 3
+    },
+    {
+      "name": "Blackmar-Diemer Gambit: Zeller Defense",
+      "lines": 21
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Declined: Langeheinicke Defense",
+      "lines": 13
+    },
+    {
+      "name": "Other lines",
+      "lines": 3
+    }
+  ],
+  "systems": []
+}

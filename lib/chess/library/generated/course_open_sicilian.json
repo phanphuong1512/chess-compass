@@ -1,0 +1,42 @@
+{
+  "id": "course_open_sicilian",
+  "title": "Open Sicilian for White",
+  "color": "white",
+  "moves": "1. e4 c5 2. Nf3",
+  "firstMoves": [
+    "e4",
+    "c5",
+    "Nf3"
+  ],
+  "description": "Meet the Sicilian head-on with Nf3 and d4: the main lines against the Najdorf, Dragon, Taimanov and Sveshnikov.",
+  "summary": "You trade the d-pawn for Black's c-pawn and get a lead in development. Against the Najdorf you play the English Attack, against the Dragon the Yugoslav set-up, and against ...e6 and ...Nc6 systems the main lines masters use. Lines stop where the middlegame plan is clear.",
+  "lines": 46,
+  "positions": 127,
+  "maxDepth": 13,
+  "coverage": 57.8,
+  "masterGames": 523463,
+  "ideas": 5,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Najdorf Variation",
+      "lines": 9
+    },
+    {
+      "name": "Sicilian Defense: Lasker-Pelikan Variation",
+      "lines": 5
+    },
+    {
+      "name": "Sicilian Defense: Scheveningen Variation",
+      "lines": 6
+    },
+    {
+      "name": "Sicilian Defense: Kan Variation",
+      "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 21
+    }
+  ],
+  "systems": []
+}

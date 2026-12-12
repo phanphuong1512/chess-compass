@@ -1,0 +1,42 @@
+{
+  "id": "course_bishops_opening",
+  "title": "Bishop's Opening",
+  "color": "white",
+  "moves": "1. e4 e5 2. Bc4",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Bc4"
+  ],
+  "description": "Bishop out first, f2-f4 kept in reserve and the Petroff avoided. Often transposes to the Italian or the Vienna.",
+  "summary": "Against 2...Nf6 you hold e4 with d3 and continue Nf3, c3 and O-O like a slow Italian, or Nc3 and f4 like a Vienna. Against 2...Nc6 and 2...Bc5 the same plans apply. The aim is a sound position you know well, not a forced line.",
+  "lines": 64,
+  "positions": 142,
+  "maxDepth": 12,
+  "coverage": 69.8,
+  "masterGames": 9627,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Bishop's Opening: Paulsen Defense",
+      "lines": 24
+    },
+    {
+      "name": "Italian Game: Classical Variation",
+      "lines": 17
+    },
+    {
+      "name": "Italian Game: Two Knights Defense",
+      "lines": 12
+    },
+    {
+      "name": "Bishop's Opening: Berlin Defense",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 5
+    }
+  ],
+  "systems": []
+}

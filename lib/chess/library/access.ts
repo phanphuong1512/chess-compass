@@ -132,11 +132,14 @@ export function filterLibraryCourses<
  * Rows of the library: the most played courses first, then each side split by the first move
  * (1.e4 against everything else). A course sits in its own side's row only.
  */
-export function librarySections<T extends Pick<LibraryCatalogEntry, 'color' | 'firstMoves' | 'masterGames'>>(
+export function librarySections<T extends Pick<LibraryCatalogEntry, 'color' | 'firstMoves' | 'masterGames'> & { coverage?: number }>(
   courses: T[],
   popular = 6
 ): LibrarySection<T>[] {
-  const byGames = [...courses].sort((a, b) => b.masterGames - a.masterGames);
+  // Games that stay inside the course, not games at its root: a course starting from the
+  // initial position (rare replies to 1.c4 / 1.Nf3) would otherwise rank above every opening.
+  const played = (c: T) => c.masterGames * (c.coverage === undefined ? 1 : c.coverage / 100);
+  const byGames = [...courses].sort((a, b) => played(b) - played(a));
   const e4 = (c: T) => c.firstMoves[0] === 'e4';
   const rows: LibrarySection<T>[] = [
     { id: 'popular', courses: byGames.slice(0, popular) },

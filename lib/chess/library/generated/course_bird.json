@@ -1,0 +1,28 @@
+{
+  "id": "course_bird",
+  "title": "Bird Opening",
+  "color": "white",
+  "moves": "1. f4",
+  "firstMoves": [
+    "f4"
+  ],
+  "description": "1.f4 grabs e5: a Dutch Defence with colours reversed and an extra tempo for the kingside attack.",
+  "summary": "White builds Nf3 with g3 and Bg2 (Leningrad style) or e3, b3 and Bb2. Against From's Gambit 1...e5 you take the pawn and know the ...Qh4+ and ...g5 tricks. Other first moves are covered as masters meet them.",
+  "lines": 54,
+  "positions": 112,
+  "maxDepth": 11,
+  "coverage": 52.8,
+  "masterGames": 6904,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Bird Opening: Dutch Variation",
+      "lines": 26
+    },
+    {
+      "name": "Other lines",
+      "lines": 28
+    }
+  ],
+  "systems": []
+}

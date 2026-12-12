@@ -1,0 +1,53 @@
+{
+  "id": "course_french",
+  "title": "French Defence",
+  "color": "black",
+  "moves": "1. e4 e6",
+  "firstMoves": [
+    "e4",
+    "e6"
+  ],
+  "description": "...e6 and ...d5: a rock-solid centre and counterplay against White's pawn chain.",
+  "summary": "Against the Advance you hit the chain with ...c5, ...Nc6 and ...Qb6. Against 3.Nc3 you play the Classical ...Nf6, and against the Tarrasch 3.Nd2 you strike with ...c5 at once. The Exchange Variation leaves a symmetrical, open game where your light-squared bishop is free.",
+  "lines": 70,
+  "positions": 196,
+  "maxDepth": 13,
+  "coverage": 56.5,
+  "masterGames": 158336,
+  "ideas": 6,
+  "chapters": [
+    {
+      "name": "French Defense: Tarrasch Variation",
+      "lines": 16
+    },
+    {
+      "name": "French Defense: Steinitz Variation",
+      "lines": 9
+    },
+    {
+      "name": "French Defense: Classical Variation",
+      "lines": 14
+    },
+    {
+      "name": "French Defense: Advance Variation",
+      "lines": 8
+    },
+    {
+      "name": "French Defense: Alekhine-Chatard Attack",
+      "lines": 6
+    },
+    {
+      "name": "French Defense: King's Indian Attack",
+      "lines": 6
+    },
+    {
+      "name": "French Defense: Exchange Variation",
+      "lines": 4
+    },
+    {
+      "name": "Other lines",
+      "lines": 7
+    }
+  ],
+  "systems": []
+}

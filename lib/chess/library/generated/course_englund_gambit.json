@@ -1,0 +1,29 @@
+{
+  "id": "course_englund_gambit",
+  "title": "Englund Gambit",
+  "color": "black",
+  "moves": "1. d4 e5",
+  "firstMoves": [
+    "d4",
+    "e5"
+  ],
+  "description": "A trap-laden pawn sacrifice against 1.d4. Objectively bad, but dangerous for the unprepared.",
+  "summary": "After 2.dxe5 Nc6 3.Nf3 Qe7 Black sets the ...Qb4+ trap against Bf4. White's correct defences come from the engine where masters have no games, so you learn both the traps and how much Black risks.",
+  "lines": 31,
+  "positions": 85,
+  "maxDepth": 11,
+  "coverage": 71.2,
+  "masterGames": 121,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Englund Gambit: Main Line",
+      "lines": 14
+    },
+    {
+      "name": "Englund Gambit: Stockholm Variation",
+      "lines": 17
+    }
+  ],
+  "systems": []
+}

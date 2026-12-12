@@ -1,0 +1,36 @@
+{
+  "id": "course_danish_gambit",
+  "title": "Danish Gambit",
+  "color": "white",
+  "moves": "1. e4 e5 2. d4 exd4 3. c3",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "d4",
+    "exd4",
+    "c3"
+  ],
+  "description": "Give one or two pawns for development: both bishops rake the black king.",
+  "summary": "After ...dxc3 Bc4 and ...cxb2 Bxb2, White's bishops point at f7 and g7 for two pawns. The course shows Black's best defences, the early ...d5 that returns the pawn, so you know where the gambit stands. Masters rarely play it, so where their games run out the engine supplies Black's best replies.",
+  "lines": 93,
+  "positions": 246,
+  "maxDepth": 12,
+  "coverage": 79.8,
+  "masterGames": 209,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Danish Gambit Declined: Sörensen Defense",
+      "lines": 35
+    },
+    {
+      "name": "Danish Gambit Accepted",
+      "lines": 18
+    },
+    {
+      "name": "Other lines",
+      "lines": 40
+    }
+  ],
+  "systems": []
+}

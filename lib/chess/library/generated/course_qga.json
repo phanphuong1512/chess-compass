@@ -1,0 +1,39 @@
+{
+  "id": "course_qga",
+  "title": "Queen's Gambit Accepted",
+  "color": "black",
+  "moves": "1. d4 d5 2. c4 dxc4",
+  "firstMoves": [
+    "d4",
+    "d5",
+    "c4",
+    "dxc4"
+  ],
+  "description": "Take the pawn without trying to keep it: free development and a quick hit at d4.",
+  "summary": "Against 3.Nf3 and 3.e3 you play ...Nf6, ...e6 and ...c5, the classical main line. Against 3.e4 you strike with ...e5 at once. White wins the pawn back; your reward is easy development and a clear plan.",
+  "lines": 58,
+  "positions": 156,
+  "maxDepth": 13,
+  "coverage": 67.2,
+  "masterGames": 25393,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Queen's Gambit Accepted: Classical Defense",
+      "lines": 31
+    },
+    {
+      "name": "Queen's Gambit Accepted: Central Variation",
+      "lines": 9
+    },
+    {
+      "name": "Queen's Gambit Accepted: Bogoljubow Defense",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 12
+    }
+  ],
+  "systems": []
+}

@@ -1,0 +1,46 @@
+{
+  "id": "course_kings_gambit",
+  "title": "King's Gambit",
+  "color": "white",
+  "moves": "1. e4 e5 2. f4",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "f4"
+  ],
+  "description": "The romantic gambit: give the f-pawn, open the f-file and build a big centre with d4.",
+  "summary": "After 2...exf4 you play 3.Nf3 to stop ...Qh4+, then aim for d4, Bxf4 and castling. Against ...g5 the h4 lever breaks the chain; against ...d5 you return to open, quick development. The Falkbeer and 2...Bc5 declines are covered too. White's king is airy, so speed matters more than the pawn.",
+  "lines": 50,
+  "positions": 97,
+  "maxDepth": 10,
+  "coverage": 83.3,
+  "masterGames": 5060,
+  "ideas": 5,
+  "chapters": [
+    {
+      "name": "King's Gambit Accepted: Kieseritzky Gambit",
+      "lines": 7
+    },
+    {
+      "name": "King's Gambit Accepted: Fischer Defense",
+      "lines": 6
+    },
+    {
+      "name": "King's Gambit Declined: Classical Variation",
+      "lines": 6
+    },
+    {
+      "name": "King's Gambit Accepted: Abbazia Defense",
+      "lines": 6
+    },
+    {
+      "name": "King's Gambit Declined: Falkbeer Countergambit",
+      "lines": 8
+    },
+    {
+      "name": "Other lines",
+      "lines": 17
+    }
+  ],
+  "systems": []
+}

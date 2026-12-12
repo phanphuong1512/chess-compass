@@ -1,0 +1,40 @@
+{
+  "id": "course_ruy_lopez",
+  "title": "Ruy Lopez",
+  "color": "white",
+  "moves": "1. e4 e5 2. Nf3 Nc6 3. Bb5",
+  "firstMoves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "Bb5"
+  ],
+  "description": "The Spanish: centuries of top-level practice, slow pressure on e5 and a rich middlegame.",
+  "summary": "Against 3...a6 you keep the bishop with Ba4, castle and play Re1, c3 and d4: the Closed Spanish. Against the Berlin 3...Nf6 you castle and meet ...Nxe4 with Re1. Other third moves are covered as masters meet them. Lines stop where the middlegame plan is clear.",
+  "lines": 32,
+  "positions": 94,
+  "maxDepth": 13,
+  "coverage": 67.7,
+  "masterGames": 172668,
+  "ideas": 5,
+  "chapters": [
+    {
+      "name": "Ruy Lopez: Closed",
+      "lines": 8
+    },
+    {
+      "name": "Ruy Lopez: Berlin Defense",
+      "lines": 5
+    },
+    {
+      "name": "Ruy Lopez: Morphy Defense",
+      "lines": 11
+    },
+    {
+      "name": "Other lines",
+      "lines": 8
+    }
+  ],
+  "systems": []
+}

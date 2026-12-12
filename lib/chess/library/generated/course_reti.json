@@ -1,0 +1,52 @@
+{
+  "id": "course_reti",
+  "title": "Réti Opening",
+  "color": "white",
+  "moves": "1. Nf3",
+  "firstMoves": [
+    "Nf3"
+  ],
+  "description": "1.Nf3 and c4: hit the centre from the side and keep every pawn structure open until Black commits.",
+  "summary": "Against 1...d5 you play 2.c4 and follow with g3 and Bg2, pressing on d5 and the long diagonal. Against 1...Nf6 you choose a King's Indian Attack or Catalan-style set-up with g3. Lines follow master practice and stop where the structure is fixed.",
+  "lines": 78,
+  "positions": 227,
+  "maxDepth": 13,
+  "coverage": 21.3,
+  "masterGames": 303300,
+  "ideas": 3,
+  "chapters": [
+    {
+      "name": "Zukertort Opening",
+      "lines": 12
+    },
+    {
+      "name": "English Opening: Agincourt Defense",
+      "lines": 6
+    },
+    {
+      "name": "King's Indian Attack: Symmetrical Defense",
+      "lines": 10
+    },
+    {
+      "name": "English Opening: Symmetrical Variation",
+      "lines": 8
+    },
+    {
+      "name": "Réti Opening: Anglo-Slav Variation",
+      "lines": 5
+    },
+    {
+      "name": "Réti Opening: Advance Variation",
+      "lines": 5
+    },
+    {
+      "name": "Neo-Grünfeld Defense: Classical Variation",
+      "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 27
+    }
+  ],
+  "systems": []
+}

@@ -1,0 +1,47 @@
+{
+  "id": "course_qgd",
+  "title": "Queen's Gambit Declined",
+  "color": "black",
+  "moves": "1. d4 d5 2. c4 e6",
+  "firstMoves": [
+    "d4",
+    "d5",
+    "c4",
+    "e6"
+  ],
+  "description": "Hold d5 with ...e6: the most solid answer to 1.d4, played by world champions for a century.",
+  "summary": "You develop ...Nf6, ...Be7 and ...O-O and free the game with ...c5 or ...e5. Against Bg5 you unpin calmly; against the Exchange Variation you know the Carlsbad structure and White's minority attack. Lines follow master practice.",
+  "lines": 55,
+  "positions": 141,
+  "maxDepth": 13,
+  "coverage": 64.1,
+  "masterGames": 80807,
+  "ideas": 4,
+  "chapters": [
+    {
+      "name": "Queen's Gambit Declined: Three Knights Variation",
+      "lines": 4
+    },
+    {
+      "name": "Queen's Gambit Declined: Exchange Variation",
+      "lines": 15
+    },
+    {
+      "name": "Catalan Opening: Open Defense",
+      "lines": 10
+    },
+    {
+      "name": "Queen's Gambit Declined: Modern Variation",
+      "lines": 8
+    },
+    {
+      "name": "Queen's Gambit Declined: Harrwitz Attack",
+      "lines": 4
+    },
+    {
+      "name": "Other lines",
+      "lines": 14
+    }
+  ],
+  "systems": []
+}
