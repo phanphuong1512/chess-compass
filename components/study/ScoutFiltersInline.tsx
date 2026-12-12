@@ -39,7 +39,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
   const problem = filtersProblem(value);
   const label = 'mb-2 block text-xs font-medium text-fg-2';
   const segment = (on: boolean) =>
-    `whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs sm:py-2.5 font-semibold tabular-nums transition-colors ${
+    `whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs sm:py-[calc(0.625rem+clamp(0px,(100vh_-_740px)/24,0.625rem))] font-semibold tabular-nums transition-colors ${
       on ? 'bg-surface text-fg ring-1 ring-line' : 'text-fg-2 hover:text-fg'
     }`;
 
@@ -65,7 +65,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleClass(tc.id)}
-                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center sm:py-3.5 transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center sm:py-[calc(0.875rem+clamp(0px,(100vh_-_740px)/12,1.25rem))] transition-colors ${
                   on ? 'border-ink bg-ink/[0.06] text-fg' : 'border-line bg-surface text-fg-2 hover:border-line-strong hover:text-fg'
                 }`}
               >

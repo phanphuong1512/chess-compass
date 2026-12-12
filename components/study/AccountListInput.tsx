@@ -267,7 +267,7 @@ export default function AccountListInput({
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   const tileClass = (selected: boolean) =>
-    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[5.5rem] ${
+    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[calc(5.5rem+clamp(0px,(100vh_-_740px)/6,2.5rem))] ${
       selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
     }`;
   const tileName = (name: string, more: number) => (
@@ -337,13 +337,13 @@ export default function AccountListInput({
       </div>
 
       {/* Every source panel is exactly two rows high, so switching tiles never moves what is below. */}
-      <div className="h-[6.375rem]">
+      <div className="h-[6.375rem] sm:h-[calc(6.375rem+clamp(0px,(100vh_-_740px)/12,1.25rem))]">
         {list.tile === 'pgn' || list.tile === 'broadcast' ? (
           <PgnSourcePanel mode={list.tile === 'pgn' ? 'file' : 'broadcast'} value={list.pgn} onChange={list.setPgn} disabled={disabled} />
         ) : (
           <div className="space-y-2">
             <label
-              className={`flex h-[4.25rem] items-center gap-3 rounded-xl border bg-sunken px-3 transition-colors ${
+              className={`flex h-[4.25rem] sm:h-[calc(4.25rem+clamp(0px,(100vh_-_740px)/12,1.25rem))] items-center gap-3 rounded-xl border bg-sunken px-3 transition-colors ${
                 fieldNote ? 'border-loss/60' : draftStatus === 'ok' ? 'border-win/40 focus-within:border-ink' : 'border-line focus-within:border-ink'
               }`}
             >

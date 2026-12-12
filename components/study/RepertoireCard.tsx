@@ -100,12 +100,6 @@ export default function RepertoireCard({
             <dt><Layers className="h-3.5 w-3.5 text-fg-3" aria-label={t('Chapters')} /></dt>
             <dd>{num(stats.chaptersCount)}</dd>
           </div>
-          {stats.mistakesCount > 0 && (
-            <div className="flex items-center gap-1 text-loss" title={t('Missed')}>
-              <dt><Target className="h-3.5 w-3.5" aria-label={t('Missed')} /></dt>
-              <dd>{num(stats.mistakesCount)}</dd>
-            </div>
-          )}
         </dl>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {toLearn > 0 && (
@@ -117,6 +111,12 @@ export default function RepertoireCard({
           {stats.dueCount > 0 && (
             <span className="inline-flex items-center whitespace-nowrap rounded-md bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
               {t('{n} due', { n: stats.dueCount })}
+            </span>
+          )}
+          {stats.mistakesCount > 0 && (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-loss/10 px-2 py-0.5 text-xs font-semibold text-loss tabular-nums" title={t('Missed')}>
+              <Target className="h-3.5 w-3.5" aria-hidden="true" />
+              {num(stats.mistakesCount)}
             </span>
           )}
         </div>
