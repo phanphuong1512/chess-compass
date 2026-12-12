@@ -41,6 +41,7 @@ export const vi: Record<string, string> = {
   "Leaderboard": "Bảng xếp hạng",
   "Achievements": "Thành tích",
   "Prepare": "Chuẩn bị",
+  "Soon": "Sắp ra mắt",
   "Train": "Luyện tập",
   "Review": "Ôn tập",
   "Community": "Cộng đồng",

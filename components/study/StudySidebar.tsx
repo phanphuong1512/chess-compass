@@ -3,6 +3,7 @@
 import BrandMark from '@/components/icons/BrandMark';
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   Compass,
@@ -13,7 +14,10 @@ import {
   Books,
   Trophy,
   Fire,
+  CaretDown,
+  CaretRight,
   CaretUp,
+  Strategy,
   UserCircle,
   GearSix,
   X,
@@ -61,36 +65,91 @@ export default function StudySidebar({
   // Refetched when the menu opens so a renamed account shows at once.
   const me = useMyProgress(user ? `${user.id}:${userMenuOpen}` : null);
 
-  type NavItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
-  const groups: Array<{ label: string; items: NavItem[] }> = [
+  type NavLinkItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
+  const OPENING_ITEMS: NavLinkItem[] = [
+    { id: 'repertoire', label: tk('My Repertoire'), Icon: BookOpen },
+    { id: 'explorer', label: tk('Explorer'), Icon: Compass },
+    { id: 'library', label: tk('Library'), Icon: Books },
+  ];
+  const openingsActive = activeTab === 'repertoire' || activeTab === 'explorer' || activeTab === 'library';
+
+  const isMobileDrawer = Boolean(onCloseMobile);
+  const [openingsMobileOpen, setOpeningsMobileOpen] = React.useState(openingsActive);
+  const [flyout, setFlyout] = React.useState<{ top: number; left: number } | null>(null);
+  const openingsTriggerRef = React.useRef<HTMLDivElement>(null);
+  const closeTimerRef = React.useRef<number | null>(null);
+
+  const clearCloseTimer = React.useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const openFlyout = React.useCallback(() => {
+    if (isMobileDrawer) return;
+    clearCloseTimer();
+    const el = openingsTriggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const maxTop = Math.max(12, window.innerHeight - 210);
+    setFlyout({
+      top: Math.max(12, Math.min(rect.top - 8, maxTop)),
+      left: rect.right + 8,
+    });
+  }, [isMobileDrawer, clearCloseTimer]);
+
+  const scheduleCloseFlyout = React.useCallback(() => {
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setFlyout(null);
+    }, 120);
+  }, [clearCloseTimer]);
+
+  React.useEffect(() => {
+    if (!flyout) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFlyout(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [flyout]);
+
+  React.useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+  type SidebarEntry =
+    | ({ kind: 'link' } & NavLinkItem)
+    | { kind: 'flyout-openings'; id: 'openings'; label: string; Icon: React.ElementType }
+    | { kind: 'soon'; id: string; label: string; Icon: React.ElementType };
+
+  const groups: Array<{ label: string; items: SidebarEntry[] }> = [
     {
-      label: tk('Prepare'),
+      label: tk('Study'),
       items: [
-        { id: 'repertoire', label: tk('My Repertoire'), Icon: BookOpen },
-        { id: 'scout', label: tk('Scout'), Icon: Crosshair },
-        { id: 'explorer', label: tk('Explorer'), Icon: Compass },
-        { id: 'library', label: tk('Library'), Icon: Books },
+        { kind: 'flyout-openings', id: 'openings', label: tk('Openings'), Icon: BookOpen },
+        { kind: 'soon', id: 'middlegame', label: tk('Middlegame'), Icon: Strategy },
+        { kind: 'link', id: 'endgames', label: tk('Endgames'), Icon: Crown },
       ],
     },
     {
       label: tk('Train'),
       items: [
-        { id: 'blunder-review', label: tk('Mistake review'), Icon: Fire },
-        { id: 'puzzles', label: tk('Puzzles'), Icon: PuzzlePiece },
-        { id: 'endgames', label: tk('Endgames'), Icon: Crown },
+        { kind: 'link', id: 'blunder-review', label: tk('Mistake review'), Icon: Fire },
+        { kind: 'link', id: 'puzzles', label: tk('Puzzles'), Icon: PuzzlePiece },
       ],
     },
     {
       label: tk('Analysis'),
       items: [
-        { id: 'games', label: tk('Games'), Icon: Sword },
-        { id: 'statistics', label: tk('Statistics'), Icon: ChartBar },
+        { kind: 'link', id: 'scout', label: tk('Scout'), Icon: Crosshair },
+        { kind: 'link', id: 'games', label: tk('Games'), Icon: Sword },
+        { kind: 'link', id: 'statistics', label: tk('Statistics'), Icon: ChartBar },
       ],
     },
     {
       label: tk('Community'),
       items: [
-        { id: 'leaderboard', label: tk('Leaderboard'), Icon: Trophy },
+        { kind: 'link', id: 'leaderboard', label: tk('Leaderboard'), Icon: Trophy },
       ],
     },
   ];
@@ -121,7 +180,113 @@ export default function StudySidebar({
             <div key={group.label} className="mt-2.5 first:mt-0.5">
               <p className="pb-0.5 pl-4 pr-3 text-xs font-semibold text-rail-fg-2">{t(group.label)}</p>
               <ul className="space-y-px">
-                {group.items.map(({ id, label, Icon }) => {
+                {group.items.map((entry) => {
+                  if (entry.kind === 'flyout-openings') {
+                    const Icon = entry.Icon;
+                    const rowClass = `flex w-full items-center gap-3 rounded-lg py-[7px] pl-4 pr-3 text-[15px] font-medium transition-colors duration-150 ${
+                      openingsActive
+                        ? 'bg-rail-active text-rail-fg font-semibold'
+                        : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
+                    }`;
+                    if (isMobileDrawer) {
+                      return (
+                        <li key={entry.id}>
+                          <button
+                            type="button"
+                            aria-expanded={openingsMobileOpen}
+                            onClick={() => setOpeningsMobileOpen((v) => !v)}
+                            className={rowClass}
+                          >
+                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} aria-hidden="true" />
+                            <span>{t(entry.label)}</span>
+                            <CaretDown
+                              size={14}
+                              aria-hidden="true"
+                              className={`ml-auto shrink-0 transition-transform ${openingsMobileOpen ? 'rotate-180' : ''}`}
+                            />
+                          </button>
+                          {openingsMobileOpen && (
+                            <ul className="mt-0.5 space-y-px border-l border-rail-fg/15 pl-3 ml-6">
+                              {OPENING_ITEMS.map(({ id, label, Icon: SubIcon }) => {
+                                const subActive = activeTab === id;
+                                return (
+                                  <li key={id}>
+                                    <Link
+                                      href={studyTabToPath(id)}
+                                      aria-current={subActive ? 'page' : undefined}
+                                      onClick={() => {
+                                        onSelectTab(id);
+                                        onCloseMobile?.();
+                                      }}
+                                      className={`flex w-full items-center gap-2.5 rounded-lg py-[6px] pl-2.5 pr-3 text-sm font-medium transition-colors ${
+                                        subActive
+                                          ? 'bg-rail-active text-rail-fg font-semibold'
+                                          : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
+                                      }`}
+                                    >
+                                      <SubIcon size={16} weight={subActive ? 'fill' : 'regular'} aria-hidden="true" />
+                                      <span>{t(label)}</span>
+                                    </Link>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    }
+                    return (
+                      <li key={entry.id}>
+                        <div
+                          ref={openingsTriggerRef}
+                          onMouseEnter={openFlyout}
+                          onMouseLeave={scheduleCloseFlyout}
+                          onFocus={openFlyout}
+                          onBlur={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget as Node)) scheduleCloseFlyout();
+                          }}
+                        >
+                          <Link
+                            href={studyTabToPath('repertoire')}
+                            aria-haspopup="menu"
+                            aria-expanded={Boolean(flyout)}
+                            aria-current={openingsActive ? 'page' : undefined}
+                            onClick={() => {
+                              setFlyout(null);
+                              onSelectTab('repertoire');
+                            }}
+                            className={rowClass}
+                          >
+                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} aria-hidden="true" />
+                            <span>{t(entry.label)}</span>
+                            <CaretRight size={14} aria-hidden="true" className="ml-auto shrink-0 opacity-75" />
+                          </Link>
+                        </div>
+                      </li>
+                    );
+                  }
+
+                  if (entry.kind === 'soon') {
+                    const Icon = entry.Icon;
+                    return (
+                      <li key={entry.id}>
+                        <div
+                          aria-disabled="true"
+                          className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-lg py-[7px] pl-4 pr-3 text-[15px] font-medium text-rail-fg-2/60"
+                        >
+                          <span className="flex items-center gap-3">
+                            <Icon size={18} aria-hidden="true" />
+                            <span>{t(entry.label)}</span>
+                          </span>
+                          <span className="rounded-md bg-rail-hover px-1.5 py-0.5 text-[10px] font-bold text-rail-fg-2">
+                            {t('Soon')}
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  }
+
+                  const { id, label, Icon } = entry;
                   const isActive = activeTab === id;
                   const href = studyTabToPath(id);
                   return (
@@ -285,6 +450,52 @@ export default function StudySidebar({
           </>
         )}
       </div>
+      {flyout &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="menu"
+            aria-label={t('Openings')}
+            onMouseEnter={clearCloseTimer}
+            onMouseLeave={scheduleCloseFlyout}
+            onFocus={clearCloseTimer}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) scheduleCloseFlyout();
+            }}
+            style={{ top: flyout.top, left: flyout.left }}
+            className="fixed z-[110] w-64 rounded-2xl border border-line bg-raised p-2 text-fg shadow-2xl"
+          >
+            {/* Invisible bridge so moving diagonally from the sidebar row into the card keeps the flyout open. */}
+            <span aria-hidden="true" className="absolute -left-3 inset-y-0 w-3" />
+            <p className="px-3 pt-1.5 pb-1 text-xs font-semibold text-fg-3">{t('Openings')}</p>
+            <div className="space-y-0.5">
+              {OPENING_ITEMS.map(({ id, label, Icon }) => {
+                const subActive = activeTab === id;
+                return (
+                  <Link
+                    key={id}
+                    role="menuitem"
+                    href={studyTabToPath(id)}
+                    aria-current={subActive ? 'page' : undefined}
+                    onClick={() => {
+                      setFlyout(null);
+                      onSelectTab(id);
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
+                      subActive
+                        ? 'bg-fg/[0.08] text-fg'
+                        : 'text-fg-2 hover:bg-fg/[0.05] hover:text-fg'
+                    }`}
+                  >
+                    <Icon size={18} weight={subActive ? 'fill' : 'regular'} className={subActive ? 'text-ink' : 'text-fg-3'} aria-hidden="true" />
+                    <span>{t(label)}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 }
