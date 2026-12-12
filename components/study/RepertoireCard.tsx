@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { BookOpen, Download, GraduationCap, GripVertical, Layers, MoreVertical, Target, Upload } from 'lucide-react';
+import { BookOpen, Download, GraduationCap, GripVertical, Layers, MoreVertical, Upload } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import MiniBoard from './MiniBoard';
 import { usePopover } from './usePopover';
@@ -101,7 +101,7 @@ export default function RepertoireCard({
             <dd>{num(stats.chaptersCount)}</dd>
           </div>
         </dl>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <div className="mt-1.5 flex flex-col items-start gap-1">
           {toLearn > 0 && (
             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-semibold text-fg tabular-nums">
               <GraduationCap className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
@@ -111,12 +111,6 @@ export default function RepertoireCard({
           {stats.dueCount > 0 && (
             <span className="inline-flex items-center whitespace-nowrap rounded-md bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink tabular-nums">
               {t('{n} due', { n: stats.dueCount })}
-            </span>
-          )}
-          {stats.mistakesCount > 0 && (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-loss/10 px-2 py-0.5 text-xs font-semibold text-loss tabular-nums" title={t('Missed')}>
-              <Target className="h-3.5 w-3.5" aria-hidden="true" />
-              {num(stats.mistakesCount)}
             </span>
           )}
         </div>
