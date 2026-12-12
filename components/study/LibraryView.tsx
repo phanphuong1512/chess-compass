@@ -18,7 +18,16 @@ import MiniBoard from './MiniBoard';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
-import { librarySections, type LibrarySectionId } from '@/lib/chess/library/access';
+import {
+  difficultyLevel,
+  difficultyOf,
+  filterLibraryCourses,
+  librarySections,
+  openingGroupOf,
+  type CourseDifficulty,
+  type LibrarySectionId,
+  type OpeningGroup,
+} from '@/lib/chess/library/access';
 import { OTHER_LINES } from '@/lib/chess/chapterTree';
 import { useAuth } from '@/lib/auth/useAuth';
 import { findMatchingFamilyRepertoire } from '@/lib/chess/openingFamily';
@@ -120,10 +129,43 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
 /* Browse                                                                                     */
 /* ------------------------------------------------------------------------------------------ */
 
+const GROUP_DOT_COLOR: Record<OpeningGroup, string> = {
+  open: 'bg-[#c95d44]',
+  'semi-open': 'bg-[#2b907f]',
+  closed: 'bg-[#4976b8]',
+  flank: 'bg-[#c99832]',
+};
+
+function DifficultyDiamonds({ level, inverted = false }: { level: 1 | 2 | 3; inverted?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-[3px]" aria-hidden="true">
+      {[1, 2, 3].map((idx) => {
+        const filled = idx <= level;
+        return (
+          <span
+            key={idx}
+            className={`h-[6px] w-[6px] rotate-45 rounded-[1px] ${
+              filled
+                ? inverted
+                  ? 'bg-canvas'
+                  : 'bg-fg'
+                : inverted
+                  ? 'border border-canvas/45'
+                  : 'border border-fg-3/50'
+            }`}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imported: Set<string> }) {
   const { t, tp, locale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
-  const q = searchTerm.trim().toLowerCase();
+  const [side, setSide] = useState<'all' | 'white' | 'black'>('all');
+  const [difficulty, setDifficulty] = useState<'all' | CourseDifficulty>('all');
+  const [group, setGroup] = useState<'all' | OpeningGroup>('all');
 
   const SECTION_TITLE: Record<LibrarySectionId, string> = {
     popular: t('Most popular'),
@@ -133,48 +175,163 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
     'black-other': t('Black · against 1.d4 and others'),
   };
 
+  const hasActiveFilter = side !== 'all' || difficulty !== 'all' || group !== 'all' || searchTerm.trim().length > 0;
+  const resetFilters = () => {
+    setSide('all');
+    setDifficulty('all');
+    setGroup('all');
+    setSearchTerm('');
+  };
+
   const matches = useMemo(
     () =>
-      MASTER_COURSES.filter(
-        (c) =>
-          !q ||
-          c.title.toLowerCase().includes(q) ||
-          courseText(c, locale).description.toLowerCase().includes(q) ||
-          c.moves.toLowerCase().includes(q) ||
-          c.chapters.some((ch) => ch.name.toLowerCase().includes(q))
+      filterLibraryCourses(
+        MASTER_COURSES,
+        { side, difficulty, group, query: searchTerm },
+        (c) => courseText(c, locale)
       ),
-    [q, locale]
+    [side, difficulty, group, searchTerm, locale]
   );
   const sections = useMemo(() => librarySections(MASTER_COURSES), []);
 
+  const pillClass = (active: boolean) =>
+    `inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+      active
+        ? 'bg-fg font-bold text-canvas'
+        : 'border border-line bg-surface/80 font-semibold text-fg-2 hover:border-line-strong hover:text-fg'
+    }`;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-narrow text-3xl font-bold text-fg">{t('Opening library')}</h1>
           <p className="mt-1 max-w-xl text-sm text-fg-2">
             {t('Master-level repertoires built from the Lichess Masters database. Open a course to see its chapters, then copy it into your repertoire and train it like your own.')}
           </p>
-          <p className="mt-2 text-xs tabular-nums text-fg-3">
-            {tp(MASTER_COURSES.length, '{n} course', '{n} courses')} · {tp(MASTER_COURSES.reduce((s, c) => s + c.lines, 0), '{n} line', '{n} lines')}
-          </p>
         </div>
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+        <div className="relative shrink-0">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
           <input
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={t('Search openings…')}
+            placeholder={t('Search openings, e.g. Caro-Kann')}
             aria-label={t('Search openings')}
             name="library-search"
             autoComplete="off"
-            className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-ink sm:w-64"
+            className="w-full rounded-xl border border-line bg-surface/80 py-2.5 pl-10 pr-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none sm:w-72"
           />
         </div>
       </div>
 
-      {q ? (
+      {/* Two-row tactile filter bar */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={t('Filter by side')} className="seg-track">
+            {([
+              { id: 'all' as const, label: t('All') },
+              { id: 'white' as const, label: t('Play White') },
+              { id: 'black' as const, label: t('Play Black') },
+            ]).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={side === item.id}
+                onClick={() => setSide(item.id)}
+                className={`seg-tab px-3 py-1 text-xs ${side === item.id ? 'seg-tab-active' : ''}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="mx-0.5 hidden h-5 w-px bg-line sm:inline-block" aria-hidden="true" />
+
+          <div role="group" aria-label={t('Filter by difficulty')} className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={difficulty === 'all'}
+              onClick={() => setDifficulty('all')}
+              className={pillClass(difficulty === 'all')}
+            >
+              {t('All levels')}
+            </button>
+            {([
+              { id: 'beginner' as const, level: 1 as const, label: t('Beginner') },
+              { id: 'intermediate' as const, level: 2 as const, label: t('Intermediate') },
+              { id: 'advanced' as const, level: 3 as const, label: t('Advanced') },
+            ]).map((item) => {
+              const active = difficulty === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setDifficulty(active ? 'all' : item.id)}
+                  className={pillClass(active)}
+                >
+                  <DifficultyDiamonds level={item.level} inverted={active} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div role="group" aria-label={t('Filter by opening group')} className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={group === 'all'}
+            onClick={() => setGroup('all')}
+            className={pillClass(group === 'all')}
+          >
+            {t('All groups')}
+          </button>
+          {([
+            { id: 'open' as const, label: t('Open games') },
+            { id: 'semi-open' as const, label: t('Semi-open') },
+            { id: 'closed' as const, label: t('Closed games') },
+            { id: 'flank' as const, label: t('Flank openings') },
+          ]).map((item) => {
+            const active = group === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setGroup(active ? 'all' : item.id)}
+                className={pillClass(active)}
+              >
+                <span className={`h-2 w-2 rounded-full ${GROUP_DOT_COLOR[item.id]}`} aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <p className="text-xs font-bold tabular-nums text-fg-2">
+            {tp(matches.length, '{n} course', '{n} courses')}
+            {!hasActiveFilter && (
+              <span className="font-medium text-fg-3">
+                {' '}· {tp(MASTER_COURSES.reduce((s, c) => s + c.lines, 0), '{n} line', '{n} lines')}
+              </span>
+            )}
+          </p>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-semibold text-ink transition-colors hover:text-ink-strong"
+            >
+              {t('Clear filters')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {hasActiveFilter ? (
         matches.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {matches.map((c) => (
@@ -182,14 +339,23 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-fg-2">
-            {t('No course matches “{q}”.', { q: searchTerm.trim() })}
-          </p>
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong p-8 text-center">
+            <p className="text-sm font-medium text-fg-2">
+              {searchTerm.trim()
+                ? t('No course matches “{q}”.', { q: searchTerm.trim() })
+                : t('No courses match these filters.')}
+            </p>
+            <button type="button" onClick={resetFilters} className="btn-tactile px-4 py-2 text-xs">
+              {t('Clear filters')}
+            </button>
+          </div>
         )
       ) : (
-        sections.map((s) => (
-          <CourseRow key={s.id} title={SECTION_TITLE[s.id]} courses={s.courses} imported={imported} onOpen={onOpen} />
-        ))
+        <div className="space-y-8">
+          {sections.map((s) => (
+            <CourseRow key={s.id} title={SECTION_TITLE[s.id]} courses={s.courses} imported={imported} onOpen={onOpen} />
+          ))}
+        </div>
       )}
     </div>
   );
@@ -272,6 +438,8 @@ function SideBadge({ color }: { color: 'white' | 'black' }) {
 function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; imported: boolean; onOpen: (id: string) => void }) {
   const { t, tp } = useI18n();
   const { fen, lastMove } = useMemo(() => diagram(course), [course]);
+  const level = difficultyLevel(difficultyOf(course));
+  const group = openingGroupOf(course);
 
   return (
     <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-ink/50">
@@ -283,8 +451,12 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
           </span>
         )}
       </div>
-      <div className="mt-2.5">
+      <div className="mt-2.5 flex items-center justify-between gap-2">
         <SideBadge color={course.color} />
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`h-2 w-2 rounded-full ${GROUP_DOT_COLOR[group]}`} aria-hidden="true" />
+          <DifficultyDiamonds level={level} />
+        </span>
       </div>
       <h3 className="mt-1.5 text-sm font-semibold leading-snug text-fg">
         <button
