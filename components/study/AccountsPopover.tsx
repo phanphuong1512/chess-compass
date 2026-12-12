@@ -214,7 +214,7 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
           {listedCount > 1 && (
             <div className="mb-1 flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-fg/5">
               <Tick state={allState} onClick={toggleAll} label={t('Select all accounts')} />
-              <span className="flex-1 text-xs font-semibold text-fg" onClick={toggleAll}>
+              <span className="flex-1 cursor-pointer text-xs font-semibold text-fg" onClick={toggleAll}>
                 {t('All accounts')}
               </span>
               <span className="text-2xs tabular-nums text-fg-3">{t('{n} of {total} selected', { n: tickedCount, total: listedCount })}</span>
