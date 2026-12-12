@@ -1,6 +1,7 @@
 'use client';
 
 import { GoogleSignInButton } from '@/components/study/AuthGate';
+import PlayerAvatar from './PlayerAvatar';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Flame, Loader2, Trophy } from 'lucide-react';
@@ -14,27 +15,6 @@ const PERIODS: Array<{ id: LeaderboardPeriod; label: string; rankLabel: string }
   { id: 'month', label: tk('Month'), rankLabel: tk('Your rank · this month') },
   { id: 'all', label: tk('All-time'), rankLabel: tk('Your rank · all time') },
 ];
-
-const AVATAR_TONES = ['bg-ink/20 text-ink', 'bg-win/20 text-win', 'bg-warn/20 text-warn', 'bg-loss/20 text-loss', 'bg-fg/10 text-fg'];
-
-function toneFor(name: string): string {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length];
-}
-
-/** Public names only: no pictures of other players leave the server, so avatars are initials. */
-function Avatar({ name, size }: { name: string; size: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
-      className={`flex shrink-0 items-center justify-center rounded-full font-bold ${toneFor(name)}`}
-    >
-      {name.slice(0, 2).toUpperCase()}
-    </span>
-  );
-}
 
 function Streak({ n }: { n: number }) {
   const { t, num } = useI18n();
@@ -64,7 +44,7 @@ function Podium({ entries }: { entries: LeaderboardEntry[] }) {
         return (
           <div key={e.rank} className="flex w-28 min-w-0 flex-col items-center sm:w-36">
             <div className={`rounded-full ${e.isMe ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`}>
-              <Avatar name={e.name} size={s.avatar} />
+              <PlayerAvatar avatar={e.avatar} name={e.name} size={s.avatar} />
             </div>
             <p className="mt-2 w-full truncate text-center text-sm font-bold text-fg" title={e.name}>
               {e.name}
@@ -250,7 +230,7 @@ export default function LeaderboardView() {
                     }`}
                   >
                     <span className="text-center text-sm font-bold tabular-nums text-fg-2">{e.rank}</span>
-                    <Avatar name={e.name} size={36} />
+                    <PlayerAvatar avatar={e.avatar} name={e.name} size={36} />
                     <div className="min-w-0">
                       <p className="flex items-baseline gap-2">
                         <span className="truncate text-sm font-bold text-fg">{e.name}</span>

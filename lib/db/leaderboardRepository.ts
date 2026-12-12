@@ -5,53 +5,61 @@ import {
   levelFor,
   periodStart,
   type LeaderboardPeriod,
-  randomLeaderboardName,
-  validLeaderboardName,
   streakFor,
   weekStart,
   xpFor,
 } from '@/lib/progress/xp';
+import { parseAvatarChoice, publicAvatar, publicName, validPublicName, type AvatarChoice, type PublicAvatar } from '@/lib/progress/identity';
 
 /**
  * The one cross-user read outside the admin area. Every signed-in user is on the leaderboard
- * under a public name: a random one is given at sign-in, and the user can change it (unique,
- * case-insensitive). Nothing else about other users (no email, Google name, picture or id)
- * leaves the server.
+ * under their Google name and picture, unless they typed another name (unique, case-insensitive)
+ * or picked an animal avatar in Settings. Email and ids never leave the server.
  */
 
 export class LeaderboardNameError extends Error {}
 
-/** Gives the user a random unique public name if they have none yet; returns their name. */
-export async function ensureLeaderboardName(
-  db: D1DatabaseLike,
-  userId: string,
-  rand: () => number = Math.random
-): Promise<string | null> {
-  const current = async () =>
-    (await db.prepare('SELECT leaderboard_name FROM users WHERE id = ?').bind(userId).first<{ leaderboard_name: string | null }>()) ?? null;
-  const row = await current();
-  if (!row) return null;
-  if (row.leaderboard_name) return row.leaderboard_name;
-  for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-      // The unique index on lower(leaderboard_name) rejects a name already in use.
-      await db
-        .prepare('UPDATE users SET leaderboard_name = ? WHERE id = ? AND leaderboard_name IS NULL')
-        .bind(randomLeaderboardName(rand), userId)
-        .run();
-    } catch {
-      continue;
-    }
-    const after = await current();
-    if (after?.leaderboard_name) return after.leaderboard_name;
-  }
-  return null;
+export interface MyIdentity {
+  name: string;
+  avatar: PublicAvatar;
+  /** The name the user typed, or null when the Google name is shown. */
+  customName: string | null;
+  googleName: string | null;
+  avatarChoice: AvatarChoice;
 }
 
-/** Changes the user's public name. Throws LeaderboardNameError when invalid or taken. */
-export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw: unknown): Promise<string> {
-  const name = validLeaderboardName(raw);
-  if (!name) throw new LeaderboardNameError(tk('Use 3-20 letters, digits, "_" or "-".'));
+type IdentityRow = { name: string | null; picture: string | null; leaderboard_name: string | null; avatar: string | null };
+
+function identityOf(r: IdentityRow): MyIdentity {
+  const name = publicName(r.leaderboard_name, r.name);
+  return {
+    name,
+    avatar: publicAvatar(r.avatar, r.picture),
+    customName: r.leaderboard_name && name === r.leaderboard_name ? r.leaderboard_name : null,
+    googleName: r.name?.trim() || null,
+    avatarChoice: parseAvatarChoice(r.avatar) ?? 'google',
+  };
+}
+
+export async function getMyIdentity(db: D1DatabaseLike, userId: string): Promise<MyIdentity | null> {
+  const row = await db
+    .prepare('SELECT name, picture, leaderboard_name, avatar FROM users WHERE id = ?')
+    .bind(userId)
+    .first<IdentityRow>();
+  return row ? identityOf(row) : null;
+}
+
+/**
+ * Changes the user's public name; an empty name goes back to the Google name.
+ * Throws LeaderboardNameError when invalid or taken.
+ */
+export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw: unknown): Promise<string | null> {
+  if (raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    await db.prepare('UPDATE users SET leaderboard_name = NULL WHERE id = ?').bind(userId).run();
+    return null;
+  }
+  const name = validPublicName(raw);
+  if (!name) throw new LeaderboardNameError(tk('Use 2-30 letters, digits or spaces.'));
   const taken = await db
     .prepare('SELECT id FROM users WHERE lower(leaderboard_name) = lower(?) AND id != ?')
     .bind(name, userId)
@@ -65,9 +73,18 @@ export async function setLeaderboardName(db: D1DatabaseLike, userId: string, raw
   return name;
 }
 
+/** Stores the avatar choice: 'google' (NULL) or an animal id. Throws on anything else. */
+export async function setAvatarChoice(db: D1DatabaseLike, userId: string, raw: unknown): Promise<AvatarChoice> {
+  const choice = parseAvatarChoice(raw);
+  if (!choice) throw new LeaderboardNameError(tk('Unknown avatar.'));
+  await db.prepare('UPDATE users SET avatar = ? WHERE id = ?').bind(choice === 'google' ? null : choice, userId).run();
+  return choice;
+}
+
 export interface LeaderboardEntry {
   rank: number;
   name: string;
+  avatar: PublicAvatar;
   /** XP in the chosen period (the ranking key). */
   xp: number;
   weeklyXp: number;
@@ -85,6 +102,7 @@ export interface LeaderboardData {
   entries: LeaderboardEntry[];
   me: {
     name: string;
+    avatar: PublicAvatar;
     xp: number;
     weeklyXp: number;
     totalXp: number;
@@ -127,13 +145,9 @@ export async function getLeaderboard(
   const to = now + CLOCK_SLACK_MS;
 
   const { results: users } = await db
-    .prepare(`SELECT id, leaderboard_name FROM users WHERE id IN (${PLAYERS})`)
+    .prepare(`SELECT id, name, picture, leaderboard_name, avatar FROM users WHERE id IN (${PLAYERS})`)
     .bind(userId)
-    .all<{ id: string; leaderboard_name: string | null }>();
-  // Users who signed in before names were given get one now.
-  for (const u of users) {
-    if (!u.leaderboard_name) u.leaderboard_name = await ensureLeaderboardName(db, u.id);
-  }
+    .all<{ id: string } & IdentityRow>();
 
   const [weekly, allTime, inPeriod] = await Promise.all([
     countedByUser(db, userId, start, to),
@@ -157,7 +171,8 @@ export async function getLeaderboard(
     const totalXp = xpFor(allTime.get(u.id) ?? 0);
     return {
       id: u.id,
-      name: u.leaderboard_name ?? 'Player',
+      name: publicName(u.leaderboard_name, u.name),
+      avatar: publicAvatar(u.avatar, u.picture),
       xp: xpFor(periodCounts.get(u.id) ?? 0),
       weeklyXp: xpFor(weekly.get(u.id) ?? 0),
       totalXp,
@@ -171,6 +186,7 @@ export async function getLeaderboard(
   const entries: LeaderboardEntry[] = ranked.slice(0, MAX_ENTRIES).map((r, i) => ({
     rank: i + 1,
     name: r.name,
+    avatar: r.avatar,
     xp: r.xp,
     weeklyXp: r.weeklyXp,
     totalXp: r.totalXp,
@@ -188,6 +204,7 @@ export async function getLeaderboard(
     entries,
     me: {
       name: mine?.name ?? 'Player',
+      avatar: mine?.avatar ?? { kind: 'initial' },
       xp: mine?.xp ?? 0,
       weeklyXp: mine?.weeklyXp ?? 0,
       totalXp: mine?.totalXp ?? 0,

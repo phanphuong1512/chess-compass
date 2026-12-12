@@ -95,11 +95,11 @@ export function validLeaderboardName(raw: unknown): string | null {
   return /^[A-Za-z0-9_-]{3,20}$/.test(name) ? name : null;
 }
 
-const NAME_ADJECTIVES = [
+export const NAME_ADJECTIVES = [
   'Quiet', 'Swift', 'Bold', 'Clever', 'Calm', 'Sharp', 'Brave', 'Sly', 'Steady', 'Lucky',
   'Silent', 'Rapid', 'Keen', 'Noble', 'Wild', 'Cosmic', 'Golden', 'Iron', 'Crimson', 'Arctic',
 ];
-const NAME_NOUNS = [
+export const NAME_NOUNS = [
   'Knight', 'Bishop', 'Rook', 'Queen', 'King', 'Pawn', 'Gambit', 'Fianchetto', 'Castle', 'Tempo',
   'Zugzwang', 'Fork', 'Pin', 'Outpost', 'Endgame', 'Sicilian', 'Caro', 'Dragon', 'Najdorf', 'Grunfeld',
 ];

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { wrapNodeSqlite } from '../sqliteAdapter';
 import type { D1DatabaseLike } from '../d1';
-import { ensureLeaderboardName, getLeaderboard, setLeaderboardName } from '../leaderboardRepository';
+import { getLeaderboard, getMyIdentity, setAvatarChoice, setLeaderboardName } from '../leaderboardRepository';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
 
@@ -81,31 +81,37 @@ describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavail
     assert.ok(view.entries[1].isMe);
     const json = JSON.stringify(view);
     assert.equal(json.includes('example.com'), false, 'no emails leave the server');
-    assert.equal(json.includes('ALICE'), false, 'no Google names leave the server');
     assert.equal(json.includes('"alice"'), false, 'no user ids leave the server');
   });
 
-  test('users without a name get a random unique one', async () => {
+  test('without a typed name the Google name and picture are shown; old random names give way', async () => {
     const db = freshDb();
     await seed(db);
+    await db.prepare('UPDATE users SET picture = ? WHERE id = ?').bind('https://lh3.googleusercontent.com/a/bob', 'bob').run();
+    await db.prepare('UPDATE users SET leaderboard_name = ? WHERE id = ?').bind('QuietKnight000', 'carol').run();
     const view = await getLeaderboard(db, 'bob', NOW);
-    const names = view.entries.map((e) => e.name);
-    assert.equal(names.length, 3);
-    assert.equal(new Set(names.map((n) => n.toLowerCase())).size, 3);
-    for (const n of names) assert.match(n, /^[A-Za-z0-9_-]{3,20}$/);
-    // The same name stays on later reads.
-    assert.equal(await ensureLeaderboardName(db, 'bob'), view.me.name);
+    const byName = new Map(view.entries.map((e) => [e.name, e]));
+    assert.deepEqual([...byName.keys()].sort(), ['ALICE', 'BOB', 'CAROL']);
+    assert.deepEqual(byName.get('BOB')!.avatar, { kind: 'google', url: 'https://lh3.googleusercontent.com/a/bob' });
+    assert.deepEqual(byName.get('ALICE')!.avatar, { kind: 'initial' });
+    assert.equal(view.me.name, 'BOB');
   });
 
-  test('a random name that is taken is drawn again', async () => {
+  test('an animal avatar replaces the picture; an empty name goes back to Google', async () => {
     const db = freshDb();
     await seed(db);
-    const zero = () => 0; // always "QuietKnight000"
-    assert.equal(await ensureLeaderboardName(db, 'alice', zero), 'QuietKnight000');
-    let calls = 0;
-    const firstZeroThenOther = () => (calls++ < 3 ? 0 : 0.5);
-    const bob = await ensureLeaderboardName(db, 'bob', firstZeroThenOther);
-    assert.ok(bob && bob !== 'QuietKnight000');
+    await setLeaderboardName(db, 'alice', 'Phan Phương');
+    await setAvatarChoice(db, 'alice', 'rabbit');
+    let me = await getMyIdentity(db, 'alice');
+    assert.equal(me?.name, 'Phan Phương');
+    assert.deepEqual(me?.avatar, { kind: 'animal', id: 'rabbit' });
+    await setLeaderboardName(db, 'alice', '');
+    await setAvatarChoice(db, 'alice', 'google');
+    me = await getMyIdentity(db, 'alice');
+    assert.equal(me?.name, 'ALICE');
+    assert.equal(me?.customName, null);
+    assert.equal(me?.avatarChoice, 'google');
+    await assert.rejects(setAvatarChoice(db, 'alice', 'https://evil.example/x.png'), /avatar/);
   });
 
   test('names are validated and unique regardless of case', async () => {
@@ -113,8 +119,8 @@ describe('leaderboard repository', { skip: !DatabaseSync && 'node:sqlite unavail
     await seed(db);
     await setLeaderboardName(db, 'alice', 'Knight');
     await assert.rejects(setLeaderboardName(db, 'bob', 'knight'), /taken/);
-    await assert.rejects(setLeaderboardName(db, 'bob', 'x'), /3-20/);
-    await assert.rejects(setLeaderboardName(db, 'bob', 'has space'), /3-20/);
+    await assert.rejects(setLeaderboardName(db, 'bob', 'x'), /2-30/);
+    await assert.rejects(setLeaderboardName(db, 'bob', '<b>x</b>'), /2-30/);
     assert.equal(await setLeaderboardName(db, 'alice', 'KNIGHT'), 'KNIGHT', 'own name in new case is fine');
   });
 });

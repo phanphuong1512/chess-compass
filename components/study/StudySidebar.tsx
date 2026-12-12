@@ -36,6 +36,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
 import { XP_PER_LEVEL } from '@/lib/progress/xp';
 import { useMyProgress } from './useMyProgress';
+import PlayerAvatar from './PlayerAvatar';
 import SidebarPlan from './SidebarPlan';
 
 /** "24k" style numbers for the account card. */
@@ -401,21 +402,13 @@ export default function StudySidebar({
                 userMenuOpen ? 'border-ink bg-rail-active' : 'border-rail-fg/15 hover:border-ink/60 hover:bg-rail-hover'
               }`}
             >
-              {user.picture ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.picture}
-                  alt=""
-                  width={40}
-                  height={40}
-                  referrerPolicy="no-referrer"
-                  className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-rail-fg/15"
+              <span className="shrink-0 rounded-full ring-2 ring-rail-fg/15">
+                <PlayerAvatar
+                  avatar={me?.avatar ?? (user.picture ? { kind: 'google', url: user.picture } : null)}
+                  name={me?.name || user.name || user.email}
+                  size={40}
                 />
-              ) : (
-                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rail-fg text-sm font-bold text-rail">
-                  {(me?.name || user.name || user.email)[0].toUpperCase()}
-                </span>
-              )}
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-rail-fg">
                   <span className="truncate">{me?.name || user.name || user.email}</span>

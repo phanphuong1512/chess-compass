@@ -22,6 +22,8 @@ import ChessBoard from './ChessBoard';
 import { ThemeSwitchRow } from './SettingsMenu';
 import { useBoardPrefs } from './useBoardPrefs';
 import { useMyProgress } from './useMyProgress';
+import PlayerAvatar, { ANIMAL_ICON } from './PlayerAvatar';
+import { ANIMAL_AVATARS, type AvatarChoice, type PublicAvatar } from '@/lib/progress/identity';
 
 type Tab = 'profile' | 'appearance' | 'connections' | 'billing';
 const TABS: Array<{ id: Tab; label: string }> = [
@@ -81,54 +83,98 @@ function ProfileTab() {
   const [saved, setSaved] = React.useState('');
   const [status, setStatus] = React.useState<'idle' | 'saving' | 'saved'>('idle');
   const [error, setError] = React.useState<string | null>(null);
+  const [avatarChoice, setAvatarChoice] = React.useState<AvatarChoice>('google');
+  const [avatarBusy, setAvatarBusy] = React.useState(false);
 
   React.useEffect(() => {
     if (me) {
-      setName(me.name);
-      setSaved(me.name);
+      setName(me.customName ?? '');
+      setSaved(me.customName ?? '');
+      setAvatarChoice(me.avatarChoice);
     }
   }, [me]);
 
   if (!user) return null;
+  const googleName = me?.googleName ?? user.name ?? '';
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const put = async (body: { name?: string; avatar?: AvatarChoice }) => {
+    const res = await fetch('/api/leaderboard', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = (await res.json().catch(() => null)) as { data?: { customName?: string | null }; error?: string } | null;
+    if (!res.ok || !json?.data) throw new Error(json?.error || t('Could not save. Try again.'));
+    // The leaderboard and the account card refresh on this event.
+    window.dispatchEvent(new Event('cc:leaderboard-name'));
+    return json.data;
+  };
+
+  const saveName = async (value: string) => {
     setStatus('saving');
     setError(null);
     try {
-      const res = await fetch('/api/leaderboard', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
-      const body = (await res.json().catch(() => null)) as { data?: { name?: string }; error?: string } | null;
-      if (!res.ok || !body?.data?.name) throw new Error(body?.error || t('Could not save. Try again.'));
-      setName(body.data.name);
-      setSaved(body.data.name);
+      const data = await put({ name: value });
+      const next = data.customName ?? '';
+      setName(next);
+      setSaved(next);
       setStatus('saved');
-      // The leaderboard and the account card refresh on this event.
-      window.dispatchEvent(new Event('cc:leaderboard-name'));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Could not save. Try again.'));
       setStatus('idle');
     }
   };
 
+  const pickAvatar = async (choice: AvatarChoice) => {
+    const before = avatarChoice;
+    setAvatarChoice(choice);
+    setAvatarBusy(true);
+    try {
+      await put({ avatar: choice });
+    } catch {
+      setAvatarChoice(before);
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const options: Array<{ id: AvatarChoice; label: string; avatar: PublicAvatar }> = [
+    { id: 'google', label: t('Google picture'), avatar: user.picture ? { kind: 'google', url: user.picture } : { kind: 'initial' } },
+    ...ANIMAL_AVATARS.map((id) => ({ id, label: t(ANIMAL_ICON[id].label), avatar: { kind: 'animal', id } as PublicAvatar })),
+  ];
+
   return (
     <div className="space-y-5">
       <Section title={t('Public profile')}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-          <div className="flex shrink-0 items-center gap-3 sm:w-24 sm:flex-col sm:gap-2 sm:text-center">
-            {user.picture ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.picture} alt="" width={72} height={72} referrerPolicy="no-referrer" className="h-[72px] w-[72px] rounded-full object-cover ring-2 ring-line" />
-            ) : (
-              <span aria-hidden="true" className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-fg text-2xl font-bold text-canvas">
-                {(saved || user.email)[0].toUpperCase()}
-              </span>
-            )}
-            <p className="text-2xs leading-4 text-fg-3" title={t('Your picture comes from your Google account. Change it there and it updates here at your next sign-in.')}>
-              {t('Picture from Google')}
-            </p>
-          </div>
+        <p className="-mt-1 mb-4 text-xs text-fg-3">{t('Your name and avatar are shown to other players on the leaderboard.')}</p>
+        <div className="space-y-6">
+          <fieldset>
+            <legend className="text-xs font-semibold text-fg-2">{t('Avatar')}</legend>
+            <div role="radiogroup" aria-label={t('Avatar')} className="mt-2 flex flex-wrap gap-2.5">
+              {options.map((o) => {
+                const on = avatarChoice === o.id;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={o.label}
+                    title={o.label}
+                    disabled={avatarBusy}
+                    onClick={() => !on && pickAvatar(o.id)}
+                    className={`rounded-full p-1 transition-colors disabled:cursor-wait ${on ? 'bg-ink/15 ring-2 ring-ink' : 'ring-1 ring-line hover:ring-line-strong'}`}
+                  >
+                    <PlayerAvatar avatar={o.avatar} name={googleName || user.email} size={48} />
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
-          <form onSubmit={save} className="min-w-0 flex-1 space-y-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveName(name);
+            }}
+            className="space-y-4"
+          >
             <div>
               <p className="text-xs font-semibold text-fg-2">Email</p>
               <p className="mt-1 truncate text-sm text-fg" translate="no">{user.email}</p>
@@ -143,7 +189,8 @@ function ProfileTab() {
                     setStatus('idle');
                     setError(null);
                   }}
-                  maxLength={20}
+                  placeholder={googleName}
+                  maxLength={30}
                   autoComplete="off"
                   spellCheck={false}
                   className={`${INPUT} min-w-0 flex-1`}
@@ -159,9 +206,14 @@ function ProfileTab() {
                 </button>
               </span>
               <span className={`mt-1.5 block text-xs ${error ? 'text-loss' : 'text-fg-3'}`} role={error ? 'alert' : status === 'saved' ? 'status' : undefined}>
-                {error ?? t('Shown on the leaderboard. 3 to 20 letters, digits, _ or -.')}
+                {error ?? (saved ? t('2 to 30 letters, digits or spaces.') : t('Your Google name is shown. Type another name to change it.'))}
               </span>
             </label>
+            {saved && (
+              <button type="button" onClick={() => saveName('')} disabled={status === 'saving'} className="text-xs font-semibold text-ink hover:text-ink-strong">
+                {t('Use my Google name ({name})', { name: googleName })}
+              </button>
+            )}
           </form>
         </div>
       </Section>
