@@ -41,8 +41,35 @@ export interface PromoCodeView {
   expiresAt: string | null;
   active: boolean;
   note: string | null;
+  applied: number;
+  uniqueUsers: number;
   uses: number;
+  revenue: number;
+  discountGiven: number;
+  lastAppliedAt: string | null;
   createdAt: string;
+}
+
+export interface PromoCodeBreakdownItem {
+  code: string;
+  percent: number;
+  applied: number;
+  uniqueUsers: number;
+  uses: number;
+  sharePct: number;
+  revenue: number;
+  note: string | null;
+}
+
+export interface PromoCodesSummary {
+  totalCodes: number;
+  activeCodes: number;
+  totalApplied: number;
+  totalPaid: number;
+  conversionPct: number;
+  totalRevenue: number;
+  totalDiscountGiven: number;
+  breakdown: PromoCodeBreakdownItem[];
 }
 
 async function paidUses(db: D1DatabaseLike, code: string): Promise<number> {
@@ -142,13 +169,43 @@ export async function setPromoActive(db: D1DatabaseLike, codeInput: unknown, act
   return true;
 }
 
+interface PromoStatsRow extends PromoCodeRow {
+  applied: number;
+  unique_users: number;
+  uses: number;
+  revenue: number;
+  discount_given: number;
+  last_applied_at: number | null;
+}
+
 export async function listPromoCodes(db: D1DatabaseLike): Promise<PromoCodeView[]> {
   const res = await db
     .prepare(
-      `SELECT p.*, (SELECT COUNT(*) FROM payment_orders o WHERE o.promo_code = p.code AND o.status = 'paid') AS uses
-       FROM promo_codes p ORDER BY p.created_at DESC`
+      `SELECT
+         p.*,
+         COALESCE(s.applied, 0) AS applied,
+         COALESCE(s.unique_users, 0) AS unique_users,
+         COALESCE(s.uses, 0) AS uses,
+         COALESCE(s.revenue, 0) AS revenue,
+         COALESCE(s.discount_given, 0) AS discount_given,
+         s.last_applied_at AS last_applied_at
+       FROM promo_codes p
+       LEFT JOIN (
+         SELECT
+           promo_code,
+           COUNT(*) AS applied,
+           COUNT(DISTINCT user_id) AS unique_users,
+           SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS uses,
+           SUM(CASE WHEN status = 'paid' THEN COALESCE(paid_amount, amount) ELSE 0 END) AS revenue,
+           SUM(CASE WHEN status = 'paid' AND list_amount IS NOT NULL AND list_amount > amount THEN list_amount - amount ELSE 0 END) AS discount_given,
+           MAX(created_at) AS last_applied_at
+         FROM payment_orders
+         WHERE promo_code IS NOT NULL
+         GROUP BY promo_code
+       ) s ON s.promo_code = p.code
+       ORDER BY p.created_at DESC`
     )
-    .all<PromoCodeRow & { uses: number }>();
+    .all<PromoStatsRow>();
   return (res.results ?? []).map((r) => ({
     code: r.code,
     percent: r.percent,
@@ -156,7 +213,55 @@ export async function listPromoCodes(db: D1DatabaseLike): Promise<PromoCodeView[
     expiresAt: r.expires_at === null ? null : new Date(r.expires_at).toISOString(),
     active: !!r.active,
     note: r.note,
+    applied: Number(r.applied ?? 0),
+    uniqueUsers: Number(r.unique_users ?? 0),
     uses: Number(r.uses ?? 0),
+    revenue: Number(r.revenue ?? 0),
+    discountGiven: Number(r.discount_given ?? 0),
+    lastAppliedAt: r.last_applied_at === null ? null : new Date(r.last_applied_at).toISOString(),
     createdAt: new Date(r.created_at).toISOString(),
   }));
+}
+
+/** Roll up promo code applications, paid conversions, revenue, and per-code share for the admin dashboard. */
+export function summarizePromoCodes(items: PromoCodeView[], now = Date.now()): PromoCodesSummary {
+  let activeCodes = 0;
+  let totalApplied = 0;
+  let totalPaid = 0;
+  let totalRevenue = 0;
+  let totalDiscountGiven = 0;
+
+  for (const item of items) {
+    const expired = item.expiresAt !== null && Date.parse(item.expiresAt) <= now;
+    if (item.active && !expired) activeCodes += 1;
+    totalApplied += item.applied;
+    totalPaid += item.uses;
+    totalRevenue += item.revenue;
+    totalDiscountGiven += item.discountGiven;
+  }
+
+  const breakdown = items
+    .filter((item) => item.applied > 0)
+    .sort((a, b) => b.applied - a.applied || b.uses - a.uses || a.code.localeCompare(b.code))
+    .map((item) => ({
+      code: item.code,
+      percent: item.percent,
+      applied: item.applied,
+      uniqueUsers: item.uniqueUsers,
+      uses: item.uses,
+      sharePct: totalApplied > 0 ? Math.round((item.applied / totalApplied) * 100) : 0,
+      revenue: item.revenue,
+      note: item.note,
+    }));
+
+  return {
+    totalCodes: items.length,
+    activeCodes,
+    totalApplied,
+    totalPaid,
+    conversionPct: totalApplied > 0 ? Math.round((totalPaid / totalApplied) * 100) : 0,
+    totalRevenue,
+    totalDiscountGiven,
+    breakdown,
+  };
 }

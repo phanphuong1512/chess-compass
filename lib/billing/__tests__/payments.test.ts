@@ -328,3 +328,68 @@ test('promo: order priced on the server from the code; used codes and bad codes 
   await setPromoActive(db, 'off', false, NOW);
   await assert.rejects(() => createOrder(db, 'bob', 'premium_1m', CONFIG, NOW, fixedCode, 'OFF'), (e: unknown) => e instanceof PromoCodeError && e.reason === 'inactive');
 });
+
+test('promo: admin stats count applications, unique users, paid uses, revenue, and per-code shares', { skip }, async () => {
+  const { createPromoCode, listPromoCodes, summarizePromoCodes } = await import('../promoCodes');
+  const db = await freshDb();
+
+  await createPromoCode(db, { code: 'DT1501', percent: 20, note: 'Friend campaign' }, NOW);
+  await createPromoCode(db, { code: 'OPEN10', percent: 10 }, NOW + 10);
+  await createPromoCode(db, { code: 'OLD5', percent: 5, expiresAt: new Date(NOW - 1_000).toISOString() }, NOW + 20);
+
+  // Alice applies DT1501 twice (first expired/re-created, second paid), Bob applies DT1501 (pending).
+  const a1 = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW + 100, undefined, 'DT1501');
+  const a2 = await createOrder(db, 'alice', 'premium_lifetime', CONFIG, NOW + 200, undefined, 'DT1501');
+  await createOrder(db, 'bob', 'premium_6m', CONFIG, NOW + 300, undefined, 'DT1501');
+
+  // Bob also applies OPEN10 and pays for it.
+  const b1 = await createOrder(db, 'bob', 'premium_1m', CONFIG, NOW + 400, undefined, 'OPEN10');
+
+  // Pay a2 (DT1501) and b1 (OPEN10)
+  const r1 = await handleSepayWebhook(db, CONFIG, AUTH, hook(`pay ${a2.orderCode}`, a2.amount, 888001), NOW + 500);
+  const r2 = await handleSepayWebhook(db, CONFIG, AUTH, hook(`pay ${b1.orderCode}`, b1.amount, 888002), NOW + 600);
+  assert.equal(r1.status, 200);
+  assert.equal(r2.status, 200);
+
+  const list = await listPromoCodes(db);
+  const dt = list.find((c) => c.code === 'DT1501')!;
+  const open = list.find((c) => c.code === 'OPEN10')!;
+  const old = list.find((c) => c.code === 'OLD5')!;
+
+  assert.equal(a1.promoCode, 'DT1501');
+  assert.equal(dt.applied, 3);
+  assert.equal(dt.uniqueUsers, 2);
+  assert.equal(dt.uses, 1);
+  assert.equal(dt.revenue, a2.amount);
+  assert.equal(dt.discountGiven, (a2.listAmount ?? 0) - a2.amount);
+  assert.equal(dt.lastAppliedAt, new Date(NOW + 300).toISOString());
+
+  assert.equal(open.applied, 1);
+  assert.equal(open.uniqueUsers, 1);
+  assert.equal(open.uses, 1);
+  assert.equal(open.revenue, b1.amount);
+  assert.equal(open.discountGiven, (b1.listAmount ?? 0) - b1.amount);
+
+  assert.equal(old.applied, 0);
+  assert.equal(old.uniqueUsers, 0);
+  assert.equal(old.uses, 0);
+  assert.equal(old.revenue, 0);
+  assert.equal(old.lastAppliedAt, null);
+
+  const summary = summarizePromoCodes(list, NOW + 1_000);
+  assert.equal(summary.totalCodes, 3);
+  assert.equal(summary.activeCodes, 2);
+  assert.equal(summary.totalApplied, 4);
+  assert.equal(summary.totalPaid, 2);
+  assert.equal(summary.conversionPct, 50);
+  assert.equal(summary.totalRevenue, a2.amount + b1.amount);
+  assert.equal(summary.totalDiscountGiven, ((a2.listAmount ?? 0) - a2.amount) + ((b1.listAmount ?? 0) - b1.amount));
+
+  assert.deepEqual(
+    summary.breakdown.map((b) => ({ code: b.code, applied: b.applied, sharePct: b.sharePct, uses: b.uses })),
+    [
+      { code: 'DT1501', applied: 3, sharePct: 75, uses: 1 },
+      { code: 'OPEN10', applied: 1, sharePct: 25, uses: 1 },
+    ]
+  );
+});

@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import type { PromoCodeView } from '@/lib/billing/promoCodes';
+import { formatVnd } from '@/lib/billing/format';
+import { summarizePromoCodes, type PromoCodeView } from '@/lib/billing/promoCodes';
 
-/** Admin: create discount codes (percent off), switch them off, and see how often they were paid with. */
+/** Admin: create discount codes (percent off), switch them off, and see how often they were applied and paid with. */
 export default function PromoCodesPanel() {
-  const { t, tag } = useI18n();
+  const { t, tag, locale } = useI18n();
   const [items, setItems] = React.useState<PromoCodeView[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -76,9 +77,96 @@ export default function PromoCodesPanel() {
 
   const fmt = new Intl.DateTimeFormat(tag, { timeZone: 'Asia/Ho_Chi_Minh', day: 'numeric', month: 'short', year: 'numeric' });
   const input = 'h-9 rounded-lg border border-line-strong bg-canvas px-2.5 text-sm text-fg outline-none focus:border-ink';
+  const summary = React.useMemo(() => (items ? summarizePromoCodes(items) : null), [items]);
 
   return (
     <div className="space-y-4">
+      {summary && (
+        <div className="space-y-4">
+          <div
+            aria-label={t('Discount code summary')}
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4"
+          >
+            <div className="bg-sunken px-3.5 py-2.5">
+              <p className="text-xs font-medium text-fg-2">{t('Total codes')}</p>
+              <p className="mt-1 font-narrow text-2xl font-bold leading-none text-fg tabular-nums">{summary.totalCodes}</p>
+              <p className="mt-1.5 text-2xs text-fg-3 tabular-nums">{t('{n} active', { n: summary.activeCodes })}</p>
+            </div>
+            <div className="bg-sunken px-3.5 py-2.5">
+              <p className="text-xs font-medium text-fg-2">{t('Times applied')}</p>
+              <p className="mt-1 font-narrow text-2xl font-bold leading-none text-fg tabular-nums">{summary.totalApplied}</p>
+              <p className="mt-1.5 text-2xs text-fg-3 tabular-nums">{t('Across {n} codes', { n: summary.breakdown.length })}</p>
+            </div>
+            <div className="bg-sunken px-3.5 py-2.5">
+              <p className="text-xs font-medium text-fg-2">{t('Paid uses')}</p>
+              <p className="mt-1 font-narrow text-2xl font-bold leading-none text-fg tabular-nums">{summary.totalPaid}</p>
+              <p className="mt-1.5 text-2xs text-fg-3 tabular-nums">
+                {summary.totalApplied > 0 ? t('{pct}% conversion', { pct: summary.conversionPct }) : t('No applications yet')}
+              </p>
+            </div>
+            <div className="bg-sunken px-3.5 py-2.5">
+              <p className="text-xs font-medium text-fg-2">{t('Promo revenue')}</p>
+              <p className="mt-1 font-narrow text-2xl font-bold leading-none text-fg tabular-nums">{formatVnd(locale, summary.totalRevenue)}</p>
+              <p className="mt-1.5 text-2xs text-fg-3 tabular-nums">
+                {t('Discounted {amount}', { amount: formatVnd(locale, summary.totalDiscountGiven) })}
+              </p>
+            </div>
+          </div>
+
+          {summary.breakdown.length > 0 && (
+            <div className="rounded-lg border border-line bg-sunken/40 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-xs font-semibold text-fg">{t('Usage by code')}</p>
+                <p className="text-2xs text-fg-3 tabular-nums">
+                  {t('Share of {n} applications · green = paid', { n: summary.totalApplied })}
+                </p>
+              </div>
+              <ul className="space-y-2">
+                {summary.breakdown.map((row) => {
+                  const barWidth = Math.max(4, row.sharePct);
+                  const paidWithinApplied = row.applied > 0 ? Math.round((row.uses / row.applied) * 100) : 0;
+                  return (
+                    <li key={row.code} className="space-y-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono font-semibold tracking-wide text-fg">{row.code}</span>
+                          <span className="rounded bg-fg/8 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-fg-2">
+                            -{row.percent}%
+                          </span>
+                          {row.note && <span className="truncate text-2xs text-fg-3">{row.note}</span>}
+                        </span>
+                        <span className="text-fg-2 tabular-nums">
+                          <span className="font-semibold text-fg">{t('{n} applied', { n: row.applied })}</span>{' '}
+                          <span className="text-fg-3">({row.sharePct}%)</span>
+                          {' · '}
+                          <span className={row.uses > 0 ? 'font-medium text-win' : 'text-fg-3'}>
+                            {t('{n} paid', { n: row.uses })}
+                          </span>
+                          {row.revenue > 0 && (
+                            <span className="text-fg-3"> · {formatVnd(locale, row.revenue)}</span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-fg/8">
+                        <div
+                          className="h-full overflow-hidden rounded-full bg-ink/45"
+                          style={{ width: `${barWidth}%` }}
+                          aria-label={t('{code}: {applied} applied ({pct}%)', { code: row.code, applied: row.applied, pct: row.sharePct })}
+                        >
+                          {paidWithinApplied > 0 && (
+                            <div className="h-full bg-win" style={{ width: `${paidWithinApplied}%` }} />
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
       <form onSubmit={create} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.2fr)_6rem_7rem_10rem_minmax(0,1.5fr)_auto]">
         <input className={`${input} font-mono uppercase`} placeholder={t('Code, e.g. GIAM30')} aria-label={t('Code')} value={form.code} maxLength={24} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} required />
         <label className="relative">
@@ -103,7 +191,9 @@ export default function PromoCodesPanel() {
               <tr>
                 <th className="px-3 py-2 font-medium">{t('Code')}</th>
                 <th className="px-3 py-2 text-right font-medium">{t('Discount')}</th>
+                <th className="px-3 py-2 text-right font-medium">{t('Applied')}</th>
                 <th className="px-3 py-2 text-right font-medium">{t('Paid uses')}</th>
+                <th className="px-3 py-2 text-right font-medium">{t('Revenue')}</th>
                 <th className="px-3 py-2 font-medium">{t('Last day')}</th>
                 <th className="px-3 py-2 font-medium">{t('Note')}</th>
                 <th className="px-3 py-2 text-right font-medium">{t('Status')}</th>
@@ -116,9 +206,18 @@ export default function PromoCodesPanel() {
                   <tr key={c.code} className={c.active && !expired ? '' : 'text-fg-3'}>
                     <td className="px-3 py-2 font-mono font-semibold tracking-wide">{c.code}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{c.percent}%</td>
+                    <td className="px-3 py-2 text-right tabular-nums" title={t('{n} unique users', { n: c.uniqueUsers })}>
+                      {c.applied}
+                      {c.uniqueUsers > 0 && c.uniqueUsers !== c.applied && (
+                        <span className="ml-1 text-2xs text-fg-3">({c.uniqueUsers})</span>
+                      )}
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {c.uses}
                       {c.maxUses !== null && <span className="text-fg-3"> / {c.maxUses}</span>}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {c.revenue > 0 ? formatVnd(locale, c.revenue) : '—'}
                     </td>
                     <td className="px-3 py-2 tabular-nums">{c.expiresAt ? fmt.format(new Date(c.expiresAt)) : '—'}</td>
                     <td className="max-w-[16rem] truncate px-3 py-2 text-fg-2">{c.note ?? ''}</td>

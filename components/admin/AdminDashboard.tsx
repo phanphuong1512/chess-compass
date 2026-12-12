@@ -18,6 +18,7 @@ import { tk, type Translator } from '@/lib/i18n';
 const SECTIONS = [
   { id: 'overview', label: tk('Overview') },
   { id: 'feedback', label: tk('Feedback') },
+  { id: 'promo-codes', label: tk('Discount codes') },
   { id: 'trends', label: tk('Trends') },
   { id: 'retention', label: tk('Retention') },
   { id: 'study', label: tk('Study') },
