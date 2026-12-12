@@ -114,87 +114,84 @@ export function computeBuilderArrows(params: {
   return arrows;
 }
 
+/** Longest opening name shown on an arrow badge; longer names are cut with an ellipsis. */
+export const ARROW_NAME_MAX = 28;
+
+/** "Vienna Game: Max Lange Defense, Paulsen" → ["Vienna Game", "Max Lange Defense", "Paulsen"]. */
+function nameParts(name: string): string[] {
+  return name
+    .split(/:\s*|,\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The part of an opening name that is new compared with the current position's name, so a
+ * variation reads by its own name: inside "Vienna Game", 2...Nc6 leads to "Max Lange Defense";
+ * from the start, 1.c4 leads to "English Opening". Null when the move opens nothing new.
+ */
+export function newOpeningLabel(name: string | null | undefined, current: string | null | undefined): string | null {
+  const next = nameParts(name?.trim() ?? '');
+  if (next.length === 0) return null;
+  const cur = nameParts(current?.trim() ?? '');
+  let i = 0;
+  while (i < next.length && i < cur.length && next[i] === cur[i]) i++;
+  if (i === next.length) return null; // same name, or a broader one than where we are
+  const label = next.slice(i).join(', ');
+  return label.length <= ARROW_NAME_MAX ? label : `${label.slice(0, ARROW_NAME_MAX - 1).trimEnd()}…`;
+}
+
 /**
  * Focused repertoire-first arrows used when Engine is off (and as the base layer when on):
- * - Your turn: shows your repertoire move(s) (100%, or on move 0 the ECO name of the position it reaches) — never unchosen global moves.
- * - Opponent's turn: shows up to 3 common opponent responses with their frequency %.
+ * - Your turn: each repertoire move is labelled with the opening it leads into (ECO name of the position
+ *   it reaches) when that name differs from the current one, at any move: 1.c4 "English Opening",
+ *   2.Nc3 "Vienna Game", followed by the move's share of your repertoire lines ("English Opening · 99%";
+ *   100% for your only move). A move that opens nothing new shows the share alone. Never unchosen global moves.
+ * - Opponent's turn: shows up to 3 common opponent responses with their frequency %, named the same way
+ *   when the reply enters a named line (2...Nc6 "Max Lange Defense · 22%").
  */
 export function computeRepertoireFocusArrows(params: {
-  repertoireEdges: Array<{ uci: string; san: string }>;
+  /** `lines`: how many repertoire lines continue through this move (for the share when no name applies). */
+  repertoireEdges: Array<{ uci: string; san: string; lines?: number }>;
   candidates: CandidateMoveRecommendation[];
   sideToMove: 'white' | 'black';
   repertoireColor: 'white' | 'black';
-  /**
-   * Names the position a repertoire move reaches (ECO name). Used only at the starting
-   * position: the badge names what the move itself opens, never the repertoire's name
-   * (a "Vienna" repertoire's 1.e4 is a King's Pawn Game, not the Vienna).
-   */
+  /** Names the position a repertoire move reaches (ECO name), never the repertoire's own name. */
   openingNameForMove?: (uci: string) => string | null | undefined;
-  isStartingPosition?: boolean;
+  /** ECO name of the current position; a move whose name equals it opens nothing new. */
+  currentOpeningName?: string | null;
   maxOpponentArrows?: number;
 }): BoardArrow[] {
-  const {
-    repertoireEdges,
-    candidates,
-    sideToMove,
-    repertoireColor,
-    openingNameForMove,
-    isStartingPosition = false,
-    maxOpponentArrows = 3,
-  } = params;
+  const { repertoireEdges, candidates, sideToMove, repertoireColor, openingNameForMove, currentOpeningName, maxOpponentArrows = 3 } = params;
 
-  const byUci = new Map(candidates.map((c) => [c.uci, c]));
   const validEdges = repertoireEdges.filter((e) => e.uci.length >= 4);
 
   if (sideToMove === repertoireColor) {
     if (validEdges.length === 0) return [];
-
-    if (validEdges.length === 1) {
-      const edge = validEdges[0];
-      const openingName = isStartingPosition ? (openingNameForMove?.(edge.uci)?.trim() ?? '') : '';
-      const badge = openingName.length > 0 && openingName.length <= 20 ? openingName : '100%';
-      return [
-        {
-          from: edge.uci.slice(0, 2),
-          to: edge.uci.slice(2, 4),
-          color: '#10B981',
-          badge,
-          badgeTone: 'repertoire',
-          label: `${edge.san} · ${badge}`,
-        },
-      ];
-    }
-
-    const totalRate = validEdges.reduce(
-      (sum, edge) => sum + (byUci.get(edge.uci)?.playRatePct ?? 0),
-      0
-    );
-    const ranked = validEdges
-      .map((edge, idx) => ({
-        edge,
-        idx,
-        rate: byUci.get(edge.uci)?.playRatePct ?? 0,
-      }))
-      .sort((a, b) => (b.rate !== a.rate ? b.rate - a.rate : a.idx - b.idx))
-      .slice(0, 3);
-
-    return ranked.map(({ edge, rate }) => {
+    const current = currentOpeningName?.trim() ?? '';
+    const totalLines = validEdges.reduce((sum, e) => sum + Math.max(0, e.lines ?? 0), 0);
+    return validEdges.map((edge) => {
+      const name = newOpeningLabel(openingNameForMove?.(edge.uci), current);
       const pct =
-        totalRate > 0
-          ? Math.round((rate / totalRate) * 100)
-          : Math.round(100 / validEdges.length);
-      const badge = `${pct}%`;
+        validEdges.length === 1
+          ? 100
+          : totalLines > 0
+            ? Math.round((Math.max(0, edge.lines ?? 0) / totalLines) * 100)
+            : Math.round(100 / validEdges.length);
+      // Name and share together ("English Opening · 99%"); the share alone when the move opens nothing new.
+      const badge = name ? `${name} · ${pct}%` : `${pct}%`;
       return {
         from: edge.uci.slice(0, 2),
         to: edge.uci.slice(2, 4),
         color: '#10B981',
         badge,
-        badgeTone: 'repertoire',
+        badgeTone: 'repertoire' as const,
         label: `${edge.san} · ${badge}`,
       };
     });
   }
 
+  const byUci = new Map(candidates.map((c) => [c.uci, c]));
   // Opponent's turn: highlight up to 3 common replies with their frequency %.
   const limit = Math.max(1, maxOpponentArrows);
 
@@ -221,7 +218,8 @@ export function computeRepertoireFocusArrows(params: {
       const pct = hasStats
         ? Math.round(item.playRatePct)
         : Math.round(100 / ranked.length);
-      const badge = `${pct}%`;
+      const name = newOpeningLabel(openingNameForMove?.(item.edge.uci), currentOpeningName);
+      const badge = name ? `${name} · ${pct}%` : `${pct}%`;
       return {
         from: item.edge.uci.slice(0, 2),
         to: item.edge.uci.slice(2, 4),
@@ -243,7 +241,8 @@ export function computeRepertoireFocusArrows(params: {
 
   return topCandidates.map((c) => {
     const pct = Math.round(c.playRatePct);
-    const badge = `${pct}%`;
+    const name = newOpeningLabel(openingNameForMove?.(c.uci), currentOpeningName);
+    const badge = name ? `${name} · ${pct}%` : `${pct}%`;
     return {
       from: c.uci.slice(0, 2),
       to: c.uci.slice(2, 4),

@@ -80,53 +80,53 @@ describe('builderArrows', () => {
     assert.deepEqual(arrows, []);
   });
 
-  it('names the position the first move reaches, not the repertoire', () => {
+  it('names the position the first move reaches, not the repertoire, with its share', () => {
     const arrows = computeRepertoireFocusArrows({
-      repertoireEdges: [{ uci: 'e2e4', san: 'e4' }],
+      repertoireEdges: [{ uci: 'e2e4', san: 'e4', lines: 43 }],
       candidates: [makeCandidate('e4', 'e2e4', 1000, 48, 32, 23)],
       sideToMove: 'white',
       repertoireColor: 'white',
       openingNameForMove: (uci) =>
         lookupOpeningAfterMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', uci)?.name,
-      isStartingPosition: true,
     });
-    assert.equal(arrows[0].badge, "King's Pawn Game");
+    assert.equal(arrows[0].badge, "King's Pawn Game · 100%");
   });
 
-  it('shows only the repertoire move with opening name at start position on your turn', () => {
-    const candidates = [
-      makeCandidate('e4', 'e2e4', 1000, 48, 32, 23),
-      makeCandidate('Nf3', 'g1f3', 200, 10, 33, 22),
-      makeCandidate('c4', 'c2c4', 150, 8, 31, 23),
-    ];
-
+  it('several own moves: each names its opening and its share of your lines, not global popularity', () => {
     const arrows = computeRepertoireFocusArrows({
-      repertoireEdges: [{ uci: 'c2c4', san: 'c4' }],
-      candidates,
+      repertoireEdges: [
+        { uci: 'c2c4', san: 'c4', lines: 77 },
+        { uci: 'e2e4', san: 'e4', lines: 1 },
+      ],
+      candidates: [makeCandidate('e4', 'e2e4', 1000, 48, 32, 23), makeCandidate('c4', 'c2c4', 150, 8, 31, 23)],
       sideToMove: 'white',
       repertoireColor: 'white',
-      openingNameForMove: (uci) => (uci === 'c2c4' ? 'English Opening' : null),
-      isStartingPosition: true,
+      openingNameForMove: (uci) => (uci === 'c2c4' ? 'English Opening' : "King's Pawn Game"),
     });
-
-    assert.equal(arrows.length, 1);
-    assert.equal(arrows[0].from, 'c2');
-    assert.equal(arrows[0].to, 'c4');
-    assert.equal(arrows[0].color, '#10B981');
-    assert.equal(arrows[0].badge, 'English Opening');
-    assert.equal(arrows[0].badgeTone, 'repertoire');
+    assert.deepEqual(arrows.map((a) => a.badge), ['English Opening · 99%', "King's Pawn Game · 1%"]);
   });
 
-  it('shows 100% badge on your turn with a single move past move 0', () => {
+  it('names a later move that opens a new opening (2.Nc3 → Vienna Game)', () => {
     const arrows = computeRepertoireFocusArrows({
-      repertoireEdges: [{ uci: 'g1f3', san: 'Nf3' }],
+      repertoireEdges: [{ uci: 'b1c3', san: 'Nc3', lines: 43 }],
+      candidates: [],
+      sideToMove: 'white',
+      repertoireColor: 'white',
+      openingNameForMove: () => 'Vienna Game',
+      currentOpeningName: "King's Pawn Game",
+    });
+    assert.equal(arrows[0].badge, 'Vienna Game · 100%');
+  });
+
+  it('a move that opens nothing new shows the share alone', () => {
+    const arrows = computeRepertoireFocusArrows({
+      repertoireEdges: [{ uci: 'g1f3', san: 'Nf3', lines: 5 }],
       candidates: [makeCandidate('Nf3', 'g1f3', 300, 40, 34, 20)],
       sideToMove: 'white',
       repertoireColor: 'white',
       openingNameForMove: () => 'English Opening',
-      isStartingPosition: false,
+      currentOpeningName: 'English Opening',
     });
-
     assert.equal(arrows.length, 1);
     assert.equal(arrows[0].badge, '100%');
     assert.equal(arrows[0].badgeTone, 'repertoire');
@@ -187,5 +187,21 @@ describe('builderArrows', () => {
         { to: 'c6', badge: '16%' },
       ]
     );
+  });
+});
+
+import { newOpeningLabel } from '../builderArrows';
+
+describe('newOpeningLabel', () => {
+  it('shows a family name from the start and only the new variation part inside a family', () => {
+    assert.equal(newOpeningLabel('English Opening', null), 'English Opening');
+    assert.equal(newOpeningLabel('Vienna Game', "King's Pawn Game"), 'Vienna Game');
+    assert.equal(newOpeningLabel('Vienna Game: Max Lange Defense', 'Vienna Game'), 'Max Lange Defense');
+    assert.equal(newOpeningLabel('Sicilian Defense: Najdorf Variation, English Attack', 'Sicilian Defense: Najdorf Variation'), 'English Attack');
+  });
+  it('is null when the move opens nothing new', () => {
+    assert.equal(newOpeningLabel('Vienna Game', 'Vienna Game'), null);
+    assert.equal(newOpeningLabel('Vienna Game', 'Vienna Game: Max Lange Defense'), null);
+    assert.equal(newOpeningLabel(null, 'Vienna Game'), null);
   });
 });

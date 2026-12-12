@@ -111,7 +111,7 @@ const SrsSettingsModal = dynamic(() => import('@/components/study/SrsSettingsMod
 
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
-import { lookupOpeningAfterMove, lookupOpeningByMoveHistory } from '@/lib/chess/openings';
+import { lookupOpeningAfterMove, lookupOpeningByFen, lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
 import {
   shouldShowOnboarding,
@@ -477,8 +477,18 @@ export default function StudyWorkspace() {
     }
   }, [currentFen]);
 
+  // How many repertoire lines pass through each node: the share shown on your own move arrows.
+  const linesThroughNode = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!activeRepertoireId) return counts;
+    for (const line of extractRepertoireLines(dag, activeRepertoireId)) {
+      for (const id of new Set(line.nodeIds)) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
+  }, [dag, activeRepertoireId]);
+
   // Dynamic suggested arrows:
-  // - Engine OFF: focused repertoire moves (opening name / 100% on your turn; top 3 opponent replies with % on theirs).
+  // - Engine OFF: focused repertoire moves (opening name + share of your lines on your turn; top 3 opponent replies with % on theirs).
   // - Engine ON: also overlays community database Most Popular / Highest Win% and Engine best moves.
   const boardArrows = useMemo(() => {
     const arrows: BoardArrow[] = [];
@@ -497,12 +507,12 @@ export default function StudyWorkspace() {
         (e) => e.fromNodeId === currentNodeId && e.repertoireId === activeRepertoireId
       );
       const repArrows = computeRepertoireFocusArrows({
-        repertoireEdges: currentNodeEdges,
+        repertoireEdges: currentNodeEdges.map((e) => ({ uci: e.uci, san: e.san, lines: linesThroughNode.get(e.toNodeId) ?? 0 })),
         candidates: dockCandidateMoves,
         sideToMove,
         repertoireColor: activeRepertoire.color,
         openingNameForMove: (uci) => lookupOpeningAfterMove(currentFen, uci)?.name,
-        isStartingPosition: currentFen === STARTING_FEN,
+        currentOpeningName: lookupOpeningByFen(currentFen)?.name ?? null,
       });
       for (const rArrow of repArrows) {
         if (!arrows.some((a) => a.from === rArrow.from && a.to === rArrow.to)) {
@@ -546,6 +556,7 @@ export default function StudyWorkspace() {
     activeRepertoireId,
     activeRepertoire,
     currentFen,
+    linesThroughNode,
     liveEngineActive,
     liveEngine.settings.enabled,
     liveEngine.settings.showArrows,

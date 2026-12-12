@@ -38,13 +38,6 @@ The repertoire builder SHALL provide toggles for most popular, highest win-rate,
 - **WHEN** the most popular candidate move also has the highest win rate
 - **THEN** the board renders a single combined arrow so arrows do not overlap
 
-### Requirement: First-move repertoire arrow names the position it reaches
-On the starting position, when the repertoire has a single first move, its arrow badge SHALL show the ECO opening name of the position that move reaches, or the percentage when that name does not fit the badge. The badge SHALL NOT show the repertoire's name.
-
-#### Scenario: Vienna repertoire on move one
-- **WHEN** a white repertoire named "Vienna Game" starts with 1.e4 and the board is at the starting position
-- **THEN** the arrow on e2-e4 reads "King's Pawn Game", not "Vienna Game"
-
 ### Requirement: Icon-only buttons explain themselves
 Every icon-only control SHALL show a short label of its purpose on mouse hover (after a short delay) and on keyboard focus, taken from its aria-label or title, and SHALL NOT show the browser's own title tooltip at the same time.
 
@@ -72,3 +65,21 @@ The board SHALL map every press to the square under the pointer, even after the 
 #### Scenario: Board moved by a growing dialog
 - **WHEN** the play view grows after a few moves and the user then clicks a4
 - **THEN** a4 is selected, not a5
+
+### Requirement: Repertoire arrows name the opening they lead into
+On the study board, an arrow for a repertoire move SHALL show the opening name of the position it reaches when that name adds to the current position's name (only the new part inside a family), followed by a percentage. A move that opens nothing new SHALL show the percentage alone. The repertoire's own name SHALL NOT be shown. Labels SHALL be computed at render time, so existing repertoires need no change.
+
+#### Scenario: Vienna second move
+- **WHEN** the board shows 1.e4 e5 in a Vienna repertoire
+- **THEN** the Nc3 arrow reads "Vienna Game · 100%", and 1.e4 at the start reads "King's Pawn Game · 100%"
+
+#### Scenario: Named reply inside the family
+- **WHEN** the board shows 1.e4 e5 2.Nc3 and the opponent's 2...Nc6 leads to "Vienna Game: Max Lange Defense"
+- **THEN** that arrow reads "Max Lange Defense" followed by its frequency
+
+### Requirement: Repertoire arrow percentages
+For your own moves the arrow percentage SHALL be the move's share of your repertoire lines, never global popularity; for opponent replies it SHALL be how often the reply is played.
+
+#### Scenario: English repertoire start position
+- **WHEN** a White repertoire has 77 lines after 1.c4 and 1 line after 1.e4
+- **THEN** the c4 arrow reads "English Opening · 99%" and the e4 arrow "King's Pawn Game · 1%"
