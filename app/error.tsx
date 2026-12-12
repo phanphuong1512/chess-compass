@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import { useI18n } from '@/components/i18n/I18nProvider';
 
 export default function GlobalErrorPage({

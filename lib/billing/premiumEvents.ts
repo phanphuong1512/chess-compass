@@ -3,6 +3,13 @@
 export const PREMIUM_REQUIRED_EVENT = 'cc:premium-required';
 export const PLAN_CHANGED_EVENT = 'cc:plan-changed';
 
+/** Fired after the user's repertoire lines may have changed (moves added or removed). */
+export const LINES_CHANGED_EVENT = 'cc:lines-changed';
+
+export function notifyLinesChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LINES_CHANGED_EVENT));
+}
+
 export interface PremiumRequiredDetail {
   limit: 'lines' | 'scout' | 'game_review' | 'linked_accounts';
   max: number;

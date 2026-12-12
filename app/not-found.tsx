@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import { pageMetadata, serverT } from '@/lib/i18n/server';
 
 export function generateMetadata() {

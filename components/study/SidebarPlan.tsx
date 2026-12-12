@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import { Crown, TreeStructure } from '@phosphor-icons/react';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
+import { LINES_CHANGED_EVENT, PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
 import type { MeUser } from '@/lib/auth/useAuth';
 
 interface LineUsage {
@@ -17,12 +17,15 @@ interface LineUsage {
  * to the plans page (or the billing tab for Premium). Fixed heights, so loading and plan changes
  * never move the account card under it.
  */
-export default function SidebarPlan({ user, refreshKey, onNavigate }: { user: MeUser; refreshKey: string; onNavigate?: () => void }) {
+export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavigate?: () => void }) {
   const { t, tag } = useI18n();
   const [lines, setLines] = React.useState<LineUsage | null>(null);
 
+  // One request when the block mounts, then only when the count can have changed: a plan change,
+  // or lines added or removed (debounced, as a build sends several saves in a row).
   React.useEffect(() => {
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const load = () => {
       fetch('/api/usage', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
@@ -31,15 +34,20 @@ export default function SidebarPlan({ user, refreshKey, onNavigate }: { user: Me
         })
         .catch(() => {});
     };
+    const loadSoon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 1500);
+    };
     load();
     window.addEventListener(PLAN_CHANGED_EVENT, load);
-    window.addEventListener('focus', load);
+    window.addEventListener(LINES_CHANGED_EVENT, loadSoon);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
       window.removeEventListener(PLAN_CHANGED_EVENT, load);
-      window.removeEventListener('focus', load);
+      window.removeEventListener(LINES_CHANGED_EVENT, loadSoon);
     };
-  }, [refreshKey, user.id, user.isPremium]);
+  }, [user.id, user.isPremium]);
 
   const fmt = (n: number) => n.toLocaleString(tag);
   const limit = lines?.limit ?? null;

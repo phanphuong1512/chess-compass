@@ -20,7 +20,7 @@ import {
   Swords,
   Lock,
 } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import SparringDialog, { type SparringSetup } from './SparringDialog';
 import { ratingProfile, type BookMove } from '@/lib/chess/twin';
 import { fenToNodeId } from '@/lib/chess/dag';

@@ -1,4 +1,4 @@
-import { handlePremiumRequired } from '@/lib/billing/premiumEvents';
+import { handlePremiumRequired, notifyLinesChanged } from '@/lib/billing/premiumEvents';
 import type {
   Repertoire,
   RepertoireNode,
@@ -39,6 +39,7 @@ async function sendWithRepertoireSync(url: string, init: RequestInit): Promise<R
   }
   // A free-plan limit (e.g. the line cap): open the upgrade dialog.
   await handlePremiumRequired(res);
+  if (res.ok) notifyLinesChanged();
   return res;
 }
 
@@ -136,6 +137,7 @@ export async function deleteRepertoireFromD1(id: string): Promise<void> {
     await fetch(`/api/study/repertoires?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
+    notifyLinesChanged();
   } catch (err) {
     console.warn('Delete repertoire from D1 deferred:', err);
   }
@@ -299,6 +301,7 @@ export async function deleteEdgesFromD1(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ edges, repertoireId }),
     });
+    notifyLinesChanged();
   } catch (err) {
     console.warn('D1 delete edges deferred:', err);
   }

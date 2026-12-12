@@ -54,7 +54,7 @@ import {
   MoveUpRight,
 } from 'lucide-react';
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 

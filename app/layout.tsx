@@ -27,6 +27,15 @@ export async function generateMetadata(): Promise<Metadata> {
       locale,
       'Build a transposition-aware opening repertoire, drill it with spaced repetition, and scout opponents from their real games.'
     ),
+    // Static files in public/: served as assets, so they never start the worker.
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/icon.png', type: 'image/png', sizes: '512x512' },
+      ],
+      apple: { url: '/apple-icon.png', sizes: '180x180' },
+    },
+    manifest: '/manifest.webmanifest',
   };
 }
 

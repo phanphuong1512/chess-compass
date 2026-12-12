@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useSyncExternalStore } from 'react';
 import type { AuthUser } from './index';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
@@ -26,35 +26,69 @@ export interface MeUser extends AuthUser {
   limited?: boolean;
 }
 
-export function useAuth() {
-  const [user, setUser] = useState<MeUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+interface AuthState {
+  user: MeUser | null;
+  isLoading: boolean;
+}
 
-  const checkUser = useCallback(async () => {
+/**
+ * One copy of the signed-in user for the whole page. Many components call useAuth(); they share
+ * a single /api/auth/me request instead of each sending their own.
+ */
+let authState: AuthState = { user: null, isLoading: true };
+let inFlight: Promise<void> | null = null;
+let loadedOnce = false;
+const listeners = new Set<() => void>();
+
+function setAuthState(next: AuthState) {
+  authState = next;
+  listeners.forEach((l) => l());
+}
+
+function fetchUser(): Promise<void> {
+  if (inFlight) return inFlight;
+  inFlight = (async () => {
+    let user: MeUser | null = null;
     try {
       const res = await fetch('/api/auth/me', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        setUser(data.user || null);
-        if (data.user?.email) {
-          rememberLastAccount({ name: data.user.name || '', email: data.user.email, picture: data.user.picture || '' });
+        user = data.user || null;
+        if (user?.email) {
+          rememberLastAccount({ name: user.name || '', email: user.email, picture: user.picture || '' });
         }
-      } else {
-        setUser(null);
       }
     } catch {
-      setUser(null);
+      user = null;
     } finally {
-      setIsLoading(false);
+      loadedOnce = true;
+      inFlight = null;
+      setAuthState({ user, isLoading: false });
     }
-  }, []);
+  })();
+  return inFlight;
+}
+
+if (typeof window !== 'undefined') {
+  // A payment or a manual grant changed the plan: refresh without a reload.
+  window.addEventListener(PLAN_CHANGED_EVENT, () => void fetchUser());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+const SERVER_STATE: AuthState = { user: null, isLoading: true };
+
+export function useAuth() {
+  const { user, isLoading } = useSyncExternalStore(subscribe, () => authState, () => SERVER_STATE);
 
   useEffect(() => {
-    checkUser();
-    // A payment or a manual grant changed the plan: refresh without a reload.
-    window.addEventListener(PLAN_CHANGED_EVENT, checkUser);
-    return () => window.removeEventListener(PLAN_CHANGED_EVENT, checkUser);
-  }, [checkUser]);
+    if (!loadedOnce) void fetchUser();
+  }, []);
+
+  const checkUser = useCallback(() => fetchUser(), []);
 
   const loginWithGoogle = useCallback((returnTo?: string) => {
     window.location.href = googleSignInUrl({ returnTo: typeof returnTo === 'string' ? returnTo : undefined });
@@ -69,7 +103,7 @@ export function useAuth() {
         // Linked chess accounts are on the server; the next person on this browser starts empty.
         clearDeviceConnectedAccounts();
       } catch {}
-      setUser(null);
+      setAuthState({ user: null, isLoading: false });
       window.location.reload();
     } catch (err) {
       console.error('Logout error:', err);

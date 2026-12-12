@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import { Crown, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PREMIUM_REQUIRED_EVENT, type PremiumRequiredDetail } from '@/lib/billing/premiumEvents';

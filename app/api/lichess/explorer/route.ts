@@ -71,7 +71,9 @@ export async function GET(request: NextRequest) {
 
     const data = await upstreamRes.json();
     return NextResponse.json(data, {
-      headers: { 'Cache-Control': 'no-store, private' },
+      // Opening stats barely move: let this browser reuse an answer for 10 minutes, so stepping
+      // back and forth through a line does not call the worker again. Private: never shared.
+      headers: { 'Cache-Control': 'private, max-age=600', Vary: 'x-lichess-token' },
     });
   } catch (err) {
     return NextResponse.json(

@@ -22,6 +22,7 @@ import { db } from '@/lib/db';
 import { createCard } from '@/lib/fsrs/scheduler';
 import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
 import { parseAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
+import { notifyLinesChanged } from '@/lib/billing/premiumEvents';
 
 export interface DetectedOpening {
   key: string;
@@ -473,6 +474,7 @@ export default function BuildFromGamesModal({
               initialLearned: alreadyKnow,
             }),
           });
+          notifyLinesChanged();
         }
 
         return repId;

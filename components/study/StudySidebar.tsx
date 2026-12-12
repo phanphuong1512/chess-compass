@@ -4,7 +4,7 @@ import BrandMark from '@/components/icons/BrandMark';
 
 import React from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import Link from '@/components/ui/IntentLink';
 import {
   Compass,
   BookOpen,
@@ -304,7 +304,7 @@ export default function StudySidebar({
           </div>
         ) : (
           <>
-          <SidebarPlan user={user} refreshKey={activeTab} onNavigate={onCloseMobile} />
+          <SidebarPlan user={user} onNavigate={onCloseMobile} />
           <div ref={userMenuRef} className="relative">
             {userMenuOpen && (
               <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-raised p-1.5 text-fg shadow-2xl">
