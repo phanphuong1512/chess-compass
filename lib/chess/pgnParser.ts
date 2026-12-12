@@ -1,4 +1,4 @@
-import { Chess, type Square } from 'chess.js';
+import { Chess } from 'chess.js';
 import type { RepertoireNode, RepertoireEdge, NAGSymbol, MoveAnnotation } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
 import { lookupOpeningByFen } from './openings';
@@ -31,133 +31,68 @@ export interface ParsedPgnChapter {
   allNodes: ParsedMoveNode[];
 }
 
-/**
- * Tokenizes PGN body into discrete tokens matching ChessAtlas's move-tree tokenizer.
+/* ── Lexer ─────────────────────────────────────────────────────────────────────────────────
+ * Lenient on purpose: PGN pasted from sites, books and chat often breaks the standard (zero
+ * castling, en dashes in results, stray text), and anything the lexer cannot read is skipped
+ * one character at a time rather than rejecting the whole game.
  */
+
+const SAN_SOURCE = String.raw`[KQRBN]?[a-h]?[1-8]?[-x]?[a-h][1-8](?:=?[QRBNqrbn])?[+#]?|[Oo0][-–—][Oo0](?:[-–—][Oo0])?[+#]?`;
+const RESULT_SOURCE = String.raw`1[-–—]0|0[-–—]1|1\/2[-–—]1\/2|\*`;
+
+/** One alternative per token kind, tried in order at the current position (sticky). */
+const LEXEME = new RegExp(
+  [
+    String.raw`(?<space>\s+)`,
+    String.raw`(?<open>\()`,
+    String.raw`(?<close>\))`,
+    String.raw`\{(?<comment>[^}]*)\}?`,
+    String.raw`\$(?<nag>\d*)`,
+    String.raw`(?<number>\d+)(?<dots>\.+)\s*`,
+    `(?<result>${RESULT_SOURCE})`,
+    String.raw`(?<nullMove>--|Z0)`,
+    `(?<san>${SAN_SOURCE})(?<suffix>[!?]*)`,
+  ].join('|'),
+  'y'
+);
+
+/** Move-suffix annotations as their standard NAG numbers. */
+const SUFFIX_NAG: Record<string, number> = { '!': 1, '?': 2, '!!': 3, '??': 4, '!?': 5, '?!': 6 };
+
+/** Clock, eval and elapsed-time tags are machine data, not commentary. */
+function readableComment(raw: string): string {
+  return raw.replace(/\[%(?:clk|eval|emt)\s+[^\]]*\]/gi, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Splits a PGN movetext into tokens. */
 export function tokenizePgn(pgnBody: string): PgnToken[] {
+  const text = pgnBody.trim();
   const tokens: PgnToken[] = [];
-  const clean = pgnBody.trim();
-  let idx = 0;
-
-  while (idx < clean.length) {
-    const ch = clean[idx];
-
-    // Whitespace
-    if (/\s/.test(ch)) {
-      idx++;
+  LEXEME.lastIndex = 0;
+  while (LEXEME.lastIndex < text.length) {
+    const at = LEXEME.lastIndex;
+    const m = LEXEME.exec(text);
+    if (!m) {
+      LEXEME.lastIndex = at + 1;
       continue;
     }
-
-    // Variations
-    if (ch === '(') {
-      tokens.push({ type: 'openParen' });
-      idx++;
-      continue;
+    const g = m.groups!;
+    if (g.open !== undefined) tokens.push({ type: 'openParen' });
+    else if (g.close !== undefined) tokens.push({ type: 'closeParen' });
+    else if (g.comment !== undefined) {
+      const comment = readableComment(g.comment);
+      if (comment) tokens.push({ type: 'comment', value: comment });
+    } else if (g.nag !== undefined) {
+      if (g.nag) tokens.push({ type: 'nag', value: Number(g.nag) });
+    } else if (g.number !== undefined) {
+      tokens.push({ type: 'moveNumber', value: Number(g.number), isBlack: g.dots.length >= 3 });
+    } else if (g.result !== undefined) tokens.push({ type: 'result', value: g.result });
+    else if (g.san !== undefined) {
+      tokens.push({ type: 'move', value: g.san.replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O') });
+      const nag = SUFFIX_NAG[g.suffix];
+      if (nag) tokens.push({ type: 'nag', value: nag });
     }
-    if (ch === ')') {
-      tokens.push({ type: 'closeParen' });
-      idx++;
-      continue;
-    }
-
-    // Comments {...} (strip noisy clock/eval/emt metadata tags, keep readable prose)
-    if (ch === '{') {
-      const end = clean.indexOf('}', idx);
-      const rawComment =
-        end !== -1 ? clean.slice(idx + 1, end) : clean.slice(idx + 1);
-      const cleanedComment = rawComment
-        .replace(/\[%(?:clk|eval|emt)\s+[^\]]*\]/gi, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (cleanedComment) {
-        tokens.push({ type: 'comment', value: cleanedComment });
-      }
-      if (end !== -1) {
-        idx = end + 1;
-        continue;
-      } else {
-        break;
-      }
-    }
-
-    // NAG annotations ($1, $2, etc.)
-    if (ch === '$') {
-      let s = idx + 1;
-      while (s < clean.length && /\d/.test(clean[s])) s++;
-      if (s > idx + 1) {
-        tokens.push({ type: 'nag', value: parseInt(clean.slice(idx + 1, s), 10) });
-      }
-      idx = s;
-      continue;
-    }
-
-    // Move numbers (e.g. 1. or 1... or 24.)
-    if (/\d/.test(ch)) {
-      let s = idx;
-      while (s < clean.length && /\d/.test(clean[s])) s++;
-      const num = parseInt(clean.slice(idx, s), 10);
-      let dotCount = 0;
-      while (s < clean.length && clean[s] === '.') {
-        dotCount++;
-        s++;
-      }
-      if (dotCount > 0) {
-        while (s < clean.length && /\s/.test(clean[s])) s++;
-        tokens.push({ type: 'moveNumber', value: num, isBlack: dotCount >= 3 });
-        idx = s;
-        continue;
-      }
-    }
-
-    // Game Results (1-0, 0-1, 1/2-1/2, *)
-    const resMatch = clean.slice(idx).match(/^(1[-–—]0|0[-–—]1|1\/2[-–—]1\/2|\*)/);
-    if (resMatch && resMatch[1]) {
-      tokens.push({ type: 'result', value: resMatch[1] });
-      idx += resMatch[1].length;
-      continue;
-    }
-
-    // Skip null moves / symbols (-- or Z0)
-    if (clean.slice(idx, idx + 2) === '--' || clean.slice(idx, idx + 2) === 'Z0') {
-      idx += 2;
-      continue;
-    }
-
-    // SAN Move string (e.g. e4, Nf3, O-O, exd5, Qxe4+, e8=Q#)
-    const moveMatch = clean
-      .slice(idx)
-      .match(/^([KQRBN]?[a-h]?[1-8]?[-x]?[a-h][1-8](?:=?[QRBNqrbn])?[+#]?|[Oo0][-–—][Oo0](?:[-–—][Oo0])?[+#]?)/);
-    if (moveMatch && moveMatch[1]) {
-      let san = moveMatch[1].replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
-      tokens.push({ type: 'move', value: san });
-      idx += moveMatch[1].length;
-
-      // Parse suffix annotations (!!, ??, !?, ?!, !, ?) into standard NAG codes
-      const suffixStart = idx;
-      while (idx < clean.length && /[!?]/.test(clean[idx])) {
-        idx++;
-      }
-      if (idx > suffixStart) {
-        const suffix = clean.slice(suffixStart, idx);
-        const suffixToNag: Record<string, number> = {
-          '!': 1,
-          '?': 2,
-          '!!': 3,
-          '??': 4,
-          '!?': 5,
-          '?!': 6,
-        };
-        const nagCode = suffixToNag[suffix];
-        if (nagCode) {
-          tokens.push({ type: 'nag', value: nagCode });
-        }
-      }
-      continue;
-    }
-
-    idx++;
   }
-
   return tokens;
 }
 
@@ -209,142 +144,75 @@ export function splitPgnIntoChapters(fullPgn: string): Array<{ headers: Record<s
 }
 
 /**
- * Parses a single chapter's PGN body into a full branching MoveTree (Stack-based RAV).
- * Exactly implements ChessAtlas's `pgn-tree-parser-D-iY71OD.js`.
+ * Builds the move tree of one chapter. A variation in parentheses is an alternative to the move
+ * just before it, so it starts from that move's parent; variations nest to any depth. A comment
+ * before the first move waits for it; a comment or NAG anywhere else belongs to the latest move of
+ * the line being read. Illegal moves are dropped and the line goes on from the last legal one.
  */
 export function parseChapterTree(body: string, startingFen = STARTING_FEN): ParsedPgnChapter {
   const tokens = tokenizePgn(body);
-  const allNodes: ParsedMoveNode[] = [];
   const rootNodes: ParsedMoveNode[] = [];
-  const nodeMap = new Map<string, ParsedMoveNode>();
+  const allNodes: ParsedMoveNode[] = [];
+  const parentOf = new Map<ParsedMoveNode, ParsedMoveNode | null>();
+  let pos = 0;
+  let waitingComment: string | undefined;
+  const join = (a: string | undefined, b: string) => (a ? `${a} ${b}` : b);
 
-  let nodeCounter = 0;
-  const generateId = () => `pnode_${Date.now()}_${nodeCounter++}`;
-
-  interface StackFrame {
-    chess: Chess;
-    lastNode: ParsedMoveNode | null;
-  }
-
-  const stack: StackFrame[] = [
-    {
-      chess: new Chess(startingFen),
-      lastNode: null,
-    },
-  ];
-
-  let pendingComment: string | undefined;
-
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    const top = stack[stack.length - 1];
-
-    if (token.type === 'moveNumber') {
-      continue;
-    }
-
-    if (token.type === 'comment') {
-      const commentText = String(token.value || '');
-      if (top.lastNode) {
-        top.lastNode.comment = top.lastNode.comment
-          ? `${top.lastNode.comment} ${commentText}`
-          : commentText;
-      } else {
-        pendingComment = pendingComment ? `${pendingComment} ${commentText}` : commentText;
-      }
-      continue;
-    }
-
-    if (token.type === 'nag') {
-      if (top.lastNode) {
-        top.lastNode.nags = top.lastNode.nags || [];
-        top.lastNode.nags.push(Number(token.value));
-      }
-      continue;
-    }
-
-    if (token.type === 'openParen') {
-      // Start a variation branch
-      if (top.lastNode && top.lastNode.parentId) {
-        const parent = nodeMap.get(top.lastNode.parentId);
-        if (parent) {
-          stack.push({
-            chess: new Chess(parent.fenAfter),
-            lastNode: parent,
-          });
-        } else {
-          stack.push({
-            chess: new Chess(startingFen),
-            lastNode: null,
-          });
-        }
-      } else {
-        stack.push({
-          chess: new Chess(startingFen),
-          lastNode: null,
-        });
-      }
-      continue;
-    }
-
-    if (token.type === 'closeParen') {
-      // End of variation branch
-      if (stack.length > 1) {
-        stack.pop();
-      }
-      continue;
-    }
-
-    if (token.type === 'move') {
-      const san = String(token.value);
-      const isWhite = top.chess.turn() === 'w';
-      const moveNumber = Math.floor(top.chess.history().length / 2) + 1;
-      const fenBefore = top.chess.fen();
-
-      try {
-        const result = top.chess.move(san);
-        if (result) {
-          const fenAfter = top.chess.fen();
-          const uci = result.from + result.to + (result.promotion || '');
-          const id = generateId();
-
-          const newNode: ParsedMoveNode = {
-            id,
-            san: result.san,
-            uci,
-            moveNumber,
-            isWhite,
-            fenBefore,
-            fenAfter,
-            parentId: top.lastNode?.id || null,
-            children: [],
-            comment: pendingComment,
-          };
-          pendingComment = undefined;
-
-          nodeMap.set(id, newNode);
-          allNodes.push(newNode);
-
-          if (top.lastNode) {
-            top.lastNode.children.push(newNode);
-          } else {
-            rootNodes.push(newNode);
+  /** Reads one line from `from` (null = the start position) until its closing parenthesis. */
+  const readLine = (from: ParsedMoveNode | null, nested: boolean): void => {
+    const board = new Chess(from ? from.fenAfter : startingFen);
+    let last = from;
+    while (pos < tokens.length) {
+      const token = tokens[pos++];
+      switch (token.type) {
+        case 'openParen':
+          readLine(last ? (parentOf.get(last) ?? null) : null, true);
+          break;
+        case 'closeParen':
+          if (nested) return;
+          break;
+        case 'comment':
+          if (last) last.comment = join(last.comment, String(token.value));
+          else waitingComment = join(waitingComment, String(token.value));
+          break;
+        case 'nag':
+          if (last) (last.nags ??= []).push(Number(token.value));
+          break;
+        case 'move': {
+          const fenBefore = board.fen();
+          let played;
+          try {
+            played = board.move(String(token.value));
+          } catch {
+            break;
           }
-
-          top.lastNode = newNode;
+          const node: ParsedMoveNode = {
+            id: `pgn-${allNodes.length}`,
+            san: played.san,
+            uci: played.from + played.to + (played.promotion ?? ''),
+            moveNumber: Number(fenBefore.split(' ')[5]) || 1,
+            isWhite: played.color === 'w',
+            fenBefore,
+            fenAfter: board.fen(),
+            parentId: last?.id ?? null,
+            children: [],
+            comment: waitingComment,
+          };
+          waitingComment = undefined;
+          parentOf.set(node, last);
+          (last ? last.children : rootNodes).push(node);
+          allNodes.push(node);
+          last = node;
+          break;
         }
-      } catch {
-        // Skip invalid move
+        default:
+          break;
       }
     }
-  }
-
-  return {
-    title: 'Chapter',
-    headers: {},
-    rootNodes,
-    allNodes,
   };
+  readLine(null, false);
+
+  return { title: 'Chapter', headers: {}, rootNodes, allNodes };
 }
 
 const CODE_TO_NAG: Record<number, NAGSymbol> = {
