@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Dialog from '@/components/ui/Dialog';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
@@ -42,7 +43,6 @@ export default function TwinSetupDialog({
   useEffect(() => {
     startRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft') setStep((s) => Math.max(0, s - 1));
       if (e.key === 'ArrowRight') setStep((s) => Math.min(TWIN_STEPS.length - 1, s + 1));
     };
@@ -68,8 +68,7 @@ export default function TwinSetupDialog({
   ];
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="twin-setup-title" className="relative w-full max-w-md rounded-2xl border border-line bg-surface p-5 shadow-2xl">
+    <Dialog onClose={onClose} labelledBy="twin-setup-title" className="max-w-md p-5">
         <button type="button" onClick={onClose} aria-label={t('Close')} className="absolute right-3 top-3 rounded-lg p-1.5 text-fg-2 hover:bg-fg/5 hover:text-fg">
           <X size={18} aria-hidden="true" />
         </button>
@@ -130,7 +129,6 @@ export default function TwinSetupDialog({
           {t('Start game')}
         </button>
         <p className="mt-2 text-center text-2xs text-fg-3">{t('No clock. Resign or start over any time.')}</p>
-      </div>
-    </div>
+    </Dialog>
   );
 }

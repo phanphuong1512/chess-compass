@@ -39,7 +39,8 @@ async function sendWithRepertoireSync(url: string, init: RequestInit): Promise<R
   }
   // A free-plan limit (e.g. the line cap): open the upgrade dialog.
   await handlePremiumRequired(res);
-  if (res.ok) notifyLinesChanged();
+  // Only move writes change the line count the sidebar shows.
+  if (res.ok && url === '/api/study/moves') notifyLinesChanged();
   return res;
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Dialog from '@/components/ui/Dialog';
 import { X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import type { Achievement } from '@/lib/progress/achievements';
@@ -60,20 +61,11 @@ export default function AchievementUnlocked({ userId, onViewAll }: { userId: str
   React.useEffect(() => {
     if (!current) return;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [current, close]);
+  }, [current]);
 
   if (!current) return null;
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm" onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="achievement-title"
-        className="relative w-full max-w-sm rounded-2xl border border-line bg-surface px-6 pb-6 pt-7 text-center text-fg shadow-2xl"
-      >
+    <Dialog onClose={close} labelledBy="achievement-title" className="max-w-sm px-6 pb-6 pt-7 text-center" zIndex={130}>
         <button
           type="button"
           onClick={close}
@@ -111,7 +103,6 @@ export default function AchievementUnlocked({ userId, onViewAll }: { userId: str
             {queue.length > 1 ? t('Next') : t('Close')}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

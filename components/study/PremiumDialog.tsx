@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Dialog from '@/components/ui/Dialog';
 import Link from '@/components/ui/IntentLink';
 import { Crown, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -24,9 +25,6 @@ export default function PremiumDialog() {
   React.useEffect(() => {
     if (!detail) return;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDetail(null);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [detail]);
 
   if (!detail) return null;
@@ -41,8 +39,7 @@ export default function PremiumDialog() {
           : t('The free plan links {n} game accounts. Premium links up to 10.', { n: detail.max });
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm" onPointerDown={(e) => e.target === e.currentTarget && setDetail(null)}>
-      <div role="dialog" aria-modal="true" aria-labelledby="premium-title" className="relative w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center text-fg shadow-2xl">
+    <Dialog onClose={() => setDetail(null)} labelledBy="premium-title" className="max-w-sm p-6 text-center">
         <button
           ref={closeRef}
           type="button"
@@ -63,7 +60,6 @@ export default function PremiumDialog() {
             {t('See plans')}
           </Link>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

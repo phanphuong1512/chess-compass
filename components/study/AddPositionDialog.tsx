@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import Dialog from '@/components/ui/Dialog';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Hand, RotateCcw, Trash2, X } from 'lucide-react';
 import { STARTING_FEN } from '@/lib/chess/dag';
@@ -59,12 +60,6 @@ export default function AddPositionDialog({ initialFen = STARTING_FEN, onClose, 
     setFenBad(false);
   }, [fen]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const setBoard = (fn: (b: EditorPosition['board']) => void) =>
     setPos((p) => {
       const board = [...p.board];
@@ -104,8 +99,7 @@ export default function AddPositionDialog({ initialFen = STARTING_FEN, onClose, 
     }`;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-scrim p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="add-position-title" className="relative w-full max-w-[26rem] rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-2xl">
+    <Dialog onClose={onClose} labelledBy="add-position-title" className="max-w-[26rem] p-4 sm:p-5" align="top">
         <button type="button" onClick={onClose} aria-label={t('Close')} className="absolute right-3 top-3 rounded-md p-1.5 text-fg-3 hover:bg-fg/[0.06] hover:text-fg">
           <X className="h-4 w-4" />
         </button>
@@ -229,7 +223,6 @@ export default function AddPositionDialog({ initialFen = STARTING_FEN, onClose, 
             {t('Add position')}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
