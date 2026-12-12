@@ -2,16 +2,13 @@
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { Chess } from 'chess.js';
 import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Crown,
   Layers,
   ListTree,
-  Lock,
   Plus,
   Search,
   Send,
@@ -21,15 +18,7 @@ import MiniBoard from './MiniBoard';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
-import {
-  FREE_CHAPTERS,
-  chapterAccess,
-  filterPgnByChapters,
-  freeChapterNames,
-  freeLineCount,
-  librarySections,
-  type LibrarySectionId,
-} from '@/lib/chess/library/access';
+import { librarySections, type LibrarySectionId } from '@/lib/chess/library/access';
 import { OTHER_LINES } from '@/lib/chess/chapterTree';
 import { useAuth } from '@/lib/auth/useAuth';
 import { findMatchingFamilyRepertoire } from '@/lib/chess/openingFamily';
@@ -64,8 +53,6 @@ function courseFromUrl(): string | null {
 
 export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] }: LibraryViewProps) {
   const { t, locale } = useI18n();
-  const { user } = useAuth();
-  const limited = user?.limited === true;
   const [courseId, setCourseId] = useState<string | null>(null);
   const [cloningId, setCloningId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -91,9 +78,8 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
     setCloningId(course.id);
     setError(null);
     try {
-      let pgn = await loadCoursePgn(course.id);
-      // Free accounts copy the open chapters only; the locked ones stay in the library.
-      if (limited) pgn = filterPgnByChapters(pgn, freeChapterNames(course));
+      // Every chapter is open; the free plan's line cap is enforced by the server on save.
+      const pgn = await loadCoursePgn(course.id);
       const saved = await onAddCourseToRepertoire({ ...course, ...courseText(course, locale), pgn: localizeCoursePgn(pgn, locale) });
       if (saved !== false) setAddedIds((prev) => new Set(prev).add(course.id));
     } catch {
@@ -115,7 +101,6 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
         {course ? (
           <CourseDetail
             course={course}
-            limited={limited}
             added={addedIds.has(course.id)}
             inRepertoire={imported.has(course.id)}
             cloning={cloningId === course.id}
@@ -124,7 +109,7 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
             onAdd={() => handleClone(course)}
           />
         ) : (
-          <CourseBrowser onOpen={openCourse} limited={limited} imported={imported} />
+          <CourseBrowser onOpen={openCourse} imported={imported} />
         )}
       </div>
     </div>
@@ -135,7 +120,7 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
 /* Browse                                                                                     */
 /* ------------------------------------------------------------------------------------------ */
 
-function CourseBrowser({ onOpen, limited, imported }: { onOpen: (id: string) => void; limited: boolean; imported: Set<string> }) {
+function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imported: Set<string> }) {
   const { t, tp, locale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const q = searchTerm.trim().toLowerCase();
@@ -326,7 +311,6 @@ type Tab = 'about' | 'chapters' | 'feedback';
 
 function CourseDetail({
   course,
-  limited,
   added,
   inRepertoire,
   cloning,
@@ -335,7 +319,6 @@ function CourseDetail({
   onAdd,
 }: {
   course: LibraryCourse;
-  limited: boolean;
   added: boolean;
   inRepertoire: boolean;
   cloning: boolean;
@@ -347,9 +330,8 @@ function CourseDetail({
   const [tab, setTab] = useState<Tab>('chapters');
   const { fen, lastMove } = useMemo(() => diagram(course), [course]);
   const text = courseText(course, locale);
-  const chapters = chapterAccess(course);
-  const lockedCount = chapters.filter((c) => !c.free).length;
-  const copyLines = limited ? freeLineCount(course) : course.lines;
+  const chapters = course.chapters.map((ch, i) => ({ ...ch, index: i + 1 }));
+  const copyLines = course.lines;
 
   const stats = [
     { Icon: Layers, label: t('Chapters'), value: num(course.chapters.length) },
@@ -427,25 +409,7 @@ function CourseDetail({
                 )}
               </button>
             )}
-            {limited && lockedCount > 0 && (
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-ink"
-              >
-                <Crown className="h-4 w-4 text-warn" aria-hidden="true" />
-                {t('Unlock all chapters')}
-              </Link>
-            )}
           </div>
-          {limited && lockedCount > 0 && !added && (
-            <p className="mt-2 text-xs text-fg-3 tabular-nums">
-              {t('Free plan: you copy the first {free} chapters ({lines} lines). The other {locked} open with Premium.', {
-                free: Math.min(FREE_CHAPTERS, chapters.length),
-                lines: copyLines,
-                locked: lockedCount,
-              })}
-            </p>
-          )}
           {error && (
             <p role="alert" className="mt-2 rounded-lg border border-loss/40 bg-loss/10 px-3 py-2 text-xs text-loss">
               {error}
@@ -501,38 +465,19 @@ function CourseDetail({
           {tab === 'chapters' && (
             <ol className="overflow-hidden rounded-xl border border-line bg-surface">
               {chapters.map((ch) => {
-                const locked = !ch.free && limited;
                 return (
                   <li key={ch.name} className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">
                     <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
-                        locked ? 'bg-sunken text-fg-3' : 'bg-ink/10 text-ink'
-                      }`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink/10 text-sm font-semibold tabular-nums text-ink"
                     >
                       {ch.index}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-sm font-semibold ${locked ? 'text-fg-3' : 'text-fg'}`}>
+                      <p className="truncate text-sm font-semibold text-fg">
                         {ch.name === OTHER_LINES ? t(ch.name) : ch.name}
                       </p>
                       <p className="text-xs text-fg-3 tabular-nums">{tp(ch.lines, '{n} variation', '{n} variations')}</p>
                     </div>
-                    {ch.free ? (
-                      <span className="rounded-md bg-win/10 px-2 py-0.5 text-xs font-semibold text-win">{t('Free')}</span>
-                    ) : locked ? (
-                      <Link
-                        href="/pricing"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-0.5 text-xs font-semibold text-fg-2 transition-colors hover:border-ink hover:text-fg"
-                      >
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        {t('Premium')}
-                      </Link>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn">
-                        <Crown className="h-3 w-3" aria-hidden="true" />
-                        {t('Premium')}
-                      </span>
-                    )}
                   </li>
                 );
               })}

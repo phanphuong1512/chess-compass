@@ -1,29 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chapterAccess, filterPgnByChapters, freeChapterNames, freeLineCount, librarySections } from '../access';
-
-const course = {
-  chapters: [
-    { name: 'Advance', lines: 35 },
-    { name: 'Classical', lines: 15 },
-    { name: 'Panov', lines: 13 },
-    { name: 'Exchange', lines: 7 },
-  ],
-};
-
-test('first three chapters are free, the rest premium', () => {
-  const a = chapterAccess(course);
-  assert.deepEqual(a.map((c) => c.free), [true, true, true, false]);
-  assert.equal(a[3].index, 4);
-  assert.equal(freeLineCount(course), 63);
-});
-
-test('filterPgnByChapters keeps whole chapter games only', () => {
-  const pgn = '[Event "Advance"]\n[Annotator "x"]\n\n1. e4 c6 *\n\n[Event "Exchange"]\n\n1. e4 c6 2. d4 d5 3. exd5 *\n';
-  const out = filterPgnByChapters(pgn, freeChapterNames(course));
-  assert.match(out, /Advance/);
-  assert.doesNotMatch(out, /Exchange|exd5/);
-});
+import { librarySections } from '../access';
 
 test('librarySections splits by side and first move', () => {
   const cs = [

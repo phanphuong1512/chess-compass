@@ -386,7 +386,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
               </dl>
 
               <ul className="mt-4 grid w-full grid-cols-1 gap-2 text-left text-xs text-fg-2 sm:grid-cols-2">
-                {[t('Unlimited repertoire lines'), t('Every library chapter'), t('Unlimited scouting'), t('Stockfish review for every game')].map((perk) => (
+                {[t('Unlimited repertoire lines'), t('Up to 10 linked game accounts'), t('Unlimited scouting'), t('Stockfish review for every game')].map((perk) => (
                   <li key={perk} className="flex items-center gap-2 rounded-lg bg-fg/[0.04] px-3 py-2">
                     <Check size={13} className="shrink-0 text-win" aria-hidden="true" />
                     {perk}
@@ -403,10 +403,10 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                   {t('Close')}
                 </button>
                 <a
-                  href="/library"
+                  href="/repertoire"
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong"
                 >
-                  {t('Open every chapter')}
+                  {t('Open my repertoires')}
                   <ArrowRight size={15} aria-hidden="true" />
                 </a>
               </div>

@@ -132,7 +132,7 @@ export const FEATURES: readonly FeatureRow[] = [
   { id: 'scout', label: tk('Player scouting'), free: tk('5 players a month'), premium: tk('Unlimited') },
   { id: 'game-review', label: tk('Stockfish game review'), free: tk('10 games a month'), premium: tk('Unlimited') },
   { id: 'deviations', label: tk('Where you left your prep'), free: true, premium: true },
-  { id: 'library', label: tk('Opening courses'), free: tk('First 3 chapters'), premium: tk('Every chapter') },
+  { id: 'library', label: tk('Opening courses'), free: true, premium: true },
   { id: 'puzzles', label: tk('Puzzles and endgames'), free: true, premium: true },
 ];
 
@@ -142,5 +142,4 @@ export const PREMIUM_HIGHLIGHTS: readonly string[] = [
   tk('Up to 10 linked game accounts'),
   tk('Scout as many opponents as you like'),
   tk('Stockfish review for every game you play'),
-  tk('Every chapter of every library course'),
 ];

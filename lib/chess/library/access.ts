@@ -1,47 +1,5 @@
 import type { LibraryCatalogEntry } from './types';
 
-/**
- * Library access on the free plan: the first chapters of each course are open, the rest need
- * Premium. Pure functions so the gate is the same in the list, the detail page and the copy.
- */
-export const FREE_CHAPTERS = 3;
-
-export interface ChapterAccess {
-  name: string;
-  lines: number;
-  /** 1-based position in the course. */
-  index: number;
-  free: boolean;
-}
-
-export function chapterAccess(course: Pick<LibraryCatalogEntry, 'chapters'>): ChapterAccess[] {
-  return course.chapters.map((ch, i) => ({ ...ch, index: i + 1, free: i < FREE_CHAPTERS }));
-}
-
-export function freeChapterNames(course: Pick<LibraryCatalogEntry, 'chapters'>): Set<string> {
-  return new Set(chapterAccess(course).filter((c) => c.free).map((c) => c.name));
-}
-
-/** Lines a free user gets when copying the course. */
-export function freeLineCount(course: Pick<LibraryCatalogEntry, 'chapters'>): number {
-  return chapterAccess(course).reduce((s, c) => s + (c.free ? c.lines : 0), 0);
-}
-
-/**
- * Keeps the PGN games whose [Event] header names an allowed chapter. Each course chapter is one
- * game, so this drops whole chapters and never cuts a line in half.
- */
-export function filterPgnByChapters(pgn: string, allowed: Set<string>): string {
-  const games = pgn.split(/(?=^\[Event ")/m).filter((g) => g.trim());
-  return games
-    .filter((g) => {
-      const m = /^\[Event "((?:[^"\\]|\\.)*)"\]/m.exec(g);
-      return m ? allowed.has(m[1].replace(/\\(.)/g, '$1')) : false;
-    })
-    .map((g) => g.trimEnd())
-    .join('\n\n');
-}
-
 export type LibrarySectionId = 'popular' | 'white-e4' | 'white-other' | 'black-e4' | 'black-other';
 
 export interface LibrarySection<T> {

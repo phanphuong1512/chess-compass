@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Crown, Infinity as InfinityIcon, Library, LineChart } from 'lucide-react';
+import { Crown, Infinity as InfinityIcon, LineChart, Search } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 
 /** Shown to free accounts under their repertoires: what Premium adds, and the way to it. */
@@ -10,7 +10,7 @@ export default function PremiumBanner() {
   const { t } = useI18n();
   const perks = [
     { Icon: InfinityIcon, label: t('Unlimited lines') },
-    { Icon: Library, label: t('Every library chapter') },
+    { Icon: Search, label: t('Unlimited scouting') },
     { Icon: LineChart, label: t('Game analysis') },
   ];
   return (

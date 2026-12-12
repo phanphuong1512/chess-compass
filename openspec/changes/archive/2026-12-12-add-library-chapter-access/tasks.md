@@ -19,3 +19,4 @@
 ## Notes
 
 - 2026-12-12 claude: done; checked /library, a course page, /repertoire, /pricing and the paid dialog at 1440 and 390 px. open: the owner's later request (chapter names with the opening name, e.g. "3.c3 (Botvinnik–Carls)", read mode, training options) is the next change.
+- 2026-12-12 claude: archived before remove-library-chapter-gate, which retires the free-chapter requirement (owner: every chapter free, keep only the 500-line cap). open: none
