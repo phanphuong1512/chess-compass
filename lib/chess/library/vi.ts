@@ -159,14 +159,6 @@ export const COURSE_TEXT_VI: Record<string, { description: string; summary: stri
     description: "Tượng Rồng mà chưa cần ...d6: đi ...g6 sớm để ...d5 có thể đi một bước. Gồm cả thứ tự nước Hyper-Accelerated.",
     summary: "Sau 2.Nf3, khoá học dạy cả 2...Nc6 kèm ...g6 (Accelerated) và 2...g6 ngay (Hyper-Accelerated), mỗi cách là một hệ thống riêng. Trước Maróczy Bind, bạn đi ...Bg7, ...Nf6, ...d6 và ...O-O rồi nới lỏng thế kẹp sau. Trước Rossolimo và các hệ thống chống Sicilian khác, bạn vẫn giữ fianchetto.",
   },
-  "course_dragon": {
-    description: "...g6 và ...Bg7 hướng Tượng xuống đường chéo dài: ván cờ sắc bén, hai bên tấn công ở hai cánh.",
-    summary: "Tượng g7 và cột c nửa mở là vũ khí của Đen. Trước Tấn công Nam Tư (Be3, f3, Qd2, O-O-O), bạn nhập thành và chạy đua bằng ...Rc8, ...Ne5-c4 và thí đổi Xe ở c3. Trước các thế êm hơn với Be2 hoặc Bc4, bạn phát triển bình thường và đi ...d5 khi an toàn.",
-  },
-  "course_najdorf": {
-    description: "5...a6 giữ mọi lựa chọn: ...e5 hoặc ...e6, ...b5 và chơi trên cột c.",
-    summary: "Nước êm ...a6 ngăn Nb5 và Bb5, chuẩn bị ...b5 hoặc ...e5. Bạn học các cách đáp chính: 6.Be3 (Tấn công Anh), 6.Bg5, 6.Be2 và 6.Bc4, với ...e5 hay ...e6 chọn theo cách kiện tướng chơi, cùng các kế hoạch điển hình: ...b5-b4, ...Nbd7-c5 và thí đổi ở c3.",
-  },
   "course_taimanov": {
     description: "...e6 và ...Nc6, giữ Tốt d lại phía sau: quân cờ linh hoạt và ít biến ép buộc.",
     summary: "Trước 5.Nc3, bạn đi ...Qc7 rồi ...a6, ...Nf6 và ...Bb4 hoặc ...b5. Trước 5.Nb5, bạn chặn Nd6+ bằng ...d6 và dựng thế trận kiểu Nhím. Trước Tấn công Anh, bạn phản công bên cánh Hậu.",
@@ -239,12 +231,6 @@ export const COURSE_TEXT_VI: Record<string, { description: string; summary: stri
 
 /** Idea comments, English text to Vietnamese. */
 export const IDEA_VI: Record<string, string> = {
-  "The Dragon: the bishop goes to g7, where it presses on d4, c3 and b2 for the rest of the game.":
-    "Rồng: Tượng lên g7 và từ đó ép d4, c3 và b2 suốt cả ván.",
-  "Against the Yugoslav Attack White castles long and pushes h4-h5. Black races on the queenside with ...Nc6, ...Bd7, ...Rc8 and ...Ne5.":
-    "Trước Tấn công Nam Tư, Trắng nhập thành dài và đẩy h4-h5. Đen chạy đua ở cánh Hậu bằng ...Nc6, ...Bd7, ...Rc8 và ...Ne5.",
-  "The Najdorf: ...a6 takes b5 from White's pieces and prepares ...e5 or ...e6 and ...b5, deciding the centre only after White commits.":
-    "Najdorf: ...a6 lấy ô b5 khỏi quân Trắng, chuẩn bị ...e5 hoặc ...e6 và ...b5, chỉ quyết định trung tâm sau khi Trắng đã cam kết.",
   "The Caro-Kann prepares ...d5 with the c-pawn, so after an exchange on d5 Black recaptures with a pawn and keeps a firm centre. Unlike the French, the c8-bishop gets out before ...e6 closes it in.":
     "Caro-Kann chuẩn bị ...d5 bằng Tốt c, nên sau khi đổi ở d5, Đen ăn lại bằng Tốt và giữ trung tâm vững chắc. Khác với Phòng thủ Pháp, Tượng c8 ra ngoài trước khi ...e6 nhốt nó lại.",
   "Advance Variation. The bishop goes outside the pawn chain first, then ...e6. Black's lever is ...c5 against d4, the base of White's chain; ...Nc6, ...Qb6 and ...Ne7 add pressure on d4.":

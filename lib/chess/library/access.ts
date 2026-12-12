@@ -72,8 +72,6 @@ const COURSE_DIFFICULTY: Record<string, CourseDifficulty> = {
   course_open_sicilian: 'advanced',
   course_vs_kid_grunfeld: 'advanced',
   course_taimanov: 'advanced',
-  course_dragon: 'advanced',
-  course_najdorf: 'advanced',
   course_semi_slav: 'advanced',
   course_grunfeld: 'advanced',
 };
