@@ -6,7 +6,7 @@ import { lookupOpeningByFen } from './openings';
 import type { LineMove, RepertoireLine } from './repertoireTree';
 
 /*
- * A guided lesson over repertoire lines (ChessAtlas / Chessbook style).
+ * A guided lesson over repertoire lines.
  *
  * learn     — every move of yours comes with an arrow and the idea behind it; the opponent's
  *             replies are played for you. New moves get their first SRS grade.

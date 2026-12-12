@@ -876,7 +876,7 @@ export default function StudyWorkspace() {
     [dag, allEdges, activeRepertoireId]
   );
 
-  // Extract all discrete lines for the active repertoire (ChessAtlas style)
+  // Every root-to-leaf line of the active repertoire
   const repertoireLines = useMemo(() => {
     if (!activeRepertoireId) return [];
     return extractRepertoireLines(dag, activeRepertoireId);

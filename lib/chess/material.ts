@@ -34,7 +34,7 @@ const STARTING_COUNTS: Record<PieceType, number> = {
 };
 
 /**
- * Calculates captured pieces and material lead from FEN, matching ChessAtlas/Chess.com.
+ * Captured pieces and material lead from a FEN, counted against a full starting set.
  * White's captured pieces are the Black pieces that have been captured.
  * Black's captured pieces are the White pieces that have been captured.
  */

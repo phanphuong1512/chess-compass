@@ -457,22 +457,11 @@ export async function analyzeFullGameAsync(
 
   evalHistory.push(startPositionEvalCp(evalMap));
 
-  // 2b. Pre-scan Opening Book prefix (ChessAtlas `bookEnd` using expanded book + user Repertoire DAG)
-  let lastBookPly = -1;
-  for (let ply = 0; ply < Math.min(rawMoves.length, 24); ply++) {
-    const fenAfter = fenAfterList[ply];
-    const nodeIdAfter = fenToNodeId(fenAfter);
-    const inBookDb = lookupOpeningByFen(fenAfter) !== null;
-    const inRepertoire = Boolean(
-      dag &&
-        dag
-          .getEdgesFrom(nodeIdAfter, repertoire?.id)
-          .length > 0
-    );
-    if (inBookDb || inRepertoire) {
-      lastBookPly = ply;
-    }
-  }
+  // 2b. The book: every move up to the last one (within the first 12 moves) that reaches a named
+  // opening or a position of the user's repertoire. A move between two book positions is book too.
+  const isBookPosition = (fen: string) =>
+    lookupOpeningByFen(fen) !== null || Boolean(dag && dag.getEdgesFrom(fenToNodeId(fen), repertoire?.id).length > 0);
+  const lastBookPly = fenAfterList.slice(0, Math.min(rawMoves.length, 24)).findLastIndex(isBookPosition);
 
   let prevClassification: MoveClassification | null = null;
   let prevMoverEvalCpBefore: number | null = null;
@@ -600,14 +589,11 @@ export async function analyzeFullGameAsync(
       afterScoreCp = turn === 'white' ? 30000 : -30000;
       afterMate = null;
     } else if (matchedTopLine) {
-      // Exact ChessAtlas classify-move-C0EJUuB3.js rule: when played move is already in topLines, take max win% for consistency!
-      const lineWinPct = moverWinPercent(matchedTopLine.cp, matchedTopLine.mate, turn);
-      if (lineWinPct > winProbAfter || matchedTopLine.pvIndex === 1) {
-        winProbAfter = Math.max(winProbAfter, lineWinPct);
-      }
-      if (matchedTopLine.pvIndex === 1) {
-        winProbAfter = Math.max(winProbAfter, winProbBefore);
-      }
+      // The played move was also scored as a candidate from the position before. Keep the better of
+      // the two figures so search-horizon noise does not punish it, and never let the engine's own
+      // first choice lose win chance.
+      winProbAfter = Math.max(winProbAfter, moverWinPercent(matchedTopLine.cp, matchedTopLine.mate, turn));
+      if (matchedTopLine.pvIndex === 1) winProbAfter = Math.max(winProbAfter, winProbBefore);
     }
 
     evalHistory.push(afterScoreCp);

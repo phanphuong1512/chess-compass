@@ -35,7 +35,6 @@ function renderPieceIcon(type: PieceType, color: 'white' | 'black', size = 15) {
 
 /**
  * Renders player header with captured pieces glyphs and material point advantage (+1, +3).
- * Exactly matches ChessAtlas & Chess.com interface.
  */
 export default function MaterialDifferenceBar({
   material,

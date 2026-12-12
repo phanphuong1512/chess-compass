@@ -68,7 +68,7 @@ function mateToSortCp(mateInMoves: number): number {
 }
 
 /**
- * Formats a score from White's perspective matching Lichess & ChessAtlas (+0.3, -1.4, 0.0, +M4, -M2).
+ * Formats a score from White's perspective as Lichess writes it (+0.3, -1.4, 0.0, +M4, -M2).
  */
 export function formatScoreLabel(
   line: Pick<LiveEngineLine, 'cp' | 'mate' | 'scoreCp'> | null | undefined

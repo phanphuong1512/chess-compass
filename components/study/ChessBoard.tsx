@@ -552,7 +552,7 @@ export default function ChessBoard({
         }}
       />
 
-      {/* Square Status Highlights (ChessAtlas Correct / Incorrect / Alternative move feedback) */}
+      {/* Square highlights for correct, wrong and alternative moves in training */}
       {correctSquares?.map((sq, idx) => {
         const pos = getSquareStyle(sq);
         if (!pos) return null;
@@ -607,7 +607,7 @@ export default function ChessBoard({
         </div>
       )}
 
-      {/* End-of-game King Result Badges (ChessAtlas pieceBadges: Crown, #, Flag, Clock, ½) */}
+      {/* Badges on the kings once the game is over: crown, #, flag, clock or ½ */}
       {pieceBadges?.map((b, idx) => {
         const pos = getSquareStyle(b.square);
         if (!pos) return null;

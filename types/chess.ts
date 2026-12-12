@@ -175,7 +175,7 @@ export interface ExplorerStats {
   averageRating: number;
 }
 
-// Deviation event and severity types (ChessAtlas model)
+// How a deviation from the repertoire is judged: a plain deviation, or an error the engine flags
 export type DeviationEventType = 'ok' | 'deviation' | 'error';
 export type DeviationEngineCategory = 'ok' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -196,7 +196,7 @@ export interface DeviationReport {
   repertoireId: string;
   addedToTraining: boolean;
   createdAt: number;
-  // ChessAtlas fields
+  // Judgement and training state
   eventType?: DeviationEventType;
   engineCategory?: DeviationEngineCategory | null;
   drillable?: boolean;

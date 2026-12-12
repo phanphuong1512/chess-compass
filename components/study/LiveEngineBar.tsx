@@ -446,7 +446,7 @@ export default function LiveEngineBar({
     <div
       className={`relative flex flex-col rounded-xl border border-fg/10 bg-surface text-fg ${className}`}
     >
-      {/* Compact Header Row (Lichess + ChessAtlas SF 19 NNUE style) */}
+      {/* Header row: engine toggle, depth and evaluation */}
       <div className="flex items-center gap-1.5 px-2.5 py-2 bg-raised rounded-t-xl">
         {showToggle && (
           <TogglePill

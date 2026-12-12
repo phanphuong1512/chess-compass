@@ -309,7 +309,7 @@ function PieceGlyph({
 }
 
 /**
- * Renders SAN notation with crisp SVG chess piece figurines matching ChessAtlas PV lines.
+ * SAN with the piece letter drawn as an SVG figurine, for engine lines and move lists.
  */
 export function SanMoveFigurine({
   san,

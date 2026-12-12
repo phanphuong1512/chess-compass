@@ -9,8 +9,7 @@ import { tk } from '@/lib/i18n';
 export const OTHER_LINES = tk('Other lines');
 
 /*
- * Chapters and sub-variations of a repertoire, the way course sites (ChessAtlas, Chessbook)
- * present them: a chapter is a named opening family, and inside it every point where the
+ * Chapters and sub-variations of a repertoire, the way opening courses present them: a chapter is a named opening family, and inside it every point where the
  * opponent (or you) has more than one move starts a sub-variation with its own lines,
  * progress and Review / Learn action. Pure: works on lines + cards, no React.
  */

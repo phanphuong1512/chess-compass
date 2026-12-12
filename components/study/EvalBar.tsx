@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import type { EngineScore } from '@/types/chess';
+import { cpToWinPercent } from '@/lib/chess/moveGrading';
 
 interface EvalBarProps {
   score: EngineScore | null;
@@ -29,10 +30,9 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
       };
     }
 
-    // ChessAtlas / Chess.com logistic expected-points mapping (k = -0.00368208)
+    // The bar shows White's win chance (Lichess curve), kept off the very ends so both colours show.
     const cp = score.value;
-    const sigmoid = 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-    const clamped = Math.max(3, Math.min(97, sigmoid));
+    const clamped = Math.max(3, Math.min(97, cpToWinPercent(cp)));
     // One decimal under 10 pawns, whole pawns above, so the label fits the narrow bar.
     const formatted = (Math.abs(cp) / 100).toFixed(Math.abs(cp) >= 1000 ? 0 : 1);
     const sign = cp > 0 ? '+' : cp < 0 ? '-' : '';

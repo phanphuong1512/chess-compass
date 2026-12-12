@@ -278,7 +278,7 @@ export function BlunderIcon({ size = 20, className = '' }: IconProps) {
   );
 }
 
-// 11. Forced (→) — ChessAtlas Forced Move Green with right arrow
+// 11. Forced (→): the only legal move
 export function ForcedIcon({ size = 20, className = '' }: IconProps) {
   const { t } = useI18n();
   return (
