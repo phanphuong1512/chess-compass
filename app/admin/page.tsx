@@ -21,10 +21,10 @@ import { cached } from '@/lib/server/sharedCache';
 
 /**
  * The activity aggregates scan every user's study tables (tens of thousands of D1 rows), and the
- * overview refreshes itself every minute for the online count. They are rebuilt at most every
- * ten minutes; customers and online presence (small tables) stay live.
+ * overview refreshes itself every minute for the online count. They are rebuilt at most once an
+ * hour; customers and online presence stay live.
  */
-const ADMIN_STATS_TTL_MS = 10 * 60_000;
+const ADMIN_STATS_TTL_MS = 60 * 60_000;
 
 export const dynamic = 'force-dynamic';
 

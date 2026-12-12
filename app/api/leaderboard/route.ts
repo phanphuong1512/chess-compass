@@ -17,9 +17,9 @@ export const dynamic = 'force-dynamic';
 
 /**
  * The shared part of the board scans every player's review logs; it is rebuilt at most every
- * five minutes per colo. Each caller's own row is still read fresh (getLeaderboard).
+ * ten minutes per colo. Each caller's own row is still read fresh (getLeaderboard).
  */
-const BOARD_TTL_MS = 5 * 60_000;
+const BOARD_TTL_MS = 10 * 60_000;
 const cachedBoard: BoardLoader = (db, now, period) =>
   cached(`leaderboard:v1:${period}:${periodStart(period, now)}:${Math.floor(now / BOARD_TTL_MS)}`, BOARD_TTL_MS, () =>
     loadBoard(db, now, period)
