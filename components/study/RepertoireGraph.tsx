@@ -28,6 +28,7 @@ import ChessBoard from './ChessBoard';
 import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
 import { STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
+import { localizeComment } from '@/lib/chess/library/localize';
 import { nagNote } from '@/lib/chess/lesson';
 import { db } from '@/lib/db';
 
@@ -93,7 +94,7 @@ export default function RepertoireGraph({
   onStartTrainingNode,
   onUpdateNode,
 }: RepertoireGraphProps) {
-  const { t, tp } = useI18n();
+  const { t, tp, locale } = useI18n();
   // Canvas viewport state
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 120, y: 250 });
@@ -175,8 +176,8 @@ export default function RepertoireGraph({
           : buildSubtree(toId, fen, depth + 1, treeId, new Set(visited));
 
         const annotation =
-          edge.annotation?.comment ||
-          targetNode?.comments ||
+          localizeComment(edge.annotation?.comment, locale) ||
+          localizeComment(targetNode?.comments, locale) ||
           (edge.annotation?.nag ? nagNote(edge.annotation.nag, t) ?? undefined : undefined);
 
         return {
@@ -281,7 +282,7 @@ export default function RepertoireGraph({
     assignCoords(rootNode, 0, '');
 
     return rootNode;
-  }, [repEdges, nodesMap, cardsMap, repertoire, collapsedNodes, t]);
+  }, [repEdges, nodesMap, cardsMap, repertoire, collapsedNodes, t, locale]);
 
   // Flattened nodes array & lookup by tree id
   const { flatNodes, nodeLookup, activeLinePathIds } = useMemo(() => {

@@ -6,11 +6,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js';
 import { Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
 import ChessBoard from './ChessBoard';
-import { tk, type Translator } from '@/lib/i18n';
+import { tk, type Locale, type Translator } from '@/lib/i18n';
 import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
 import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from '@/lib/chess/dag';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { localizeComment } from '@/lib/chess/library/localize';
 import { RepertoireDAG } from '@/lib/chess/dag';
 import {
   buildLessonSteps,
@@ -64,8 +65,9 @@ const MODE_META: Record<LessonMode, { title: string; Icon: typeof GraduationCap 
   overstudy: { title: tk('Practice'), Icon: Brain },
 };
 
-function stepText(step: LessonStep, t: Translator): string | undefined {
-  const parts = [step.note, nagNote(step.nag, t), step.opening && !step.note ? t('This is the {opening}.', { opening: step.opening }) : null].filter(Boolean);
+function stepText(step: LessonStep, t: Translator, locale: Locale): string | undefined {
+  const note = localizeComment(step.note, locale);
+  const parts = [note, nagNote(step.nag, t), step.opening && !note ? t('This is the {opening}.', { opening: step.opening }) : null].filter(Boolean);
   return parts.length ? parts.join(' ') : undefined;
 }
 
@@ -84,7 +86,7 @@ export default function LessonSession({
   mode = 'learn',
   onOpenSrsSettings,
 }: Props) {
-  const { t, tp } = useI18n();
+  const { t, tp, locale } = useI18n();
   const srs = useMemo(() => loadSrsSettings(repertoireId), [repertoireId]);
 
   // Freeze the card snapshot and line list when the session starts, so grading mid-session
@@ -194,14 +196,14 @@ export default function LessonSession({
     if (step.ours) {
       setPhase('play');
       if (!drill) {
-        push({ kind: 'coach', prompt: true, label: t('Your move · {move}', { move: moveLabel(step.move.san, ply) }), text: stepText(step, t) ?? t('Play the move shown by the arrow.') });
+        push({ kind: 'coach', prompt: true, label: t('Your move · {move}', { move: moveLabel(step.move.san, ply) }), text: stepText(step, t, locale) ?? t('Play the move shown by the arrow.') });
       } else {
         push({ kind: 'coach', prompt: true, text: t('Your turn: find the right move.') });
       }
       return;
     }
     later(() => {
-      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t) });
+      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t, locale) });
       setPly((p) => p + 1);
     }, ply === 0 ? 300 : OPP_DELAY);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -320,7 +322,7 @@ export default function LessonSession({
           const copy = [...f];
           for (let i = copy.length - 1; i >= 0; i--) {
             if (copy[i].kind === 'coach' && copy[i].prompt) {
-              copy[i] = { id: copy[i].id, kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: !drill ? copy[i].text : stepText(activeStep, t) };
+              copy[i] = { id: copy[i].id, kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: !drill ? copy[i].text : stepText(activeStep, t, locale) };
               break;
             }
           }

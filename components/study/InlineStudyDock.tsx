@@ -16,6 +16,7 @@ import {
 import { Chess } from 'chess.js';
 import type { ChessColor, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
+import { localizeComment } from '@/lib/chess/library/localize';
 import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
 import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
@@ -97,7 +98,7 @@ export default function InlineStudyDock({
   onHoverMove,
   bodyHeight = 196,
 }: InlineStudyDockProps) {
-  const { t, tp } = useI18n();
+  const { t, tp, locale } = useI18n();
   const [dockTab, setDockTab] = useState<'graph' | 'reading'>('graph');
   const [gapCursor, setGapCursor] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -617,7 +618,7 @@ export default function InlineStudyDock({
                             )}
                             {row.white.edge.annotation?.comment && (
                               <span className="min-w-0 truncate text-2xs font-normal opacity-70">
-                                {row.white.edge.annotation.comment}
+                                {localizeComment(row.white.edge.annotation.comment, locale)}
                               </span>
                             )}
                           </button>
@@ -658,7 +659,7 @@ export default function InlineStudyDock({
                             )}
                             {row.black.edge.annotation?.comment && (
                               <span className="min-w-0 truncate text-2xs font-normal opacity-70">
-                                {row.black.edge.annotation.comment}
+                                {localizeComment(row.black.edge.annotation.comment, locale)}
                               </span>
                             )}
                           </button>

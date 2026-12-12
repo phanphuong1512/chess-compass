@@ -27,6 +27,7 @@ import {
   Info,
 } from 'lucide-react';
 import { Chess } from 'chess.js';
+import { localizeComment } from '@/lib/chess/library/localize';
 import type {
   Repertoire,
   RepertoireEdge,
@@ -172,7 +173,7 @@ export default function ChessbookBuilderPanel({
   onOpenPgnModal,
   onHoverMove,
 }: ChessbookBuilderPanelProps) {
-  const { t, num } = useI18n();
+  const { t, num, locale } = useI18n();
   const [targetGames, setTargetGames] = useState<number>(50);
   const [userElo, setUserElo] = useState<number>(DEFAULT_USER_ELO);
   const [selectedEloBucketId, setSelectedEloBucketId] = useState<string | null>(null); // null => My Elo
@@ -274,8 +275,8 @@ export default function ChessbookBuilderPanel({
   const [savingComment, setSavingComment] = useState(false);
 
   useEffect(() => {
-    setCommentDraft(activeEdge?.annotation?.comment ?? '');
-  }, [activeEdge]);
+    setCommentDraft(localizeComment(activeEdge?.annotation?.comment, locale) ?? '');
+  }, [activeEdge, locale]);
 
   // Fetch optional live Lichess community stats when token is present (falls back cleanly to built-in book)
   useEffect(() => {

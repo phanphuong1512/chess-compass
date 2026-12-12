@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MASTER_COURSES, loadCoursePgn } from '../libraryCourses';
-import { commentVi, courseText, localizeCoursePgn, TRANSPOSITION_NOTE } from '../library/localize';
+import { commentVi, courseText, localizeComment, localizeCoursePgn, TRANSPOSITION_NOTE } from '../library/localize';
 import { splitPgnIntoChapters, parseChapterTree } from '../pgnParser';
 
 test('every course has a Vietnamese description and summary', () => {
@@ -37,4 +37,20 @@ test('localizing keeps the moves and comment positions, and English is unchanged
 test('a transposition note is translated with or without an idea before it', () => {
   assert.equal(commentVi(TRANSPOSITION_NOTE), 'Chuyển về một thế cờ đã có ở biến khác trong khoá học này.');
   assert.equal(commentVi('Not a known idea.'), null);
+});
+
+test('localizeComment translates stored library notes both ways and preserves custom comments', () => {
+  const enIdea =
+    'The English. White controls d5 from the flank and keeps the centre pawns flexible. Many lines transpose to 1.d4 openings; the course follows them where master practice goes.';
+  const viIdea = localizeComment(enIdea, 'vi');
+  assert.ok(viIdea && viIdea !== enIdea);
+  assert.equal(localizeComment(viIdea, 'en'), enIdea);
+
+  const enWithTranspose = `${enIdea} ${TRANSPOSITION_NOTE}`;
+  const viWithTranspose = localizeComment(enWithTranspose, 'vi');
+  assert.ok(viWithTranspose && viWithTranspose !== enWithTranspose);
+  assert.equal(localizeComment(viWithTranspose, 'en'), enWithTranspose);
+
+  assert.equal(localizeComment('My custom move note', 'vi'), 'My custom move note');
+  assert.equal(localizeComment(undefined, 'vi'), undefined);
 });

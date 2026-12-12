@@ -7,6 +7,7 @@ const TRANSPOSITION_NOTE_VI = 'Chuyển về một thế cờ đã có ở biế
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 const IDEAS = new Map(Object.entries(IDEA_VI).map(([en, vi]) => [norm(en), vi]));
+const IDEAS_EN = new Map(Object.entries(IDEA_VI).map(([en, vi]) => [norm(vi), en]));
 
 /** A course's description and summary in the given language (English when there is no translation). */
 export function courseText(
@@ -28,6 +29,29 @@ export function commentVi(comment: string): string | null {
   const head = text ? IDEAS.get(text) : '';
   if (head === undefined) return null;
   return [head, tail].filter(Boolean).join(' ');
+}
+
+/** One PGN comment in English, or null when part of it is not a translated library note. */
+export function commentEn(comment: string): string | null {
+  let text = norm(comment);
+  let tail = '';
+  if (text.endsWith(TRANSPOSITION_NOTE_VI)) {
+    text = text.slice(0, -TRANSPOSITION_NOTE_VI.length).trim();
+    tail = TRANSPOSITION_NOTE;
+  }
+  const head = text ? IDEAS_EN.get(text) : '';
+  if (head === undefined) return null;
+  return [head, tail].filter(Boolean).join(' ');
+}
+
+/**
+ * Translates a stored library idea comment at render time to the active UI locale (`vi` or `en`),
+ * leaving user-written notes unchanged.
+ */
+export function localizeComment(comment: string | null | undefined, locale: Locale): string | undefined {
+  if (!comment) return undefined;
+  const translated = locale === 'vi' ? commentVi(comment) : commentEn(comment);
+  return translated ?? comment;
 }
 
 /**
