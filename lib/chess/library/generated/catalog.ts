@@ -11,53 +11,55 @@ import c7 from './course_caro_kann.json';
 import c8 from './course_caro_kann_gambits.json';
 import c9 from './course_catalan.json';
 import c10 from './course_danish_gambit.json';
-import c11 from './course_dutch.json';
-import c12 from './course_e4_e5_black.json';
-import c13 from './course_elephant_gambit.json';
-import c14 from './course_english.json';
-import c15 from './course_englund_gambit.json';
-import c16 from './course_french.json';
-import c17 from './course_grand_prix.json';
-import c18 from './course_grunfeld.json';
-import c19 from './course_halloween_gambit.json';
-import c20 from './course_italian.json';
-import c21 from './course_jobava_london.json';
-import c22 from './course_kings_gambit.json';
-import c23 from './course_kings_indian.json';
-import c24 from './course_london.json';
-import c25 from './course_modern.json';
-import c26 from './course_nimzo_indian.json';
-import c27 from './course_nimzo_larsen.json';
-import c28 from './course_nimzowitsch_defence.json';
-import c29 from './course_open_sicilian.json';
-import c30 from './course_petrov.json';
-import c31 from './course_philidor.json';
-import c32 from './course_pirc.json';
-import c33 from './course_qga.json';
-import c34 from './course_qgd.json';
-import c35 from './course_qid.json';
-import c36 from './course_queens_gambit.json';
-import c37 from './course_reti.json';
-import c38 from './course_rossolimo.json';
-import c39 from './course_ruy_lopez.json';
-import c40 from './course_scandinavian.json';
-import c41 from './course_scotch.json';
-import c42 from './course_semi_slav.json';
-import c43 from './course_sicilian_classical.json';
-import c44 from './course_slav.json';
-import c45 from './course_smith_morra.json';
-import c46 from './course_stafford_gambit.json';
-import c47 from './course_taimanov.json';
-import c48 from './course_trompowsky.json';
-import c49 from './course_two_knights.json';
-import c50 from './course_vienna.json';
-import c51 from './course_vs_caro_kann.json';
-import c52 from './course_vs_english_reti.json';
-import c53 from './course_vs_french.json';
-import c54 from './course_vs_kid_grunfeld.json';
-import c55 from './course_vs_scandi_alekhine_pirc.json';
+import c11 from './course_dragon.json';
+import c12 from './course_dutch.json';
+import c13 from './course_e4_e5_black.json';
+import c14 from './course_elephant_gambit.json';
+import c15 from './course_english.json';
+import c16 from './course_englund_gambit.json';
+import c17 from './course_french.json';
+import c18 from './course_grand_prix.json';
+import c19 from './course_grunfeld.json';
+import c20 from './course_halloween_gambit.json';
+import c21 from './course_italian.json';
+import c22 from './course_jobava_london.json';
+import c23 from './course_kings_gambit.json';
+import c24 from './course_kings_indian.json';
+import c25 from './course_london.json';
+import c26 from './course_modern.json';
+import c27 from './course_najdorf.json';
+import c28 from './course_nimzo_indian.json';
+import c29 from './course_nimzo_larsen.json';
+import c30 from './course_nimzowitsch_defence.json';
+import c31 from './course_open_sicilian.json';
+import c32 from './course_petrov.json';
+import c33 from './course_philidor.json';
+import c34 from './course_pirc.json';
+import c35 from './course_qga.json';
+import c36 from './course_qgd.json';
+import c37 from './course_qid.json';
+import c38 from './course_queens_gambit.json';
+import c39 from './course_reti.json';
+import c40 from './course_rossolimo.json';
+import c41 from './course_ruy_lopez.json';
+import c42 from './course_scandinavian.json';
+import c43 from './course_scotch.json';
+import c44 from './course_semi_slav.json';
+import c45 from './course_sicilian_classical.json';
+import c46 from './course_slav.json';
+import c47 from './course_smith_morra.json';
+import c48 from './course_stafford_gambit.json';
+import c49 from './course_taimanov.json';
+import c50 from './course_trompowsky.json';
+import c51 from './course_two_knights.json';
+import c52 from './course_vienna.json';
+import c53 from './course_vs_caro_kann.json';
+import c54 from './course_vs_english_reti.json';
+import c55 from './course_vs_french.json';
+import c56 from './course_vs_kid_grunfeld.json';
+import c57 from './course_vs_scandi_alekhine_pirc.json';
 
-export const LIBRARY_CATALOG: LibraryCatalogEntry[] = [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50, c51, c52, c53, c54, c55] as LibraryCatalogEntry[];
+export const LIBRARY_CATALOG: LibraryCatalogEntry[] = [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50, c51, c52, c53, c54, c55, c56, c57] as LibraryCatalogEntry[];
 
 export const LIBRARY_LOADERS: Record<string, () => Promise<string>> = {
   "course_accelerated_dragon": () => import('./course_accelerated_dragon').then((m) => m.default),
@@ -71,6 +73,7 @@ export const LIBRARY_LOADERS: Record<string, () => Promise<string>> = {
   "course_caro_kann_gambits": () => import('./course_caro_kann_gambits').then((m) => m.default),
   "course_catalan": () => import('./course_catalan').then((m) => m.default),
   "course_danish_gambit": () => import('./course_danish_gambit').then((m) => m.default),
+  "course_dragon": () => import('./course_dragon').then((m) => m.default),
   "course_dutch": () => import('./course_dutch').then((m) => m.default),
   "course_e4_e5_black": () => import('./course_e4_e5_black').then((m) => m.default),
   "course_elephant_gambit": () => import('./course_elephant_gambit').then((m) => m.default),
@@ -86,6 +89,7 @@ export const LIBRARY_LOADERS: Record<string, () => Promise<string>> = {
   "course_kings_indian": () => import('./course_kings_indian').then((m) => m.default),
   "course_london": () => import('./course_london').then((m) => m.default),
   "course_modern": () => import('./course_modern').then((m) => m.default),
+  "course_najdorf": () => import('./course_najdorf').then((m) => m.default),
   "course_nimzo_indian": () => import('./course_nimzo_indian').then((m) => m.default),
   "course_nimzo_larsen": () => import('./course_nimzo_larsen').then((m) => m.default),
   "course_nimzowitsch_defence": () => import('./course_nimzowitsch_defence').then((m) => m.default),

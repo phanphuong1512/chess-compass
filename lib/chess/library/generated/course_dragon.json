@@ -1,0 +1,37 @@
+{
+  "id": "course_dragon",
+  "title": "Sicilian Dragon",
+  "color": "black",
+  "moves": "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6",
+  "firstMoves": [
+    "e4",
+    "c5",
+    "Nf3",
+    "d6",
+    "d4",
+    "cxd4",
+    "Nxd4",
+    "Nf6",
+    "Nc3",
+    "g6"
+  ],
+  "description": "...g6 and ...Bg7 aim the bishop down the long diagonal: sharp, opposite-side attacks.",
+  "summary": "The bishop on g7 and the half-open c-file are Black's weapons. Against the Yugoslav Attack (Be3, f3, Qd2, O-O-O) you castle and race with ...Rc8, ...Ne5-c4 and the exchange sacrifice on c3. Against quieter set-ups with Be2 or Bc4 you develop normally and play ...d5 when it is safe.",
+  "lines": 42,
+  "positions": 103,
+  "maxDepth": 13,
+  "coverage": 81.9,
+  "masterGames": 20638,
+  "ideas": 2,
+  "chapters": [
+    {
+      "name": "Sicilian Defense: Dragon Variation",
+      "lines": 36
+    },
+    {
+      "name": "Other lines",
+      "lines": 6
+    }
+  ],
+  "systems": []
+}
