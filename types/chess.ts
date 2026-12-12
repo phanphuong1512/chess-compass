@@ -205,21 +205,6 @@ export interface DeviationReport {
   chapterName?: string | null;
 }
 
-export interface GameDeviationSummary {
-  worst: DeviationEventType;
-  worstCategory: DeviationEngineCategory | null;
-  count: number;
-  primary: {
-    courseId: string;
-    courseName: string;
-    chapterName: string | null;
-  } | null;
-  otherCourseNames: string[];
-  worstDeviation: DeviationReport | null;
-  worstDrillable: DeviationReport | null;
-  hasDrilled: boolean;
-}
-
 // Game from Lichess/Chess.com
 export interface ImportedGame {
   id: string;
