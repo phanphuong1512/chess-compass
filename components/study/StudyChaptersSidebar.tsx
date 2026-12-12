@@ -138,6 +138,7 @@ export default function StudyChaptersSidebar({
             onClick={onCollapse}
             className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer shrink-0"
             title={t('Collapse chapters panel')}
+            aria-label={t('Collapse chapters panel')}
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>

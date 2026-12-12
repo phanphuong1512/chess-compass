@@ -2114,6 +2114,21 @@ export default function StudyWorkspace() {
                   </div>
                 )}
 
+                {/* Collapsed chapters: a thin rail whose button sits where the collapse button was. */}
+                {!isMobile && !chaptersOpen && (
+                  <div className="hidden lg:flex h-full w-11 shrink-0 flex-col items-center border-r border-fg/[0.08] bg-surface pt-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setChaptersOpen(true)}
+                      className="p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer"
+                      title={t('Expand chapters panel')}
+                      aria-label={t('Expand chapters panel')}
+                    >
+                      <PanelLeftOpen className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+
                 {/* Pane 2 & 3 (Center): Board + EvalBar + Floating Action Icons + Bottom Reading/Graph Dock */}
                 <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
                   <div className="flex-1 flex flex-col items-center justify-start p-2.5 sm:p-4 overflow-y-auto min-h-0">

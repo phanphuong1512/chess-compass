@@ -2014,6 +2014,7 @@ export const vi: Record<string, string> = {
   "YOU": "BẠN",
   "Day streak": "Chuỗi ngày",
   "Collapse chapters panel": "Thu gọn bảng chương",
+  "Expand chapters panel": "Mở bảng chương",
   "Chapter": "Chương",
   "Add": "Thêm",
   "Remove bookmark": "Xoá đánh dấu",
