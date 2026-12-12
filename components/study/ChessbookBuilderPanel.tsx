@@ -131,7 +131,7 @@ function formatCompactGames(n: number): string {
   return `${Math.round(n / 1000)}k`;
 }
 
-function HeuristicBadgePill({ badgeId }: { badgeId: ChessFlareBadgeId | null }) {
+function HeuristicBadgePill({ badgeId, inline = false }: { badgeId: ChessFlareBadgeId | null; inline?: boolean }) {
   const { t } = useI18n();
   if (!badgeId) return null;
   const meta = HEURISTIC_BADGE_META[badgeId];
@@ -139,14 +139,15 @@ function HeuristicBadgePill({ badgeId }: { badgeId: ChessFlareBadgeId | null }) 
   return (
     <span
       title={t(meta.description)}
-      className="inline-flex items-center gap-1 rounded-full px-1.5 py-[1px] text-2xs font-bold leading-tight shrink-0"
+      className={`inline-flex min-w-0 items-center gap-1 rounded-full px-1.5 py-[1px] text-2xs font-bold leading-tight ${inline ? '' : 'shrink-0'}`}
       style={{
         color: meta.color,
         backgroundColor: `${meta.color}1F`,
       }}
     >
-      <ClassificationIcon classification={meta.quality} size={11} />
-      <span>{t(meta.label)}</span>
+      {/* Inline beside the move, the move's own icon already shows the quality: label only. */}
+      {!inline && <ClassificationIcon classification={meta.quality} size={11} />}
+      <span className="truncate">{t(meta.label)}</span>
     </span>
   );
 }
@@ -1003,15 +1004,11 @@ export default function ChessbookBuilderPanel({
                       ) : (
                         m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />
                       )}
+                      {m.heuristic.badge && <HeuristicBadgePill badgeId={m.heuristic.badge} inline />}
                     </div>
                     <p className="text-2xs text-fg-2 truncate leading-tight">
                       {m.ecoCode && m.openingLabel ? `${m.ecoCode} · ${m.openingLabel}` : openingOrInsight}
                     </p>
-                    {m.heuristic.badge && (
-                      <div className="pt-0.5">
-                        <HeuristicBadgePill badgeId={m.heuristic.badge} />
-                      </div>
-                    )}
                   </div>
 
                   {/* Col 2: Games % + compact count + bar */}
@@ -1117,6 +1114,7 @@ export default function ChessbookBuilderPanel({
                     ) : (
                       m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />
                     )}
+                    {m.heuristic.badge && <HeuristicBadgePill badgeId={m.heuristic.badge} inline />}
                     {m.isSavedInRepertoire && m.savedEdge && (
                       <div className="ml-auto flex items-center gap-0.5 shrink-0">
                         {!m.isMainLineInRepertoire && (
@@ -1149,11 +1147,6 @@ export default function ChessbookBuilderPanel({
                   <p className="text-2xs text-fg-2 truncate leading-tight">
                     {m.ecoCode && m.openingLabel ? `${m.ecoCode} · ${m.openingLabel}` : openingOrInsight}
                   </p>
-                  {m.heuristic.badge && (
-                    <div className="pt-0.5">
-                      <HeuristicBadgePill badgeId={m.heuristic.badge} />
-                    </div>
-                  )}
                 </div>
 
                 {/* Col 2: Played % */}
