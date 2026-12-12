@@ -267,8 +267,8 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
           />
 
           <FilterMenu
-            label={t('Opening type')}
-            allLabel={t('All opening types')}
+            label={t('Structure')}
+            allLabel={t('All structures')}
             clearLabel={t('Clear filter')}
             value={group}
             onChange={setGroup}
