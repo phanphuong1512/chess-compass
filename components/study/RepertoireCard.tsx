@@ -26,7 +26,7 @@ export interface RepertoireCardStats {
   levels?: number[];
 }
 
-function VerticalLevelBar({
+function LevelProgressBar({
   percent,
   levels,
   totalLines,
@@ -47,29 +47,29 @@ function VerticalLevelBar({
 
   return (
     <div
-      className="flex w-8 shrink-0 flex-col items-center justify-between self-stretch py-0.5"
+      className="flex items-center gap-2"
       title={tooltip}
       aria-hidden="true"
     >
-      <span className="text-[11px] font-semibold leading-none text-fg-2 tabular-nums">
-        {percent}%
-      </span>
-      <div className="mt-1.5 flex w-2 flex-1 flex-col justify-end overflow-hidden rounded-full bg-fg/10">
+      <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
         {nonZero.length > 0 ? (
           nonZero.map((seg) => (
             <span
               key={seg.level}
-              className={`w-full ${seg.color} transition-all duration-500`}
-              style={{ height: `${(seg.count / totalLines) * 100}%`, minHeight: 2 }}
+              className={`h-full ${seg.color} transition-all duration-500`}
+              style={{ width: `${(seg.count / totalLines) * 100}%`, minWidth: 3 }}
             />
           ))
         ) : percent > 0 ? (
           <span
-            className="w-full bg-win transition-all duration-500"
-            style={{ height: `${percent}%`, minHeight: 2 }}
+            className="h-full bg-win transition-all duration-500"
+            style={{ width: `${percent}%`, minWidth: 3 }}
           />
         ) : null}
       </div>
+      <span className="shrink-0 text-[11px] font-semibold leading-none text-fg-2 tabular-nums">
+        {percent}%
+      </span>
     </div>
   );
 }
@@ -136,6 +136,8 @@ export default function RepertoireCard({
           </dl>
         </div>
 
+        <LevelProgressBar percent={stats.progressPercent} levels={stats.levels} totalLines={stats.totalLines} />
+
         {(toLearn > 0 || stats.dueCount > 0) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {toLearn > 0 && (
@@ -153,10 +155,7 @@ export default function RepertoireCard({
         )}
       </div>
 
-      <div className="flex shrink-0 items-stretch gap-1">
-        <VerticalLevelBar percent={stats.progressPercent} levels={stats.levels} totalLines={stats.totalLines} />
-
-        <div className="relative z-10 flex flex-col items-center justify-between self-stretch">
+      <div className="relative z-10 flex shrink-0 flex-col items-center justify-between self-stretch">
           <div ref={menu.rootRef} className="relative">
             <button
               type="button"
@@ -230,7 +229,6 @@ export default function RepertoireCard({
           >
             <GripVertical className="h-4 w-4" aria-hidden="true" />
           </button>
-        </div>
       </div>
     </article>
   );
