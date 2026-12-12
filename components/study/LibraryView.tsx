@@ -334,7 +334,8 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
 
       {hasActiveFilter ? (
         matches.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          // From sm up, the same tile width as the rows of the unfiltered view, so filtering never resizes the cards.
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,196px)]">
             {matches.map((c) => (
               <CourseTile key={c.id} course={c} imported={imported.has(c.id)} onOpen={onOpen} />
             ))}
@@ -446,11 +447,6 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
     <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-ink/50">
       <div className="pointer-events-none relative overflow-hidden rounded-lg bg-sunken">
         <MiniBoard fluid fen={fen} orientation={course.color} lastMove={lastMove} size={176} label={t('Position after {moves}', { moves: course.moves })} />
-        {imported && (
-          <span className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-win text-surface ring-2 ring-surface" title={t('In your repertoires')}>
-            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label={t('In your repertoires')} />
-          </span>
-        )}
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-2">
         <SideBadge color={course.color} />
@@ -469,9 +465,16 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
         </button>
       </h3>
       <p className="mt-0.5 truncate text-xs tabular-nums text-fg-3">{course.moves}</p>
-      <p className="mt-auto pt-2 text-xs tabular-nums text-fg-2">
-        {tp(course.chapters.length, '{n} chapter', '{n} chapters')} · {tp(course.lines, '{n} line', '{n} lines')}
-      </p>
+      <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+        <p className="text-xs tabular-nums text-fg-2">
+          {tp(course.chapters.length, '{n} chapter', '{n} chapters')} · {tp(course.lines, '{n} line', '{n} lines')}
+        </p>
+        {imported && (
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-win text-surface" title={t('In your repertoires')}>
+            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label={t('In your repertoires')} />
+          </span>
+        )}
+      </div>
     </article>
   );
 }
