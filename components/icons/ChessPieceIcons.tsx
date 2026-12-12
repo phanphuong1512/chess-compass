@@ -245,7 +245,7 @@ export function TurnIndicatorBadge({
   const isWhite = turn === 'white';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold ${
         isWhite
           ? 'bg-fg/10 text-fg border border-fg/20'
           : 'bg-surface/80 text-fg border border-fg/10'

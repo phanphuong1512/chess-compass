@@ -255,7 +255,6 @@ export default function PuzzlesView({ source, onSolved }: { source?: PuzzleSourc
             <div className="grid gap-5 lg:grid-cols-[minmax(0,min(44rem,calc(100dvh-8.5rem)))_20rem]">
               <div className="min-w-0">
                 <ChessBoard
-                  align="end"
                   fitViewport={PAGE_BOTTOM}
                   maxSize={704}
                   fen={fen}

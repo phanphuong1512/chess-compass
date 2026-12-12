@@ -71,6 +71,8 @@ interface ChessBoardProps {
   resizable?: boolean;
   /** Largest size before the user resizes it. Default 640. */
   maxSize?: number;
+  /** The size the user dragged the board to (null when it follows its column), so a parent can centre the board with its side bars. */
+  onChosenSize?: (size: number | null) => void;
   /** Keep the board inside the window, leaving this many pixels below it. */
   fitViewport?: number;
   /** Where a board smaller than its column sits. 'start' keeps it against an eval bar; 'end' is centred on phones and against the right edge from lg up. */
@@ -103,6 +105,7 @@ export default function ChessBoard({
   maxSize = BOARD_DEFAULT_MAX,
   fitViewport,
   align = 'center',
+  onChosenSize,
 }: ChessBoardProps) {
   const { t } = useI18n();
   const [boardPrefs] = useBoardPrefs();
@@ -153,6 +156,11 @@ export default function ChessBoard({
   useEffect(() => {
     if (size) groundRef.current?.redrawAll();
   }, [size]);
+
+  const reportedSize = resizable && chosen !== null && size ? size : null;
+  useEffect(() => {
+    onChosenSize?.(reportedSize);
+  }, [reportedSize, onChosenSize]);
 
   const saveChosen = (next: number | null) => {
     setChosen(next);
@@ -453,7 +461,7 @@ export default function ChessBoard({
       onTouchStartCapture={() => groundRef.current?.state.dom.bounds.clear()}
     >
     <div
-      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} group/board select-none overflow-hidden transition-opacity duration-200 ${
+      className={`relative ${align === 'center' ? 'mx-auto' : align === 'end' ? 'mx-auto lg:mr-0' : ''} group/board select-none transition-opacity duration-200 ${
         size ? '' : 'aspect-square w-full'
       } ${dimmed ? 'opacity-80' : ''}`}
       style={size ? { width: size, height: size } : { maxWidth: maxSize }}
@@ -643,17 +651,16 @@ export default function ChessBoard({
           onPointerCancel={onResizeEnd}
           onDoubleClick={() => saveChosen(null)}
           onKeyDown={onResizeKey}
-          className="group absolute bottom-0 right-0 z-40 flex h-7 w-7 cursor-nwse-resize touch-none items-end justify-end p-[3px] focus-visible:outline-offset-[-2px]"
+          className="group absolute -bottom-3.5 -right-3.5 z-40 h-3.5 w-3.5 cursor-nwse-resize touch-none focus-visible:outline-offset-1"
         >
-          {/* A thin corner bracket on the board's own corner: reads as "drag this corner" and covers almost
-              nothing. Faint until the pointer is over the board, full while hovered or dragged. */}
+          {/* Sits just outside the board's bottom-right corner, so it never covers a square at any size:
+              a small corner bracket that reads as "drag this corner". */}
           <svg
-            viewBox="0 0 16 16"
-            className="h-4 w-4 opacity-0 transition-opacity group-hover/board:opacity-70 group-hover:!opacity-100 group-focus-visible:!opacity-100 group-active:!opacity-100"
+            viewBox="0 0 14 14"
+            className="h-3.5 w-3.5 text-fg-3 opacity-50 transition-[opacity,color] group-hover/board:opacity-80 group-hover:!opacity-100 group-hover:text-ink group-focus-visible:!opacity-100 group-active:!opacity-100 group-active:text-ink"
             aria-hidden="true"
           >
-            <path d="M15 4v11H4" fill="none" stroke="rgb(0 0 0 / 0.45)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M15 4v11H4" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2 12.5h10.5V2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
       )}

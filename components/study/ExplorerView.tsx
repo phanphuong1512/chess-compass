@@ -193,6 +193,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const [cursor, setCursor] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [engineOn, setEngineOn] = useState(false);
+  const [boardChosen, setBoardChosen] = useState<number | null>(null);
   const [linesView, setLinesView] = useState<'list' | 'coverage'>('list');
   const [linesTab, setLinesTab] = useState<'lines' | 'courses'>('lines');
   const [source, setSource] = useState<DatabaseSource>('masters');
@@ -373,7 +374,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
       <div className="grid gap-5 lg:grid-cols-[minmax(0,min(36rem,calc(100dvh-18rem)))_minmax(0,1fr)]">
         {/* Board column */}
         <div className="space-y-2 lg:sticky lg:top-4 lg:self-start">
-          <div className="flex gap-2">
+          <div className="mx-auto flex w-full gap-2" style={boardChosen ? { maxWidth: boardChosen + (engineOn ? 24 : 0) } : undefined}>
             {engineOn && (
               <div className="w-4 shrink-0">
                 <EvalBar score={engine.engineScore} orientation={orientation} />
@@ -382,6 +383,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
             <div className="min-w-0 flex-1">
               <ChessBoard
                 align="start"
+                onChosenSize={setBoardChosen}
                 fitViewport={EXPLORER_BELOW_BOARD}
                 fen={fen}
                 orientation={orientation}
