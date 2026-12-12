@@ -104,6 +104,7 @@ export default function InlineStudyDock({
   const [hover, setHover] = useState<{ n: CompactTreeNode; x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ n: CompactTreeNode; x: number; y: number } | null>(null);
   const hoverTimer = useRef<number | null>(null);
+  const lastHoverClosedAt = useRef<number>(0);
   useEffect(() => () => {
     if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
   }, []);
@@ -518,10 +519,16 @@ export default function InlineStudyDock({
                           onMouseEnter={(e) => {
                             const r = e.currentTarget.getBoundingClientRect();
                             if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
-                            hoverTimer.current = window.setTimeout(() => setHover({ n, x: r.right + 6, y: r.top - 4 }), 250);
+                            const next = { n, x: r.right + 6, y: r.top - 4 };
+                            if (Date.now() - lastHoverClosedAt.current < 250) {
+                              setHover(next);
+                              return;
+                            }
+                            hoverTimer.current = window.setTimeout(() => setHover(next), 50);
                           }}
                           onMouseLeave={() => {
                             if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+                            if (hover) lastHoverClosedAt.current = Date.now();
                             setHover(null);
                           }}
                           onContextMenu={(e) => {

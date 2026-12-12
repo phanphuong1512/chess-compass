@@ -10,13 +10,36 @@ import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 
 /** Cloud eval per FEN for this visit; null = Lichess has none. */
 const evalCache = new Map<string, Promise<CloudPv | null>>();
+const resolvedEvalCache = new Map<string, CloudPv | null>();
 function cloudPv(fen: string): Promise<CloudPv | null> {
   let p = evalCache.get(fen);
   if (!p) {
-    p = fetchCloudEval(fen, 1).then((r) => r?.pvs?.[0] ?? null).catch(() => null);
+    p = fetchCloudEval(fen, 1)
+      .then((r) => r?.pvs?.[0] ?? null)
+      .catch(() => null)
+      .then((pv) => {
+        resolvedEvalCache.set(fen, pv);
+        return pv;
+      });
     evalCache.set(fen, p);
   }
   return p;
+}
+
+type EvalView = { text: string; cls: QuickClass | null };
+
+function buildEvalView(before: CloudPv | null, after: CloudPv | null, info: GraphMoveInfo): EvalView | null {
+  if (!after) return null;
+  return { text: formatPv(after), cls: before ? quickClassify(before, after, info.uci, info.isWhite) : null };
+}
+
+function readCachedEval(info: GraphMoveInfo): EvalView | 'loading' | null {
+  if (!resolvedEvalCache.has(info.fenAfter)) return 'loading';
+  const after = resolvedEvalCache.get(info.fenAfter) ?? null;
+  if (!after) return null;
+  if (!resolvedEvalCache.has(info.fenBefore)) return 'loading';
+  const before = resolvedEvalCache.get(info.fenBefore) ?? null;
+  return buildEvalView(before, after, info);
 }
 
 export interface GraphMoveInfo {
@@ -51,19 +74,24 @@ export function GraphMoveHoverCard({ info, anchor }: { info: GraphMoveInfo; anch
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const pos = useClamp(anchor, ref, false);
-  const [ev, setEv] = useState<{ text: string; cls: QuickClass | null } | 'loading' | null>('loading');
+  const [ev, setEv] = useState<EvalView | 'loading' | null>(() => readCachedEval(info));
 
   useEffect(() => {
+    const cached = readCachedEval(info);
+    if (cached !== 'loading') {
+      setEv(cached);
+      return;
+    }
     let alive = true;
     setEv('loading');
     Promise.all([cloudPv(info.fenBefore), cloudPv(info.fenAfter)]).then(([before, after]) => {
       if (!alive) return;
-      if (!after) return setEv(null);
-      setEv({ text: formatPv(after), cls: before ? quickClassify(before, after, info.uci, info.isWhite) : null });
+      setEv(buildEvalView(before, after, info));
     });
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info.fenBefore, info.fenAfter, info.uci, info.isWhite]);
 
   return createPortal(
