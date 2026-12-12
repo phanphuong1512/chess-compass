@@ -14,7 +14,7 @@ import PromoCodesPanel from './PromoCodesPanel';
 import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import { PLAN_META, PLAN_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
 import type { CustomerMetrics } from '@/lib/admin/customers';
-import type { AdminPlanStatus } from '@/lib/admin/presence';
+import { formatActiveDuration, type AdminPlanStatus } from '@/lib/admin/presence';
 import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs';
 import { PLANS, isPlanId } from '@/lib/billing/plans';
 import { Activity, ArrowLeft, LayoutDashboard, MessageSquare, RefreshCw, Users, Wallet, type LucideIcon } from 'lucide-react';
@@ -333,7 +333,7 @@ export default function AdminDashboard({
                   <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-5">
                     {[
                       { label: t('Visitors today'), value: String(c.visitorsToday), sub: <span className="text-fg-3">{t('{n} in the last 7 days', { n: c.visitors7d })}</span> },
-                      { label: t('Regular users'), value: String(c.regularUsers), sub: <span className="text-fg-3">{t('4+ days in the last 14')}</span> },
+                      { label: t('Regular users'), value: String(c.regularUsers), sub: <span className="text-fg-3">{t('~{n} min per visitor (30d)', { n: c.avgMinutesPerVisitor30d })}</span> },
                       { label: t('Paying now'), value: String(c.payingNow), sub: <span className="text-fg-3">{t('of {n} users', { n: data.kpis.totalUsers })}</span> },
                       { label: t('Revenue (30d)'), value: vnd(c.revenue30d), sub: <Delta now={c.revenue30d} prev={c.revenuePrev30d} suffix={t('vs prev 30d')} format={vnd} /> },
                       { label: t('MRR (est.)'), value: vnd(c.mrr), sub: <span className="text-fg-3">{t('Conversion {n}%', { n: c.conversionPct })}</span> },
@@ -360,7 +360,7 @@ export default function AdminDashboard({
                 {c && (
                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                     <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
-                      <SectionHead title={t('Most engaged users')} desc={t('Days with the app open in the last 14 days. Regular = 4+ days.')} />
+                      <SectionHead title={t('Most engaged users')} desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')} />
                       {regulars.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No visits recorded yet.')}</p>
                       ) : (
@@ -370,6 +370,8 @@ export default function AdminDashboard({
                               <th className="py-2 pr-3 font-semibold">{t('User')}</th>
                               <th className="py-2 px-3 font-semibold">{t('Subscription')}</th>
                               <th className="py-2 px-3 font-semibold">{t('Last 14 days')}</th>
+                              <th className="py-2 px-3 text-right font-semibold">{t('Minutes (30d)')}</th>
+                              <th className="py-2 px-3 text-right font-semibold">{t('Total time')}</th>
                               <th className="py-2 pl-3 text-right font-semibold">{t('Reviews')}</th>
                             </tr>
                           </thead>
@@ -394,6 +396,20 @@ export default function AdminDashboard({
                                       </span>
                                       <span className="text-fg">{t('{n}/14 days', { n: r.visitDays14 })}</span>
                                     </span>
+                                  </td>
+                                  <td className="py-2 px-3 text-right text-fg">{r.activeMinutes30}</td>
+                                  <td
+                                    className="whitespace-nowrap py-2 px-3 text-right font-medium text-fg"
+                                    title={
+                                      r.totalVisitDays > 0
+                                        ? t('{minutes} min across {days} days', {
+                                            minutes: r.totalActiveMinutes,
+                                            days: r.totalVisitDays,
+                                          })
+                                        : undefined
+                                    }
+                                  >
+                                    {formatActiveDuration(r.totalActiveSeconds, t)}
                                   </td>
                                   <td className="py-2 pl-3 text-right text-fg">{u?.reviews ?? 0}</td>
                                 </tr>

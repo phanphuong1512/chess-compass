@@ -6,17 +6,20 @@ import type { Translator } from '@/lib/i18n';
 
 /** A signed-in tab records a visit at most this often (on open, or on coming back to the tab). */
 export const VISIT_PING_MS = 30 * 60_000;
-/** A user whose last heartbeat is newer than this counts as online now. */
+/** Kept for the customer view: last seen within this window shows as recently active. */
 export const ONLINE_WINDOW_MS = 3 * 60_000;
-/** A gap longer than this between two heartbeats starts a new visit and adds no time. */
-export const MAX_COUNTED_GAP_MS = 2.5 * 60_000;
+/** The browser counts active time only while the tab is visible and used within this window. */
+export const ACTIVE_IDLE_MS = 5 * 60_000;
+/** One ping can add at most this much time (a tab cannot report a whole day of use at once). */
+export const MAX_REPORTED_SECONDS = 6 * 3600;
 /** Days with an open tab in the last 14 days that make a user "regular". */
 export const REGULAR_MIN_DAYS_14 = 4;
 
-/** Seconds of use to add for a heartbeat that follows the previous one after `gapMs`. */
-export function secondsToAdd(gapMs: number): number {
-  if (!Number.isFinite(gapMs) || gapMs <= 0 || gapMs > MAX_COUNTED_GAP_MS) return 0;
-  return Math.round(gapMs / 1000);
+/** Active seconds a ping may add: a whole number in [0, MAX_REPORTED_SECONDS]; anything else counts 0. */
+export function clampReportedSeconds(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number.NaN;
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(Math.round(n), MAX_REPORTED_SECONDS);
 }
 
 export type UsageLevel = 'regular' | 'occasional' | 'idle';

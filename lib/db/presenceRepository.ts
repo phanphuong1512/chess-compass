@@ -1,25 +1,16 @@
 import type { D1DatabaseLike } from './d1';
 import { dayKey } from '@/lib/admin/metrics';
-import { secondsToAdd } from '@/lib/admin/presence';
+import { clampReportedSeconds } from '@/lib/admin/presence';
 
 /**
- * Records one heartbeat from an open tab: users.last_seen_at and today's visit row (UTC+7).
- * Scoped to the signed-in user; stores no page or content.
+ * Records one visit ping: users.last_seen_at and today's visit row (UTC+7), adding the active
+ * seconds the browser counted since its last ping. Scoped to the signed-in user; stores no page
+ * or content. Two writes, no read.
  */
-export async function recordPresence(db: D1DatabaseLike, userId: string, now = Date.now()): Promise<void> {
+export async function recordPresence(db: D1DatabaseLike, userId: string, now = Date.now(), reportedSeconds: unknown = 0): Promise<void> {
   if (!userId) throw new Error('userId required');
   const day = dayKey(now);
-  const row = await db
-    .prepare(
-      `SELECT u.last_seen_at AS user_last_seen, v.last_at AS day_last_at
-       FROM users u
-       LEFT JOIN user_visit_days v ON v.user_id = u.id AND v.day = ?
-       WHERE u.id = ?`
-    )
-    .bind(day, userId)
-    .first<{ user_last_seen: number | null; day_last_at: number | null }>();
-  const prevAt = Math.max(Number(row?.day_last_at ?? 0), Number(row?.user_last_seen ?? 0));
-  const add = prevAt > 0 ? secondsToAdd(now - prevAt) : 0;
+  const add = clampReportedSeconds(reportedSeconds);
   await db.batch([
     db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').bind(now, userId),
     db
