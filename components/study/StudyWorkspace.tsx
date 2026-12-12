@@ -2195,6 +2195,56 @@ export default function StudyWorkspace() {
                         )}
                       </div>
 
+                      {/* Arrow Layer Options Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1 text-2xs">
+                        {/* One row always: chips shrink their padding and the row scrolls sideways only if the board is very narrow. */}
+                        <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+                          <span className="mr-0.5 shrink-0 text-fg-3" title={t('Board arrows')} aria-label={t('Board arrows')}>
+                            <MoveUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                          {([
+                            { key: 'showRepertoire', label: t('In repertoire'), dot: 'bg-win', needsEngine: false },
+                            { key: 'showMostPopular', label: t('Popular'), dot: 'bg-warn', needsEngine: true },
+                            { key: 'showBestWinRate', label: t('Wins most'), dot: 'bg-[#A855F7]', needsEngine: true },
+                            { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]', needsEngine: true },
+                          ] as const).map((item) => {
+                            const active = arrowOptions[item.key];
+                            const gatedOff = item.needsEngine && !liveEngine.settings.enabled;
+                            return (
+                              <button
+                                key={item.key}
+                                type="button"
+                                aria-pressed={active}
+                                title={
+                                  gatedOff
+                                    ? t('Turn on Engine to show community database and engine arrows')
+                                    : undefined
+                                }
+                                onClick={() => toggleArrowOption(item.key)}
+                                aria-label={t('Arrows:') + ' ' + item.label}
+                                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                                  active
+                                    ? 'border-line-strong bg-surface text-fg'
+                                    : 'border-transparent bg-sunken/70 text-fg-3 hover:text-fg-2'
+                                } ${gatedOff ? 'opacity-50' : ''}`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${active ? item.dot : 'bg-fg-3/50'}`} />
+                                <span>{item.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {isMobile && !liveEngine.settings.enabled && (
+                          <button
+                            type="button"
+                            onClick={() => liveEngine.updateSettings({ enabled: true })}
+                            className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-0.5 text-2xs font-medium text-fg-2 hover:text-ink cursor-pointer"
+                          >
+                            <span>{t('Mobile lite · Enable engine')}</span>
+                          </button>
+                        )}
+                      </div>
                       {/* EvalBar + ChessBoard + ChessFlare Vertical Floating Board Controls */}
                       <div className="flex items-stretch gap-2 min-w-0">
                         <div className="w-5 sm:w-6 shrink-0 rounded-lg overflow-hidden bg-fg/5 border border-fg/10">
@@ -2290,56 +2340,6 @@ export default function StudyWorkspace() {
                         </div>
                       </div>
 
-                      {/* Arrow Layer Options Bar */}
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1 pt-0.5 text-2xs">
-                        {/* One row always: chips shrink their padding and the row scrolls sideways only if the board is very narrow. */}
-                        <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-                          <span className="mr-0.5 shrink-0 text-fg-3" title={t('Board arrows')} aria-label={t('Board arrows')}>
-                            <MoveUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-                          {([
-                            { key: 'showRepertoire', label: t('In repertoire'), dot: 'bg-win', needsEngine: false },
-                            { key: 'showMostPopular', label: t('Popular'), dot: 'bg-warn', needsEngine: true },
-                            { key: 'showBestWinRate', label: t('Wins most'), dot: 'bg-[#A855F7]', needsEngine: true },
-                            { key: 'showEngine', label: t('Engine'), dot: 'bg-[#3B82F6]', needsEngine: true },
-                          ] as const).map((item) => {
-                            const active = arrowOptions[item.key];
-                            const gatedOff = item.needsEngine && !liveEngine.settings.enabled;
-                            return (
-                              <button
-                                key={item.key}
-                                type="button"
-                                aria-pressed={active}
-                                title={
-                                  gatedOff
-                                    ? t('Turn on Engine to show community database and engine arrows')
-                                    : undefined
-                                }
-                                onClick={() => toggleArrowOption(item.key)}
-                                aria-label={t('Arrows:') + ' ' + item.label}
-                                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 font-medium transition-colors cursor-pointer ${
-                                  active
-                                    ? 'border-line-strong bg-surface text-fg'
-                                    : 'border-transparent bg-sunken/70 text-fg-3 hover:text-fg-2'
-                                } ${gatedOff ? 'opacity-50' : ''}`}
-                              >
-                                <span className={`h-1.5 w-1.5 rounded-full ${active ? item.dot : 'bg-fg-3/50'}`} />
-                                <span>{item.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {isMobile && !liveEngine.settings.enabled && (
-                          <button
-                            type="button"
-                            onClick={() => liveEngine.updateSettings({ enabled: true })}
-                            className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-0.5 text-2xs font-medium text-fg-2 hover:text-ink cursor-pointer"
-                          >
-                            <span>{t('Mobile lite · Enable engine')}</span>
-                          </button>
-                        )}
-                      </div>
                     </div>
                     </div>
                   </div>
