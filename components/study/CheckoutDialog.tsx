@@ -215,7 +215,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
       className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto sm:items-center bg-scrim p-4 backdrop-blur-sm"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby="checkout-title" className="relative w-full max-w-[46rem] overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="checkout-title" className="relative w-full max-w-[48rem] overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-2xl">
         <div className="flex items-start gap-3 border-b border-line px-5 py-4 sm:gap-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{t('Pay by bank transfer')}</p>
@@ -260,17 +260,17 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
           )}
 
           {phase.kind === 'open' && (
-            <div className="grid gap-5 sm:grid-cols-[15.5rem_minmax(0,1fr)] sm:gap-6">
+            <div className="grid gap-6 sm:grid-cols-[18.5rem_minmax(0,1fr)] sm:items-center sm:gap-7">
               {/* Left: the QR and how long it stays valid. Right: discount code, then manual transfer details. */}
-              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-canvas p-4">
+              <div className="flex flex-col items-center justify-center gap-3">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                   <ScanLine size={14} className="text-fg-3" aria-hidden="true" />
                   {t('Scan the QR code with your banking app')}
                 </p>
                 {/* QR codes need a light, quiet background to scan in both themes. */}
-                <div className="rounded-xl bg-white p-2.5">
+                <div className="w-full max-w-[296px] overflow-hidden rounded-2xl bg-white p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={200} height={200} className="block h-[200px] w-[200px]" />
+                  <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={280} height={280} className="block aspect-square h-auto w-full" />
                 </div>
                 <p className="text-center text-2xs leading-relaxed text-fg-3">{t('The amount and transfer note fill in by themselves.')}</p>
                 <p
