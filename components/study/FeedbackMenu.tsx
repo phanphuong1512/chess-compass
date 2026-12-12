@@ -8,6 +8,14 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { FEEDBACK_MAX_LENGTH, FEEDBACK_MIN_LENGTH, type FeedbackCategory } from '@/lib/feedback/validate';
 import { tk } from '@/lib/i18n';
 
+const OPEN_FEEDBACK_EVENT = 'cc:open-feedback';
+
+export function openFeedbackDialog() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT));
+  }
+}
+
 const SUBJECTS: Array<{ value: FeedbackCategory; label: string }> = [
   { value: 'bug', label: tk('Bug report') },
   { value: 'idea', label: tk('Feature request') },
@@ -36,6 +44,12 @@ export default function FeedbackMenu() {
     setOpen(false);
     setSubjectOpen(false);
     requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
+
+  React.useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
   }, []);
 
   React.useEffect(() => {

@@ -20,11 +20,13 @@ import {
   SignOut,
   Crosshair,
   Crown,
+  ChatCircleText,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/auth/useAuth';
 import { studyTabToPath, type StudyNavTab } from '@/lib/navigation/routes';
 import SettingsMenu, { LanguageRow, ThemeSwitchRow } from './SettingsMenu';
 import { GoogleSignInButton } from './AuthGate';
+import { openFeedbackDialog } from './FeedbackMenu';
 import { usePopover } from './usePopover';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
@@ -199,6 +201,19 @@ export default function StudySidebar({
                 </Link>
                 <ThemeSwitchRow />
                 <LanguageRow />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    onCloseMobile?.();
+                    openFeedbackDialog();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
+                >
+                  <ChatCircleText size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  {t('Feedback')}
+                </button>
                 <div className="my-1 border-t border-line" />
                 <button
                   type="button"
