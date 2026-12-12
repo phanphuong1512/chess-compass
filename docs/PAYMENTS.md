@@ -44,6 +44,7 @@ Defined once in `lib/billing/plans.ts`; the pricing page reads them from `GET /a
 | Plan id | Launch price | List price | Premium added |
 |---|---|---|---|
 | `premium_1m` | 18.000đ | 59.000đ | 30 days |
+| `premium_3m` | 79.000đ | 129.000đ | 90 days |
 | `premium_6m` | 99.000đ (6 for 5) | 999.000đ | 180 days |
 | `premium_12m` | 199.000đ (12 for 10) | 1.999.000đ | 365 days |
 | `premium_lifetime` | 299.000đ | 4.990.000đ | for good |

@@ -6,7 +6,7 @@ import { tk } from '@/lib/i18n';
  * GET /api/payments/plans. Amounts are whole VND. Strings are i18n keys, translated where shown.
  */
 
-export type PlanId = 'premium_1m' | 'premium_6m' | 'premium_12m' | 'premium_lifetime';
+export type PlanId = 'premium_1m' | 'premium_3m' | 'premium_6m' | 'premium_12m' | 'premium_lifetime';
 
 export interface Plan {
   id: PlanId;
@@ -29,13 +29,15 @@ export interface Plan {
 export const LIFETIME_EXPIRES_AT = Date.UTC(9999, 11, 31);
 
 /**
- * Owner (2026-12-12): launch prices 29k / 129k / 229k / 599k for the first LAUNCH_SLOTS buyers;
- * list prices 49k / 199k / 349k / 899k, charged after that. Lifetime is about 2.5 years of the yearly plan.
+ * Owner (2026-12-12): launch prices 29k / 79k / 129k / 229k / 599k for the first LAUNCH_SLOTS buyers;
+ * list prices 49k / 129k / 199k / 349k / 899k, charged after that. The 3-month plan sits between 1 and 6
+ * months per month (≈26k launch, ≈43k list). Lifetime is about 2.5 years of the yearly plan.
  */
 export const MONTHLY_PRICE = 29_000;
 
 export const PLANS: Readonly<Record<PlanId, Plan>> = {
   premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 29_000, listAmount: 49_000, durationDays: 30, months: 1 },
+  premium_3m: { id: 'premium_3m', name: tk('Premium · 3 months'), amount: 79_000, listAmount: 129_000, durationDays: 90, months: 3 },
   premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: 129_000, listAmount: 199_000, durationDays: 180, months: 6 },
   premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: 229_000, listAmount: 349_000, durationDays: 365, months: 12 },
   premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 599_000, listAmount: 899_000, durationDays: null, months: null },

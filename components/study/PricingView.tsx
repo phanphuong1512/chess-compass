@@ -34,6 +34,7 @@ import CheckoutDialog from './CheckoutDialog';
 
 const PERIOD_LABEL: Record<PlanId, string> = {
   premium_1m: tk('Monthly'),
+  premium_3m: tk('3 months'),
   premium_6m: tk('6 months'),
   premium_12m: tk('12 months'),
   premium_lifetime: tk('Lifetime'),
@@ -83,6 +84,7 @@ const LIFETIME_TONE: Tone = { tile: 'bg-warn/15 text-warn', eyebrow: 'text-warn'
 const ROWS: Array<{ id: PlanId | 'free'; Icon: LucideIcon; title: string; eyebrow: string; tone: Tone; featured?: boolean }> = [
   { id: 'free', Icon: Rocket, title: tk('Free'), eyebrow: tk('Basic'), tone: FREE_TONE },
   { id: 'premium_1m', Icon: Zap, title: tk('1 month'), eyebrow: tk('Premium'), tone: PREMIUM_TONE },
+  { id: 'premium_3m', Icon: Zap, title: tk('3 months'), eyebrow: tk('Premium'), tone: PREMIUM_TONE },
   { id: 'premium_6m', Icon: Zap, title: tk('6 months'), eyebrow: tk('Premium'), tone: PREMIUM_TONE },
   { id: 'premium_12m', Icon: Crown, title: tk('12 months'), eyebrow: tk('Premium'), tone: FEATURED_TONE, featured: true },
   { id: 'premium_lifetime', Icon: InfinityIcon, title: tk('Lifetime'), eyebrow: tk('Premium'), tone: LIFETIME_TONE },
