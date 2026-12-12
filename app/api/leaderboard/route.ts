@@ -5,21 +5,34 @@ import {
   getLeaderboard,
   getMyIdentity,
   LeaderboardNameError,
+  loadBoard,
+  type BoardLoader,
   setAvatarChoice,
   setLeaderboardName,
 } from '@/lib/db/leaderboardRepository';
-import { parseLeaderboardPeriod } from '@/lib/progress/xp';
+import { parseLeaderboardPeriod, periodStart } from '@/lib/progress/xp';
+import { cached } from '@/lib/server/sharedCache';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * The shared part of the board scans every player's review logs; it is rebuilt at most every
+ * five minutes per colo. Each caller's own row is still read fresh (getLeaderboard).
+ */
+const BOARD_TTL_MS = 5 * 60_000;
+const cachedBoard: BoardLoader = (db, now, period) =>
+  cached(`leaderboard:v1:${period}:${periodStart(period, now)}:${Math.floor(now / BOARD_TTL_MS)}`, BOARD_TTL_MS, () =>
+    loadBoard(db, now, period)
+  );
 
 /** ?period=week|month|all picks the ranking window (default week). ?me=1 returns only the caller's own row: name, avatar, XP, level, streak and weekly rank (account card, profile, settings). */
 export async function GET(request: NextRequest) {
   return withStudyUser('leaderboard GET', async ({ db, userId }) => {
     if (request.nextUrl.searchParams.get('me')) {
-      const [identity, { me }] = await Promise.all([getMyIdentity(db, userId), getLeaderboard(db, userId, Date.now())]);
+      const [identity, { me }] = await Promise.all([getMyIdentity(db, userId), getLeaderboard(db, userId, Date.now(), 'week', cachedBoard)]);
       return NextResponse.json({ success: true, data: { ...me, ...(identity ?? {}) } });
     }
-    return NextResponse.json({ success: true, data: await getLeaderboard(db, userId, Date.now(), parseLeaderboardPeriod(request.nextUrl.searchParams.get('period'))) });
+    return NextResponse.json({ success: true, data: await getLeaderboard(db, userId, Date.now(), parseLeaderboardPeriod(request.nextUrl.searchParams.get('period')), cachedBoard) });
   });
 }
 

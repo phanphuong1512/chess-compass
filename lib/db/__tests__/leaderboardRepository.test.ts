@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { wrapNodeSqlite } from '../sqliteAdapter';
 import type { D1DatabaseLike } from '../d1';
-import { getLeaderboard, getMyIdentity, setAvatarChoice, setLeaderboardName } from '../leaderboardRepository';
+import { getLeaderboard, getMyIdentity, loadBoard, setAvatarChoice, setLeaderboardName, type BoardLoader } from '../leaderboardRepository';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
 
@@ -150,5 +150,28 @@ describe('leaderboard periods', { skip: !DatabaseSync }, () => {
     const month = await getLeaderboard(db, 'alice', NOW, 'month');
     assert.equal(month.periodStart, Date.UTC(2026, 11, 1));
     for (const e of month.entries) assert.ok(e.xp >= e.weeklyXp && e.xp <= e.totalXp);
+  });
+
+  test('a cached board (through JSON) gives the same view, and the caller\'s own row is always fresh', async () => {
+    const db = freshDb();
+    await seed(db);
+    for (const period of ['week', 'month', 'all'] as const) {
+      const snapshot = JSON.parse(JSON.stringify(await loadBoard(db, NOW, period)));
+      const fromCache: BoardLoader = async () => snapshot;
+      assert.deepEqual(await getLeaderboard(db, 'bob', NOW, period, fromCache), await getLeaderboard(db, 'bob', NOW, period));
+    }
+    // Bob reviews after the board was cached: he sees his new XP at once; others see the old board.
+    const stale = JSON.parse(JSON.stringify(await loadBoard(db, NOW, 'all')));
+    const fromCache: BoardLoader = async () => stale;
+    for (let i = 0; i < 4; i++) {
+      await db
+        .prepare('INSERT INTO study_review_logs (user_id, card_id, rating, state, stability, difficulty, reviewed_at) VALUES (?, ?, 3, ?, 1, 5, ?)')
+        .bind('bob', `new${i}`, 'review', NOW - 1000)
+        .run();
+    }
+    const bob = await getLeaderboard(db, 'bob', NOW, 'all', fromCache);
+    assert.equal(bob.me.weeklyXp, 60);
+    const alice = await getLeaderboard(db, 'alice', NOW, 'all', fromCache);
+    assert.equal(alice.entries.find((e) => e.name === 'BOB')?.weeklyXp, 20);
   });
 });
