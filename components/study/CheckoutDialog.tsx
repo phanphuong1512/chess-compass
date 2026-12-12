@@ -77,18 +77,6 @@ function DetailRow({
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
-  return (
-    <li className="relative pl-9">
-      <span className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full border border-line-strong text-xs font-bold tabular-nums text-fg-2">
-        {n}
-      </span>
-      <p className="pt-0.5 text-sm font-semibold text-fg">{title}</p>
-      {children && <div className="mt-2.5">{children}</div>}
-    </li>
-  );
-}
-
 function useCountdown(until: string | null): { text: string; left: number } {
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -106,7 +94,6 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
   const { t, locale } = useI18n();
   const [phase, setPhase] = React.useState<Phase>({ kind: 'loading' });
   const closeRef = React.useRef<HTMLButtonElement>(null);
-  const [promoOpen, setPromoOpen] = React.useState(false);
   const [promoDraft, setPromoDraft] = React.useState('');
   const [promoBusy, setPromoBusy] = React.useState(false);
   const [promoError, setPromoError] = React.useState<string | null>(null);
@@ -142,7 +129,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
       const json = await res.json().catch(() => null);
       if (res.ok && json?.data) {
         setPhase({ kind: 'open', order: json.data as Order });
-        if (code) setPromoOpen(false);
+        if (code) setPromoDraft('');
       } else setPromoError(promoMessage(json?.error));
     } catch {
       setPromoError(promoMessage(null));
@@ -273,16 +260,21 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
           )}
 
           {phase.kind === 'open' && (
-            <div className="grid gap-5 sm:grid-cols-[16rem_minmax(0,1fr)] sm:gap-6">
-              {/* The QR panel fills the column's height, so both halves line up top and bottom. */}
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-canvas px-4 py-5">
+            <div className="grid gap-5 sm:grid-cols-[15.5rem_minmax(0,1fr)] sm:gap-6">
+              {/* Left: the QR and how long it stays valid. Right: discount code, then manual transfer details. */}
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-canvas p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                  <ScanLine size={14} className="text-fg-3" aria-hidden="true" />
+                  {t('Scan the QR code with your banking app')}
+                </p>
                 {/* QR codes need a light, quiet background to scan in both themes. */}
-                <div className="rounded-2xl bg-white p-3">
+                <div className="rounded-xl bg-white p-2.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={216} height={216} className="block h-[216px] w-[216px]" />
+                  <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={200} height={200} className="block h-[200px] w-[200px]" />
                 </div>
+                <p className="text-center text-2xs leading-relaxed text-fg-3">{t('The amount and transfer note fill in by themselves.')}</p>
                 <p
-                  className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
                     countdown.left < 300 ? 'bg-warn/15 text-warn' : 'bg-fg/[0.06] text-fg-2'
                   }`}
                   aria-live="off"
@@ -290,65 +282,62 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                   <Clock size={13} aria-hidden="true" />
                   {t('Code valid for {time}', { time: countdown.text })}
                 </p>
+              </div>
 
-                <div className="mt-4 w-full border-t border-line pt-3">
+              <div className="flex min-w-0 flex-col gap-4">
+                {/* Discount code: always visible, applied before paying. Fixed height in every state. */}
+                <section aria-labelledby="promo-label">
+                  <p id="promo-label" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg">
+                    <Tag size={13} className="text-fg-3" aria-hidden="true" />
+                    {t('Discount code')}
+                  </p>
                   {phase.order.promoCode ? (
-                    <p className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-win">
-                        <Tag size={13} aria-hidden="true" />
-                        <span className="truncate font-mono tracking-wide">{phase.order.promoCode}</span>
+                    <div className="flex h-10 items-center justify-between gap-2 rounded-xl border border-win/40 bg-win/[0.08] px-3">
+                      <span className="flex min-w-0 items-center gap-2 text-sm">
+                        <Check size={14} className="shrink-0 text-win" aria-hidden="true" />
+                        <span className="truncate font-mono font-semibold tracking-wide text-fg">{phase.order.promoCode}</span>
+                        {phase.order.listAmount ? (
+                          <span className="shrink-0 text-xs font-semibold tabular-nums text-win">
+                            −{formatVnd(locale, phase.order.listAmount - phase.order.amount)}
+                          </span>
+                        ) : null}
                       </span>
-                      <button type="button" disabled={promoBusy} onClick={() => applyPromo(null)} className="shrink-0 text-fg-3 underline-offset-2 hover:text-fg hover:underline disabled:opacity-50">
+                      <button type="button" disabled={promoBusy} onClick={() => applyPromo(null)} className="shrink-0 text-xs text-fg-2 underline-offset-2 hover:text-fg hover:underline disabled:opacity-50">
                         {t('Remove code')}
                       </button>
-                    </p>
-                  ) : promoOpen ? (
+                    </div>
+                  ) : (
                     <form
-                      className="flex gap-1.5"
+                      className="flex h-10 gap-2"
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (promoDraft.trim()) void applyPromo(promoDraft.trim());
                       }}
                     >
                       <input
-                        autoFocus
                         value={promoDraft}
                         onChange={(e) => {
                           setPromoDraft(e.target.value.toUpperCase());
                           setPromoError(null);
                         }}
                         maxLength={24}
-                        placeholder={t('Discount code')}
+                        placeholder={t('Enter a code if you have one')}
                         aria-label={t('Discount code')}
                         aria-invalid={!!promoError}
-                        className={`min-w-0 flex-1 rounded-lg border bg-surface px-2.5 py-1.5 font-mono text-xs uppercase tracking-wide text-fg outline-none focus:border-ink ${promoError ? 'border-loss' : 'border-line-strong'}`}
+                        className={`min-w-0 flex-1 rounded-xl border bg-canvas px-3 font-mono text-sm uppercase tracking-wide text-fg outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-fg-3 focus:border-ink ${promoError ? 'border-loss' : 'border-line'}`}
                       />
-                      <button type="submit" disabled={promoBusy || !promoDraft.trim()} className="inline-flex shrink-0 items-center rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-on-ink disabled:opacity-50">
-                        {promoBusy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : t('Apply')}
+                      <button type="submit" disabled={promoBusy || !promoDraft.trim()} className="inline-flex w-24 shrink-0 items-center justify-center rounded-xl bg-ink text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong disabled:opacity-40">
+                        {promoBusy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : t('Apply')}
                       </button>
                     </form>
-                  ) : (
-                    <button type="button" onClick={() => setPromoOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2 hover:text-fg">
-                      <Tag size={13} aria-hidden="true" />
-                      {t('Have a discount code?')}
-                    </button>
                   )}
-                  {promoError && (
-                    <p className="mt-1.5 text-2xs text-loss" role="alert">
-                      {promoError}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <ol className="flex min-w-0 flex-col justify-between gap-5">
-                <Step n={1} title={t('Scan the QR code with your banking app')}>
-                  <p className="flex items-center gap-1.5 text-xs text-fg-2">
-                    <ScanLine size={13} aria-hidden="true" />
-                    {t('The amount and transfer note fill in by themselves.')}
+                  <p className={`mt-1 h-4 text-2xs ${promoError ? 'text-loss' : 'text-fg-3'}`} role={promoError ? 'alert' : undefined}>
+                    {promoError ?? ''}
                   </p>
-                </Step>
-                <Step n={2} title={t('Or transfer by hand with these details')}>
+                </section>
+
+                <section aria-labelledby="manual-label">
+                  <p id="manual-label" className="mb-1.5 text-xs font-semibold text-fg">{t('Or transfer by hand with these details')}</p>
                   <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line">
                     <DetailRow label={t('Bank')} value={phase.order.bankInfo.bankName} />
                     <DetailRow label={t('Account number')} value={phase.order.bankInfo.accountNo} />
@@ -356,18 +345,17 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                     <DetailRow label={t('Amount')} value={formatVnd(locale, phase.order.bankInfo.amount)} copyValue={String(phase.order.bankInfo.amount)} />
                     <DetailRow label={t('Transfer note')} value={phase.order.bankInfo.content} note />
                   </dl>
-                  <p className="mt-2 text-xs text-fg-2">{t('Keep the transfer note exactly as shown so Premium turns on by itself.')}</p>
-                </Step>
-                <Step n={3} title={t('Premium turns on by itself')}>
-                  <p className="flex items-center gap-2 text-xs text-fg-2" role="status">
-                    <span className="relative flex h-2 w-2" aria-hidden="true">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ink opacity-60" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-ink" />
-                    </span>
-                    {t('Waiting for your transfer…')}
-                  </p>
-                </Step>
-              </ol>
+                  <p className="mt-1.5 text-2xs text-fg-3">{t('Keep the transfer note exactly as shown so Premium turns on by itself.')}</p>
+                </section>
+
+                <p className="mt-auto flex items-center gap-2 rounded-xl bg-fg/[0.04] px-3 py-2.5 text-xs text-fg-2" role="status">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ink opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-ink" />
+                  </span>
+                  {t('Waiting for your transfer. Premium turns on as soon as it arrives.')}
+                </p>
+              </div>
             </div>
           )}
 

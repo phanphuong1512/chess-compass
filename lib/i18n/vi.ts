@@ -2729,6 +2729,8 @@ export const vi: Record<string, string> = {
   "Analyse again": "Phân tích lại",
   "Win": "Thắng",
   "Loss": "Thua",
+  "Waiting for your transfer. Premium turns on as soon as it arrives.": "Đang chờ tiền về. Tiền về là Premium tự bật.",
+  "Enter a code if you have one": "Nhập mã nếu bạn có",
   "Board arrows": "Mũi tên trên bàn cờ",
   "In repertoire": "Kho",
   "Popular": "Phổ biến",
