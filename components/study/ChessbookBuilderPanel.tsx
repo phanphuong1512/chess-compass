@@ -58,6 +58,8 @@ function linkedAccounts(): Array<{ platform: RatingPlatform; username: string }>
 }
 import type { PositionEngineEval } from '@/lib/chess/stockfish';
 import LineConceptsCard from '@/components/study/LineConceptsCard';
+import MoveAnnotationPicker from '@/components/study/MoveAnnotationPicker';
+import { toggleMark } from '@/lib/chess/moveMarks';
 import {
   CHESSBOOK_DEPTH_PRESETS,
   computeRepertoireCoverage,
@@ -523,12 +525,25 @@ export default function ChessbookBuilderPanel({
         {activeEdge ? (
           <div className="rounded-xl border border-fg/10 bg-canvas/80 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-ink" />
-                <span className="text-xs font-extrabold text-fg">
-                  Comment on {activeEdge.san}
-                </span>
-              </div>
+              {(() => {
+                const parentFen = dag.getNode(activeEdge.fromNodeId)?.fen ?? '';
+                const [, turn = 'w', , , , full = '1'] = parentFen.split(' ');
+                return (
+                  <MoveAnnotationPicker
+                    moveLabel={turn === 'w' ? `${full}.` : `${full}…`}
+                    san={activeEdge.san}
+                    color={turn === 'w' ? 'white' : 'black'}
+                    mark={activeEdge.annotation?.mark}
+                    hasComment={!!activeEdge.annotation?.comment}
+                    onPick={(m) =>
+                      void onAnnotateMove(activeEdge, {
+                        ...activeEdge.annotation,
+                        mark: toggleMark(activeEdge.annotation?.mark, m),
+                      })
+                    }
+                  />
+                );
+              })()}
               <button
                 type="button"
                 onClick={handleGenerateCoachNote}

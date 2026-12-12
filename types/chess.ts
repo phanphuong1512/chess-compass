@@ -4,9 +4,24 @@ export type NAGSymbol = '!' | '?' | '!!' | '??' | '!?' | '?!';
 // Chess colors
 export type ChessColor = 'white' | 'black';
 
+// Move quality mark the user sets on a move (same names as the game review classifications)
+export type MoveMark =
+  | 'book'
+  | 'brilliant'
+  | 'great'
+  | 'best'
+  | 'excellent'
+  | 'good'
+  | 'forced'
+  | 'inaccuracy'
+  | 'mistake'
+  | 'miss'
+  | 'blunder';
+
 // Move annotation with NAG, text comment, and arrow coordinates
 export interface MoveAnnotation {
   nag?: NAGSymbol;
+  mark?: MoveMark;
   comment?: string;
   arrows?: ArrowCoordinate[];
 }

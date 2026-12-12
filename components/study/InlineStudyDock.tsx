@@ -18,6 +18,7 @@ import type { ChessColor, RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/chess/dag';
 import { computeRepertoireCoverage, coverageScope, coverageTitle, formatCoverage, type RepertoireGap } from '@/lib/chess/chessbookBuilder';
 import type { ChessFlareEnrichedCandidate } from '@/lib/chess/chessflareHeuristics';
+import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
 import { GraphMoveHoverCard, GraphMoveMenu, type GraphMoveInfo } from './GraphMoveCard';
 import { GraphMovePill, GraphRootMarker, GRAPH_EDGE_ACTIVE, GRAPH_EDGE_IDLE, graphEdgeWidth } from './GraphMovePill';
@@ -604,6 +605,14 @@ export default function InlineStudyDock({
                                 {row.white.edge.annotation.nag}
                               </span>
                             )}
+                            {row.white.edge.annotation?.mark && (
+                              <ClassificationIcon classification={row.white.edge.annotation.mark} size={13} />
+                            )}
+                            {row.white.edge.annotation?.comment && (
+                              <span className="min-w-0 truncate text-2xs font-normal opacity-70">
+                                {row.white.edge.annotation.comment}
+                              </span>
+                            )}
                           </button>
                           {onDeleteMove && (
                             <button
@@ -635,6 +644,14 @@ export default function InlineStudyDock({
                             {row.black.edge.annotation?.nag && (
                               <span className="text-ink font-bold text-2xs">
                                 {row.black.edge.annotation.nag}
+                              </span>
+                            )}
+                            {row.black.edge.annotation?.mark && (
+                              <ClassificationIcon classification={row.black.edge.annotation.mark} size={13} />
+                            )}
+                            {row.black.edge.annotation?.comment && (
+                              <span className="min-w-0 truncate text-2xs font-normal opacity-70">
+                                {row.black.edge.annotation.comment}
                               </span>
                             )}
                           </button>
