@@ -27,6 +27,8 @@ import {
 import { ResultBar } from './charts';
 import { fetchLichessGames } from '@/lib/api/lichess';
 import { fetchChessComGames } from '@/lib/api/chesscom';
+import { addConnectedAccounts } from '@/lib/chess/connectedAccounts';
+import type { PlayerAccount } from '@/lib/chess/playerAccounts';
 import {
   summarizeOpeningInsights,
   type OnboardingInsightsSummary,
@@ -45,49 +47,12 @@ interface OnboardingViewProps {
   onOpenScout: () => void;
 }
 
-interface StoredConnectedAccount {
-  id: string;
-  platform: 'lichess' | 'chesscom';
-  username: string;
-  lastSynced: number;
-}
-
+/** Usernames typed here are saved as the user's linked accounts (Settings → Connections). */
 function persistConnectedAccounts(lichessUsername: string, chesscomUsername: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const raw =
-      localStorage.getItem('cc_connected_accounts') ||
-      localStorage.getItem('gma_connected_accounts');
-    const existing: StoredConnectedAccount[] = raw ? JSON.parse(raw) : [];
-    const list = Array.isArray(existing) ? [...existing] : [];
-
-    const upsert = (platform: 'lichess' | 'chesscom', rawName: string) => {
-      const clean = rawName.trim();
-      if (!clean) return;
-      const idx = list.findIndex(
-        (a) => a.platform === platform && a.username.toLowerCase() === clean.toLowerCase()
-      );
-      if (idx >= 0) {
-        list[idx] = { ...list[idx], lastSynced: Date.now() };
-      } else {
-        list.push({
-          id: `${platform}_${clean.toLowerCase()}_${Date.now()}`,
-          platform,
-          username: clean,
-          lastSynced: Date.now(),
-        });
-      }
-    };
-
-    upsert('lichess', lichessUsername);
-    upsert('chesscom', chesscomUsername);
-
-    const serialized = JSON.stringify(list);
-    localStorage.setItem('cc_connected_accounts', serialized);
-    localStorage.setItem('gma_connected_accounts', serialized);
-  } catch {
-    // Ignore localStorage quota errors
-  }
+  const typed: PlayerAccount[] = [];
+  if (lichessUsername.trim()) typed.push({ platform: 'lichess', username: lichessUsername.trim() });
+  if (chesscomUsername.trim()) typed.push({ platform: 'chesscom', username: chesscomUsername.trim() });
+  addConnectedAccounts(typed);
 }
 
 export default function OnboardingView({

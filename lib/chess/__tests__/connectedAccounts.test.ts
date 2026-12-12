@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseConnectedAccounts, toPlayerAccounts } from '../connectedAccounts';
+import { mergeConnectedAccounts, parseConnectedAccounts, toPlayerAccounts } from '../connectedAccounts';
 
 test('parseConnectedAccounts keeps valid chesscom/lichess accounts and deduplicates case-insensitively', () => {
   const parsed = parseConnectedAccounts([
@@ -29,4 +29,30 @@ test('toPlayerAccounts converts connected accounts into PlayerAccount items', ()
     { platform: 'chesscom', username: 'phanphuongVII' },
     { platform: 'lichess', username: 'phanphuongVII' },
   ]);
+});
+
+test('merge keeps the server order, then device-only accounts, with device sync times', () => {
+  const merged = mergeConnectedAccounts(
+    [
+      { platform: 'lichess', username: 'Alice' },
+      { platform: 'chesscom', username: 'bob' },
+    ],
+    [
+      { id: 'x', platform: 'lichess', username: 'alice', lastSynced: 42 },
+      { id: 'y', platform: 'chesscom', username: 'carol', lastSynced: 7 },
+    ]
+  );
+  assert.deepEqual(
+    merged.map((a) => [a.platform, a.username, a.lastSynced]),
+    [
+      ['lichess', 'alice', 42],
+      ['chesscom', 'bob', 0],
+      ['chesscom', 'carol', 7],
+    ]
+  );
+});
+
+test('merge with an empty device list is the server list', () => {
+  const merged = mergeConnectedAccounts([{ platform: 'lichess', username: 'z' }], []);
+  assert.deepEqual(toPlayerAccounts(merged), [{ platform: 'lichess', username: 'z' }]);
 });

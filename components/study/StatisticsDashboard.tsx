@@ -44,6 +44,7 @@ import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 import { TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { accuracyStats, filterGames, openingNameOf, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
+import ConnectAccountsPrompt from '@/components/study/ConnectAccountsPrompt';
 import {
   CONNECTED_ACCOUNTS_EVENT,
   CONNECTED_ACCOUNTS_KEY,
@@ -404,6 +405,12 @@ export default function StatisticsDashboard({
             </p>
           </div>
         </div>
+
+        {accounts.length === 0 && (
+          <ConnectAccountsPrompt
+            description={t('Add your Lichess or Chess.com account and your games load here right away.')}
+          />
+        )}
 
         {/* Filter Bar Dropdowns */}
         <div className="flex flex-wrap items-center gap-2 pt-2">

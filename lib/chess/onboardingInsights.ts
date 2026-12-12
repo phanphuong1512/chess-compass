@@ -18,9 +18,13 @@ export function shouldShowOnboarding(params: {
   dismissed: boolean;
   repertoireCount: number;
   isAuthenticated?: boolean;
+  /** Signed-in user: false until they finish or skip onboarding (stored on the server); null = unknown. */
+  accountOnboarded?: boolean | null;
 }): boolean {
-  if (params.isAuthenticated) return false;
-  return params.initialLoadDone && !params.dismissed && params.repertoireCount === 0;
+  if (!params.initialLoadDone || params.dismissed) return false;
+  // A signed-in user sees it once, on their first sign-in, whatever device they use.
+  if (params.isAuthenticated) return params.accountOnboarded === false;
+  return params.repertoireCount === 0;
 }
 
 /**

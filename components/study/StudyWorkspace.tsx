@@ -85,6 +85,7 @@ import StreakCard from '@/components/study/StreakCard';
 import FeedbackMenu from '@/components/study/FeedbackMenu';
 import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
+import { markOnboardingDone, syncConnectedAccounts } from '@/lib/chess/connectedAccounts';
 
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
 const StatisticsDashboard = dynamic(() => import('@/components/study/StatisticsDashboard'));
@@ -320,6 +321,8 @@ export default function StudyWorkspace() {
   const closeActionToast = useCallback(() => setActionToast(null), []);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
+  // Signed-in only: false until the user has finished or skipped onboarding (kept on the server).
+  const [accountOnboarded, setAccountOnboarded] = useState<boolean | null>(null);
   const [newRepertoireInitialMode, setNewRepertoireInitialMode] = useState<'scratch' | 'pgn'>('scratch');
   const onboardingStorageKey = getOnboardingStorageKey(authUser?.id);
 
@@ -354,7 +357,11 @@ export default function StudyWorkspace() {
     try {
       localStorage.setItem(onboardingStorageKey, '1');
     } catch {}
-  }, [onboardingStorageKey]);
+    if (authUser) {
+      setAccountOnboarded(true);
+      void markOnboardingDone();
+    }
+  }, [onboardingStorageKey, authUser]);
 
   const reopenOnboarding = useCallback(() => {
     setOnboardingDismissed(false);
@@ -662,14 +669,25 @@ export default function StudyWorkspace() {
       }
 
       const ownerKey = getStudyCacheOwnerKey(authUser?.id);
+      let prevOwner: string | null = null;
       try {
-        const prevOwner = localStorage.getItem('cc_study_cache_owner');
+        prevOwner = localStorage.getItem('cc_study_cache_owner');
         if (prevOwner !== ownerKey) {
           await clearLocalStudyCache();
           localStorage.setItem('cc_study_cache_owner', ownerKey);
         }
       } catch {
         // Ignore storage errors and proceed with authoritative fetch
+      }
+
+      if (authUser) {
+        // Linked chess accounts live on the server: load them (and keep any added on this device
+        // by the same user or as a guest just before signing in).
+        const keepDevice = prevOwner === null || prevOwner === ownerKey || prevOwner === getStudyCacheOwnerKey(null);
+        const synced = await syncConnectedAccounts(keepDevice);
+        if (!cancelled) setAccountOnboarded(synced ? synced.onboarded : true);
+      } else if (!cancelled) {
+        setAccountOnboarded(null);
       }
 
       if (!cancelled) {
@@ -1744,6 +1762,7 @@ export default function StudyWorkspace() {
     dismissed: onboardingDismissed,
     repertoireCount: repertoires.length,
     isAuthenticated: Boolean(authUser),
+    accountOnboarded,
   });
 
   useEffect(() => {

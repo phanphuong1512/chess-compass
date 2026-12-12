@@ -5,6 +5,7 @@ import type { AuthUser } from './index';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
 import { rememberLastAccount } from './lastAccount';
+import { clearDeviceConnectedAccounts } from '@/lib/chess/connectedAccounts';
 
 /** /api/auth/google with an optional page to come back to and an account to suggest. */
 export function googleSignInUrl(opts: { returnTo?: string; loginHint?: string } = {}): string {
@@ -65,6 +66,8 @@ export function useAuth() {
       try {
         await clearLocalStudyCache();
         localStorage.removeItem('cc_study_cache_owner');
+        // Linked chess accounts are on the server; the next person on this browser starts empty.
+        clearDeviceConnectedAccounts();
       } catch {}
       setUser(null);
       window.location.reload();

@@ -3659,4 +3659,9 @@ export const vi: Record<string, string> = {
   "Almost as good as the engine’s top line while avoiding the main theory.": "Gần tốt bằng phương án hàng đầu của engine mà vẫn tránh được lý thuyết chính.",
   "Keeps a balanced position with flexible piece play.": "Giữ thế cờ cân bằng với cách bố trí quân linh hoạt.",
   "A normal way to continue here.": "Một cách tiếp tục bình thường ở đây.",
+  // Linked chess accounts
+  "Usernames use letters, digits, _ and -.": "Tên tài khoản chỉ gồm chữ, số, _ và -.",
+  "Account name": "Tên tài khoản",
+  "Saved in Settings → Connections. You can change it there any time.": "Được lưu trong Cài đặt → Kết nối. Bạn có thể đổi ở đó bất cứ lúc nào.",
+  "Add your Lichess or Chess.com account and your games load here right away.": "Thêm tài khoản Lichess hoặc Chess.com, các ván của bạn sẽ được tải vào đây ngay.",
 };

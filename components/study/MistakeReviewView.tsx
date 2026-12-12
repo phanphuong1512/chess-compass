@@ -32,10 +32,14 @@ import {
   CONNECTED_ACCOUNTS_EVENT,
   CONNECTED_ACCOUNTS_KEY,
   LEGACY_ACCOUNTS_KEY,
+  addConnectedAccounts,
   readConnectedAccounts,
   toPlayerAccounts,
 } from '@/lib/chess/connectedAccounts';
+import { useAuth } from '@/lib/auth/useAuth';
+import { limitsFor } from '@/lib/billing/plans';
 import {
+  accountKey,
   accountsLabel,
   fetchAndIndexSources,
   parseAccounts,
@@ -95,6 +99,7 @@ function savedNames(): PlayerAccount[] {
 export default function MistakeReviewView() {
   const { t, tp, tag } = useI18n();
   const accountList = useAccountList(ACCOUNT_KEY, savedNames);
+  const { user } = useAuth();
   const [filters, setFiltersState] = useState<ScoutFilters>(DEFAULT_MISTAKE_FILTERS);
   const [size, setSizeState] = useState<MistakeSize>(MAX_GAMES);
   const [filtersReady, setFiltersReady] = useState(false);
@@ -173,6 +178,16 @@ export default function MistakeReviewView() {
         return;
       }
       if (failed.length > 0) setError(failed.join(' '));
+      // Accounts that loaded are the user's own: keep them in Settings → Connections too.
+      const loaded = accounts.filter((a) => !failures.some((f) => accountKey(f.account) === accountKey(a)));
+      if (loaded.length > 0) {
+        savingToSettingsRef.current = true;
+        try {
+          addConnectedAccounts(loaded, limitsFor(user?.limited !== true).linkedAccounts);
+        } finally {
+          savingToSettingsRef.current = false;
+        }
+      }
       setSample(result);
       setEvalOverrides(new Map());
       setScanError(null);
@@ -186,6 +201,7 @@ export default function MistakeReviewView() {
   };
 
   const autoLoadedSigRef = useRef<string | null>(null);
+  const savingToSettingsRef = useRef(false);
   const loadRef = useRef(load);
   loadRef.current = load;
   const replaceRef = useRef(accountList.replace);
@@ -204,7 +220,10 @@ export default function MistakeReviewView() {
     };
 
     syncFromSettings(false);
-    const onSync = () => syncFromSettings(true);
+    // A list this page just saved itself must not trigger a second load.
+    const onSync = () => {
+      if (!savingToSettingsRef.current) syncFromSettings(true);
+    };
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === CONNECTED_ACCOUNTS_KEY || e.key === LEGACY_ACCOUNTS_KEY) {
         syncFromSettings(true);

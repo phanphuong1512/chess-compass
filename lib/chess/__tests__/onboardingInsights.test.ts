@@ -37,6 +37,11 @@ describe('onboardingInsights', () => {
     assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 1 }), false);
     assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0, isAuthenticated: true }), false);
     assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0, isAuthenticated: false }), true);
+    // Signed in: only on the first sign-in (server says not onboarded), even with repertoires.
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 2, isAuthenticated: true, accountOnboarded: false }), true);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0, isAuthenticated: true, accountOnboarded: true }), false);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: false, repertoireCount: 0, isAuthenticated: true, accountOnboarded: null }), false);
+    assert.equal(shouldShowOnboarding({ initialLoadDone: true, dismissed: true, repertoireCount: 0, isAuthenticated: true, accountOnboarded: false }), false);
   });
 
   it('identifies legacy seed repertoire ids', () => {

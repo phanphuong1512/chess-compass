@@ -14,6 +14,7 @@ export const USER_TABLES = [
   'feedback',
   'usage_events',
   'user_visit_days',
+  'linked_accounts',
 ] as const;
 
 /** Deletes every row the user owns and their users row, in one batch. */
