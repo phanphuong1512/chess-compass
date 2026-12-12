@@ -8,6 +8,7 @@ import {
   BookOpen,
   Bookmark,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -301,11 +302,39 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
           );
         })}
 
-        <p className="text-2xs text-fg-3">
-          {t('Verdicts come from the Lichess Syzygy tablebase (up to seven pieces).')}
-        </p>
+        <EndgameCredits />
       </div>
     </div>
+  );
+}
+
+const CREDITS: Array<[string, string]> = [
+  ['Positions', 'Chosen for this site, in the chapter order of the classic endgame syllabus (the order used in Jesús de la Villa’s “100 Endgames You Must Know”). They are not copied from the book.'],
+  ['Checking and defence', 'The result of every position and every move a lesson shows were checked with the Syzygy tablebases (up to seven pieces) served by Lichess, which also plays the perfect defence.'],
+  ['Lessons', 'Written for this site.'],
+  ['Board', 'chessground by Lichess (GPL-3.0 or later).'],
+  ['Pieces', 'cburnett, by Colin M.L. Burnett (GPLv2 or later).'],
+  ['Move rules', 'chess.js (BSD 2-Clause).'],
+];
+
+/** Where the positions, verdicts and software come from. Collapsed by default. */
+function EndgameCredits() {
+  const { t } = useI18n();
+  return (
+    <details className="group rounded-xl border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden">
+        {t('Sources, software and licences')}
+        <ChevronDown className="h-4 w-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <dl className="grid gap-x-6 gap-y-3 border-t border-line px-4 py-4 text-xs sm:grid-cols-[9rem_minmax(0,1fr)]">
+        {CREDITS.map(([k, v]) => (
+          <React.Fragment key={k}>
+            <dt className="font-semibold text-fg-2">{t(k)}</dt>
+            <dd className="-mt-2 leading-relaxed text-fg-3 sm:mt-0">{t(v)}</dd>
+          </React.Fragment>
+        ))}
+      </dl>
+    </details>
   );
 }
 
