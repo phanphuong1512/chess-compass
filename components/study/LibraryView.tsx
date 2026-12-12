@@ -239,9 +239,10 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
                 type="button"
                 aria-pressed={side === item.id}
                 onClick={() => setSide(item.id)}
-                className={`seg-tab px-3 py-1 text-xs ${side === item.id ? 'seg-tab-active' : ''}`}
+                className={`seg-tab inline-flex items-center gap-1.5 px-3 py-1 text-xs ${side === item.id ? 'seg-tab-active' : ''}`}
               >
-                {item.label}
+                {item.id !== 'all' && <ChessKingIcon color={item.id} size={14} />}
+                <span>{item.label}</span>
               </button>
             ))}
           </div>
