@@ -44,6 +44,13 @@ import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 import { TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { accuracyStats, filterGames, openingNameOf, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
+import {
+  CONNECTED_ACCOUNTS_EVENT,
+  CONNECTED_ACCOUNTS_KEY,
+  LEGACY_ACCOUNTS_KEY,
+  readConnectedAccounts,
+  type ConnectedAccount,
+} from '@/lib/chess/connectedAccounts';
 
 interface StatisticsDashboardProps {
   repertoires: Repertoire[];
@@ -73,23 +80,31 @@ export default function StatisticsDashboard({
   onOpenRepertoire,
 }: StatisticsDashboardProps) {
   const { t, tp } = useI18n();
-  // Connected accounts
-  const [accounts, setAccounts] = useState<Array<{ id: string; platform: 'lichess' | 'chesscom'; username: string }>>([]);
+  // Connected accounts (synced live with Settings)
+  const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
+  const [selectedAccount, setSelectedAccount] = useState<string>('all');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('cc_connected_accounts') || localStorage.getItem('gma_connected_accounts');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) setAccounts(parsed);
-        } catch {}
-      }
-    }
+    const sync = () => setAccounts(readConnectedAccounts());
+    sync();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === CONNECTED_ACCOUNTS_KEY || e.key === LEGACY_ACCOUNTS_KEY) sync();
+    };
+    window.addEventListener(CONNECTED_ACCOUNTS_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(CONNECTED_ACCOUNTS_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
+  useEffect(() => {
+    if (selectedAccount !== 'all' && !accounts.some((a) => `${a.platform}-${a.username}` === selectedAccount)) {
+      setSelectedAccount('all');
+    }
+  }, [accounts, selectedAccount]);
+
   // Filter states
-  const [selectedAccount, setSelectedAccount] = useState<string>('all');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [selectedColor, setSelectedColor] = useState<'both' | 'white' | 'black'>('both');
   const [selectedTimeControl, setSelectedTimeControl] = useState<string>('all');

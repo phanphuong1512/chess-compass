@@ -2,7 +2,7 @@
 
 import { errorText, tk } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import {
   AlertTriangle,
@@ -28,6 +28,13 @@ import { analyzeMoveHeuristics } from '@/lib/chess/chessflareHeuristics';
 import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
 import { collectMistakes, hasEvals, type PlayerMistake } from '@/lib/chess/mistakes';
 import { type IndexedOpponentSample, type PlyEval } from '@/lib/chess/opponentScout';
+import {
+  CONNECTED_ACCOUNTS_EVENT,
+  CONNECTED_ACCOUNTS_KEY,
+  LEGACY_ACCOUNTS_KEY,
+  readConnectedAccounts,
+  toPlayerAccounts,
+} from '@/lib/chess/connectedAccounts';
 import {
   accountsLabel,
   fetchAndIndexSources,
@@ -75,8 +82,10 @@ function sanOf(fen: string, uci: string): string | null {
   }
 }
 
-/** Older installs stored no list: start from the names saved for head-to-head. */
+/** Prefer linked accounts configured in Settings; fall back to head-to-head usernames if empty. */
 function savedNames(): PlayerAccount[] {
+  const linked = toPlayerAccounts(readConnectedAccounts());
+  if (linked.length > 0) return linked;
   return parseAccounts([
     { platform: 'chesscom', username: loadMyName('chesscom') },
     { platform: 'lichess', username: loadMyName('lichess') },
@@ -88,6 +97,7 @@ export default function MistakeReviewView() {
   const accountList = useAccountList(ACCOUNT_KEY, savedNames);
   const [filters, setFiltersState] = useState<ScoutFilters>(DEFAULT_MISTAKE_FILTERS);
   const [size, setSizeState] = useState<MistakeSize>(MAX_GAMES);
+  const [filtersReady, setFiltersReady] = useState(false);
   const [sample, setSample] = useState<IndexedOpponentSample | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +126,7 @@ export default function MistakeReviewView() {
       const n = Number(localStorage.getItem(SIZE_KEY));
       if (MISTAKE_SIZES.includes(n as MistakeSize)) setSizeState(n as MistakeSize);
     } catch {}
+    setFiltersReady(true);
   }, []);
 
   const setFilters = (f: ScoutFilters) => {
@@ -173,6 +184,39 @@ export default function MistakeReviewView() {
       setLoading(false);
     }
   };
+
+  const autoLoadedSigRef = useRef<string | null>(null);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const replaceRef = useRef(accountList.replace);
+  replaceRef.current = accountList.replace;
+
+  useEffect(() => {
+    if (!filtersReady) return;
+    const syncFromSettings = (forceReload: boolean) => {
+      const linked = toPlayerAccounts(readConnectedAccounts());
+      if (linked.length === 0) return;
+      const sig = linked.map((a) => `${a.platform}:${a.username.toLowerCase()}`).join('|');
+      if (!forceReload && autoLoadedSigRef.current === sig) return;
+      autoLoadedSigRef.current = sig;
+      replaceRef.current(linked);
+      void loadRef.current(linked, null);
+    };
+
+    syncFromSettings(false);
+    const onSync = () => syncFromSettings(true);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === CONNECTED_ACCOUNTS_KEY || e.key === LEGACY_ACCOUNTS_KEY) {
+        syncFromSettings(true);
+      }
+    };
+    window.addEventListener(CONNECTED_ACCOUNTS_EVENT, onSync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(CONNECTED_ACCOUNTS_EVENT, onSync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [filtersReady]);
 
   const { mistakes, summary } = useMemo(
     () => collectMistakes(sample?.games ?? [], { evalOverrides }),

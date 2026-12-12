@@ -39,6 +39,18 @@ export interface PgnSource {
  * plus the name in each platform's field (`drafts`). A name is checked against the platform when
  * it is committed: Enter, leaving the field, or switching platform.
  */
+function splitAccounts(list: PlayerAccount[]) {
+  // The last saved account of each platform goes back into its field; the rest are chips.
+  const nextDrafts: Drafts = { chesscom: '', lichess: '' };
+  const chips: PlayerAccount[] = [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const a = list[i];
+    if (!nextDrafts[a.platform]) nextDrafts[a.platform] = a.username;
+    else chips.unshift(a);
+  }
+  return { nextDrafts, chips };
+}
+
 export function useAccountList(storageKey: string | null, fallback?: () => PlayerAccount[]) {
   const [accounts, setAccounts] = useState<PlayerAccount[]>([]);
   const [drafts, setDrafts] = useState<Drafts>({ chesscom: '', lichess: '' });
@@ -72,14 +84,7 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
       } catch {}
     }
     if (list.length === 0 && fallbackRef.current) list = fallbackRef.current();
-    // The last saved account of each platform goes back into its field; the rest are chips.
-    const nextDrafts: Drafts = { chesscom: '', lichess: '' };
-    const chips: PlayerAccount[] = [];
-    for (let i = list.length - 1; i >= 0; i--) {
-      const a = list[i];
-      if (!nextDrafts[a.platform]) nextDrafts[a.platform] = a.username;
-      else chips.unshift(a);
-    }
+    const { nextDrafts, chips } = splitAccounts(list);
     setAccounts(chips);
     setDrafts(nextDrafts);
     setCommitted(nextDrafts);
@@ -90,6 +95,24 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
     verify(list);
     setLoaded(true);
   }, [storageKey, verify]);
+
+  const replace = useCallback(
+    (list: PlayerAccount[]) => {
+      const { nextDrafts, chips } = splitAccounts(list);
+      setPgnState(null);
+      setAccounts(chips);
+      setDrafts(nextDrafts);
+      setCommitted(nextDrafts);
+      if (list.length > 0) {
+        const primary = nextDrafts.chesscom ? 'chesscom' : 'lichess';
+        setPlatform(primary);
+        setTile(primary);
+      }
+      verify(list);
+      setLoaded(true);
+    },
+    [verify]
+  );
 
   /** Every account the form would load: chips plus valid field names, minus names known not to exist. */
   const all = useMemo(() => {
@@ -163,6 +186,7 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
       setDrafts({ chesscom: '', lichess: '' });
       setCommitted({ chesscom: '', lichess: '' });
     },
+    replace,
     ready: all.length > 0 || Boolean(pgn?.player),
   };
 }

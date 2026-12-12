@@ -8,6 +8,11 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { tk, LOCALES, LOCALE_NAMES, formatNumber } from '@/lib/i18n';
 import { BOARD_THEMES } from '@/lib/board/prefs';
 import { MAX_ACCOUNTS } from '@/lib/chess/playerAccounts';
+import {
+  readConnectedAccounts,
+  writeConnectedAccounts,
+  type ConnectedAccount,
+} from '@/lib/chess/connectedAccounts';
 import { limitsFor, PREMIUM_HIGHLIGHTS } from '@/lib/billing/plans';
 import { notifyPremiumRequired } from '@/lib/billing/premiumEvents';
 import { checkAccountExists } from '@/lib/api/accountExists';
@@ -345,33 +350,7 @@ function AppearanceTab() {
 /* ── Connections ─────────────────────────────────────────────────────────── */
 
 type Platform = 'lichess' | 'chesscom';
-interface StoredAccount {
-  id: string;
-  platform: Platform;
-  username: string;
-  lastSynced: number;
-}
-
-const ACCOUNTS_KEY = 'cc_connected_accounts';
-
-function readAccounts(): StoredAccount[] {
-  try {
-    const raw = localStorage.getItem(ACCOUNTS_KEY) || localStorage.getItem('gma_connected_accounts');
-    const list = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(list)
-      ? list.filter((a): a is StoredAccount => !!a && typeof a === 'object' && typeof (a as StoredAccount).username === 'string' && ((a as StoredAccount).platform === 'lichess' || (a as StoredAccount).platform === 'chesscom'))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeAccounts(list: StoredAccount[]) {
-  try {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
-    localStorage.setItem('gma_connected_accounts', JSON.stringify(list));
-  } catch {}
-}
+type StoredAccount = ConnectedAccount;
 
 function ConnectionsTab() {
   const { t, tag } = useI18n();
@@ -384,11 +363,11 @@ function ConnectionsTab() {
   const [error, setError] = React.useState<string | null>(null);
   const dateFmt = React.useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'numeric', year: 'numeric' }), [tag]);
 
-  React.useEffect(() => setAccounts(readAccounts()), []);
+  React.useEffect(() => setAccounts(readConnectedAccounts()), []);
 
   const save = (list: StoredAccount[]) => {
     setAccounts(list);
-    writeAccounts(list);
+    writeConnectedAccounts(list);
   };
 
   const add = async (e: React.FormEvent) => {
