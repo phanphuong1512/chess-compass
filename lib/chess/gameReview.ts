@@ -124,6 +124,16 @@ export type MoveClassification =
   | 'miss'
   | 'blunder';
 
+/** Grades that count as an error of the mover. */
+export function isErrorGrade(c: MoveClassification): boolean {
+  return c === 'inaccuracy' || c === 'mistake' || c === 'miss' || c === 'blunder';
+}
+
+/** Grades in the order the report lists them, best first. */
+export const GRADE_ORDER: readonly MoveClassification[] = [
+  'brilliant', 'great', 'best', 'forced', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder',
+];
+
 export interface ClassificationMeta {
   label: string;
   short: string;

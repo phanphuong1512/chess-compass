@@ -4,16 +4,14 @@ import type {
   GameInsightsData,
   GameResultBadge,
   GameReviewResult,
-  MoveClassification,
   MoveReviewItem,
   PhaseData,
   PhaseMoment,
 } from './gameReview';
-import { detectGamePhases } from './gameReview';
+import { detectGamePhases, isErrorGrade } from './gameReview';
 import { accuracyFromWinDrop, cpToWinPercent } from './moveGrading';
 import { normalizeTermination, parseClockComments } from './dossier/pgnExtras';
 
-const ERRORS: ReadonlySet<MoveClassification> = new Set(['inaccuracy', 'mistake', 'miss', 'blunder']);
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -54,7 +52,7 @@ function phase(moves: MoveReviewItem[], first: number, last: number, user: 'whit
     endPly: end,
     whiteAccuracy: avg(acc.white),
     blackAccuracy: avg(acc.black),
-    userErrors: inside.filter((m) => m.turn === user && ERRORS.has(m.classification)).map(moment),
+    userErrors: inside.filter((m) => m.turn === user && isErrorGrade(m.classification)).map(moment),
   };
 }
 
@@ -79,7 +77,7 @@ export function computeGameInsights(
   // The user's worst error, if it cost at least 5% win chance.
   let costliestMove: PhaseMoment | null = null;
   for (const m of moves) {
-    if (m.turn !== userColor || !ERRORS.has(m.classification)) continue;
+    if (m.turn !== userColor || !isErrorGrade(m.classification)) continue;
     const at = moment(m);
     if (at.winDrop >= 5 && (!costliestMove || at.winDrop > costliestMove.winDrop)) costliestMove = at;
   }
@@ -179,4 +177,28 @@ export function getGameResultBadges(
         : { square: loser, color: '#64748b', icon: 'flag', glyph: '⚑' };
 
   return [{ square: winner, color: '#15803d', icon: 'crown', glyph: '♛' }, loserBadge];
+}
+
+/** One of the user's errors to replay: the position before it, what was played and what was best. */
+export interface RetryItem {
+  ply: number;
+  moveNumber: number;
+  fenBefore: string;
+  playedSan: string;
+  playedUci: string;
+  bestSan: string;
+  bestUci: string;
+  classification: MoveReviewItem['classification'];
+  turn: 'white' | 'black';
+}
+
+/** The user's errors that have a different best move, in game order. */
+export function mistakesToRetry(review: GameReviewResult, userColor: 'white' | 'black'): RetryItem[] {
+  return review.moves.flatMap((m) => {
+    if (m.turn !== userColor || !isErrorGrade(m.classification) || !m.bestMove) return [];
+    const playedUci = `${m.from}${m.to}`;
+    const bestUci = `${m.bestMove.from}${m.bestMove.to}`;
+    if (playedUci === bestUci) return [];
+    return [{ ply: m.ply, moveNumber: m.moveNumber, fenBefore: m.fenBefore, playedSan: m.san, playedUci, bestSan: m.bestMove.san, bestUci, classification: m.classification, turn: userColor }];
+  });
 }
