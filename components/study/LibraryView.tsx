@@ -132,22 +132,18 @@ export default function LibraryView({ onAddCourseToRepertoire, repertoires = [] 
 /* Browse                                                                                     */
 /* ------------------------------------------------------------------------------------------ */
 
-const GROUP_DOT_COLOR: Record<OpeningGroup, string> = {
-  open: 'bg-[#c95d44]',
-  'semi-open': 'bg-[#2b907f]',
-  closed: 'bg-[#4976b8]',
-  flank: 'bg-[#c99832]',
-};
-
 /**
- * Cover colours per opening group, in the hues of the group dots but deep enough for white type,
- * and the board squares tinted to match (fed to the board through its CSS variables).
+ * One palette for the opening types, used for the book covers, the board tint on each cover and
+ * the dots in the type menu. Openness reads as temperature: open games warm red, semi-open the
+ * red-blue mix (plum), closed games cool navy; flank openings sit off that axis in teal. Covers
+ * step in lightness too (red lightest, navy darkest) so they stay apart for colour-blind readers,
+ * and all four keep white type above 4.5:1. `dot` is a lighter tone that shows on dark surfaces.
  */
-const COVER: Record<OpeningGroup, { cover: string; light: string; dark: string }> = {
-  open: { cover: '#a94a36', light: '#f6e1d8', dark: '#d9937f' },
-  'semi-open': { cover: '#1f7366', light: '#def0ec', dark: '#81bdb1' },
-  closed: { cover: '#385f9c', light: '#dfe7f3', dark: '#91a9d0' },
-  flank: { cover: '#9c6b17', light: '#f7ecd3', dark: '#dcb46b' },
+const COVER: Record<OpeningGroup, { cover: string; light: string; dark: string; dot: string }> = {
+  open: { cover: '#b8452f', light: '#f8e3db', dark: '#e0a08c', dot: '#d65f45' },
+  'semi-open': { cover: '#7a3b6e', light: '#f2e4ef', dark: '#c59cbe', dot: '#a65d98' },
+  closed: { cover: '#253f6b', light: '#e1e8f3', dark: '#95aacd', dot: '#4f78b8' },
+  flank: { cover: '#1d7068', light: '#dff0ec', dark: '#86c1b6', dot: '#2f9a8c' },
 };
 
 /** Difficulty as a piece: pawn for beginner, knight for intermediate, queen for advanced. */
@@ -258,8 +254,8 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
           </div>
 
           <FilterMenu
-            label={t('Skill level')}
-            allLabel={t('All levels')}
+            label={t('Difficulty')}
+            allLabel={t('All difficulties')}
             clearLabel={t('Clear filter')}
             value={difficulty}
             onChange={setDifficulty}
@@ -271,8 +267,8 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
           />
 
           <FilterMenu
-            label={t('Opening group')}
-            allLabel={t('All groups')}
+            label={t('Opening type')}
+            allLabel={t('All opening types')}
             clearLabel={t('Clear filter')}
             value={group}
             onChange={setGroup}
@@ -283,7 +279,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
               { id: 'flank' as const, label: t('Flank openings'), hint: '1.c4 / 1.Nf3' },
             ]).map((o) => ({
               ...o,
-              icon: <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${GROUP_DOT_COLOR[o.id]}`} aria-hidden="true" />,
+              icon: <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: COVER[o.id].dot }} aria-hidden="true" />,
             }))}
           />
         </div>
