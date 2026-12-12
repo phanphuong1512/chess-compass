@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import MiniBoard from './MiniBoard';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
+import FilterMenu from '@/components/ui/FilterMenu';
 import { MASTER_COURSES, loadCoursePgn, type LibraryCourse } from '@/lib/chess/libraryCourses';
 import { courseText, localizeCoursePgn } from '@/lib/chess/library/localize';
 import {
@@ -194,13 +195,6 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
   );
   const sections = useMemo(() => librarySections(MASTER_COURSES), []);
 
-  const pillClass = (active: boolean) =>
-    `inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] transition-colors ${
-      active
-        ? 'bg-fg font-bold text-canvas'
-        : 'border border-line bg-surface/80 font-semibold text-fg-2 hover:border-line-strong hover:text-fg'
-    }`;
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -210,7 +204,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
             {t('Master-level repertoires built from the Lichess Masters database. Open a course to see its chapters, then copy it into your repertoire and train it like your own.')}
           </p>
         </div>
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 sm:w-72">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
           <input
             type="search"
@@ -220,15 +214,15 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
             aria-label={t('Search openings')}
             name="library-search"
             autoComplete="off"
-            className="w-full rounded-xl border border-line bg-surface/80 py-2.5 pl-10 pr-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none sm:w-72"
+            className="h-10 w-full rounded-full border border-line bg-surface/80 pl-10 pr-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Two-row tactile filter bar */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div role="group" aria-label={t('Filter by side')} className="seg-track rounded-full p-1">
+      {/* One row: side (used most, so always visible), then quiet level and group menus. */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={t('Filter by side')} className="seg-track flex w-full rounded-full p-1 sm:inline-flex sm:w-auto">
             {([
               { id: 'all' as const, label: t('All') },
               { id: 'white' as const, label: t('Play White') },
@@ -239,7 +233,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
                 type="button"
                 aria-pressed={side === item.id}
                 onClick={() => setSide(item.id)}
-                className={`seg-tab inline-flex h-8 items-center gap-2 rounded-full px-4 text-[13px] ${side === item.id ? 'seg-tab-active' : ''}`}
+                className={`seg-tab inline-flex h-8 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[13px] sm:flex-none sm:px-4 ${side === item.id ? 'seg-tab-active' : ''}`}
               >
                 {item.id !== 'all' && <ChessKingIcon color={item.id} size={18} />}
                 <span>{item.label}</span>
@@ -247,71 +241,38 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
             ))}
           </div>
 
-          <span className="mx-0.5 hidden h-6 w-px bg-line sm:inline-block" aria-hidden="true" />
+          <FilterMenu
+            label={t('Skill level')}
+            allLabel={t('All levels')}
+            clearLabel={t('Clear filter')}
+            value={difficulty}
+            onChange={setDifficulty}
+            options={[
+              { id: 'beginner', label: t('Beginner'), icon: <DifficultyDiamonds level={1} /> },
+              { id: 'intermediate', label: t('Intermediate'), icon: <DifficultyDiamonds level={2} /> },
+              { id: 'advanced', label: t('Advanced'), icon: <DifficultyDiamonds level={3} /> },
+            ]}
+          />
 
-          <div role="group" aria-label={t('Filter by difficulty')} className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={difficulty === 'all'}
-              onClick={() => setDifficulty('all')}
-              className={pillClass(difficulty === 'all')}
-            >
-              {t('All levels')}
-            </button>
-            {([
-              { id: 'beginner' as const, level: 1 as const, label: t('Beginner') },
-              { id: 'intermediate' as const, level: 2 as const, label: t('Intermediate') },
-              { id: 'advanced' as const, level: 3 as const, label: t('Advanced') },
-            ]).map((item) => {
-              const active = difficulty === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setDifficulty(active ? 'all' : item.id)}
-                  className={pillClass(active)}
-                >
-                  <DifficultyDiamonds level={item.level} inverted={active} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FilterMenu
+            label={t('Opening group')}
+            allLabel={t('All groups')}
+            clearLabel={t('Clear filter')}
+            value={group}
+            onChange={setGroup}
+            options={([
+              { id: 'open' as const, label: t('Open games'), hint: '1.e4 e5' },
+              { id: 'semi-open' as const, label: t('Semi-open'), hint: '1.e4 …' },
+              { id: 'closed' as const, label: t('Closed games'), hint: '1.d4 d5' },
+              { id: 'flank' as const, label: t('Flank openings'), hint: '1.c4 / 1.Nf3' },
+            ]).map((o) => ({
+              ...o,
+              icon: <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${GROUP_DOT_COLOR[o.id]}`} aria-hidden="true" />,
+            }))}
+          />
         </div>
 
-        <div role="group" aria-label={t('Filter by opening group')} className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            aria-pressed={group === 'all'}
-            onClick={() => setGroup('all')}
-            className={pillClass(group === 'all')}
-          >
-            {t('All groups')}
-          </button>
-          {([
-            { id: 'open' as const, label: t('Open games') },
-            { id: 'semi-open' as const, label: t('Semi-open') },
-            { id: 'closed' as const, label: t('Closed games') },
-            { id: 'flank' as const, label: t('Flank openings') },
-          ]).map((item) => {
-            const active = group === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setGroup(active ? 'all' : item.id)}
-                className={pillClass(active)}
-              >
-                <span className={`h-2.5 w-2.5 rounded-full ${GROUP_DOT_COLOR[item.id]}`} aria-hidden="true" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex h-5 items-center gap-3">
           <p className="text-xs font-bold tabular-nums text-fg-2">
             {tp(matches.length, '{n} course', '{n} courses')}
             {!hasActiveFilter && (
