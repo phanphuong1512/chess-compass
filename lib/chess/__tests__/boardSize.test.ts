@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardSize, parseStoredSize, snapBoard } from '../boardSize';
+import { boardSize, dragBoardSize, parseStoredSize, snapBoard } from '../boardSize';
 
 test('sizes land on chessground grid so the frame has no gap', () => {
   assert.equal(snapBoard(78, 1), 72);
@@ -28,4 +28,11 @@ test('stored sizes are only trusted when sensible', () => {
   assert.equal(parseStoredSize('abc'), null);
   assert.equal(parseStoredSize('12'), null);
   assert.equal(parseStoredSize('480.4'), 480);
+});
+
+test('dragBoardSize grows, shrinks on the dominant axis, and stays at BOARD_MIN or above', () => {
+  assert.equal(dragBoardSize(400, 80, 20), 480);
+  assert.equal(dragBoardSize(400, -120, 5), 280);
+  assert.equal(dragBoardSize(400, 10, -90), 310);
+  assert.equal(dragBoardSize(200, -100, -100), 160);
 });

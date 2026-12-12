@@ -238,6 +238,7 @@ export default function StudyWorkspace() {
   const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
   // Draggable panel sizes of the repertoire screen, kept in this browser.
   const [boardChosenSize, setBoardChosenSize] = useState<number | null>(null);
+  const boardAreaRef = useRef<HTMLDivElement>(null);
   const [panelSizes, setPanelSizes] = useState<PanelSizes>(PANEL_DEFAULTS);
   const panelDragStart = useRef<PanelSizes>(PANEL_DEFAULTS);
   useEffect(() => {
@@ -2122,9 +2123,10 @@ export default function StudyWorkspace() {
                 {/* Pane 2 & 3 (Center): Board + EvalBar + Floating Action Icons + Bottom Reading/Graph Dock */}
                 <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
                   <div className="flex-1 flex flex-col items-center justify-start p-2.5 sm:p-4 overflow-y-auto min-h-0">
+                    <div ref={boardAreaRef} className="w-full flex flex-col items-center">
                     <div
                       // A board dragged smaller keeps its eval bar and tool column, centred as one block (24+8 and 8+32 px).
-                      style={boardChosenSize ? { maxWidth: boardChosenSize + 72 } : undefined}
+                      style={boardChosenSize ? { maxWidth: `min(100%, ${boardChosenSize + 72}px)` } : undefined}
                       className={`w-full flex flex-col gap-2 ${
                         bottomDockOpen
                           ? 'max-w-[min(460px,100%)] md:max-w-[min(440px,calc(100dvh-330px))]'
@@ -2209,6 +2211,8 @@ export default function StudyWorkspace() {
                           <ChessBoard
                             align="start"
                             onChosenSize={setBoardChosenSize}
+                            boundsRef={boardAreaRef}
+                            boundsInset={72}
                             fen={currentFen}
                             orientation={orientation}
                             onMove={handleMove}
@@ -2342,6 +2346,7 @@ export default function StudyWorkspace() {
                           </button>
                         )}
                       </div>
+                    </div>
                     </div>
                   </div>
 

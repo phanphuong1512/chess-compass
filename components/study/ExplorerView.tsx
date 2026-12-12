@@ -2,7 +2,7 @@
 
 import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   BookOpen,
@@ -194,6 +194,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
   const [flipped, setFlipped] = useState(false);
   const [engineOn, setEngineOn] = useState(false);
   const [boardChosen, setBoardChosen] = useState<number | null>(null);
+  const boardColRef = useRef<HTMLDivElement>(null);
   const [linesView, setLinesView] = useState<'list' | 'coverage'>('list');
   const [linesTab, setLinesTab] = useState<'lines' | 'courses'>('lines');
   const [source, setSource] = useState<DatabaseSource>('masters');
@@ -373,8 +374,8 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
           and the top of the data column fit on one screen without scrolling. */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,min(36rem,calc(100dvh-18rem)))_minmax(0,1fr)]">
         {/* Board column */}
-        <div className="space-y-2 lg:sticky lg:top-4 lg:self-start">
-          <div className="mx-auto flex w-full gap-2" style={boardChosen ? { maxWidth: boardChosen + (engineOn ? 24 : 0) } : undefined}>
+        <div ref={boardColRef} className="space-y-2 lg:sticky lg:top-4 lg:self-start">
+          <div className="mx-auto flex w-full gap-2" style={boardChosen ? { maxWidth: `min(100%, ${boardChosen + (engineOn ? 24 : 0)}px)` } : undefined}>
             {engineOn && (
               <div className="w-4 shrink-0">
                 <EvalBar score={engine.engineScore} orientation={orientation} />
@@ -384,6 +385,8 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               <ChessBoard
                 align="start"
                 onChosenSize={setBoardChosen}
+                boundsRef={boardColRef}
+                boundsInset={engineOn ? 24 : 0}
                 fitViewport={EXPLORER_BELOW_BOARD}
                 fen={fen}
                 orientation={orientation}

@@ -26,6 +26,12 @@ export function boardSize(opts: { available: number; chosen: number | null; defa
   return snapBoard(Math.min(available, Math.max(floor, wanted)), opts.dpr);
 }
 
+/** Pointer drag delta along the dominant axis, floored at BOARD_MIN. */
+export function dragBoardSize(startSize: number, dx: number, dy: number): number {
+  const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+  return Math.max(BOARD_MIN, startSize + delta);
+}
+
 /** A stored size, or null when it is missing or not a sensible number. */
 export function parseStoredSize(raw: string | null): number | null {
   if (!raw) return null;
