@@ -21,9 +21,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import ChessBoard from './ChessBoard';
+import MiniBoard from './MiniBoard';
 import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { FAMILIES, POSITIONS, positionById, type EndgamePosition } from '@/lib/endgame/catalog';
+import { FAMILIES, POSITIONS, positionById, positionNumber, type EndgamePosition, type FamilyId } from '@/lib/endgame/catalog';
 import { DrillSession, type HeroMoveResult } from '@/lib/endgame/session';
 import { probe, TablebaseUnavailableError } from '@/lib/endgame/tablebase';
 import { HOLD_TARGET, type DrillEnd, type Outcome } from '@/lib/endgame/judge';
@@ -156,6 +157,7 @@ export default function EndgameView() {
 function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: string) => void }) {
   const { t, tp } = useI18n();
   const [now, setNow] = useState<number | null>(null);
+  const [chapter, setChapter] = useState<FamilyId | 'all'>('all');
   useEffect(() => setNow(Date.now()), []);
 
   const solved = POSITIONS.filter((p) => (progress[p.id]?.stage ?? 0) >= 1).length;
@@ -216,7 +218,24 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
           </div>
         )}
 
-        {FAMILIES.map((f) => {
+        <nav aria-label={t('Chapters')} className="sticky top-0 z-10 -mx-1 flex gap-1.5 overflow-x-auto bg-canvas px-1 py-2">
+          {[{ id: 'all' as const, title: 'All chapters', count: POSITIONS.length }, ...FAMILIES.map((f) => ({ id: f.id, title: f.title, count: POSITIONS.filter((p) => p.family === f.id).length }))].map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={chapter === c.id}
+              onClick={() => setChapter(c.id)}
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                chapter === c.id ? 'border-ink bg-ink/12 text-fg' : 'border-line text-fg-2 hover:border-line-strong hover:text-fg'
+              }`}
+            >
+              {t(c.title)}
+              <span className="tabular-nums text-fg-3">{c.count}</span>
+            </button>
+          ))}
+        </nav>
+
+        {FAMILIES.filter((f) => chapter === 'all' || f.id === chapter).map((f) => {
           const items = POSITIONS.filter((p) => p.family === f.id);
           const done = items.filter((p) => (progress[p.id]?.stage ?? 0) >= 1).length;
           return (
@@ -224,6 +243,7 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <h2 id={`fam-${f.id}`} className="text-base font-bold text-fg">
+                    <span className="mr-2 tabular-nums text-fg-3">{FAMILIES.indexOf(f) + 1}.</span>
                     {t(f.title)}
                   </h2>
                   <p className="text-xs text-fg-2">{t(f.blurb)}</p>
@@ -243,18 +263,19 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
                         onClick={() => onOpen(p.id)}
                         className="group flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
                       >
-                        <div className="w-20 shrink-0">
-                          <ChessBoard
-                            resizable={false}
+                        <div className="shrink-0 overflow-hidden rounded-md">
+                          <MiniBoard
                             fen={p.fen}
                             orientation={p.fen.split(' ')[1] === 'w' ? 'white' : 'black'}
-                            interactive={false}
-                            showCoordinates={false}
-                            sound={false}
+                            size={80}
+                            label={t(p.title)}
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-fg">{t(p.title)}</p>
+                          <p className="text-sm font-semibold text-fg">
+                            <span className="mr-1.5 tabular-nums text-fg-3">{positionNumber(p.id)}</span>
+                            {t(p.title)}
+                          </p>
                           <p className="mt-0.5 text-2xs text-fg-2">{goalLabel(t, p)}</p>
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             {stage && (
@@ -552,6 +573,10 @@ function PositionScreen({
 
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
+            <p className="text-xs font-semibold text-fg-3 tabular-nums">
+              {t('Position {n} of {total}', { n: positionNumber(position.id), total: POSITIONS.length })} ·{' '}
+              {t(FAMILIES.find((f) => f.id === position.family)?.title ?? '')}
+            </p>
             <h1 className="font-narrow text-2xl font-bold text-fg">{t(position.title)}</h1>
             <p className="mt-0.5 text-sm font-semibold text-fg-2">
               {goalLabel(t, position)} · {goalText}

@@ -27,7 +27,19 @@ export interface EndgamePosition {
   lesson: LessonStep[];
 }
 
-export type FamilyId = 'mates' | 'pawns' | 'rooks' | 'queens' | 'minor' | 'rook-minor';
+export type FamilyId =
+  | 'mates'
+  | 'knight-pawn'
+  | 'queen-pawn'
+  | 'rook-pawn'
+  | 'same-bishops'
+  | 'opposite-bishops'
+  | 'bishop-knight'
+  | 'pawns'
+  | 'rooks'
+  | 'rook-two-pawns'
+  | 'rook-minor'
+  | 'queens';
 
 export interface Family {
   id: FamilyId;
@@ -35,16 +47,27 @@ export interface Family {
   blurb: string;
 }
 
+/**
+ * Chapters in the order of the classic endgame syllabus: the basic material balances first
+ * (piece against pawn, bishops, bishop against knight), then pawn endings, rook endings and
+ * the rarer piece balances. Basic mates come first as the warm-up.
+ */
 export const FAMILIES: Family[] = [
   { id: 'mates', title: 'Basic checkmates', blurb: 'Force mate with queen, rook, two rooks, two bishops, or bishop and knight.' },
-  { id: 'pawns', title: 'King and pawn endings', blurb: 'Opposition, key squares, the rule of the square and passed pawns.' },
-  { id: 'rooks', title: 'Rook endings', blurb: 'Lucena, Philidor, Vancura and cutting off the king.' },
-  { id: 'queens', title: 'Queen endings', blurb: 'Queen against a pawn on the seventh rank, and queen against rook.' },
-  { id: 'minor', title: 'Minor piece endings', blurb: 'The wrong bishop, the knight against a rook pawn, opposite-coloured bishops.' },
-  { id: 'rook-minor', title: 'Rook against minor piece', blurb: 'Holding a rook with a bishop: the safe corner.' },
+  { id: 'knight-pawn', title: 'Knight against pawn', blurb: 'How a knight catches a pawn, and why a rook pawn on the seventh is the exception.' },
+  { id: 'queen-pawn', title: 'Queen against pawn', blurb: 'The queen wins against a centre or knight pawn on the seventh; bishop and rook pawns hold by stalemate unless the king is close.' },
+  { id: 'rook-pawn', title: 'Rook against pawn', blurb: 'Cutting off the king, shouldering, and when the pawn and king hold the rook.' },
+  { id: 'same-bishops', title: 'Bishops of the same colour', blurb: 'Bishop and pawn against bishop, and the bishop of the wrong colour.' },
+  { id: 'opposite-bishops', title: 'Opposite-coloured bishops', blurb: 'Blockade on the right colour; two pawns win only when they are far enough apart.' },
+  { id: 'bishop-knight', title: 'Bishop against knight', blurb: 'Basic positions with one pawn: who stops it and who wins.' },
+  { id: 'pawns', title: 'King and pawn endings', blurb: 'Opposition, key squares, the rule of the square, triangulation and passed pawns.' },
+  { id: 'rooks', title: 'Rook and pawn against rook', blurb: 'Lucena, Philidor, Vancura, the short side and cutting off the king.' },
+  { id: 'rook-two-pawns', title: 'Rook and two pawns against rook', blurb: 'Connected pawns win; some separated pairs, like f- and h-pawns, often do not.' },
+  { id: 'rook-minor', title: 'Rook against minor piece', blurb: 'The safe corner against a bishop, and keeping the knight next to its king.' },
+  { id: 'queens', title: 'Queen against rook', blurb: 'The Philidor position: separating rook and king with checks and zugzwang.' },
 ];
 
-export const POSITIONS: EndgamePosition[] = [
+const ENTRIES: EndgamePosition[] = [
   // ── Basic checkmates ──────────────────────────────────────────────
   {
     id: 'queen-mate',
@@ -373,7 +396,7 @@ export const POSITIONS: EndgamePosition[] = [
   },
   {
     id: 'rook-vs-pawn',
-    family: 'rooks',
+    family: 'rook-pawn',
     title: 'Rook against an advanced pawn',
     goal: 'win',
     fen: '8/8/8/8/1pk5/8/8/6KR w - - 0 1',
@@ -391,7 +414,7 @@ export const POSITIONS: EndgamePosition[] = [
   // ── Queen endings ─────────────────────────────────────────────────
   {
     id: 'queen-vs-pawn',
-    family: 'queens',
+    family: 'queen-pawn',
     title: 'Queen against a pawn on the seventh',
     goal: 'win',
     fen: '7K/8/8/8/8/8/1pk5/6Q1 w - - 0 1',
@@ -425,7 +448,7 @@ export const POSITIONS: EndgamePosition[] = [
   // ── Minor pieces ───────────────────────────────────────────────────
   {
     id: 'wrong-bishop',
-    family: 'minor',
+    family: 'same-bishops',
     title: 'The wrong bishop',
     goal: 'draw',
     fen: '8/6k1/8/7P/5K2/8/8/5B2 b - - 0 1',
@@ -442,7 +465,7 @@ export const POSITIONS: EndgamePosition[] = [
   },
   {
     id: 'knight-vs-rook-pawn',
-    family: 'minor',
+    family: 'knight-pawn',
     title: 'Knight against a rook pawn',
     goal: 'draw',
     fen: '8/8/8/8/1k6/p7/8/2N4K w - - 0 1',
@@ -459,7 +482,7 @@ export const POSITIONS: EndgamePosition[] = [
   },
   {
     id: 'opposite-bishops',
-    family: 'minor',
+    family: 'opposite-bishops',
     title: 'Opposite-coloured bishops fortress',
     goal: 'draw',
     fen: '8/8/4k3/3pb3/8/3K4/8/5B2 w - - 0 1',
@@ -493,6 +516,14 @@ export const POSITIONS: EndgamePosition[] = [
     ],
   },
 ];
+
+/** Every position, in chapter order; the 1-based index is the position's number. */
+export const POSITIONS: EndgamePosition[] = FAMILIES.flatMap((f) => ENTRIES.filter((p) => p.family === f.id));
+
+/** 1-based number of a position in the syllabus. */
+export function positionNumber(id: string): number {
+  return POSITIONS.findIndex((p) => p.id === id) + 1;
+}
 
 export function positionById(id: string): EndgamePosition | undefined {
   return POSITIONS.find((p) => p.id === id);
