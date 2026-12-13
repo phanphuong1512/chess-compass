@@ -14,10 +14,10 @@ export default async function NotFoundPage() {
         <p className="text-sm text-fg-2 leading-relaxed">{t('The page you requested does not exist or has moved.')}</p>
         <div className="pt-1">
           <Link
-            href="/repertoire"
+            href="/dashboard"
             className="inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong"
           >
-            {t('Go to My Repertoire')}
+            {t('Go to Dashboard')}
           </Link>
         </div>
       </div>

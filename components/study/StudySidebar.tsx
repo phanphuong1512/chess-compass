@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import Link from '@/components/ui/IntentLink';
 import {
   Compass,
+  House,
   BookOpen,
   Sword,
   PuzzlePiece,
@@ -124,6 +125,12 @@ export default function StudySidebar({
 
   const groups: Array<{ label: string; items: SidebarEntry[] }> = [
     {
+      label: tk('Main'),
+      items: [
+        { kind: 'link', id: 'dashboard', label: tk('Dashboard'), Icon: House },
+      ],
+    },
+    {
       label: tk('Study'),
       items: [
         { kind: 'flyout-openings', id: 'openings', label: tk('Openings'), Icon: BookOpen },
@@ -159,7 +166,14 @@ export default function StudySidebar({
     <aside className={`w-[232px] shrink-0 bg-rail text-rail-fg flex flex-col justify-between h-full select-none ${className}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between pl-5 pr-4 pt-4 pb-2">
-          <Link href="/repertoire" className="flex items-center gap-2.5 rounded-lg">
+          <Link
+            href="/dashboard"
+            onClick={() => {
+              onSelectTab('dashboard');
+              onCloseMobile?.();
+            }}
+            className="flex items-center gap-2.5 rounded-lg"
+          >
             <BrandMark size={32} />
             <span className="font-narrow text-base font-bold tracking-tight">Chess Compass</span>
           </Link>

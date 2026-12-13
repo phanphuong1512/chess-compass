@@ -28,10 +28,10 @@ export default function GlobalErrorPage({
             {t('Try again')}
           </button>
           <Link
-            href="/repertoire"
+            href="/dashboard"
             className="inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-ink hover:bg-raised"
           >
-            {t('Go to My Repertoire')}
+            {t('Go to Dashboard')}
           </Link>
         </div>
       </div>

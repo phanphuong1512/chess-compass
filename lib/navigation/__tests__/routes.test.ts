@@ -19,10 +19,12 @@ describe('navigation routes', () => {
     }
   });
 
-  it('defaults root, /study, and /onboarding to repertoire tab', () => {
-    assert.equal(pathnameToStudyTab('/'), 'repertoire');
-    assert.equal(pathnameToStudyTab('/study'), 'repertoire');
-    assert.equal(pathnameToStudyTab('/onboarding'), 'repertoire');
+  it('defaults root, /study, and /onboarding to dashboard tab', () => {
+    assert.equal(pathnameToStudyTab('/'), 'dashboard');
+    assert.equal(pathnameToStudyTab('/study'), 'dashboard');
+    assert.equal(pathnameToStudyTab('/onboarding'), 'dashboard');
+    assert.equal(pathnameToStudyTab('/dashboard'), 'dashboard');
+    assert.equal(pathnameToStudyTab('/repertoire'), 'repertoire');
   });
 
   it('maps /scout, /middlegame, and /mistakes paths correctly', () => {

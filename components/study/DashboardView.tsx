@@ -1,0 +1,1110 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Crown,
+  Flame,
+  GraduationCap,
+  Plus,
+  Puzzle,
+  Repeat,
+  RotateCcw,
+  ScanSearch,
+  Swords,
+  Target,
+  Trophy,
+  UserRound,
+  X,
+  Zap,
+} from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import type { Translator } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth/useAuth';
+import { db } from '@/lib/db';
+import type { StudyNavTab } from '@/lib/navigation/routes';
+import { useMyProgress } from './useMyProgress';
+import { StackedBar, ColumnChart, LegendDot } from './charts';
+import { InfoTip } from './InfoTip';
+import MiniBoard from './MiniBoard';
+import { LEVEL_COLORS } from './RepertoireCard';
+import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
+import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
+import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
+import { repertoireThumbnail } from '@/lib/chess/repertoireOrder';
+import { loadSavedOpponents } from '@/lib/chess/opponentScout';
+import { readConnectedAccounts } from '@/lib/chess/connectedAccounts';
+import { reviewHeatmap, type HeatmapCell } from '@/lib/progress/heatmap';
+import { streakState } from '@/lib/progress/streakWeek';
+import { countedReviews, levelFor, XP_PER_LEVEL, xpFor } from '@/lib/progress/xp';
+import { overallProgress, parseTacticsProgress, TACTICS_PROGRESS_KEY } from '@/lib/tactics/progress';
+import { TACTIC_TOPICS } from '@/lib/tactics/catalog';
+import type { FSRSCard, ImportedGame, Repertoire, RepertoireEdge } from '@/types/chess';
+
+const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
+const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+
+const HEAT_CLASS: Record<HeatmapCell['level'], string> = {
+  0: 'bg-fg/[0.07]',
+  1: 'bg-ink/25',
+  2: 'bg-ink/50',
+  3: 'bg-ink/75',
+  4: 'bg-ink',
+};
+
+interface DashboardViewProps {
+  repertoires: Repertoire[];
+  allCards: FSRSCard[];
+  allEdges: RepertoireEdge[];
+  onSelectRepertoire: (id: string) => void;
+  onOpenCreateModal: () => void;
+  onOpenLibrary: () => void;
+  onStartReview: (repertoireId?: string) => void;
+  onDrillMistakes: () => void;
+  onNavigate: (tab: StudyNavTab) => void;
+}
+
+export default function DashboardView({
+  repertoires,
+  allCards,
+  allEdges,
+  onSelectRepertoire,
+  onOpenCreateModal,
+  onOpenLibrary,
+  onStartReview,
+  onDrillMistakes,
+  onNavigate,
+}: DashboardViewProps) {
+  const { t, tp, tag, num } = useI18n();
+  const { user, loginWithGoogle } = useAuth();
+  const me = useMyProgress(user?.id ?? null);
+
+  const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray(), []) ?? [];
+  const allGames = useLiveQuery(() => db.games.toArray(), []) ?? [];
+  const deviationsCount = useLiveQuery(() => db.deviations.count(), []) ?? 0;
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Getting-started dismissal, scouted opponents, solved mistakes & tactics progress live in localStorage.
+  const [showGettingStarted, setShowGettingStarted] = useState(true);
+  const [scouted, setScouted] = useState(false);
+  const [mistakesSolved, setMistakesSolved] = useState(0);
+  const [tacticsSummary, setTacticsSummary] = useState(() => overallProgress(TACTIC_TOPICS, {}));
+  const [connectedHandles, setConnectedHandles] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(GETTING_STARTED_KEY) === '1') setShowGettingStarted(false);
+    } catch {}
+    setScouted(loadSavedOpponents().length > 0);
+    try {
+      const raw = localStorage.getItem('cc_mistakes_solved');
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) setMistakesSolved(parsed.length);
+    } catch {
+      setMistakesSolved(0);
+    }
+    try {
+      const progress = parseTacticsProgress(localStorage.getItem(TACTICS_PROGRESS_KEY));
+      setTacticsSummary(overallProgress(TACTIC_TOPICS, progress));
+    } catch {}
+    setConnectedHandles(
+      new Set(readConnectedAccounts().map((a) => a.username.trim().toLowerCase()).filter(Boolean))
+    );
+  }, []);
+
+  // Repertoire telemetry (strictly scoped to user's own drill positions)
+  const targets = useMemo(() => drillTargets(repertoires, allEdges), [repertoires, allEdges]);
+  const cards = useMemo(() => drillCards(allCards, targets), [allCards, targets]);
+
+  const { totalDueCount, totalMistakesCount, topDueRepertoire, dueByRep } = useMemo(() => {
+    const due = cards.filter((c) => isCardDueForReview(c, now));
+    const mistakes = cards.filter((c) => c.lapses > 0);
+    const repDueMap = new Map<string, number>();
+    for (const card of due) {
+      const repId =
+        card.repertoireId ||
+        allEdges.find((e) => e.toNodeId === card.nodeId)?.repertoireId;
+      if (repId) repDueMap.set(repId, (repDueMap.get(repId) ?? 0) + 1);
+    }
+    let topRep: Repertoire | null = null;
+    let maxDue = -1;
+    for (const rep of repertoires) {
+      const count = repDueMap.get(rep.id) ?? 0;
+      if (count > maxDue) {
+        maxDue = count;
+        topRep = rep;
+      }
+    }
+    return {
+      totalDueCount: due.length,
+      totalMistakesCount: mistakes.length,
+      topDueRepertoire: topRep ?? repertoires[0] ?? null,
+      dueByRep: repDueMap,
+    };
+  }, [cards, allEdges, repertoires, now]);
+
+  const forecast = useMemo(() => dueForecast(cards), [cards]);
+  const lastReview = useMemo(() => lastReviewedAt(cards), [cards]);
+  const learnedTotal = useMemo(() => cards.filter((c) => c.reps > 0).length, [cards]);
+  const totalLinesAll = useMemo(() => {
+    let total = 0;
+    for (const rep of repertoires) total += targets.get(rep.id)?.size ?? 0;
+    return total;
+  }, [repertoires, targets]);
+  const repertoireMix = useMemo(() => levelMix(cards, totalLinesAll), [cards, totalLinesAll]);
+  const studiedTotal = repertoireMix.total - repertoireMix.unseen;
+  const repertoirePct = repertoireMix.total > 0 ? Math.round((studiedTotal / repertoireMix.total) * 100) : 0;
+
+  // Streak, XP & Heatmap (all from real reviewLogs + server progress)
+  const reviewedAt = useMemo(
+    () => reviewLogs.map((l) => l.reviewedAt).filter((x) => Number.isFinite(x)),
+    [reviewLogs]
+  );
+  const localStreak = useMemo(() => streakState(reviewedAt, now), [reviewedAt, now]);
+  const currentStreak = Math.max(localStreak.streak, me?.streak ?? 0);
+  const bestStreak = Math.max(localStreak.best, currentStreak);
+
+  const localXp = useMemo(
+    () =>
+      xpFor(
+        countedReviews(
+          reviewLogs
+            .filter((l) => Number.isFinite(l.reviewedAt))
+            .map((l) => ({ cardId: l.cardId, reviewedAt: l.reviewedAt }))
+        )
+      ),
+    [reviewLogs]
+  );
+  const totalXp = me ? Math.max(me.totalXp, localXp) : localXp;
+  const currentLevel = me ? Math.max(me.level, levelFor(totalXp)) : levelFor(totalXp);
+  const xpInLevel = totalXp % XP_PER_LEVEL;
+
+  // Compact 18-week heatmap for the Dashboard card (fits cleanly without scrollbar on desktop)
+  const heat = useMemo(() => reviewHeatmap(reviewedAt, now, 18), [reviewedAt, now]);
+  const heatScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = heatScrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [heat]);
+
+  const dayFmt = useMemo(() => new Intl.DateTimeFormat(tag, { weekday: 'short' }), [tag]);
+  const dayTooltipFmt = useMemo(
+    () => new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'short' }),
+    [tag]
+  );
+  const narrowWeekdayFmt = useMemo(
+    () => new Intl.DateTimeFormat(tag, { weekday: 'narrow', timeZone: 'UTC' }),
+    [tag]
+  );
+  const monthFmt = useMemo(() => new Intl.DateTimeFormat(tag, { month: 'short' }), [tag]);
+  const shortMonth = (ms: number) => (tag.startsWith('vi') ? `T${new Date(ms).getMonth() + 1}` : monthFmt.format(ms));
+  const monthLabels = heat.weeks.map((w, i) => {
+    const m = new Date(w[0].date).getMonth();
+    if (i > heat.weeks.length - 3) return '';
+    return i === 0 || m !== new Date(heat.weeks[i - 1][0].date).getMonth() ? shortMonth(w[0].date) : '';
+  });
+
+  const nextDue = forecast.slice(1).find((d) => d.count > 0);
+  const firstLearnAt = useMemo(
+    () => cards.filter((c) => c.reps > 0).map((c) => c.dueDate).sort((a, b) => a - b)[0],
+    [cards]
+  );
+
+  // Repertoire thumbnails & top 4 repertoires (prioritize those with due cards)
+  const thumbnails = useMemo(() => {
+    const byRep = new Map<string, RepertoireEdge[]>();
+    for (const e of allEdges) {
+      const list = byRep.get(e.repertoireId);
+      if (list) list.push(e);
+      else byRep.set(e.repertoireId, [e]);
+    }
+    return new Map(repertoires.map((r) => [r.id, repertoireThumbnail(byRep.get(r.id) ?? [])]));
+  }, [repertoires, allEdges]);
+
+  const featuredRepertoires = useMemo(() => {
+    return [...repertoires]
+      .sort((a, b) => {
+        const dueDiff = (dueByRep.get(b.id) ?? 0) - (dueByRep.get(a.id) ?? 0);
+        if (dueDiff !== 0) return dueDiff;
+        return (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0);
+      })
+      .slice(0, 4)
+      .map((rep) => {
+        const repTargetIds = targets.get(rep.id) ?? new Set<string>();
+        const repCards = cards.filter(
+          (c) => repTargetIds.has(c.nodeId) && (!c.repertoireId || c.repertoireId === rep.id)
+        );
+        const total = repTargetIds.size;
+        const learned = repCards.filter((c) => c.reps > 0).length;
+        const dueCount = dueByRep.get(rep.id) ?? 0;
+        const pct = total > 0 ? Math.min(100, Math.round((learned / total) * 100)) : 0;
+        return { rep, total, learned, dueCount, pct };
+      });
+  }, [repertoires, dueByRep, targets, cards]);
+
+  // Recent games sorted newest first
+  const recentGames = useMemo(() => {
+    return [...allGames]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 4);
+  }, [allGames]);
+
+  // Getting-started checklist (6 real steps)
+  const steps: Array<{
+    done: boolean;
+    label: string;
+    cta: string;
+    Icon: typeof BookOpen;
+    tint: string;
+    action: () => void;
+    note?: string;
+  }> = [
+    {
+      done: learnedTotal > 0,
+      label: t('First lines'),
+      cta: repertoires.length ? t('Learn') : t('Browse Library'),
+      Icon: GraduationCap,
+      tint: 'text-ink bg-ink/12',
+      action: () => (topDueRepertoire ? onSelectRepertoire(topDueRepertoire.id) : onOpenLibrary()),
+    },
+    {
+      done: Boolean(user),
+      label: t('Your account'),
+      cta: t('Sign in'),
+      Icon: UserRound,
+      tint: 'text-win bg-win/12',
+      action: () => loginWithGoogle('/dashboard'),
+    },
+    {
+      done: allGames.length > 0,
+      label: t('Your games'),
+      cta: t('See my games'),
+      Icon: Swords,
+      tint: 'text-warn bg-warn/12',
+      action: () => onNavigate('games'),
+    },
+    {
+      done: deviationsCount > 0 || mistakesSolved > 0,
+      label: t('Your mistakes'),
+      cta: t('Find my mistakes'),
+      Icon: Target,
+      tint: 'text-loss bg-loss/12',
+      action: () => onNavigate('blunder-review'),
+    },
+    {
+      done: scouted,
+      label: t('Scouting'),
+      cta: t('Scout a player'),
+      Icon: ScanSearch,
+      tint: 'text-ink bg-ink/12',
+      action: () => onNavigate('scout'),
+    },
+    {
+      done: cards.some((c) => c.reps > 1),
+      label: t('First review'),
+      cta: t('Review'),
+      Icon: Repeat,
+      tint: 'text-win bg-win/12',
+      action: () => onStartReview(topDueRepertoire?.id),
+      note: learnedTotal > 0 && firstLearnAt ? relativeDue(firstLearnAt, t) : undefined,
+    },
+  ];
+  const stepsDone = steps.filter((s) => s.done).length;
+  const firstName = user?.name?.trim().split(/\s+/)[0] || '';
+
+  return (
+    <div className="mx-auto w-full max-w-[1280px] space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-narrow text-3xl font-bold tracking-tight text-fg">
+            {t('Dashboard')}
+          </h1>
+          <p className="mt-0.5 text-sm text-fg-2">
+            {firstName
+              ? t('Welcome back, {name}', { name: firstName })
+              : t('Your daily chess training hub')}
+          </p>
+        </div>
+        {user && (
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-fg">
+              <Flame className={`h-3.5 w-3.5 ${currentStreak > 0 ? 'text-warn' : 'text-fg-3'}`} aria-hidden="true" />
+              {tp(currentStreak, '{n} day', '{n} days')}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-fg">
+              <span className="text-warn">{t('Lv. {n}', { n: currentLevel })}</span>
+              <span className="text-fg-3">·</span>
+              <span>{t('{xp} XP', { xp: num(totalXp) })}</span>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Main 2-column grid */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
+        {/* Left main column */}
+        <div className="min-w-0 space-y-6">
+          {/* 1. Reviews due & 7-day forecast hero (ChessAtlas / ChessCompass style) */}
+          <section
+            aria-labelledby="dash-due-heading"
+            className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+          >
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h2 id="dash-due-heading" className="text-xs font-semibold uppercase tracking-wider text-fg-2">
+                  {t('Due for review')}
+                </h2>
+                <p className="mt-1.5 font-narrow text-5xl font-bold leading-none text-fg tabular-nums">
+                  {totalDueCount}
+                </p>
+                <p className="mt-2 text-xs text-fg-2">
+                  {totalDueCount > 0
+                    ? topDueRepertoire
+                      ? t('Mostly {name}', { name: topDueRepertoire.name })
+                      : t('Across your repertoire')
+                    : nextDue
+                    ? t('Nothing due now. Next reviews {day}.', { day: dayFmt.format(nextDue.day) })
+                    : t('Nothing scheduled. Learn new lines to fill the queue.')}
+                </p>
+                {lastReview && (
+                  <p className="mt-1 text-xs text-fg-3">
+                    {t('Last review {when}', { when: relativeDay(lastReview, t) })}
+                  </p>
+                )}
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {totalDueCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => onStartReview(topDueRepertoire?.id)}
+                      className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      {t('Start review')}
+                    </button>
+                  ) : repertoires.length > 0 && topDueRepertoire ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectRepertoire(topDueRepertoire.id)}
+                      className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
+                    >
+                      <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                      {t('Learn new lines')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onOpenLibrary}
+                      className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
+                    >
+                      <BookOpen className="h-4 w-4" aria-hidden="true" />
+                      {t('Browse Library')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('repertoire')}
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold"
+                  >
+                    {t('My Repertoire')}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="w-full sm:max-w-[290px]">
+                <p className="mb-2 text-xs font-medium text-fg-3">{t('Next 7 days')}</p>
+                <ColumnChart
+                  label={t('Reviews due over the next 7 days')}
+                  height={104}
+                  emptyText={t('No reviews scheduled this week')}
+                  data={forecast.map((d, i) => ({
+                    key: String(d.day),
+                    label: i === 0 ? t('Today') : dayFmt.format(d.day),
+                    value: d.count,
+                    highlight: i === 0,
+                  }))}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Overview row: Activity calendar heatmap + Study progress (ChessFlare inspired) */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {/* Activity calendar */}
+            <section className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="whitespace-nowrap text-sm font-semibold text-fg">{t('Activity calendar')}</h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('profile')}
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-fg-2 transition-colors hover:text-fg"
+                >
+                  {t('View profile')}
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div
+                  className="grid gap-[3px]"
+                  style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, minmax(0, 1fr))` }}
+                >
+                  {monthLabels.map((label, i) => (
+                    <span
+                      key={`m${i}`}
+                      className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                  {heat.weeks.map((week, w) => (
+                    <div
+                      key={w}
+                      className="grid grid-rows-7 gap-[3px]"
+                      style={{ gridColumn: w + 1, gridRow: 2 }}
+                    >
+                      {week.map((cell) =>
+                        cell.future ? (
+                          <span key={cell.date} className="h-[10px]" />
+                        ) : (
+                          <span
+                            key={cell.date}
+                            title={t('{n} reviews · {date}', {
+                              n: num(cell.count),
+                              date: dayTooltipFmt.format(cell.date),
+                            })}
+                            className={`h-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
+                          />
+                        )
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between text-xs text-fg-2 tabular-nums">
+                <span>
+                  {t('{n} reviews', { n: num(heat.total) })} · {t('{n} active days', { n: num(heat.activeDays) })}
+                </span>
+                <span className="flex items-center gap-1 text-[10px] text-fg-3" aria-hidden="true">
+                  {([0, 1, 2, 3, 4] as const).map((lvl) => (
+                    <span key={lvl} className={`h-2 w-2 rounded-[2px] ${HEAT_CLASS[lvl]}`} />
+                  ))}
+                </span>
+              </div>
+            </section>
+
+            {/* Training progress card */}
+            <section className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <h2 className="truncate text-sm font-semibold text-fg">{t('Training progress')}</h2>
+                    <InfoTip
+                      label={t('How levels work')}
+                      title={t('How levels work')}
+                      widthClassName="w-72"
+                      popoverWidth={288}
+                      content={
+                        <>
+                          <p>
+                            {t('Each position you drill climbs a level when you play the right move, and comes back after a longer break:')}
+                          </p>
+                          <ul className="mt-1.5 space-y-0.5 tabular-nums">
+                            {SRS_STEP_DAYS.map((d, i) => (
+                              <li key={d} className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-2 w-2 shrink-0 rounded-full ${LEVEL_COLORS[i]}`}
+                                />
+                                <span className="font-semibold text-fg">Lv{i + 1}</span>
+                                <span>{t('review again after {n}d', { n: d })}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="mt-1.5">
+                            {t('A wrong move sends the position back to Lv1. New means you have not drilled it yet. Reach Lv5 and you know the line by heart.')}
+                          </p>
+                        </>
+                      }
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('statistics')}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-fg-2 transition-colors hover:text-fg"
+                  >
+                    {t('View statistics')}
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Repertoire mastery */}
+                <div className="mt-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-medium text-fg-2">{t('Repertoire learned')}</span>
+                    <span className="font-narrow text-xl font-bold tabular-nums text-fg">
+                      {repertoirePct}%{' '}
+                      <span className="font-sans text-xs font-normal text-fg-3">
+                        ({studiedTotal}/{repertoireMix.total})
+                      </span>
+                    </span>
+                  </div>
+                  <StackedBar
+                    className="mt-2"
+                    segments={[
+                      ...repertoireMix.levels
+                        .map((value, i) => ({
+                          value,
+                          className: LEVEL_COLORS[i],
+                          label: `Lv${i + 1}`,
+                        }))
+                        .reverse(),
+                      { value: repertoireMix.unseen, className: 'bg-transparent', label: t('New') },
+                    ]}
+                  />
+                  <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1">
+                    {repertoireMix.levels.map((n, i) => (
+                      <LegendDot key={i} className={LEVEL_COLORS[i]}>
+                        Lv{i + 1} <span className="tabular-nums">{n}</span>
+                      </LegendDot>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Middlegame tactics progress */}
+              <button
+                type="button"
+                onClick={() => onNavigate('middlegame')}
+                className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-left transition-colors hover:border-ink/50"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink/12 text-ink">
+                    <Zap className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-fg">{t('Middlegame Tactics')}</p>
+                    <p className="text-[11px] tabular-nums text-fg-2">
+                      {t('{done}/{total} exercises', {
+                        done: tacticsSummary.exercisesSolved,
+                        total: tacticsSummary.exercisesTotal,
+                      })}
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
+                  {tacticsSummary.topicsDone}/{tacticsSummary.topicsTotal}
+                </span>
+              </button>
+            </section>
+          </div>
+
+          {/* 3. My Repertoires preview (ChessFlare Courses section inspired) */}
+          <section aria-labelledby="dash-reps-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="dash-reps-heading" className="font-narrow text-xl font-bold text-fg">
+                {t('My Repertoire')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('repertoire')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 transition-colors hover:text-fg"
+              >
+                {t('View all')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {!user ? (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-fg">{t('Sign in to sync your repertoires')}</p>
+                  <p className="mt-0.5 text-xs text-fg-2">
+                    {t('Build opening lines, track spaced repetition, and review across devices.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loginWithGoogle('/dashboard')}
+                  className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold"
+                >
+                  {t('Sign in')}
+                </button>
+              </div>
+            ) : featuredRepertoires.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-line-strong bg-surface p-5">
+                <div>
+                  <p className="text-sm font-semibold text-fg">{t('Your repertoire library is empty')}</p>
+                  <p className="mt-0.5 text-xs text-fg-2">
+                    {t('Start from a curated opening course or create a repertoire from scratch.')}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={onOpenLibrary}
+                    className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('Browse Library')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenCreateModal}
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('New repertoire')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {featuredRepertoires.map(({ rep, total, learned, dueCount, pct }) => {
+                  const thumb = thumbnails.get(rep.id) ?? { fen: STARTING_POSITION };
+                  return (
+                    <button
+                      key={rep.id}
+                      type="button"
+                      onClick={() => onSelectRepertoire(rep.id)}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-3.5 text-left transition-colors hover:border-ink/50"
+                    >
+                      <div className="pointer-events-none shrink-0 overflow-hidden rounded-xl bg-sunken p-1">
+                        <MiniBoard
+                          fen={thumb.fen}
+                          orientation={rep.color}
+                          lastMove={thumb.lastMove}
+                          size={56}
+                          label={rep.name}
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <ChessKingIcon color={rep.color} size={14} className="shrink-0" />
+                            <span className="truncate text-sm font-semibold text-fg group-hover:text-ink">
+                              {rep.name}
+                            </span>
+                          </div>
+                          {dueCount > 0 && (
+                            <span className="shrink-0 rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-warn">
+                              {dueCount} {t('due')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
+                            <div
+                              className="h-full rounded-full bg-win transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-fg-2">
+                            {learned}/{total}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 4. Recent games (ChessFlare Game history inspired) */}
+          <section aria-labelledby="dash-games-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="dash-games-heading" className="font-narrow text-xl font-bold text-fg">
+                {t('Recent games')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('games')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 transition-colors hover:text-fg"
+              >
+                {t('See all')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {recentGames.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 py-4">
+                <p className="text-sm text-fg-2">
+                  {t('Sync your Lichess or Chess.com games to spot opening deviations.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('games')}
+                  className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('Import games')}
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+                {recentGames.map((game) => (
+                  <RecentGameRow
+                    key={game.id}
+                    game={game}
+                    connectedHandles={connectedHandles}
+                    onOpenGames={() => onNavigate('games')}
+                    t={t}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right "Today" column (ChessFlare Today + ChessAtlas Streak/Drill inspired) */}
+        <aside className="space-y-4">
+          {/* 1. Streak & Level card */}
+          <section aria-labelledby="dash-streak-heading" className="rounded-2xl border border-line bg-surface p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                    localStreak.reviewedToday || currentStreak > 0
+                      ? 'bg-warn/15 text-warn'
+                      : 'bg-fg/6 text-fg-3'
+                  }`}
+                >
+                  <Flame
+                    className="h-7 w-7"
+                    strokeWidth={2}
+                    fill="currentColor"
+                    fillOpacity={localStreak.reviewedToday ? 0.25 : 0}
+                    aria-hidden="true"
+                  />
+                </span>
+                <div>
+                  <p id="dash-streak-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
+                    {t('Streak')}
+                  </p>
+                  <p className="font-narrow text-3xl font-bold leading-none tabular-nums text-fg">
+                    {tp(currentStreak, '{n} day', '{n} days')}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-sunken px-2.5 py-1 text-[11px] font-semibold tabular-nums text-fg-2">
+                {t('Best: {n}d', { n: bestStreak })}
+              </span>
+            </div>
+
+            {/* 7-day circle checkmarks */}
+            <ol className="mt-4 grid grid-cols-7 gap-1.5" aria-label={t('Last 7 days')}>
+              {localStreak.week.map((d) => (
+                <li key={d.day} className="flex flex-col items-center gap-1.5">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
+                      d.active
+                        ? 'bg-warn text-on-mark'
+                        : d.isToday
+                        ? 'border-2 border-dashed border-warn/60 text-warn'
+                        : 'bg-fg/[0.07] text-fg-3'
+                    }`}
+                    aria-label={d.active ? t('Reviewed') : t('No review')}
+                  >
+                    {d.active && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+                  </span>
+                  <span
+                    className={`text-[11px] leading-none ${
+                      d.isToday ? 'font-bold text-warn' : 'text-fg-3'
+                    }`}
+                  >
+                    {narrowWeekdayFmt.format(new Date(d.day * 86_400_000))}
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <p className="mt-3 text-xs text-fg-2">
+              {localStreak.reviewedToday
+                ? t('Reviewed today — your streak is safe.')
+                : currentStreak > 0
+                ? t('Review one position today to keep your streak.')
+                : t('Complete a review today to start your streak.')}
+            </p>
+
+            {/* Level & XP bar */}
+            <div className="mt-4 border-t border-line pt-3.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-warn">{t('Lv. {n}', { n: currentLevel })}</span>
+                <span className="tabular-nums text-fg-2">
+                  {num(xpInLevel)} / {num(XP_PER_LEVEL)} XP
+                </span>
+              </div>
+              <div
+                className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-fg/10"
+                role="progressbar"
+                aria-label={t('Progress to level {n}', { n: currentLevel + 1 })}
+                aria-valuemin={0}
+                aria-valuemax={XP_PER_LEVEL}
+                aria-valuenow={xpInLevel}
+              >
+                <div
+                  className="h-full rounded-full bg-warn transition-all"
+                  style={{ width: `${(xpInLevel / XP_PER_LEVEL) * 100}%` }}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Getting started compact checklist (ChessFlare Get Started inspired) */}
+          {showGettingStarted && stepsDone < steps.length && (
+            <section
+              aria-labelledby="dash-start-heading"
+              className="rounded-2xl border border-line bg-surface p-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 id="dash-start-heading" className="text-sm font-bold text-fg">
+                    {t('Getting started')}
+                  </h2>
+                  <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fg-2">
+                    {stepsDone}/{steps.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowGettingStarted(false);
+                    try {
+                      localStorage.setItem(GETTING_STARTED_KEY, '1');
+                    } catch {}
+                  }}
+                  aria-label={t('Dismiss getting started')}
+                  className="rounded-md p-1 text-fg-3 transition-colors hover:bg-fg/5 hover:text-fg"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <ol className="mt-3 space-y-1">
+                {steps.map((step) => {
+                  const Icon = step.Icon;
+                  return (
+                    <li key={step.label}>
+                      <button
+                        type="button"
+                        onClick={step.action}
+                        disabled={step.done}
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
+                          step.done
+                            ? 'cursor-default text-fg-3'
+                            : 'hover:bg-sunken text-fg'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                            step.done ? 'bg-win text-surface' : step.tint
+                          }`}
+                        >
+                          {step.done ? (
+                            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                          ) : (
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span className={`min-w-0 flex-1 truncate font-medium ${step.done ? 'line-through' : ''}`}>
+                          {step.label}
+                        </span>
+                        {!step.done && (
+                          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-ink">
+                            {step.cta}
+                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {/* 3. Drill mistakes card (ChessAtlas inspired) */}
+          <button
+            type="button"
+            onClick={() => {
+              if (totalMistakesCount > 0) onDrillMistakes();
+              else onNavigate('blunder-review');
+            }}
+            className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-loss/12 text-loss">
+                <Target className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
+                  {t('Drill mistakes')}
+                </p>
+                <p className="truncate text-sm font-bold text-fg tabular-nums">
+                  {totalMistakesCount > 0
+                    ? tp(totalMistakesCount, '{n} position to retrain', '{n} positions to retrain')
+                    : t('Mistake review')}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
+          </button>
+
+          {/* 4. Quick practice tiles (Puzzles & Endgames) */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('puzzles')}
+              className="flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warn/15 text-warn">
+                <Puzzle className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-fg">{t('Puzzles')}</p>
+                <p className="text-[11px] text-fg-3">{t('Daily tactics')}</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('endgames')}
+              className="flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-win/15 text-win">
+                <Crown className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-fg">{t('Endgames')}</p>
+                <p className="text-[11px] text-fg-3">{t('Technique')}</p>
+              </div>
+            </button>
+          </div>
+
+          {/* 5. Weekly Leaderboard mini-card (only when user has real leaderboard data) */}
+          {user && me && (me.rank != null || me.weeklyXp > 0) && (
+            <button
+              type="button"
+              onClick={() => onNavigate('leaderboard')}
+              className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink/12 text-ink">
+                  <Trophy className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
+                    {t('Leaderboard')}
+                  </p>
+                  <p className="truncate text-sm font-bold tabular-nums text-fg">
+                    {me.rank != null ? t('#{n} this week', { n: num(me.rank) }) : ''}
+                    {me.rank != null ? ' · ' : ''}
+                    {t('{xp} XP this week', { xp: num(me.weeklyXp) })}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
+            </button>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function RecentGameRow({
+  game,
+  connectedHandles,
+  onOpenGames,
+  t,
+}: {
+  game: ImportedGame;
+  connectedHandles: Set<string>;
+  onOpenGames: () => void;
+  t: Translator;
+}) {
+  const isWhiteUser = connectedHandles.has(game.white.trim().toLowerCase());
+  const isBlackUser = connectedHandles.has(game.black.trim().toLowerCase());
+
+  let outcome: 'win' | 'loss' | 'draw' | 'neutral' = 'neutral';
+  if (game.result === '1/2-1/2') outcome = 'draw';
+  else if (isWhiteUser && !isBlackUser) outcome = game.result === '1-0' ? 'win' : game.result === '0-1' ? 'loss' : 'neutral';
+  else if (isBlackUser && !isWhiteUser) outcome = game.result === '0-1' ? 'win' : game.result === '1-0' ? 'loss' : 'neutral';
+
+  const barClass =
+    outcome === 'win'
+      ? 'bg-win'
+      : outcome === 'loss'
+      ? 'bg-loss'
+      : outcome === 'draw'
+      ? 'bg-fg-3'
+      : 'bg-line-strong';
+
+  const opponent = isWhiteUser && !isBlackUser ? game.black : isBlackUser && !isWhiteUser ? game.white : null;
+  const opponentRating =
+    isWhiteUser && !isBlackUser ? game.blackRating : isBlackUser && !isWhiteUser ? game.whiteRating : undefined;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpenGames}
+      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-sunken/70"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span aria-hidden="true" className={`h-7 w-1 shrink-0 rounded-full ${barClass}`} />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-fg">
+            {opponent ? (
+              <>
+                {t('vs')} {opponent}
+                {opponentRating ? (
+                  <span className="ml-1.5 text-xs font-normal tabular-nums text-fg-3">
+                    ({opponentRating})
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              `${game.white} — ${game.black}`
+            )}
+          </p>
+          <p className="truncate text-xs text-fg-2">
+            {game.opening || t('Opening')}
+            {game.timeControl ? ` · ${game.timeControl}` : ''}
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5">
+        <span className="rounded-md bg-sunken px-2 py-0.5 text-xs font-semibold tabular-nums text-fg">
+          {game.result}
+        </span>
+        <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
+      </div>
+    </button>
+  );
+}
+
+function relativeDue(ts: number, t: Translator): string {
+  const days = Math.round((new Date(ts).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return t('Today');
+  if (days === 1) return t('Tomorrow');
+  return t('In {n} days', { n: days });
+}
+
+function relativeDay(ts: number, t: Translator): string {
+  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return t('today');
+  if (days === 1) return t('yesterday');
+  return t('{n} days ago', { n: days });
+}

@@ -73,6 +73,7 @@ import MoveList from '@/components/study/MoveList';
 import RepertoireTree from '@/components/study/RepertoireTree';
 import RepertoireLinesList from '@/components/study/RepertoireLinesList';
 import RepertoireGraph from '@/components/study/RepertoireGraph';
+import DashboardView from '@/components/study/DashboardView';
 import RepertoireDashboard from '@/components/study/RepertoireDashboard';
 import RepertoireDetail from '@/components/study/RepertoireDetail';
 import NewRepertoireModal from '@/components/study/NewRepertoireModal';
@@ -209,6 +210,7 @@ function buildTreeFromEdges(
 }
 
 const TAB_TITLES: Record<StudyNavTab, string> = {
+  dashboard: tk('Dashboard'),
   repertoire: tk('My Repertoire'),
   games: tk('Games'),
   scout: tk('Scout'),
@@ -345,7 +347,7 @@ export default function StudyWorkspace() {
     (tab: StudyNavTab) => {
       const targetPath = studyTabToPath(tab);
       setIsTraining(false);
-      if (tab === 'repertoire' && !activeRepertoireId) {
+      if (tab === 'dashboard' || (tab === 'repertoire' && !activeRepertoireId)) {
         setScreenMode('dashboard');
       }
       if (pathname !== targetPath) {
@@ -1770,7 +1772,7 @@ export default function StudyWorkspace() {
 
   useEffect(() => {
     if (!needsOnboarding) return;
-    if (!onboardingRoute && (pathname === '/' || pathname === '/repertoire' || pathname === '/study')) {
+    if (!onboardingRoute && (pathname === '/' || pathname === '/dashboard' || pathname === '/repertoire' || pathname === '/study')) {
       router.replace('/onboarding');
     }
   }, [needsOnboarding, onboardingRoute, pathname, router]);
@@ -1779,7 +1781,7 @@ export default function StudyWorkspace() {
     return <div className="min-h-screen bg-canvas" />;
   }
 
-  if (onboardingRoute || (needsOnboarding && (pathname === '/' || pathname === '/repertoire' || pathname === '/study'))) {
+  if (onboardingRoute || (needsOnboarding && (pathname === '/' || pathname === '/dashboard' || pathname === '/repertoire' || pathname === '/study'))) {
     return (
       <OnboardingView
         user={authUser}
@@ -1787,7 +1789,7 @@ export default function StudyWorkspace() {
         onSkip={() => {
           dismissOnboarding();
           setScreenMode('dashboard');
-          router.push('/repertoire');
+          router.push('/dashboard');
         }}
         onAlreadyHaveRepertoire={() => {
           dismissOnboarding();
@@ -2059,6 +2061,44 @@ export default function StudyWorkspace() {
               mode={trainingMode}
               onOpenSrsSettings={() => setShowSrsSettingsModal(true)}
             />
+          ) : studyNavTab === 'dashboard' ? (
+            <DashboardView
+              repertoires={repertoires}
+              allCards={allCards}
+              allEdges={allEdges}
+              onSelectRepertoire={(id) => {
+                setActiveRepertoireId(id);
+                const selectedRep = repertoires.find((r) => r.id === id);
+                if (selectedRep) setOrientation(selectedRep.color);
+                setCurrentFen(STARTING_FEN);
+                setMoveHistory([]);
+                setCurrentMoveIndex(-1);
+                setScreenMode('repertoire');
+                setViewMode('list');
+                router.push('/repertoire');
+              }}
+              onOpenCreateModal={() => {
+                setNewRepertoireInitialMode('scratch');
+                setShowNewRepertoireModal(true);
+              }}
+              onOpenLibrary={() => navigateToTab('library')}
+              onStartReview={(repId) => {
+                if (repId) {
+                  setActiveRepertoireId(repId);
+                  const sel = repertoires.find((r) => r.id === repId);
+                  if (sel) setOrientation(sel.color);
+                }
+                setTrainingMode('review');
+                setTrainingFilterNodeIds(null);
+                setIsTraining(true);
+              }}
+              onDrillMistakes={() => {
+                setTrainingMode('review');
+                setTrainingFilterNodeIds(null);
+                setIsTraining(true);
+              }}
+              onNavigate={(tab) => navigateToTab(tab)}
+            />
           ) : studyNavTab === 'repertoire' && !authUser ? (
             <AuthRequiredCard
               icon={BookOpen}
@@ -2114,7 +2154,6 @@ export default function StudyWorkspace() {
                   setIsTraining(true);
                 }}
                 onMergeRepertoires={handleMergeRepertoires}
-                onNavigate={(tab) => navigateToTab(tab)}
               />
             ) : viewMode === 'board' && activeRepertoire ? (
               <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">

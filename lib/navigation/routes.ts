@@ -1,4 +1,5 @@
 export type StudyNavTab =
+  | 'dashboard'
   | 'repertoire'
   | 'games'
   | 'scout'
@@ -17,6 +18,7 @@ export type StudyNavTab =
   | 'about';
 
 export const STUDY_TAB_PATHS: Record<StudyNavTab, string> = {
+  dashboard: '/dashboard',
   repertoire: '/repertoire',
   scout: '/scout',
   explorer: '/explorer',
@@ -40,7 +42,7 @@ const PATH_TO_STUDY_TAB: Record<string, StudyNavTab> = Object.fromEntries(
 );
 
 export function studyTabToPath(tab: StudyNavTab): string {
-  return STUDY_TAB_PATHS[tab] ?? '/repertoire';
+  return STUDY_TAB_PATHS[tab] ?? '/dashboard';
 }
 
 export function pathnameToStudyTab(pathname: string): StudyNavTab {
@@ -52,7 +54,7 @@ export function pathnameToStudyTab(pathname: string): StudyNavTab {
     ([path]) => clean.startsWith(`${path}/`)
   );
   if (segmentMatch) return segmentMatch[1];
-  return 'repertoire';
+  return 'dashboard';
 }
 
 export function isOnboardingPath(pathname: string): boolean {
