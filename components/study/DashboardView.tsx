@@ -46,7 +46,7 @@ import { fetchLichessGames } from '@/lib/api/lichess';
 import { fetchChessComGames } from '@/lib/api/chesscom';
 import { buildDossier } from '@/lib/chess/dossier';
 import { psychologyRadar } from '@/lib/chess/dossier/report';
-import type { OpponentGameSummary } from '@/lib/chess/opponentScout';
+import { type OpponentGameSummary } from '@/lib/chess/opponentScout';
 import { accuracyStats, filterGames, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
 import type { TimeClass } from '@/lib/chess/scoutFilters';
 import { reviewHeatmap, type HeatmapCell } from '@/lib/progress/heatmap';
@@ -167,6 +167,7 @@ export default function DashboardView({
   const [connectedAccounts, setConnectedAccounts] = useState<ReturnType<typeof readConnectedAccounts>>([]);
   const [syncingGames, setSyncingGames] = useState(false);
   const [ratingAccountIdx, setRatingAccountIdx] = useState<number | null>(null);
+  const [liveRatingFallback, setLiveRatingFallback] = useState<{ key: string; rating: number; tc: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -523,11 +524,50 @@ export default function DashboardView({
       primaryAccount,
       bestTc,
       points,
-      currentRating,
+      currentRating:
+        currentRating ??
+        (primaryAccount &&
+        liveRatingFallback?.key === `${primaryAccount.platform}:${primaryAccount.username.toLowerCase()}`
+          ? liveRatingFallback.rating
+          : null),
       ratingDelta,
       sparkPath,
     };
-  }, [allGames, connectedAccounts, ratingAccountIdx, now]);
+  }, [allGames, connectedAccounts, ratingAccountIdx, liveRatingFallback, now]);
+
+  // If db.games has no rating points for the selected account, fetch live platform rating once.
+  useEffect(() => {
+    const acc = playerStats.primaryAccount;
+    if (!acc || playerStats.currentRating !== null) return;
+    const key = `${acc.platform}:${acc.username.toLowerCase()}`;
+    if (liveRatingFallback?.key === key) return;
+    let alive = true;
+    const fetchLiveRating = async () => {
+      try {
+        if (acc.platform === 'lichess') {
+          const r = await fetch(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}`);
+          if (!r.ok) return;
+          const data = (await r.json()) as { perfs?: Record<string, { rating?: number; games?: number }> };
+          const best = (['blitz', 'rapid', 'bullet', 'classical'] as const)
+            .map((tc) => ({ tc, rating: data.perfs?.[tc]?.rating ?? 0, games: data.perfs?.[tc]?.games ?? 0 }))
+            .sort((a, b) => b.games - a.games)[0];
+          if (alive && best && best.rating > 0) setLiveRatingFallback({ key, rating: best.rating, tc: best.tc });
+        } else {
+          const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(acc.username.toLowerCase())}/stats`);
+          if (!r.ok) return;
+          const data = (await r.json()) as Record<string, { last?: { rating?: number } }>;
+          const best = (['chess_blitz', 'chess_rapid', 'chess_bullet'] as const)
+            .map((k) => ({ tc: k.replace('chess_', ''), rating: data[k]?.last?.rating ?? 0 }))
+            .find((x) => x.rating > 0);
+          if (alive && best) setLiveRatingFallback({ key, rating: best.rating, tc: best.tc });
+        }
+      } catch {}
+    };
+    void fetchLiveRating();
+    return () => {
+      alive = false;
+    };
+  }, [playerStats.primaryAccount, playerStats.currentRating, liveRatingFallback]);
 
   const scoutHexagon = useMemo(() => {
     const acc = playerStats.primaryAccount;
@@ -1361,74 +1401,75 @@ export default function DashboardView({
                 { id: 'streak', label: 'Streak', resilience: null, value: '–' },
                 { id: 'resigns', label: 'Resigns', resilience: null, value: '–' },
               ];
-              const cx = 130;
-              const cy = 105;
-              const R = 64;
-              const pointAt = (i: number, frac: number) => {
-                const angle = -Math.PI / 2 + (i * Math.PI) / 3;
-                return {
-                  x: cx + R * frac * Math.cos(angle),
-                  y: cy + R * frac * Math.sin(angle),
-                };
+              const size = 240;
+              const c = size / 2;
+              const r = 74;
+              const pt = (i: number, v: number) => {
+                const a = (Math.PI * 2 * i) / dims.length - Math.PI / 2;
+                return [c + Math.cos(a) * r * (v / 100), c + Math.sin(a) * r * (v / 100)] as const;
               };
-              const dataPoints = dims.map((d, i) =>
-                pointAt(i, Math.max(0.08, Math.min(1, (d.resilience ?? 0) / 100)))
-              );
-              const polygonStr = dataPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+              const poly = dims.map((d, i) => pt(i, d.resilience ?? 0).join(',')).join(' ');
               return (
                 <div className="mt-2">
-                  <svg viewBox="0 0 260 210" className="mx-auto w-full max-w-[260px]" role="img" aria-label={t('Your Chess Compass')}>
-                    {[0.33, 0.66, 1].map((frac) => (
+                  <svg
+                    viewBox={`-44 -4 ${size + 88} ${size + 8}`}
+                    className="mx-auto w-full max-w-[280px]"
+                    role="img"
+                    aria-label={t('Your Chess Compass')}
+                  >
+                    {[25, 50, 75, 100].map((ring) => (
                       <polygon
-                        key={frac}
-                        points={dims
-                          .map((_, i) => {
-                            const p = pointAt(i, frac);
-                            return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-                          })
-                          .join(' ')}
-                        fill="none"
-                        stroke="var(--line-strong)"
-                        strokeWidth="1"
+                        key={ring}
+                        points={dims.map((_, i) => pt(i, ring).join(',')).join(' ')}
+                        className="fill-none stroke-line"
+                        strokeWidth={ring === 100 ? 1 : 0.75}
+                        strokeDasharray={ring === 100 ? undefined : '2 3'}
                       />
                     ))}
                     {dims.map((_, i) => {
-                      const p = pointAt(i, 1);
+                      const [x, y] = pt(i, 100);
                       return (
                         <line
                           key={i}
-                          x1={cx}
-                          y1={cy}
-                          x2={p.x.toFixed(1)}
-                          y2={p.y.toFixed(1)}
-                          stroke="var(--line)"
-                          strokeWidth="1"
+                          x1={c}
+                          y1={c}
+                          x2={x}
+                          y2={y}
+                          className="stroke-line"
+                          strokeWidth={0.75}
+                          strokeDasharray="2 3"
                         />
                       );
                     })}
                     <polygon
-                      points={polygonStr}
-                      fill="var(--warn)"
-                      fillOpacity="0.22"
-                      stroke="var(--warn)"
-                      strokeWidth="2"
+                      points={poly}
+                      className="fill-win/15 stroke-win"
+                      strokeWidth={2}
                       strokeLinejoin="round"
                     />
-                    {dataPoints.map((p, i) => (
-                      <circle key={i} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="3" fill="var(--warn)" />
-                    ))}
                     {dims.map((d, i) => {
-                      const p = pointAt(i, 1.32);
+                      const [x, y] = pt(i, d.resilience ?? 0);
+                      return (
+                        <circle
+                          key={d.id}
+                          cx={x}
+                          cy={y}
+                          r={3.2}
+                          className={d.resilience === null ? 'fill-fg-3' : 'fill-win'}
+                        />
+                      );
+                    })}
+                    {dims.map((d, i) => {
+                      const [x, y] = pt(i, 122);
                       return (
                         <text
                           key={d.id}
-                          x={p.x.toFixed(1)}
-                          y={p.y.toFixed(1)}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                          className="fill-fg-2 text-[9px] font-semibold"
+                          x={x}
+                          y={y + 4}
+                          textAnchor={Math.abs(x - c) < 4 ? 'middle' : x > c ? 'start' : 'end'}
+                          className="fill-fg text-[10px] font-semibold"
                         >
-                          {t(d.label)} {d.resilience !== null ? `(${d.resilience})` : '(–)'}
+                          {t(d.label)}
                         </text>
                       );
                     })}
