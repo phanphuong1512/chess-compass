@@ -641,7 +641,7 @@ export default function ChessBoard({
             if (known) {
               return (
                 <div
-                  className="rounded-full shadow-[0_2.5px_0_rgba(0,0,0,0.45)]"
+                  className="rounded-full"
                   style={{ transform: 'translate(35%, -35%)' }}
                 >
                   <ClassificationIcon

@@ -43,7 +43,7 @@ function PhaseBadgeCell({ accuracy, label }: { accuracy: number | null; label: s
       title={`${label}: ${accuracy.toFixed(1)}% (${t(meta.label)})`}
       className="grid w-[4.5rem] grid-cols-[22px_1fr] items-center gap-1.5"
     >
-      <ClassificationIcon classification={grade} size={22} className="rounded-full shadow-[0_2px_0_rgba(0,0,0,0.4)]" />
+      <ClassificationIcon classification={grade} size={22} />
       <span className="text-left font-mono text-xs font-semibold tabular-nums text-fg-2">
         {accuracy.toFixed(0)}%
       </span>
@@ -245,7 +245,7 @@ export default function ReviewReport({
                     {w}
                   </span>
                   <div className="flex w-10 items-center justify-center">
-                    <ClassificationIcon classification={grade} size={20} className="rounded-full shadow-[0_2px_0_rgba(0,0,0,0.4)]" />
+                    <ClassificationIcon classification={grade} size={20} />
                   </div>
                   <span className="text-center font-mono font-bold tabular-nums" style={{ color: b ? meta.dotColor : 'var(--fg-3)' }}>
                     {b}
