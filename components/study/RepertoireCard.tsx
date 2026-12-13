@@ -104,8 +104,8 @@ export default function RepertoireCard({
     <article
       draggable
       {...dragHandlers}
-      className={`group relative flex items-stretch gap-3 rounded-2xl border bg-surface p-3 pr-2 transition-[border-color,opacity] duration-150 ${
-        dropTarget ? 'border-ink' : 'border-line hover:border-ink/50'
+      className={`group relative flex items-stretch gap-3 rounded-2xl border bg-raised p-3 pr-2 shadow-[0_3px_0_var(--line-strong),inset_0_1px_0_rgba(255,255,255,0.06)] transition-[border-color,opacity] duration-150 ${
+        dropTarget ? 'border-ink' : 'border-line-strong hover:border-ink/50'
       } ${dragging ? 'opacity-40' : ''}`}
     >
       <div className="pointer-events-none shrink-0 self-center overflow-hidden rounded-xl bg-sunken p-1">
