@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Activity,
   ArrowRight,
   BookOpen,
   Check,
@@ -41,6 +42,8 @@ import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
 import { loadSavedOpponents } from '@/lib/chess/opponentScout';
 import { readConnectedAccounts } from '@/lib/chess/connectedAccounts';
+import { accuracyStats, filterGames, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
+import type { TimeClass } from '@/lib/chess/scoutFilters';
 import { reviewHeatmap, type HeatmapCell } from '@/lib/progress/heatmap';
 import { streakState } from '@/lib/progress/streakWeek';
 import { countedReviews, levelFor, XP_PER_LEVEL, xpFor } from '@/lib/progress/xp';
@@ -171,6 +174,8 @@ export default function DashboardView({
   const [tacticsSummary, setTacticsSummary] = useState(() => overallProgress(TACTIC_TOPICS, {}));
   const [connectedHandles, setConnectedHandles] = useState<Set<string>>(() => new Set());
 
+  const [connectedAccounts, setConnectedAccounts] = useState<ReturnType<typeof readConnectedAccounts>>([]);
+
   useEffect(() => {
     try {
       if (localStorage.getItem(GETTING_STARTED_KEY) === '1') setShowGettingStarted(false);
@@ -187,8 +192,10 @@ export default function DashboardView({
       const progress = parseTacticsProgress(localStorage.getItem(TACTICS_PROGRESS_KEY));
       setTacticsSummary(overallProgress(TACTIC_TOPICS, progress));
     } catch {}
+    const accs = readConnectedAccounts();
+    setConnectedAccounts(accs);
     setConnectedHandles(
-      new Set(readConnectedAccounts().map((a) => a.username.trim().toLowerCase()).filter(Boolean))
+      new Set(accs.map((a) => a.username.trim().toLowerCase()).filter(Boolean))
     );
   }, []);
 
@@ -424,37 +431,70 @@ export default function DashboardView({
     },
   ];
   const stepsDone = steps.filter((s) => s.done).length;
-  const firstName = user?.name?.trim().split(/\s+/)[0] || '';
+  // Personal statistics & rating sparkline from synced games
+  const playerStats = useMemo(() => {
+    const accounts = connectedAccounts.map((a) => ({ platform: a.platform, username: a.username }));
+    const filtered = filterGames(
+      allGames,
+      accounts,
+      { account: 'all', platform: 'all', color: 'both', period: 'all', timeClass: 'all' },
+      now
+    );
+    const acc = accuracyStats(filtered);
+    let scoreSum = 0;
+    for (const g of filtered) scoreSum += g.score;
+    const winRate = filtered.length > 0 ? Math.round((scoreSum / filtered.length) * 100) : null;
+
+    const primaryAccount = connectedAccounts[0] ?? null;
+    const primaryKey = primaryAccount ? `${primaryAccount.platform}:${primaryAccount.username.toLowerCase()}` : null;
+    const primaryGames = primaryKey
+      ? filterGames(allGames, accounts, { account: primaryKey, platform: 'all', color: 'both', period: 'all', timeClass: 'all' }, now)
+      : filtered;
+    const tcCounts = timeClassCounts(primaryGames.map((g) => g.game));
+    const bestTc: TimeClass = (['blitz', 'rapid', 'bullet', 'classical'] as const).reduce(
+      (best, tc) => (tcCounts[tc] > tcCounts[best] ? tc : best),
+      'rapid' as TimeClass
+    );
+    const points = ratingSeries(primaryGames, bestTc);
+    const currentRating = points.length > 0 ? points[points.length - 1].rating : null;
+    const ratingDelta = points.length >= 2 ? points[points.length - 1].rating - points[0].rating : 0;
+
+    let sparkPath = '';
+    if (points.length >= 2) {
+      const vals = points.map((p) => p.rating);
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const span = Math.max(10, max - min);
+      sparkPath = points
+        .map((p, i) => {
+          const x = (i / (points.length - 1)) * 280;
+          const y = 70 - ((p.rating - min) / span) * 56;
+          return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)},${y.toFixed(1)}`;
+        })
+        .join(' ');
+    }
+
+    return {
+      avgAccuracy: acc.avgAccuracy,
+      winRate,
+      gamesCount: filtered.length,
+      primaryAccount,
+      bestTc,
+      points,
+      currentRating,
+      ratingDelta,
+      sparkPath,
+    };
+  }, [allGames, connectedAccounts, now]);
+
+  const tacticsPct =
+    tacticsSummary.exercisesTotal > 0
+      ? Math.round((tacticsSummary.exercisesSolved / tacticsSummary.exercisesTotal) * 100)
+      : 0;
+  const consistencyPct = Math.min(100, Math.round((heat.activeDays / 30) * 100));
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-narrow text-3xl font-bold tracking-tight text-fg">
-            {t('Dashboard')}
-          </h1>
-          <p className="mt-0.5 text-sm text-fg-2">
-            {firstName
-              ? t('Welcome back, {name}', { name: firstName })
-              : t('Your daily chess training hub')}
-          </p>
-        </div>
-        {user && (
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-fg">
-              <Flame className={`h-3.5 w-3.5 ${currentStreak > 0 ? 'text-warn' : 'text-fg-3'}`} aria-hidden="true" />
-              {tp(currentStreak, '{n} day', '{n} days')}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-fg">
-              <span className="text-warn">{t('Lv. {n}', { n: currentLevel })}</span>
-              <span className="text-fg-3">·</span>
-              <span>{t('{xp} XP', { xp: num(totalXp) })}</span>
-            </span>
-          </div>
-        )}
-      </div>
-
+    <div className="mx-auto w-full max-w-[1280px]">
       {/* Main 2-column grid */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Left main column */}
@@ -543,188 +583,229 @@ export default function DashboardView({
             </div>
           </section>
 
-          {/* 2. Overview row: Activity calendar heatmap (hugs square grid) + Training progress (fills remaining width) */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[auto_minmax(0,1fr)]">
-            {/* Activity calendar */}
-            <section className="rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="whitespace-nowrap text-sm font-semibold text-fg">{t('Activity calendar')}</h2>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('profile')}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-fg-2 transition-colors hover:text-fg"
-                >
-                  {t('View profile')}
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                </button>
-              </div>
+          {/* 2. Overview section (ChessFlare inspired: Activity + Current rating + Chess Compass insights) */}
+          <section aria-labelledby="dash-overview-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="dash-overview-heading" className="font-narrow text-xl font-bold text-fg">
+                {t('Overview')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('statistics')}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-fg-2 transition-colors hover:text-fg"
+              >
+                {t('View statistics')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
 
-              <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div className="flex w-max gap-2">
-                  <div
-                    className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-0.5 text-[10px] leading-[10px] text-fg-3"
-                    aria-hidden="true"
-                  >
-                    <span />
-                    {weekdayLabels.map((d, i) => (
-                      <span key={i}>{d}</span>
-                    ))}
-                  </div>
-                  <div
-                    className="grid gap-[3px]"
-                    style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, 10px)` }}
-                  >
-                    {monthLabels.map((label, i) => (
-                      <span
-                        key={`m${i}`}
-                        className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3"
-                      >
-                        {label}
-                      </span>
-                    ))}
-                    {heat.weeks.map((week, w) => (
-                      <div
-                        key={w}
-                        className="grid grid-rows-7 gap-[3px]"
-                        style={{ gridColumn: w + 1, gridRow: 2 }}
-                      >
-                        {week.map((cell) =>
-                          cell.future ? (
-                            <span key={cell.date} className="h-[10px] w-[10px]" />
-                          ) : (
-                            <span
-                              key={cell.date}
-                              title={t('{n} reviews · {date}', {
-                                n: num(cell.count),
-                                date: dayTooltipFmt.format(cell.date),
-                              })}
-                              className={`h-[10px] w-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
-                            />
-                          )
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between text-xs text-fg-2 tabular-nums">
-                <span>
-                  {t('{n} reviews', { n: num(heat.total) })} · {t('{n} active days', { n: num(heat.activeDays) })}
-                </span>
-                <span className="flex items-center gap-1 text-[10px] text-fg-3" aria-hidden="true">
-                  {([0, 1, 2, 3, 4] as const).map((lvl) => (
-                    <span key={lvl} className={`h-2 w-2 rounded-[2px] ${HEAT_CLASS[lvl]}`} />
-                  ))}
-                </span>
-              </div>
-            </section>
-
-            {/* Training progress card */}
-            <section className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <h2 className="truncate text-sm font-semibold text-fg">{t('Training progress')}</h2>
-                    <InfoTip
-                      label={t('How levels work')}
-                      title={t('How levels work')}
-                      widthClassName="w-72"
-                      popoverWidth={288}
-                      content={
-                        <>
-                          <p>
-                            {t('Each position you drill climbs a level when you play the right move, and comes back after a longer break:')}
-                          </p>
-                          <ul className="mt-1.5 space-y-0.5 tabular-nums">
-                            {SRS_STEP_DAYS.map((d, i) => (
-                              <li key={d} className="flex items-center gap-2">
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-2 w-2 shrink-0 rounded-full ${LEVEL_COLORS[i]}`}
-                                />
-                                <span className="font-semibold text-fg">Lv{i + 1}</span>
-                                <span>{t('review again after {n}d', { n: d })}</span>
-                              </li>
-                            ))}
-                          </ul>
-                          <p className="mt-1.5">
-                            {t('A wrong move sends the position back to Lv1. New means you have not drilled it yet. Reach Lv5 and you know the line by heart.')}
-                          </p>
-                        </>
-                      }
-                    />
-                  </div>
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[auto_minmax(0,1fr)]">
+              {/* Activity calendar */}
+              <section className="rounded-2xl border border-line bg-surface p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <h3 className="whitespace-nowrap text-sm font-semibold text-fg">{t('Activity calendar')}</h3>
                   <button
                     type="button"
-                    onClick={() => onNavigate('statistics')}
+                    onClick={() => onNavigate('profile')}
                     className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-fg-2 transition-colors hover:text-fg"
                   >
-                    {t('View statistics')}
+                    {t('View profile')}
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </div>
 
-                {/* Repertoire mastery */}
-                <div className="mt-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-medium text-fg-2">{t('Repertoire learned')}</span>
-                    <span className="font-narrow text-xl font-bold tabular-nums text-fg">
-                      {repertoirePct}%{' '}
-                      <span className="font-sans text-xs font-normal text-fg-3">
-                        ({studiedTotal}/{repertoireMix.total})
-                      </span>
-                    </span>
-                  </div>
-                  <StackedBar
-                    className="mt-2"
-                    segments={[
-                      ...repertoireMix.levels
-                        .map((value, i) => ({
-                          value,
-                          className: LEVEL_COLORS[i],
-                          label: `Lv${i + 1}`,
-                        }))
-                        .reverse(),
-                      { value: repertoireMix.unseen, className: 'bg-transparent', label: t('New') },
-                    ]}
-                  />
-                  <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1">
-                    {repertoireMix.levels.map((n, i) => (
-                      <LegendDot key={i} className={LEVEL_COLORS[i]}>
-                        Lv{i + 1} <span className="tabular-nums">{n}</span>
-                      </LegendDot>
-                    ))}
+                <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex w-max gap-2">
+                    <div
+                      className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-0.5 text-[10px] leading-[10px] text-fg-3"
+                      aria-hidden="true"
+                    >
+                      <span />
+                      {weekdayLabels.map((d, i) => (
+                        <span key={i}>{d}</span>
+                      ))}
+                    </div>
+                    <div
+                      className="grid gap-[3px]"
+                      style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, 10px)` }}
+                    >
+                      {monthLabels.map((label, i) => (
+                        <span
+                          key={`m${i}`}
+                          className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3"
+                        >
+                          {label}
+                        </span>
+                      ))}
+                      {heat.weeks.map((week, w) => (
+                        <div
+                          key={w}
+                          className="grid grid-rows-7 gap-[3px]"
+                          style={{ gridColumn: w + 1, gridRow: 2 }}
+                        >
+                          {week.map((cell) =>
+                            cell.future ? (
+                              <span key={cell.date} className="h-[10px] w-[10px]" />
+                            ) : (
+                              <span
+                                key={cell.date}
+                                title={t('{n} reviews · {date}', {
+                                  n: num(cell.count),
+                                  date: dayTooltipFmt.format(cell.date),
+                                })}
+                                className={`h-[10px] w-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
+                              />
+                            )
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Middlegame tactics progress */}
-              <button
-                type="button"
-                onClick={() => onNavigate('middlegame')}
-                className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-left transition-colors hover:border-ink/50"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink/12 text-ink">
-                    <Zap className="h-4 w-4" aria-hidden="true" />
+                <div className="mt-3 flex items-center justify-between text-xs text-fg-2 tabular-nums">
+                  <span>
+                    {t('{n} reviews', { n: num(heat.total) })} · {t('{n} active days', { n: num(heat.activeDays) })}
                   </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-fg">{t('Middlegame Tactics')}</p>
-                    <p className="text-[11px] tabular-nums text-fg-2">
-                      {t('{done}/{total} exercises', {
-                        done: tacticsSummary.exercisesSolved,
-                        total: tacticsSummary.exercisesTotal,
-                      })}
-                    </p>
-                  </div>
+                  <span className="flex items-center gap-1 text-[10px] text-fg-3" aria-hidden="true">
+                    {([0, 1, 2, 3, 4] as const).map((lvl) => (
+                      <span key={lvl} className={`h-2 w-2 rounded-[2px] ${HEAT_CLASS[lvl]}`} />
+                    ))}
+                  </span>
                 </div>
-                <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
-                  {tacticsSummary.topicsDone}/{tacticsSummary.topicsTotal}
+              </section>
+
+              {/* Current rating card */}
+              <section className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-fg">{t('Current rating')}</h3>
+                    {playerStats.primaryAccount && (
+                      <span className="text-xs text-fg-3">
+                        {t(playerStats.bestTc.charAt(0).toUpperCase() + playerStats.bestTc.slice(1))} ·{' '}
+                        {playerStats.primaryAccount.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
+                      </span>
+                    )}
+                  </div>
+
+                  {playerStats.currentRating !== null ? (
+                    <>
+                      <div className="mt-1.5 flex items-center gap-2.5">
+                        <span className="font-narrow text-3xl font-bold leading-none tabular-nums text-fg">
+                          {num(playerStats.currentRating)}
+                        </span>
+                        {playerStats.points.length >= 2 && (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                              playerStats.ratingDelta >= 0
+                                ? 'bg-win/15 text-win'
+                                : 'bg-loss/15 text-loss'
+                            }`}
+                          >
+                            {playerStats.ratingDelta >= 0 ? `+${playerStats.ratingDelta}` : playerStats.ratingDelta}
+                          </span>
+                        )}
+                      </div>
+                      {playerStats.sparkPath && (
+                        <div className="mt-3">
+                          <svg viewBox="0 0 280 78" className="h-20 w-full overflow-visible" aria-hidden="true">
+                            <path
+                              d={playerStats.sparkPath}
+                              fill="none"
+                              stroke="var(--warn)"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mt-4 space-y-2">
+                      <p className="font-narrow text-3xl font-bold leading-none text-fg-3">–</p>
+                      <p className="text-xs text-fg-2">
+                        {t('Sync your Lichess or Chess.com games to track your rating trend.')}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('games')}
+                        className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      >
+                        <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('Import games')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* Your Chess Compass 5-metric insight card */}
+            <section className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-fg">{t('Your Chess Compass')}</h3>
+                <span className="text-xs text-fg-3 tabular-nums">
+                  {playerStats.gamesCount > 0 ? t('{n} games', { n: num(playerStats.gamesCount) }) : ''}
                 </span>
-              </button>
+              </div>
+              <div className="mt-4 space-y-3">
+                {(
+                  [
+                    {
+                      label: t('Openings'),
+                      Icon: BookOpen,
+                      value: repertoirePct,
+                      display: `${repertoirePct}%`,
+                      tone: 'bg-win',
+                    },
+                    {
+                      label: t('Tactic'),
+                      Icon: Zap,
+                      value: tacticsPct,
+                      display: `${tacticsPct}%`,
+                      tone: 'bg-ink',
+                    },
+                    {
+                      label: t('Accuracy'),
+                      Icon: Target,
+                      value: playerStats.avgAccuracy ?? 0,
+                      display: playerStats.avgAccuracy !== null ? `${playerStats.avgAccuracy}%` : '–',
+                      tone: 'bg-warn',
+                    },
+                    {
+                      label: t('Win rate'),
+                      Icon: Trophy,
+                      value: playerStats.winRate ?? 0,
+                      display: playerStats.winRate !== null ? `${playerStats.winRate}%` : '–',
+                      tone: 'bg-win',
+                    },
+                    {
+                      label: t('Consistency'),
+                      Icon: Activity,
+                      value: consistencyPct,
+                      display: `${consistencyPct}%`,
+                      tone: 'bg-warn',
+                    },
+                  ] as const
+                ).map(({ label, Icon, value, display, tone }) => (
+                  <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)_48px] items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-fg-2">
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
+                      <span className="truncate">{label}</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-fg/10">
+                      <div
+                        className={`h-full rounded-full ${tone} transition-all`}
+                        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+                      />
+                    </div>
+                    <span className="text-right text-xs font-semibold tabular-nums text-fg">{display}</span>
+                  </div>
+                ))}
+              </div>
             </section>
-          </div>
+          </section>
 
           {/* 3. My Repertoires preview (ChessFlare Courses section inspired) */}
           <section aria-labelledby="dash-reps-heading" className="space-y-3">

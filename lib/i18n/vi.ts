@@ -3775,4 +3775,9 @@ export const vi: Record<string, string> = {
   "The top league": "Hạng cao nhất",
   "Top {n} advance": "Top {n} thăng hạng",
   "Complete a review this week to join the leaderboard.": "Hoàn thành một lượt ôn tuần này để vào bảng xếp hạng.",
+  "Current rating": "Hệ số hiện tại",
+  "Sync your Lichess or Chess.com games to track your rating trend.": "Đồng bộ ván đấu Lichess hoặc Chess.com để theo dõi biến động hệ số.",
+  "Your Chess Compass": "La bàn Chess Compass của bạn",
+  "Tactic": "Chiến thuật",
+  "Consistency": "Độ đều đặn",
 };
