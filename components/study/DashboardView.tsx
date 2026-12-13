@@ -266,8 +266,8 @@ export default function DashboardView({
   const currentLevel = me ? Math.max(me.level, levelFor(totalXp)) : levelFor(totalXp);
   const xpInLevel = totalXp % XP_PER_LEVEL;
 
-  // Compact 18-week heatmap for the Dashboard card (fits cleanly without scrollbar on desktop)
-  const heat = useMemo(() => reviewHeatmap(reviewedAt, now, 18), [reviewedAt, now]);
+  // Compact 16-week heatmap for the Dashboard card (fits cleanly with weekday labels, zero scroll)
+  const heat = useMemo(() => reviewHeatmap(reviewedAt, now, 16), [reviewedAt, now]);
   const heatScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = heatScrollRef.current;
@@ -614,15 +614,17 @@ export default function DashboardView({
                   </button>
                 </div>
 
-                <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <div className="flex w-max gap-2">
+                <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex w-max gap-2.5">
                     <div
-                      className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-0.5 text-[10px] leading-[10px] text-fg-3"
+                      className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-1 text-[10px] leading-[10px] text-fg-3"
                       aria-hidden="true"
                     >
                       <span />
                       {weekdayLabels.map((d, i) => (
-                        <span key={i}>{d}</span>
+                        <span key={i} className="whitespace-nowrap">
+                          {d}
+                        </span>
                       ))}
                     </div>
                     <div
@@ -1186,46 +1188,64 @@ export default function DashboardView({
             </button>
           </div>
 
-          {/* 5. Weekly League Leaderboard card (cached, 3 neighbor rows around user) */}
-          {user && weeklyBoard && (
-            <section
-              aria-label={t('Leaderboard')}
-              onClick={() => onNavigate('leaderboard')}
-              className="cursor-pointer overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-ink/50"
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
-                <div className="min-w-0">
-                  <h2 className="truncate text-sm font-bold text-fg">
-                    {t('{name} League', { name: t(LEAGUES[weeklyBoard.league]?.name ?? 'Bronze') })}
-                  </h2>
-                  <p className="mt-0.5 truncate text-xs text-fg-2 tabular-nums">
-                    {weeklyBoard.isTop
-                      ? t('The top league')
-                      : t('Top {n} advance', { n: weeklyBoard.promoteCount })}
-                    {' · '}
-                    {(() => {
-                      const mins = Math.max(0, Math.floor((weeklyBoard.weekEndsAt - now) / 60_000));
-                      const d = Math.floor(mins / 1440);
-                      const h = Math.floor((mins % 1440) / 60);
-                      const m = mins % 60;
-                      return d > 0
-                        ? t('{d} d {h} h left', { d, h })
-                        : t('{h} h {m} min left', { h, m });
-                    })()}
-                  </p>
-                </div>
-                <LeaguePiece league={weeklyBoard.league} lit size={36} />
+          {/* 5. Weekly League Leaderboard card (cached, always visible) */}
+          <section
+            aria-label={t('Leaderboard')}
+            onClick={() => onNavigate('leaderboard')}
+            className="cursor-pointer overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-ink/50"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-bold text-fg">
+                  {weeklyBoard
+                    ? t('{name} League', { name: t(LEAGUES[weeklyBoard.league]?.name ?? 'Bronze') })
+                    : t('Leaderboard')}
+                </h2>
+                <p className="mt-0.5 truncate text-xs text-fg-2 tabular-nums">
+                  {weeklyBoard ? (
+                    <>
+                      {weeklyBoard.isTop
+                        ? t('The top league')
+                        : t('Top {n} advance', { n: weeklyBoard.promoteCount })}
+                      {' · '}
+                      {(() => {
+                        const mins = Math.max(0, Math.floor((weeklyBoard.weekEndsAt - now) / 60_000));
+                        const d = Math.floor(mins / 1440);
+                        const h = Math.floor((mins % 1440) / 60);
+                        const m = mins % 60;
+                        return d > 0
+                          ? t('{d} d {h} h left', { d, h })
+                          : t('{h} h {m} min left', { h, m });
+                      })()}
+                    </>
+                  ) : user ? (
+                    t('Weekly league standings')
+                  ) : (
+                    t('Sign in to join the weekly league')
+                  )}
+                </p>
               </div>
+              <LeaguePiece league={weeklyBoard?.league ?? 0} lit={Boolean(weeklyBoard)} size={36} />
+            </div>
 
-              {(() => {
+            {!user ? (
+              <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-fg-2">
+                <span>{t('Earn XP from reviews to climb the leagues.')}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
+              </div>
+            ) : !weeklyBoard ? (
+              <div className="space-y-2 px-4 py-3">
+                <div className="h-6 animate-pulse rounded-lg bg-fg/[0.06]" />
+                <div className="h-6 animate-pulse rounded-lg bg-fg/[0.06]" />
+                <div className="h-6 animate-pulse rounded-lg bg-fg/[0.06]" />
+              </div>
+            ) : weeklyBoard.rows.length === 0 ? (
+              <div className="px-4 py-3 text-xs text-fg-2">
+                {t('Complete a review this week to join the leaderboard.')}
+              </div>
+            ) : (
+              (() => {
                 const rows = weeklyBoard.rows;
-                if (rows.length === 0) {
-                  return (
-                    <div className="px-4 py-3 text-xs text-fg-2">
-                      {t('Complete a review this week to join the leaderboard.')}
-                    </div>
-                  );
-                }
                 const myIdx = rows.findIndex((r) => r.isMe);
                 const start = myIdx >= 0 ? Math.max(0, Math.min(myIdx - 1, rows.length - 3)) : 0;
                 const slice = rows.slice(start, start + 3);
@@ -1258,9 +1278,9 @@ export default function DashboardView({
                     ))}
                   </ol>
                 );
-              })()}
-            </section>
-          )}
+              })()
+            )}
+          </section>
         </aside>
       </div>
     </div>

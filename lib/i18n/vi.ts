@@ -3780,4 +3780,7 @@ export const vi: Record<string, string> = {
   "Your Chess Compass": "La bàn Chess Compass của bạn",
   "Tactic": "Chiến thuật",
   "Consistency": "Độ đều đặn",
+  "Weekly league standings": "Bảng xếp hạng giải đấu tuần",
+  "Sign in to join the weekly league": "Đăng nhập để tham gia giải đấu tuần",
+  "Earn XP from reviews to climb the leagues.": "Tích luỹ XP qua mỗi lượt ôn để thăng hạng.",
 };
