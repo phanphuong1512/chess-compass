@@ -602,7 +602,7 @@ export default function ChessBoard({
       {/* Destination square classification badge glyph */}
       {badgePosition && classificationBadge && (
         <div
-          className="pointer-events-none absolute z-30 flex items-start justify-end p-0.5 sm:p-1"
+          className="pointer-events-none absolute z-30 flex items-start justify-end"
           style={{
             left: badgePosition.left,
             top: badgePosition.top,
@@ -628,17 +628,21 @@ export default function ChessBoard({
                 : null;
             if (known) {
               return (
-                <ClassificationIcon
-                  classification={known}
-                  size={22}
-                  className="drop-shadow-sm"
-                />
+                <div
+                  className="rounded-full shadow-[0_2px_0_rgba(0,0,0,0.45)]"
+                  style={{ transform: 'translate(35%, -35%)' }}
+                >
+                  <ClassificationIcon
+                    classification={known}
+                    size={22}
+                  />
+                </div>
               );
             }
             return (
               <div
-                className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/40 ring-1 ring-line/40"
-                style={{ backgroundColor: classificationBadge.color }}
+                className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/40 shadow-[0_2px_0_rgba(0,0,0,0.45)]"
+                style={{ backgroundColor: classificationBadge.color, transform: 'translate(35%, -35%)' }}
               >
                 {classificationBadge.glyph}
               </div>
