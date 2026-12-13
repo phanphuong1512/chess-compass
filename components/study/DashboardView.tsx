@@ -29,6 +29,14 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { db } from '@/lib/db';
 import type { StudyNavTab } from '@/lib/navigation/routes';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
+import {
+  Flame3DIcon,
+  Trophy3DIcon,
+  Search3DIcon,
+  Book3DIcon,
+  Target3DIcon,
+  Swords3DIcon,
+} from '@/components/icons/Tactile3DIcons';
 import { InfoTip } from './InfoTip';
 import MiniBoard from './MiniBoard';
 import RepertoireCard, { LEVEL_COLORS } from './RepertoireCard';
@@ -1255,13 +1263,7 @@ export default function DashboardView({
                       : 'bg-fg/6 text-fg-3'
                   }`}
                 >
-                  <Flame
-                    className="h-7 w-7"
-                    strokeWidth={2}
-                    fill="currentColor"
-                    fillOpacity={localStreak.reviewedToday ? 0.25 : 0}
-                    aria-hidden="true"
-                  />
+                  <Flame3DIcon className="h-8 w-8" />
                 </span>
                 <div>
                   <p id="dash-streak-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">

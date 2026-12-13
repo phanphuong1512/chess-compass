@@ -4,6 +4,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { claimUsage } from '@/lib/billing/premiumEvents';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, History, Loader2, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search3DIcon } from '@/components/icons/Tactile3DIcons';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import type { Repertoire } from '@/types/chess';
 import {
@@ -281,7 +282,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
               }}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <Search3DIcon className="h-5 w-5" />
               {t('Scout another player')}
             </button>
             <div className="min-w-0 flex-1" />

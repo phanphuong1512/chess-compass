@@ -4,7 +4,8 @@ import { GoogleSignInButton } from '@/components/study/AuthGate';
 import PlayerAvatar from './PlayerAvatar';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowUp, ChevronLeft, ChevronRight, Flame, Loader2, Trophy } from 'lucide-react';
+import { ArrowUp, ChevronLeft, ChevronRight, Loader2, Trophy } from 'lucide-react';
+import { Flame3DIcon, Trophy3DIcon } from '@/components/icons/Tactile3DIcons';
 import LeagueStrip from './LeagueStrip';
 import { TOP_LEAGUE } from '@/lib/progress/leagues';
 import { useAuth } from '@/lib/auth/useAuth';
@@ -38,7 +39,7 @@ function Streak({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
     <span className="inline-flex items-center gap-0.5 text-xs font-bold tabular-nums text-warn" title={t('{n} day streak', { n: num(n) })}>
-      <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+      <Flame3DIcon className="h-4 w-4" />
       {num(n)}
     </span>
   );
@@ -231,7 +232,7 @@ export default function LeaderboardView() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="flex items-center gap-3 font-narrow text-3xl font-bold text-fg">
-          <Trophy className="h-7 w-7 text-warn" aria-hidden="true" />
+          <Trophy3DIcon className="h-8 w-8" />
           {t('Leaderboard')}
         </h1>
         <div role="radiogroup" aria-label={t('Period')} className="inline-flex rounded-xl border border-line bg-sunken p-1">
