@@ -1456,8 +1456,8 @@ export default function DashboardView({
             className={`group flex w-full items-center justify-between gap-3 ${CARD_ELEVATED} p-4 text-left transition-colors hover:border-ink/50`}
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-loss/12 text-loss">
-                <Target className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center">
+                <Blunder3DIcon className="h-9 w-9" />
               </span>
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">

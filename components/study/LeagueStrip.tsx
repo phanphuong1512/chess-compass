@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Clock } from 'lucide-react';
+import { LeaguePiece3DIcon } from '@/components/icons/Tactile3DIcons';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { LEAGUE_PIECE_SVG } from '@/components/icons/leaguePieceSvg';
 import { LEAGUES } from '@/lib/progress/leagues';
@@ -54,8 +55,8 @@ export default function LeagueStrip({ league, promoteCount, weekEndsAt, isTop }:
           const current = i === league;
           return (
             <li key={l.id} className="flex w-[3.25rem] shrink-0 flex-col items-center sm:w-20" aria-current={current ? 'true' : undefined}>
-              <span className={`transition-transform ${current ? 'scale-110' : ''}`}>
-                <LeaguePiece league={i} lit={i <= league} size={current ? 52 : 38} />
+              <span className={`transition-transform ${current ? 'scale-110' : ''} ${i <= league ? '' : 'opacity-45 grayscale'}`}>
+                <LeaguePiece3DIcon tier={l.id} className={current ? 'h-12 w-12' : 'h-9 w-9'} />
               </span>
               <span className={`mt-1.5 whitespace-nowrap text-[11px] font-bold sm:text-xs ${current ? 'text-fg' : i < league ? 'text-fg-2' : 'text-fg-3'}`}>{t(l.name)}</span>
               <span className={`mt-1 h-0.5 w-6 rounded-full ${current ? 'bg-ink' : 'bg-transparent'}`} />
