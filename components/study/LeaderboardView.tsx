@@ -192,9 +192,9 @@ export default function LeaderboardView() {
   const topXp = Math.max(1, ...entries.map((e) => e.xp));
   // Only players with XP stand on the podium; a podium of zeros says nothing.
   const podium = entries.filter((e) => e.rank <= 3 && e.xp > 0);
+  // Show podium for top 3 with XP on page 0 across all periods (week, month, all time).
   const isWeek = period === 'week';
-  // Week: one ranked list (the league); month and all time: podium, then the rest.
-  const listed = isWeek ? entries : entries.filter((e) => !podium.includes(e));
+  const listed = page === 0 ? entries.filter((e) => !podium.includes(e)) : entries;
   const pages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
   const pageRows = listed.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const zone = pageRows.filter((e) => e.promotes);
@@ -274,7 +274,7 @@ export default function LeaderboardView() {
                   <LeagueStrip league={current.league} promoteCount={current.promoteCount} weekEndsAt={current.weekEndsAt} isTop={current.league >= TOP_LEAGUE} />
                 </div>
               )}
-              {!isWeek && page === 0 && podium.length > 0 && (
+              {page === 0 && podium.length > 0 && (
                 <div className="border-b border-line">
                   <Podium entries={podium} />
                 </div>
