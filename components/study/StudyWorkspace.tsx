@@ -2082,6 +2082,9 @@ export default function StudyWorkspace() {
                 setShowNewRepertoireModal(true);
               }}
               onOpenLibrary={() => navigateToTab('library')}
+              onOpenPgnModal={(repId, tab) =>
+                setPgnModalState({ open: true, tab, repertoireId: repId })
+              }
               onStartReview={(repId) => {
                 if (repId) {
                   setActiveRepertoireId(repId);

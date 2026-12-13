@@ -31,11 +31,10 @@ import { useMyProgress } from './useMyProgress';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { InfoTip } from './InfoTip';
 import MiniBoard from './MiniBoard';
-import { LEVEL_COLORS } from './RepertoireCard';
-import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
+import RepertoireCard, { LEVEL_COLORS } from './RepertoireCard';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
 import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
-import { repertoireThumbnail } from '@/lib/chess/repertoireOrder';
+import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
 import { loadSavedOpponents } from '@/lib/chess/opponentScout';
 import { readConnectedAccounts } from '@/lib/chess/connectedAccounts';
 import { reviewHeatmap, type HeatmapCell } from '@/lib/progress/heatmap';
@@ -46,6 +45,7 @@ import { TACTIC_TOPICS } from '@/lib/tactics/catalog';
 import type { FSRSCard, ImportedGame, Repertoire, RepertoireEdge } from '@/types/chess';
 
 const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
+const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 
 const HEAT_CLASS: Record<HeatmapCell['level'], string> = {
@@ -63,6 +63,7 @@ interface DashboardViewProps {
   onSelectRepertoire: (id: string) => void;
   onOpenCreateModal: () => void;
   onOpenLibrary: () => void;
+  onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
   onStartReview: (repertoireId?: string) => void;
   onDrillMistakes: () => void;
   onNavigate: (tab: StudyNavTab) => void;
@@ -75,6 +76,7 @@ export default function DashboardView({
   onSelectRepertoire,
   onOpenCreateModal,
   onOpenLibrary,
+  onOpenPgnModal,
   onStartReview,
   onDrillMistakes,
   onNavigate,
@@ -206,10 +208,14 @@ export default function DashboardView({
     [tag]
   );
   const monthFmt = useMemo(() => new Intl.DateTimeFormat(tag, { month: 'short' }), [tag]);
+  const weekdayFmt = useMemo(() => new Intl.DateTimeFormat(tag, { weekday: 'short' }), [tag]);
   const shortMonth = (ms: number) => (tag.startsWith('vi') ? `T${new Date(ms).getMonth() + 1}` : monthFmt.format(ms));
+  const weekdayLabels = useMemo(
+    () => [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayFmt.format(new Date(2024, 0, 1 + i))),
+    [weekdayFmt]
+  );
   const monthLabels = heat.weeks.map((w, i) => {
     const m = new Date(w[0].date).getMonth();
-    if (i > heat.weeks.length - 3) return '';
     return i === 0 || m !== new Date(heat.weeks[i - 1][0].date).getMonth() ? shortMonth(w[0].date) : '';
   });
 
@@ -230,26 +236,56 @@ export default function DashboardView({
     return new Map(repertoires.map((r) => [r.id, repertoireThumbnail(byRep.get(r.id) ?? [])]));
   }, [repertoires, allEdges]);
 
+  // Drag-and-drop repertoire order (shared with RepertoireDashboard)
+  const orderKey = `${ORDER_KEY}:${user?.id ?? 'guest'}`;
+  const [order, setOrder] = useState<string[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(orderKey) || '[]');
+      setOrder(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+    } catch {
+      setOrder([]);
+    }
+  }, [orderKey]);
+  const saveOrder = (next: string[]) => {
+    setOrder(next);
+    try {
+      localStorage.setItem(orderKey, JSON.stringify(next));
+    } catch {}
+  };
+
   const featuredRepertoires = useMemo(() => {
-    return [...repertoires]
-      .sort((a, b) => {
-        const dueDiff = (dueByRep.get(b.id) ?? 0) - (dueByRep.get(a.id) ?? 0);
-        if (dueDiff !== 0) return dueDiff;
-        return (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0);
-      })
-      .slice(0, 4)
-      .map((rep) => {
-        const repTargetIds = targets.get(rep.id) ?? new Set<string>();
-        const repCards = cards.filter(
-          (c) => repTargetIds.has(c.nodeId) && (!c.repertoireId || c.repertoireId === rep.id)
-        );
-        const total = repTargetIds.size;
-        const learned = repCards.filter((c) => c.reps > 0).length;
-        const dueCount = dueByRep.get(rep.id) ?? 0;
-        const pct = total > 0 ? Math.min(100, Math.round((learned / total) * 100)) : 0;
-        return { rep, total, learned, dueCount, pct };
-      });
-  }, [repertoires, dueByRep, targets, cards]);
+    const ordered = applyOrder(repertoires, order);
+    return ordered.slice(0, 4).map((rep) => {
+      const repEdges = allEdges.filter((e) => e.repertoireId === rep.id);
+      const repTargetIds = targets.get(rep.id) ?? new Set<string>();
+      const repCards = cards.filter(
+        (c) => repTargetIds.has(c.nodeId) && (!c.repertoireId || c.repertoireId === rep.id)
+      );
+      const totalLines = repTargetIds.size;
+      const learnedCount = repCards.filter((c) => c.reps > 0).length;
+      const dueCount = repCards.filter((c) => isCardDueForReview(c, now)).length;
+      const mistakesCount = repCards.filter((c) => c.lapses > 0).length;
+      const progressPercent = totalLines > 0 ? Math.min(100, Math.round((learnedCount / totalLines) * 100)) : 0;
+      const rootEdges = repEdges.filter((e) => e.fromNodeId.includes('rnbqkbnr/pppppppp'));
+      const chaptersCount = Math.max(rootEdges.length, repEdges.length > 0 ? 1 : 0);
+      const mix = levelMix(repCards, totalLines);
+      return {
+        rep,
+        stats: {
+          totalLines,
+          learnedCount,
+          dueCount,
+          mistakesCount,
+          progressPercent,
+          chaptersCount,
+          levels: mix.levels,
+        },
+      };
+    });
+  }, [repertoires, order, allEdges, targets, cards, now]);
 
   // Recent games sorted newest first
   const recentGames = useMemo(() => {
@@ -438,11 +474,11 @@ export default function DashboardView({
             </div>
           </section>
 
-          {/* 2. Overview row: Activity calendar heatmap + Study progress (ChessFlare inspired) */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {/* 2. Overview row: Activity calendar heatmap (hugs square grid) + Training progress (fills remaining width) */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[auto_minmax(0,1fr)]">
             {/* Activity calendar */}
             <section className="rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-4">
                 <h2 className="whitespace-nowrap text-sm font-semibold text-fg">{t('Activity calendar')}</h2>
                 <button
                   type="button"
@@ -455,40 +491,51 @@ export default function DashboardView({
               </div>
 
               <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div
-                  className="grid gap-[3px]"
-                  style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, minmax(0, 1fr))` }}
-                >
-                  {monthLabels.map((label, i) => (
-                    <span
-                      key={`m${i}`}
-                      className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3"
-                    >
-                      {label}
-                    </span>
-                  ))}
-                  {heat.weeks.map((week, w) => (
-                    <div
-                      key={w}
-                      className="grid grid-rows-7 gap-[3px]"
-                      style={{ gridColumn: w + 1, gridRow: 2 }}
-                    >
-                      {week.map((cell) =>
-                        cell.future ? (
-                          <span key={cell.date} className="h-[10px]" />
-                        ) : (
-                          <span
-                            key={cell.date}
-                            title={t('{n} reviews · {date}', {
-                              n: num(cell.count),
-                              date: dayTooltipFmt.format(cell.date),
-                            })}
-                            className={`h-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
-                          />
-                        )
-                      )}
-                    </div>
-                  ))}
+                <div className="flex w-max gap-2">
+                  <div
+                    className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-0.5 text-[10px] leading-[10px] text-fg-3"
+                    aria-hidden="true"
+                  >
+                    <span />
+                    {weekdayLabels.map((d, i) => (
+                      <span key={i}>{d}</span>
+                    ))}
+                  </div>
+                  <div
+                    className="grid gap-[3px]"
+                    style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, 10px)` }}
+                  >
+                    {monthLabels.map((label, i) => (
+                      <span
+                        key={`m${i}`}
+                        className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3"
+                      >
+                        {label}
+                      </span>
+                    ))}
+                    {heat.weeks.map((week, w) => (
+                      <div
+                        key={w}
+                        className="grid grid-rows-7 gap-[3px]"
+                        style={{ gridColumn: w + 1, gridRow: 2 }}
+                      >
+                        {week.map((cell) =>
+                          cell.future ? (
+                            <span key={cell.date} className="h-[10px] w-[10px]" />
+                          ) : (
+                            <span
+                              key={cell.date}
+                              title={t('{n} reviews · {date}', {
+                                n: num(cell.count),
+                                date: dayTooltipFmt.format(cell.date),
+                              })}
+                              className={`h-[10px] w-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
+                            />
+                          )
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -670,54 +717,50 @@ export default function DashboardView({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {featuredRepertoires.map(({ rep, total, learned, dueCount, pct }) => {
-                  const thumb = thumbnails.get(rep.id) ?? { fen: STARTING_POSITION };
-                  return (
-                    <button
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {(() => {
+                  const ids = featuredRepertoires.map((item) => item.rep.id);
+                  const reorder = (nextIds: string[]) => {
+                    const others = order.filter((id) => !nextIds.includes(id));
+                    saveOrder([...nextIds, ...others]);
+                  };
+                  return featuredRepertoires.map(({ rep, stats }) => (
+                    <RepertoireCard
                       key={rep.id}
-                      type="button"
-                      onClick={() => onSelectRepertoire(rep.id)}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-3.5 text-left transition-colors hover:border-ink/50"
-                    >
-                      <div className="pointer-events-none shrink-0 overflow-hidden rounded-xl bg-sunken p-1">
-                        <MiniBoard
-                          fen={thumb.fen}
-                          orientation={rep.color}
-                          lastMove={thumb.lastMove}
-                          size={56}
-                          label={rep.name}
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <ChessKingIcon color={rep.color} size={14} className="shrink-0" />
-                            <span className="truncate text-sm font-semibold text-fg group-hover:text-ink">
-                              {rep.name}
-                            </span>
-                          </div>
-                          {dueCount > 0 && (
-                            <span className="shrink-0 rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-warn">
-                              {dueCount} {t('due')}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
-                            <div
-                              className="h-full rounded-full bg-win transition-all"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-fg-2">
-                            {learned}/{total}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                      rep={rep}
+                      stats={stats}
+                      thumbnail={thumbnails.get(rep.id) ?? { fen: STARTING_POSITION }}
+                      dragging={dragId === rep.id}
+                      dropTarget={overId === rep.id && dragId !== null && dragId !== rep.id}
+                      onOpen={() => onSelectRepertoire(rep.id)}
+                      onOpenPgnModal={onOpenPgnModal}
+                      onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
+                      dragHandlers={{
+                        onDragStart: (e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', rep.id);
+                          setDragId(rep.id);
+                        },
+                        onDragEnd: () => {
+                          setDragId(null);
+                          setOverId(null);
+                        },
+                        onDragOver: (e) => {
+                          if (!dragId || !ids.includes(dragId)) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                          if (overId !== rep.id) setOverId(rep.id);
+                        },
+                        onDrop: (e) => {
+                          e.preventDefault();
+                          if (dragId && ids.includes(dragId)) reorder(moveBefore(ids, dragId, rep.id));
+                          setDragId(null);
+                          setOverId(null);
+                        },
+                      }}
+                    />
+                  ));
+                })()}
               </div>
             )}
           </section>
