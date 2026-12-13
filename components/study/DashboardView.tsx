@@ -36,6 +36,8 @@ import {
   Book3DIcon,
   Target3DIcon,
   Swords3DIcon,
+  Blunder3DIcon,
+  LeaguePiece3DIcon,
 } from '@/components/icons/Tactile3DIcons';
 import { InfoTip } from './InfoTip';
 import MiniBoard from './MiniBoard';
@@ -1025,6 +1027,7 @@ export default function DashboardView({
                         >
                           <svg
                             viewBox="0 0 280 78"
+                            preserveAspectRatio="none"
                             className="h-20 w-full overflow-visible"
                             onMouseMove={(e) => {
                               const rect = e.currentTarget.getBoundingClientRect();
@@ -1287,15 +1290,7 @@ export default function DashboardView({
           <section aria-labelledby="dash-streak-heading" className={`${CARD_ELEVATED} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                    localStreak.reviewedToday || currentStreak > 0
-                      ? 'bg-warn/15 text-warn'
-                      : 'bg-fg/6 text-fg-3'
-                  }`}
-                >
-                  <Flame3DIcon className="h-8 w-8" />
-                </span>
+                <Flame3DIcon className="h-14 w-14 shrink-0" />
                 <div>
                   <p id="dash-streak-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
                     {t('Streak')}

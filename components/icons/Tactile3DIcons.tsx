@@ -101,3 +101,57 @@ export function Swords3DIcon({ className = 'h-7 w-7' }: IconProps) {
     </svg>
   );
 }
+
+export function Blunder3DIcon({ className = 'h-7 w-7' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <circle cx="18" cy="18" r="13" fill="#991b1b" transform="translate(0, 1.5)" />
+      <circle cx="18" cy="18" r="13" fill="#ef4444" />
+      <circle cx="18" cy="18" r="9.5" fill="#fca5a5" fillOpacity="0.22" />
+      <path d="M14.5 11.5V19.5M21.5 11.5V19.5" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="14.5" cy="24" r="1.6" fill="#ffffff" />
+      <circle cx="21.5" cy="24" r="1.6" fill="#ffffff" />
+    </svg>
+  );
+}
+
+export function LeaguePiece3DIcon({
+  tier,
+  className = 'h-6 w-6',
+}: {
+  tier: string;
+  className?: string;
+}) {
+  const t = tier.toLowerCase();
+  const palette =
+    t.includes('grand') || t.includes('king') || t.includes('diamond')
+      ? { base: '#b45309', body: '#fbbf24', hi: '#fef3c7' }
+      : t.includes('master') || t.includes('queen') || t.includes('platinum')
+      ? { base: '#6d28d9', body: '#a78bfa', hi: '#ede9fe' }
+      : t.includes('rook') || t.includes('gold')
+      ? { base: '#0369a1', body: '#38bdf8', hi: '#e0f2fe' }
+      : t.includes('bishop') || t.includes('silver')
+      ? { base: '#15803d', body: '#4ade80', hi: '#dcfce7' }
+      : t.includes('knight') || t.includes('bronze')
+      ? { base: '#c2410c', body: '#fb923c', hi: '#ffedd5' }
+      : { base: '#475569', body: '#94a3b8', hi: '#f1f5f9' };
+
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      {/* 3D Pedestal */}
+      <rect x="8" y="27" width="20" height="4.5" rx="2" fill={palette.base} transform="translate(0, 1.2)" />
+      <rect x="8" y="27" width="20" height="4.5" rx="2" fill={palette.body} />
+      {/* Piece body */}
+      <path
+        d="M12 27L14.5 16.5C13 15.5 12 13.8 12 12C12 8.7 14.7 6 18 6C21.3 6 24 8.7 24 12C24 13.8 23 15.5 21.5 16.5L24 27H12Z"
+        fill={palette.base}
+        transform="translate(0, 1.2)"
+      />
+      <path
+        d="M12 27L14.5 16.5C13 15.5 12 13.8 12 12C12 8.7 14.7 6 18 6C21.3 6 24 8.7 24 12C24 13.8 23 15.5 21.5 16.5L24 27H12Z"
+        fill={palette.body}
+      />
+      <circle cx="16.5" cy="10.5" r="2.2" fill={palette.hi} fillOpacity="0.6" />
+    </svg>
+  );
+}
