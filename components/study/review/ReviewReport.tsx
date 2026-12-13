@@ -41,10 +41,10 @@ function PhaseBadgeCell({ accuracy, label }: { accuracy: number | null; label: s
   return (
     <span
       title={`${label}: ${accuracy.toFixed(1)}% (${t(meta.label)})`}
-      className="grid w-[4.5rem] grid-cols-[22px_1fr] items-center gap-1.5"
+      className="grid w-[5rem] grid-cols-[24px_1fr] items-center gap-1.5"
     >
-      <ClassificationIcon classification={grade} size={22} />
-      <span className="text-left font-mono text-xs font-semibold tabular-nums text-fg-2">
+      <ClassificationIcon classification={grade} size={24} />
+      <span className="text-left font-mono text-sm font-bold tabular-nums text-fg-2">
         {accuracy.toFixed(0)}%
       </span>
     </span>
@@ -182,13 +182,13 @@ export default function ReviewReport({
 
         {/* 3. Platform & Time control bar + Players & Precision (Ảnh 3 & 4) */}
         <div className="flex flex-1 flex-col justify-between rounded-xl border border-line bg-raised p-3.5">
-          <div className="flex items-center justify-between border-b border-line pb-1.5 text-xs text-fg-2">
+          <div className="flex items-center justify-between border-b border-line pb-1.5 text-sm text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <PlatformLogo platform={game.platform} size={14} />
+              <PlatformLogo platform={game.platform} size={16} />
               {platformName}
             </span>
             {tcLabel && (
-              <span className="inline-flex items-center gap-1 tabular-nums text-fg-3">
+              <span className="inline-flex items-center gap-1 text-xs tabular-nums text-fg-3">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 {tcLabel}
               </span>
@@ -197,32 +197,32 @@ export default function ReviewReport({
 
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
             <div className="flex flex-col items-center gap-1 min-w-0">
-              <ChessKingIcon color="white" size={18} />
-              <span className="max-w-full truncate text-xs font-bold text-fg" translate="no">
+              <ChessKingIcon color="white" size={22} />
+              <span className="max-w-full truncate text-sm font-bold text-fg" translate="no">
                 {game.white}
               </span>
               {game.whiteRating ? (
-                <span className="text-[11px] tabular-nums text-fg-3">{game.whiteRating}</span>
+                <span className="text-xs tabular-nums text-fg-3">{game.whiteRating}</span>
               ) : null}
-              <span className={`mt-0.5 rounded-md px-2.5 py-0.5 font-mono text-xs font-extrabold tabular-nums ${precisionBadgeClass(whiteOverall)}`}>
+              <span className={`mt-0.5 rounded-md px-3 py-0.5 font-mono text-sm font-extrabold tabular-nums ${precisionBadgeClass(whiteOverall)}`}>
                 {whiteOverall.toFixed(1)}
               </span>
             </div>
 
-            <div className="flex flex-col items-center gap-1 text-[11px] font-semibold text-fg-3">
+            <div className="flex flex-col items-center gap-1 text-xs font-semibold text-fg-3">
               <span>{t('Players')}</span>
               <span className="mt-4">{t('Precision')}</span>
             </div>
 
             <div className="flex flex-col items-center gap-1 min-w-0">
-              <ChessKingIcon color="black" size={18} />
-              <span className="max-w-full truncate text-xs font-bold text-fg" translate="no">
+              <ChessKingIcon color="black" size={22} />
+              <span className="max-w-full truncate text-sm font-bold text-fg" translate="no">
                 {game.black}
               </span>
               {game.blackRating ? (
-                <span className="text-[11px] tabular-nums text-fg-3">{game.blackRating}</span>
+                <span className="text-xs tabular-nums text-fg-3">{game.blackRating}</span>
               ) : null}
-              <span className={`mt-0.5 rounded-md px-2.5 py-0.5 font-mono text-xs font-extrabold tabular-nums ${precisionBadgeClass(blackOverall)}`}>
+              <span className={`mt-0.5 rounded-md px-3 py-0.5 font-mono text-sm font-extrabold tabular-nums ${precisionBadgeClass(blackOverall)}`}>
                 {blackOverall.toFixed(1)}
               </span>
             </div>
@@ -239,13 +239,13 @@ export default function ReviewReport({
                 <div
                   key={grade}
                   title={t(meta.label)}
-                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md px-2 py-0.5 text-xs hover:bg-fg/[0.03]"
+                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md px-2 py-0.5 text-sm hover:bg-fg/[0.03]"
                 >
                   <span className="text-center font-mono font-bold tabular-nums" style={{ color: w ? meta.dotColor : 'var(--fg-3)' }}>
                     {w}
                   </span>
                   <div className="flex w-10 items-center justify-center">
-                    <ClassificationIcon classification={grade} size={20} />
+                    <ClassificationIcon classification={grade} size={22} />
                   </div>
                   <span className="text-center font-mono font-bold tabular-nums" style={{ color: b ? meta.dotColor : 'var(--fg-3)' }}>
                     {b}
@@ -279,7 +279,7 @@ export default function ReviewReport({
                 <div className="flex justify-center">
                   <PhaseBadgeCell accuracy={row.w} label={`${t('White')} · ${row.label}`} />
                 </div>
-                <span className={`text-center ${row.strong ? 'text-xs font-bold text-fg' : 'text-[11px] font-medium text-fg-2'}`}>
+                <span className={`text-center ${row.strong ? 'text-sm font-bold text-fg' : 'text-xs font-medium text-fg-2'}`}>
                   {row.label}
                 </span>
                 <div className="flex justify-center">
