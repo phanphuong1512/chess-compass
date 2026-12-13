@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { Be_Vietnam_Pro } from 'next/font/google';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import IconButtonTips from '@/components/ui/IconButtonTips';
@@ -17,7 +17,13 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
+  const acceptLang = cookieLocale ? null : (await headers()).get('accept-language');
+  const locale = cookieLocale
+    ? parseLocale(cookieLocale)
+    : acceptLang && /(?:^|,)\s*vi\b/i.test(acceptLang)
+    ? 'vi'
+    : 'en';
   return {
     title: {
       default: translate(locale, 'Chess Compass: opening repertoire trainer'),
@@ -51,7 +57,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
+  const acceptLang = cookieLocale ? null : (await headers()).get('accept-language');
+  const locale = cookieLocale
+    ? parseLocale(cookieLocale)
+    : acceptLang && /(?:^|,)\s*vi\b/i.test(acceptLang)
+    ? 'vi'
+    : 'en';
   return (
     <html lang={locale} data-theme="dark" className={beVietnamPro.variable} suppressHydrationWarning>
       <head>
