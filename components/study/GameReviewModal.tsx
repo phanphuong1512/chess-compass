@@ -524,10 +524,10 @@ export default function GameReviewModal({
             onExit={() => setView('report')}
           />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
             {/* Left column: Player bar + EvalBar + Board + Player bar */}
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-3 sm:p-5">
-              <div className="flex w-full max-w-[min(82%,720px)] flex-col gap-2">
+            <div className="flex shrink-0 flex-col items-center p-2.5 sm:p-4 lg:min-h-0 lg:flex-1 lg:justify-center lg:overflow-y-auto lg:p-5">
+              <div className="flex w-full max-w-full flex-col gap-2 lg:max-w-[min(82%,720px)]">
                 {/* Top player (aligned with ChessBoard left edge) */}
                 <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] text-xs sm:pl-[calc(2rem+0.625rem)]">
                   <div className="flex min-w-0 items-center gap-2">
@@ -629,7 +629,7 @@ export default function GameReviewModal({
             </div>
 
             {/* Right column */}
-            <div className="flex min-h-0 w-full flex-col border-t border-line bg-canvas lg:w-[440px] lg:border-t-0 lg:border-l">
+            <div className="flex w-full shrink-0 flex-col border-t border-line bg-canvas lg:min-h-0 lg:w-[440px] lg:border-t-0 lg:border-l">
               {!review ? (
                 /* PRE-ANALYSIS STATE (Ảnh 1 + 7/8) */
                 <>
