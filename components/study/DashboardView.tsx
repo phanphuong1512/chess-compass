@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Activity,
@@ -206,15 +205,15 @@ export default function DashboardView({
         for (const acc of connectedAccounts.slice(0, 3)) {
           try {
             if (acc.platform === 'lichess') {
-              fetched.push(...(await fetchLichessGames(acc.username, 40)));
+              fetched.push(...(await fetchLichessGames(acc.username, 100)));
             } else {
-              fetched.push(...(await fetchChessComGames(acc.username, 2)));
+              fetched.push(...(await fetchChessComGames(acc.username, 6)));
             }
           } catch {}
         }
         if (alive && fetched.length > 0) {
           fetched.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-          await db.games.bulkPut(fetched.slice(0, 50));
+          await db.games.bulkPut(fetched.slice(0, 100));
         }
       } finally {
         if (alive) setSyncingGames(false);
@@ -517,9 +516,13 @@ export default function DashboardView({
     const acc = playerStats.primaryAccount;
     if (!acc || allGames.length === 0) return null;
     const handle = acc.username.trim().toLowerCase();
+    const sixMonthsAgo = now - 180 * 86_400_000;
+    const recentGames = [...allGames]
+      .filter((g) => g.platform === acc.platform && (new Date(g.date).getTime() || 0) >= sixMonthsAgo)
+      .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
+      .slice(0, 100);
     const summaries: OpponentGameSummary[] = [];
-    for (const g of allGames) {
-      if (g.platform !== acc.platform) continue;
+    for (const g of recentGames) {
       const isWhite = g.white.trim().toLowerCase() === handle;
       const isBlack = g.black.trim().toLowerCase() === handle;
       if (!isWhite && !isBlack) continue;
@@ -554,7 +557,7 @@ export default function DashboardView({
       latestRating: playerStats.currentRating,
     });
     return psychologyRadar(dossier);
-  }, [allGames, playerStats.primaryAccount, playerStats.currentRating]);
+  }, [allGames, playerStats.primaryAccount, playerStats.currentRating, now]);
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
@@ -897,46 +900,40 @@ export default function DashboardView({
                     saveOrder([...nextIds, ...others]);
                   };
                   return featuredRepertoires.map(({ rep, stats }) => (
-                    <motion.div
+                    <RepertoireCard
                       key={rep.id}
-                      layout
-                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    >
-                      <RepertoireCard
-                        rep={rep}
-                        stats={stats}
-                        thumbnail={thumbnails.get(rep.id) ?? { fen: STARTING_POSITION }}
-                        dragging={dragId === rep.id}
-                        dropTarget={false}
-                        onOpen={() => onSelectRepertoire(rep.id)}
-                        onOpenPgnModal={onOpenPgnModal}
-                        onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
-                        dragHandlers={{
-                          onDragStart: (e) => {
-                            e.dataTransfer.effectAllowed = 'move';
-                            e.dataTransfer.setData('text/plain', rep.id);
-                            setDragId(rep.id);
-                          },
-                          onDragEnd: () => {
-                            setDragId(null);
-                            setOverId(null);
-                          },
-                          onDragOver: (e) => {
-                            if (!dragId || !ids.includes(dragId)) return;
-                            e.preventDefault();
-                            e.dataTransfer.dropEffect = 'move';
-                            if (dragId !== rep.id) {
-                              reorder(moveBefore(ids, dragId, rep.id));
-                            }
-                          },
-                          onDrop: (e) => {
-                            e.preventDefault();
-                            setDragId(null);
-                            setOverId(null);
-                          },
-                        }}
-                      />
-                    </motion.div>
+                      rep={rep}
+                      stats={stats}
+                      thumbnail={thumbnails.get(rep.id) ?? { fen: STARTING_POSITION }}
+                      dragging={dragId === rep.id}
+                      dropTarget={overId === rep.id && dragId !== null && dragId !== rep.id}
+                      onOpen={() => onSelectRepertoire(rep.id)}
+                      onOpenPgnModal={onOpenPgnModal}
+                      onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
+                      dragHandlers={{
+                        onDragStart: (e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', rep.id);
+                          setDragId(rep.id);
+                        },
+                        onDragEnd: () => {
+                          setDragId(null);
+                          setOverId(null);
+                        },
+                        onDragOver: (e) => {
+                          if (!dragId || !ids.includes(dragId)) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                          if (overId !== rep.id) setOverId(rep.id);
+                        },
+                        onDrop: (e) => {
+                          e.preventDefault();
+                          if (dragId && ids.includes(dragId)) reorder(moveBefore(ids, dragId, rep.id));
+                          setDragId(null);
+                          setOverId(null);
+                        },
+                      }}
+                    />
                   ));
                 })()}
               </div>
