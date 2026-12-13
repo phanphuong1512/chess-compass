@@ -169,6 +169,7 @@ export default function DashboardView({
   const [ratingTc, setRatingTc] = useState<'blitz' | 'rapid'>('rapid');
   const [hoverRatingIdx, setHoverRatingIdx] = useState<number | null>(null);
   const [liveRatingMap, setLiveRatingMap] = useState<Record<string, number>>({});
+  const [dailyPuzzleElo, setDailyPuzzleElo] = useState<number | null>(null);
 
   useEffect(() => {
     try {
@@ -191,6 +192,31 @@ export default function DashboardView({
     setConnectedHandles(
       new Set(accs.map((a) => a.username.trim().toLowerCase()).filter(Boolean))
     );
+
+    // Load daily puzzle Elo (cached per day in sessionStorage)
+    const dayKey = new Date().toISOString().slice(0, 10);
+    try {
+      const cached = sessionStorage.getItem(`cc_dash_daily_puzzle:${dayKey}`);
+      if (cached) {
+        const rating = Number(cached);
+        if (Number.isFinite(rating) && rating > 0) {
+          setDailyPuzzleElo(rating);
+          return;
+        }
+      }
+    } catch {}
+    fetch('/api/puzzles/daily')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { data?: { rating?: number } } | null) => {
+        const rating = body?.data?.rating;
+        if (typeof rating === 'number' && rating > 0) {
+          setDailyPuzzleElo(rating);
+          try {
+            sessionStorage.setItem(`cc_dash_daily_puzzle:${dayKey}`, String(rating));
+          } catch {}
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Auto-sync recent games once per session per connected account when that account has < 2 games in db.games.
@@ -1369,34 +1395,51 @@ export default function DashboardView({
             <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
           </button>
 
-          {/* 4. Quick practice tiles (Puzzles & Endgames) */}
+          {/* 4. Quick practice tiles (Puzzles with Elo & 3D icons + Endgames) */}
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => onNavigate('puzzles')}
-              className="flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+              className={`group relative flex cursor-pointer items-end justify-between overflow-hidden ${CARD_ELEVATED} p-4 text-left transition-colors hover:border-ink/50`}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warn/15 text-warn">
-                <Puzzle className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-fg">{t('Puzzles')}</p>
-                <p className="text-[11px] text-fg-3">{t('Daily tactics')}</p>
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-bold text-fg">{t('Puzzles')}</p>
+                <p className="font-mono text-xs font-bold tabular-nums text-warn">
+                  {dailyPuzzleElo ? `${num(dailyPuzzleElo)} Elo` : t('Daily tactics')}
+                </p>
               </div>
+              {/* 3D layered calendar-puzzle SVG */}
+              <svg width="42" height="42" viewBox="0 0 44 44" fill="none" className="shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5" aria-hidden="true">
+                <rect x="6" y="10" width="32" height="30" rx="7" fill="#C2410C" />
+                <rect x="6" y="7" width="32" height="30" rx="7" fill="#F97316" />
+                <rect x="13" y="4" width="4" height="7" rx="2" fill="#52525B" />
+                <rect x="27" y="4" width="4" height="7" rx="2" fill="#52525B" />
+                <path
+                  d="M20 15.5a2.5 2.5 0 0 1 4.8-.9c.3.7 1 .9 1.7.9H28a1.5 1.5 0 0 1 1.5 1.5v2.2c0 .6.4 1.1 1 1.2a2.2 2.2 0 0 1 0 4.2c-.6.1-1 .6-1 1.2V28a1.5 1.5 0 0 1-1.5 1.5h-2.5c-.6 0-1.1-.4-1.2-1a2.2 2.2 0 0 0-4.2 0c-.1.6-.6 1-1.2 1H16a1.5 1.5 0 0 1-1.5-1.5v-2.5c0-.6-.4-1.1-1-1.2a2.2 2.2 0 0 1 0-4.2c.6-.1 1-.6 1-1.2V17a1.5 1.5 0 0 1 1.5-1.5h2.3c.7 0 1.4-.2 1.7-.9Z"
+                  fill="#FFF7ED"
+                />
+              </svg>
             </button>
 
             <button
               type="button"
               onClick={() => onNavigate('endgames')}
-              className="flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+              className={`group relative flex cursor-pointer items-end justify-between overflow-hidden ${CARD_ELEVATED} p-4 text-left transition-colors hover:border-ink/50`}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-win/15 text-win">
-                <Crown className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-fg">{t('Endgames')}</p>
-                <p className="text-[11px] text-fg-3">{t('Technique')}</p>
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-bold text-fg">{t('Endgames')}</p>
+                <p className="text-xs font-medium text-fg-2">{t('Technique')}</p>
               </div>
+              {/* 3D layered crown SVG */}
+              <svg width="42" height="42" viewBox="0 0 44 44" fill="none" className="shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5" aria-hidden="true">
+                <rect x="6" y="10" width="32" height="30" rx="7" fill="#15803D" />
+                <rect x="6" y="7" width="32" height="30" rx="7" fill="#22C55E" />
+                <path
+                  d="M12.5 27.5L11 16.5l6.5 4.5L22 14l4.5 7 6.5-4.5-1.5 11h-19Z"
+                  fill="#F0FDF4"
+                />
+                <rect x="12.5" y="29" width="19" height="2.5" rx="1.25" fill="#DCFCE7" />
+              </svg>
             </button>
           </div>
 
