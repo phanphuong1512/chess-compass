@@ -166,6 +166,7 @@ export default function DashboardView({
 
   const [connectedAccounts, setConnectedAccounts] = useState<ReturnType<typeof readConnectedAccounts>>([]);
   const [syncingGames, setSyncingGames] = useState(false);
+  const [ratingAccountIdx, setRatingAccountIdx] = useState<number | null>(null);
 
   useEffect(() => {
     try {
@@ -470,17 +471,33 @@ export default function DashboardView({
     for (const g of filtered) scoreSum += g.score;
     const winRate = filtered.length > 0 ? Math.round((scoreSum / filtered.length) * 100) : null;
 
-    const primaryAccount = connectedAccounts[0] ?? null;
-    const primaryKey = primaryAccount ? `${primaryAccount.platform}:${primaryAccount.username.toLowerCase()}` : null;
-    const primaryGames = primaryKey
-      ? filterGames(allGames, accounts, { account: primaryKey, platform: 'all', color: 'both', period: 'all', timeClass: 'all' }, now)
-      : filtered;
-    const tcCounts = timeClassCounts(primaryGames.map((g) => g.game));
-    const bestTc: TimeClass = (['blitz', 'rapid', 'bullet', 'classical'] as const).reduce(
-      (best, tc) => (tcCounts[tc] > tcCounts[best] ? tc : best),
-      'rapid' as TimeClass
-    );
-    const points = ratingSeries(primaryGames, bestTc);
+    // Pick the user-selected account, or the first connected account that actually has rating points.
+    const candidates = connectedAccounts.map((acc, idx) => {
+      const key = `${acc.platform}:${acc.username.toLowerCase()}`;
+      const accGames = filterGames(
+        allGames,
+        accounts,
+        { account: key, platform: 'all', color: 'both', period: 'all', timeClass: 'all' },
+        now
+      );
+      const tcCounts = timeClassCounts(accGames.map((g) => g.game));
+      const bestTc: TimeClass = (['blitz', 'rapid', 'bullet', 'classical'] as const).reduce(
+        (best, tc) => (tcCounts[tc] > tcCounts[best] ? tc : best),
+        'rapid' as TimeClass
+      );
+      const points = ratingSeries(accGames, bestTc);
+      return { acc, idx, bestTc, points };
+    });
+
+    const chosen =
+      (ratingAccountIdx !== null ? candidates[ratingAccountIdx] : undefined) ??
+      candidates.find((c) => c.points.length > 0) ??
+      candidates[0] ??
+      null;
+
+    const primaryAccount = chosen?.acc ?? null;
+    const bestTc: TimeClass = chosen?.bestTc ?? 'rapid';
+    const points = chosen?.points ?? ratingSeries(filtered, 'rapid');
     const currentRating = points.length > 0 ? points[points.length - 1].rating : null;
     const ratingDelta = points.length >= 2 ? points[points.length - 1].rating - points[0].rating : 0;
 
@@ -510,7 +527,7 @@ export default function DashboardView({
       ratingDelta,
       sparkPath,
     };
-  }, [allGames, connectedAccounts, now]);
+  }, [allGames, connectedAccounts, ratingAccountIdx, now]);
 
   const scoutHexagon = useMemo(() => {
     const acc = playerStats.primaryAccount;
@@ -748,12 +765,30 @@ export default function DashboardView({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-fg">{t('Current rating')}</h3>
-                    {playerStats.primaryAccount && (
+                    {connectedAccounts.length > 1 ? (
+                      <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+                        {connectedAccounts.map((acc, idx) => {
+                          const active = playerStats.primaryAccount?.username === acc.username && playerStats.primaryAccount?.platform === acc.platform;
+                          return (
+                            <button
+                              key={`${acc.platform}:${acc.username}`}
+                              type="button"
+                              onClick={() => setRatingAccountIdx(idx)}
+                              className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                                active ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                              }`}
+                            >
+                              {acc.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : playerStats.primaryAccount ? (
                       <span className="text-xs text-fg-3">
                         {t(playerStats.bestTc.charAt(0).toUpperCase() + playerStats.bestTc.slice(1))} ·{' '}
                         {playerStats.primaryAccount.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
                   {playerStats.currentRating !== null ? (
