@@ -43,6 +43,8 @@ import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
 import { loadSavedOpponents } from '@/lib/chess/opponentScout';
 import { readConnectedAccounts } from '@/lib/chess/connectedAccounts';
+import { fetchLichessGames } from '@/lib/api/lichess';
+import { fetchChessComGames } from '@/lib/api/chesscom';
 import { accuracyStats, filterGames, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
 import type { TimeClass } from '@/lib/chess/scoutFilters';
 import { reviewHeatmap, type HeatmapCell } from '@/lib/progress/heatmap';
@@ -161,6 +163,7 @@ export default function DashboardView({
   const [connectedHandles, setConnectedHandles] = useState<Set<string>>(() => new Set());
 
   const [connectedAccounts, setConnectedAccounts] = useState<ReturnType<typeof readConnectedAccounts>>([]);
+  const [syncingGames, setSyncingGames] = useState(false);
 
   useEffect(() => {
     try {
@@ -184,6 +187,40 @@ export default function DashboardView({
       new Set(accs.map((a) => a.username.trim().toLowerCase()).filter(Boolean))
     );
   }, []);
+
+  // Auto-sync recent games once per session when user has connected accounts in Settings but db.games is empty.
+  useEffect(() => {
+    if (connectedAccounts.length === 0 || allGames.length > 0) return;
+    try {
+      if (sessionStorage.getItem('cc_dash_games_synced') === '1') return;
+      sessionStorage.setItem('cc_dash_games_synced', '1');
+    } catch {}
+    let alive = true;
+    setSyncingGames(true);
+    (async () => {
+      try {
+        const fetched: ImportedGame[] = [];
+        for (const acc of connectedAccounts.slice(0, 3)) {
+          try {
+            if (acc.platform === 'lichess') {
+              fetched.push(...(await fetchLichessGames(acc.username, 40)));
+            } else {
+              fetched.push(...(await fetchChessComGames(acc.username, 2)));
+            }
+          } catch {}
+        }
+        if (alive && fetched.length > 0) {
+          fetched.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+          await db.games.bulkPut(fetched.slice(0, 50));
+        }
+      } finally {
+        if (alive) setSyncingGames(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [connectedAccounts, allGames.length]);
 
   // Repertoire telemetry (strictly scoped to user's own drill positions)
   const targets = useMemo(() => drillTargets(repertoires, allEdges), [repertoires, allEdges]);
@@ -709,6 +746,11 @@ export default function DashboardView({
                         </div>
                       )}
                     </>
+                  ) : syncingGames ? (
+                    <div className="mt-4 space-y-2.5">
+                      <div className="h-8 w-24 animate-pulse rounded-lg bg-fg/[0.08]" />
+                      <div className="h-16 animate-pulse rounded-lg bg-fg/[0.06]" />
+                    </div>
                   ) : playerStats.primaryAccount ? (
                     <div className="mt-4 space-y-2">
                       <p className="font-narrow text-3xl font-bold leading-none text-fg-3">–</p>
