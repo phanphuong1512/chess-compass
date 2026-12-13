@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Activity,
@@ -877,40 +878,46 @@ export default function DashboardView({
                     saveOrder([...nextIds, ...others]);
                   };
                   return featuredRepertoires.map(({ rep, stats }) => (
-                    <RepertoireCard
+                    <motion.div
                       key={rep.id}
-                      rep={rep}
-                      stats={stats}
-                      thumbnail={thumbnails.get(rep.id) ?? { fen: STARTING_POSITION }}
-                      dragging={dragId === rep.id}
-                      dropTarget={overId === rep.id && dragId !== null && dragId !== rep.id}
-                      onOpen={() => onSelectRepertoire(rep.id)}
-                      onOpenPgnModal={onOpenPgnModal}
-                      onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
-                      dragHandlers={{
-                        onDragStart: (e) => {
-                          e.dataTransfer.effectAllowed = 'move';
-                          e.dataTransfer.setData('text/plain', rep.id);
-                          setDragId(rep.id);
-                        },
-                        onDragEnd: () => {
-                          setDragId(null);
-                          setOverId(null);
-                        },
-                        onDragOver: (e) => {
-                          if (!dragId || !ids.includes(dragId)) return;
-                          e.preventDefault();
-                          e.dataTransfer.dropEffect = 'move';
-                          if (overId !== rep.id) setOverId(rep.id);
-                        },
-                        onDrop: (e) => {
-                          e.preventDefault();
-                          if (dragId && ids.includes(dragId)) reorder(moveBefore(ids, dragId, rep.id));
-                          setDragId(null);
-                          setOverId(null);
-                        },
-                      }}
-                    />
+                      layout
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                    >
+                      <RepertoireCard
+                        rep={rep}
+                        stats={stats}
+                        thumbnail={thumbnails.get(rep.id) ?? { fen: STARTING_POSITION }}
+                        dragging={dragId === rep.id}
+                        dropTarget={false}
+                        onOpen={() => onSelectRepertoire(rep.id)}
+                        onOpenPgnModal={onOpenPgnModal}
+                        onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
+                        dragHandlers={{
+                          onDragStart: (e) => {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', rep.id);
+                            setDragId(rep.id);
+                          },
+                          onDragEnd: () => {
+                            setDragId(null);
+                            setOverId(null);
+                          },
+                          onDragOver: (e) => {
+                            if (!dragId || !ids.includes(dragId)) return;
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = 'move';
+                            if (dragId !== rep.id) {
+                              reorder(moveBefore(ids, dragId, rep.id));
+                            }
+                          },
+                          onDrop: (e) => {
+                            e.preventDefault();
+                            setDragId(null);
+                            setOverId(null);
+                          },
+                        }}
+                      />
+                    </motion.div>
                   ));
                 })()}
               </div>
