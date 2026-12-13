@@ -186,19 +186,21 @@ export function InaccuracyIcon({ size = 20, className = '' }: IconProps) {
     >
       <circle cx="12" cy="12" r="11" fill="#E6A318" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
-      <text
-        x="12"
-        y="12.5"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="#FFFFFF"
-        fontFamily="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-        fontWeight="800"
-        fontSize="11"
-        letterSpacing="-0.5px"
-      >
-        ?!
-      </text>
+      {/* Optically centered ?! */}
+      <path
+        d="M7.2 9.4C7.2 7.9 8.3 7 9.7 7C11.1 7 12.1 7.9 12.1 9.1C12.1 10.3 11.1 10.9 10.3 11.4C9.8 11.7 9.6 12.1 9.6 12.8V13.4"
+        stroke="#FFFFFF"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <circle cx="9.6" cy="16.4" r="1.25" fill="#FFFFFF" />
+      <path
+        d="M15.4 7.1V13.4"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx="15.4" cy="16.4" r="1.25" fill="#FFFFFF" />
     </svg>
   );
 }
