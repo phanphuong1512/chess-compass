@@ -76,6 +76,41 @@ function StatusPill({ p }: { p: Progress }) {
 
 function ActionButton({ p, onClick }: { p: Progress; onClick: (mode: TrainMode) => void }) {
   const { t } = useI18n();
+  const unseen = Math.max(0, p.total - p.learned);
+  if (p.due > 0 && unseen > 0) {
+    return (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick('learn');
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
+        >
+          <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+          {t('Learn')}
+          <span className="ml-0.5 min-w-5 rounded-full bg-on-ink/20 px-1.5 text-center text-2xs font-bold leading-4 tabular-nums text-on-ink">
+            {unseen}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick('review');
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-warn/50 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-warn/10"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          {t('Review')}
+          <span className="ml-0.5 min-w-5 rounded-full bg-warn px-1.5 text-center text-2xs font-bold leading-4 tabular-nums text-on-mark">
+            {p.due}
+          </span>
+        </button>
+      </div>
+    );
+  }
   const a = nextAction(p);
   const Icon = a.mode === 'review' ? RotateCcw : a.mode === 'learn' ? GraduationCap : Brain;
   return (
