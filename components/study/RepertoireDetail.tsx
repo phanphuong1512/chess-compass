@@ -26,6 +26,8 @@ import { ratingProfile, type BookMove } from '@/lib/chess/twin';
 import { fenToNodeId } from '@/lib/chess/dag';
 import { useAuth } from '@/lib/auth/useAuth';
 import { CastleTurret } from '@phosphor-icons/react';
+import MiniBoard from './MiniBoard';
+import { repertoireThumbnail } from '@/lib/chess/repertoireOrder';
 import { ChessKnightIcon } from '@/components/icons/ChessPieceIcons';
 import type { Repertoire, RepertoireNode, RepertoireEdge, FSRSCard } from '@/types/chess';
 import { RepertoireDAG } from '@/lib/chess/dag';
@@ -178,11 +180,19 @@ export default function RepertoireDetail({
         <div className="flex flex-col md:flex-row gap-6 items-start justify-between">
           <div className="flex gap-5 items-start">
             {/* Cover Illustration Artwork */}
-            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-fg/10 flex items-center justify-center">
-              <CastleTurret size={48} weight="duotone" className="text-fg drop-shadow-md" />
-              <div className="absolute bottom-2 right-2 p-1 rounded-lg bg-sunken border border-fg/10">
-                <ChessKnightIcon color={repertoire.color} size={16} />
-              </div>
+            <div className="relative shrink-0 overflow-hidden rounded-2xl border border-fg/10 bg-sunken p-1.5">
+              {(() => {
+                const thumb = repertoireThumbnail(repEdges);
+                return (
+                  <MiniBoard
+                    fen={thumb.fen}
+                    orientation={repertoire.color}
+                    lastMove={thumb.lastMove}
+                    size={96}
+                    label={repertoire.name}
+                  />
+                );
+              })()}
             </div>
 
             {/* Title & Metadata */}
