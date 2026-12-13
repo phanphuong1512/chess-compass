@@ -410,6 +410,7 @@ cg-board square.current-premove {
 /* Tactile 3D push-buttons, pill segmented tabs, and keycaps matching the reference UI. */
 @layer components {
   .btn-primary {
+    min-height: 2.375rem;
     background-color: var(--ink);
     color: var(--on-ink);
     font-weight: 700;
