@@ -123,35 +123,74 @@ export function LeaguePiece3DIcon({
   className?: string;
 }) {
   const t = tier.toLowerCase();
+  const kind: 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' =
+    t.includes('diamond') || t.includes('king') || t.includes('grand')
+      ? 'king'
+      : t.includes('emerald') || t.includes('queen') || t.includes('master')
+      ? 'queen'
+      : t.includes('platinum') || t.includes('rook')
+      ? 'rook'
+      : t.includes('gold') || t.includes('bishop')
+      ? 'bishop'
+      : t.includes('silver') || t.includes('knight')
+      ? 'knight'
+      : 'pawn';
+
   const palette =
-    t.includes('grand') || t.includes('king') || t.includes('diamond')
-      ? { base: '#b45309', body: '#fbbf24', hi: '#fef3c7' }
-      : t.includes('master') || t.includes('queen') || t.includes('platinum')
-      ? { base: '#6d28d9', body: '#a78bfa', hi: '#ede9fe' }
-      : t.includes('rook') || t.includes('gold')
-      ? { base: '#0369a1', body: '#38bdf8', hi: '#e0f2fe' }
-      : t.includes('bishop') || t.includes('silver')
-      ? { base: '#15803d', body: '#4ade80', hi: '#dcfce7' }
-      : t.includes('knight') || t.includes('bronze')
-      ? { base: '#c2410c', body: '#fb923c', hi: '#ffedd5' }
-      : { base: '#475569', body: '#94a3b8', hi: '#f1f5f9' };
+    kind === 'king'
+      ? { base: '#0284c7', body: '#38bdf8', hi: '#e0f2fe', trim: '#bae6fd' }
+      : kind === 'queen'
+      ? { base: '#15803d', body: '#22c55e', hi: '#dcfce7', trim: '#86efac' }
+      : kind === 'rook'
+      ? { base: '#4338ca', body: '#818cf8', hi: '#e0e7ff', trim: '#c7d2fe' }
+      : kind === 'bishop'
+      ? { base: '#b45309', body: '#fbbf24', hi: '#fef3c7', trim: '#fde68a' }
+      : kind === 'knight'
+      ? { base: '#475569', body: '#94a3b8', hi: '#f1f5f9', trim: '#cbd5e1' }
+      : { base: '#9a3412', body: '#ea580c', hi: '#ffedd5', trim: '#fdba74' };
+
+  const shapePath =
+    kind === 'king'
+      ? 'M16.8 4H19.2V6.5H21.5V8.8H19.2V11C22.2 11.7 24.5 14 24.5 17C24.5 19.3 23 21.2 21 22L23 26.5H13L15 22C13 21.2 11.5 19.3 11.5 17C11.5 14 13.8 11.7 16.8 11V8.8H14.5V6.5H16.8V4Z'
+      : kind === 'queen'
+      ? 'M8.5 11.5L12.5 17.5L15 10.5L18 16.5L21 10.5L23.5 17.5L27.5 11.5L24.5 23.5H11.5L8.5 11.5ZM12 23.5H24L25 26.5H11L12 23.5Z'
+      : kind === 'rook'
+      ? 'M11 8H14.2V11H16.4V8H19.6V11H21.8V8H25V13.5L23 15.5V23.5L24.5 26.5H11.5L13 23.5V15.5L11 13.5V8Z'
+      : kind === 'bishop'
+      ? 'M18 5.5C19.2 5.5 20.2 6.5 20.2 7.7C20.2 8.4 19.9 9 19.4 9.4C22 10.8 23.5 13.5 23.5 16.5C23.5 19 22 21.2 20 22.2L22.5 26.5H13.5L16 22.2C14 21.2 12.5 19 12.5 16.5C12.5 13.5 14 10.8 16.6 9.4C16.1 9 15.8 8.4 15.8 7.7C15.8 6.5 16.8 5.5 18 5.5Z'
+      : kind === 'knight'
+      ? 'M12.5 26.5L14 19.5C12.5 18.8 11 17.2 10.5 15.5L13.5 12.5C12.5 10.5 13.2 8 15.5 7L17.5 5.5L19.5 8C22.8 8.8 25 11.8 25 15.5C25 19.5 23 23 23.5 26.5H12.5Z'
+      : 'M18 7C20.5 7 22.5 9 22.5 11.5C22.5 13.1 21.7 14.5 20.4 15.3C21.5 16 22 17.2 21.5 18.5L23.5 26.5H12.5L14.5 18.5C14 17.2 14.5 16 15.6 15.3C14.3 14.5 13.5 13.1 13.5 11.5C13.5 9 15.5 7 18 7Z';
 
   return (
     <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
       {/* 3D Pedestal */}
-      <rect x="8" y="27" width="20" height="4.5" rx="2" fill={palette.base} transform="translate(0, 1.2)" />
-      <rect x="8" y="27" width="20" height="4.5" rx="2" fill={palette.body} />
-      {/* Piece body */}
+      <rect x="8.5" y="27.5" width="19" height="4.5" rx="2" fill={palette.base} transform="translate(0, 1.5)" />
+      <rect x="8.5" y="27.5" width="19" height="4.5" rx="2" fill={palette.body} />
+      <rect x="10.5" y="28.3" width="15" height="1.2" rx="0.6" fill={palette.hi} fillOpacity="0.45" />
+      {/* 3D Extruded Piece Shadow */}
+      <path d={shapePath} fill={palette.base} transform="translate(0, 1.8)" />
+      {/* Main Piece Body */}
+      <path d={shapePath} fill={palette.body} />
+      {/* Specular Highlight */}
       <path
-        d="M12 27L14.5 16.5C13 15.5 12 13.8 12 12C12 8.7 14.7 6 18 6C21.3 6 24 8.7 24 12C24 13.8 23 15.5 21.5 16.5L24 27H12Z"
-        fill={palette.base}
-        transform="translate(0, 1.2)"
+        d={shapePath}
+        fill={palette.hi}
+        fillOpacity="0.22"
+        transform="translate(-0.7, -0.7) scale(0.95)"
+        style={{ transformOrigin: '18px 18px' }}
       />
-      <path
-        d="M12 27L14.5 16.5C13 15.5 12 13.8 12 12C12 8.7 14.7 6 18 6C21.3 6 24 8.7 24 12C24 13.8 23 15.5 21.5 16.5L24 27H12Z"
-        fill={palette.body}
-      />
-      <circle cx="16.5" cy="10.5" r="2.2" fill={palette.hi} fillOpacity="0.6" />
+      {kind === 'bishop' && (
+        <path d="M16 13.5L20 17.5M20 13.5L16 17.5" stroke={palette.hi} strokeWidth="1.8" strokeLinecap="round" />
+      )}
+      {kind === 'queen' && (
+        <>
+          <circle cx="8.5" cy="10.5" r="1.5" fill={palette.hi} />
+          <circle cx="15" cy="9.5" r="1.5" fill={palette.hi} />
+          <circle cx="21" cy="9.5" r="1.5" fill={palette.hi} />
+          <circle cx="27.5" cy="10.5" r="1.5" fill={palette.hi} />
+        </>
+      )}
     </svg>
   );
 }
