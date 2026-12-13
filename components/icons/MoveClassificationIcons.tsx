@@ -219,18 +219,14 @@ export function MistakeIcon({ size = 20, className = '' }: IconProps) {
     >
       <circle cx="12" cy="12" r="11" fill="#E58F2A" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
-      <text
-        x="12"
-        y="12.5"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="#FFFFFF"
-        fontFamily="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-        fontWeight="800"
-        fontSize="13"
-      >
-        ?
-      </text>
+      {/* Optically centered ? */}
+      <path
+        d="M9.4 9.2C9.4 7.6 10.6 6.6 12.1 6.6C13.6 6.6 14.7 7.6 14.7 8.9C14.7 10.2 13.6 10.9 12.7 11.4C12.1 11.8 11.9 12.2 11.9 13V13.6"
+        stroke="#FFFFFF"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
+      <circle cx="11.9" cy="16.8" r="1.35" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -274,19 +270,21 @@ export function BlunderIcon({ size = 20, className = '' }: IconProps) {
     >
       <circle cx="12" cy="12" r="11" fill="#CA3431" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
-      <text
-        x="12"
-        y="12.5"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="#FFFFFF"
-        fontFamily="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-        fontWeight="800"
-        fontSize="11"
-        letterSpacing="-0.5px"
-      >
-        ??
-      </text>
+      {/* Optically centered ?? */}
+      <path
+        d="M6.8 9.4C6.8 7.9 7.8 7 9.1 7C10.4 7 11.3 7.9 11.3 9.1C11.3 10.2 10.4 10.8 9.6 11.3C9.2 11.6 9 12 9 12.7V13.3"
+        stroke="#FFFFFF"
+        strokeWidth="2.0"
+        strokeLinecap="round"
+      />
+      <circle cx="9" cy="16.3" r="1.2" fill="#FFFFFF" />
+      <path
+        d="M12.7 9.4C12.7 7.9 13.7 7 15 7C16.3 7 17.2 7.9 17.2 9.1C17.2 10.2 16.3 10.8 15.5 11.3C15.1 11.6 14.9 12 14.9 12.7V13.3"
+        stroke="#FFFFFF"
+        strokeWidth="2.0"
+        strokeLinecap="round"
+      />
+      <circle cx="14.9" cy="16.3" r="1.2" fill="#FFFFFF" />
     </svg>
   );
 }
