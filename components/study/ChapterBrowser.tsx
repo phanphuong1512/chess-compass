@@ -205,8 +205,7 @@ function ChapterView({ chapter, color, onBack, onTrain }: { chapter: ChapterNode
           <h2 className="font-narrow text-2xl font-bold leading-tight text-fg">{chapterTitle(chapter.title, t)}</h2>
           <p className="mt-0.5 text-sm text-fg-2 tabular-nums">{chapter.keyMoves}</p>
           <p className="mt-1.5 text-xs text-fg-3 tabular-nums">
-            {tp(chapter.lines.length, '{n} line', '{n} lines')} · {t('{learned}/{total} moves learned', { learned: chapter.progress.learned, total: chapter.progress.total })} ·{' '}
-            {tp(countVariations(chapter.variations), '{n} variation', '{n} variations')}
+            {tp(chapter.lines.length, '{n} line', '{n} lines')} · {t('{learned}/{total} moves learned', { learned: chapter.progress.learned, total: chapter.progress.total })}
           </p>
         </div>
         <div className="flex items-center gap-4">
