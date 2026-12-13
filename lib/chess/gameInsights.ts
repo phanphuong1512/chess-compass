@@ -179,6 +179,86 @@ export function getGameResultBadges(
   return [{ square: winner, color: '#15803d', icon: 'crown', glyph: '♛' }, loserBadge];
 }
 
+import { tk } from '@/lib/i18n';
+import type { MoveClassification } from './gameReview';
+
+/** Maps overall or phase accuracy (%) to a move classification badge icon. */
+export function accuracyToPerformanceBadge(accuracy: number | null): MoveClassification | null {
+  if (accuracy === null || !Number.isFinite(accuracy)) return null;
+  if (accuracy >= 92) return 'brilliant';
+  if (accuracy >= 85) return 'great';
+  if (accuracy >= 77) return 'best';
+  if (accuracy >= 67) return 'good';
+  if (accuracy >= 55) return 'inaccuracy';
+  if (accuracy >= 42) return 'mistake';
+  return 'blunder';
+}
+
+export interface ComparisonRadarAxis {
+  id: 'openings' | 'solid' | 'clock' | 'tactic' | 'conversion';
+  label: string;
+  you: number;
+  opponent: number;
+}
+
+/** Five-axis performance comparison between you and your opponent (all 0–100 from real game review data). */
+export function computeComparisonRadar(
+  review: GameReviewResult,
+  insights: GameInsightsData,
+  userColor: 'white' | 'black'
+): ComparisonRadarAxis[] {
+  const oppColor: 'white' | 'black' = userColor === 'white' ? 'black' : 'white';
+  const youAcc = userColor === 'white' ? review.whiteAccuracy : review.blackAccuracy;
+  const oppAcc = oppColor === 'white' ? review.whiteAccuracy : review.blackAccuracy;
+
+  const sideVal = (phase: PhaseData | null, side: 'white' | 'black', fallback: number) =>
+    phase ? (side === 'white' ? phase.whiteAccuracy : phase.blackAccuracy) ?? fallback : fallback;
+
+  const solidScore = (side: 'white' | 'black', fallback: number) => {
+    const sideMoves = review.moves.filter((m) => m.turn === side);
+    if (sideMoves.length === 0) return fallback;
+    const errors = sideMoves.filter((m) => isErrorGrade(m.classification)).length;
+    return Math.max(0, Math.min(100, Math.round(100 - (errors / sideMoves.length) * 140)));
+  };
+
+  const clockScore = (side: 'white' | 'black', fallback: number) => {
+    const avg = side === 'white' ? insights.whiteAvgMoveTime : insights.blackAvgMoveTime;
+    if (avg === null) return fallback;
+    // Steady pace (5–25s avg) scores highest; flagging haste or extreme stalls lower slightly.
+    if (avg < 2) return Math.round(fallback * 0.85);
+    if (avg <= 25) return Math.min(100, Math.round(fallback * 0.6 + 38));
+    return Math.max(40, Math.round(fallback * 0.85));
+  };
+
+  const youOpen = sideVal(insights.phases.opening, userColor, youAcc);
+  const oppOpen = sideVal(insights.phases.opening, oppColor, oppAcc);
+  const youMid = sideVal(insights.phases.middlegame, userColor, youAcc);
+  const oppMid = sideVal(insights.phases.middlegame, oppColor, oppAcc);
+  const youEnd = sideVal(insights.phases.endgame, userColor, youMid);
+  const oppEnd = sideVal(insights.phases.endgame, oppColor, oppMid);
+
+  return [
+    { id: 'solid', label: tk('Solid play'), you: solidScore(userColor, Math.round(youAcc)), opponent: solidScore(oppColor, Math.round(oppAcc)) },
+    { id: 'clock', label: tk('Clock'), you: clockScore(userColor, Math.round(youAcc)), opponent: clockScore(oppColor, Math.round(oppAcc)) },
+    { id: 'tactic', label: tk('Tactic'), you: Math.round(youMid), opponent: Math.round(oppMid) },
+    { id: 'conversion', label: tk('Conversion'), you: Math.round(youEnd), opponent: Math.round(oppEnd) },
+    { id: 'openings', label: tk('Openings'), you: Math.round(youOpen), opponent: Math.round(oppOpen) },
+  ];
+}
+
+/** Formats remaining clock seconds (`m:ss`) per half-move from PGN `%clk` comments, or null if unavailable. */
+export function extractMoveClocks(pgn: string): Array<string | null> {
+  const clocks = parseClockComments(pgn || '');
+  if (clocks.length === 0) return [];
+  return clocks.map((sec) => {
+    if (!Number.isFinite(sec) || sec < 0) return null;
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  });
+}
+
 /** One of the user's errors to replay: the position before it, what was played and what was best. */
 export interface RetryItem {
   ply: number;

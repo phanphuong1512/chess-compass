@@ -3,28 +3,39 @@ import type { MoveClassification, MoveReviewItem } from '@/lib/chess/gameReview'
 
 const VIEW_W = 800;
 const PAD_X = 12;
-const PAD_Y = 8;
+const PAD_Y = 10;
 /** Scores beyond ±8 pawns are drawn at the edge. */
 const CAP_CP = 800;
 
-const ERROR_DOT: Partial<Record<MoveClassification, string>> = {
-  blunder: '#E11D48',
-  mistake: '#F97316',
-  miss: '#EF4444',
-  inaccuracy: '#EAB308',
+const MARKER_META: Partial<Record<MoveClassification, { color: string; badge: string }>> = {
+  brilliant: { color: '#06B6D4', badge: '!!' },
+  great: { color: '#3B82F6', badge: '!' },
+  blunder: { color: '#E11D48', badge: '??' },
+  mistake: { color: '#F97316', badge: '?' },
+  miss: { color: '#EF4444', badge: '?' },
 };
 
-/** White's evaluation after every move as a filled curve, errors as dots; click to jump to a move. */
+/** Evaluation curve with phase dividers (Opening / Middlegame / Endgame) and error/highlight markers. */
 export default function EvalChart({
   moves,
   currentPly,
   onSelectPly,
-  height = 72,
+  height = 84,
+  middlegameStartPly,
+  endgameStartPly,
+  openingLabel = 'Opening',
+  middlegameLabel = 'Middlegame',
+  endgameLabel = 'Endgame',
 }: {
   moves: MoveReviewItem[];
   currentPly: number;
   onSelectPly: (ply: number) => void;
   height?: number;
+  middlegameStartPly?: number | null;
+  endgameStartPly?: number | null;
+  openingLabel?: string;
+  middlegameLabel?: string;
+  endgameLabel?: string;
 }) {
   const n = moves.length;
   if (n === 0) return null;
@@ -32,13 +43,23 @@ export default function EvalChart({
   const innerW = VIEW_W - PAD_X * 2;
   const halfH = (height - PAD_Y * 2) / 2;
   const midY = PAD_Y + halfH;
+  const xForPly = (idx0: number) => PAD_X + (idx0 / Math.max(1, n - 1)) * innerW;
+
   const pts = moves.map((m, i) => {
     const cp = Math.max(-CAP_CP, Math.min(CAP_CP, m.evalAfterCp || 0));
-    return { x: PAD_X + (i / Math.max(1, n - 1)) * innerW, y: midY - (cp / CAP_CP) * halfH, grade: m.classification };
+    return {
+      x: xForPly(i),
+      y: midY - (cp / CAP_CP) * halfH,
+      grade: m.classification,
+      ply: i + 1,
+    };
   });
   const line = pts.map((p, i) => `${i ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   const area = `${line} L ${pts[n - 1].x.toFixed(1)} ${midY} L ${pts[0].x.toFixed(1)} ${midY} Z`;
   const cursor = currentPly > 0 && currentPly <= n ? pts[currentPly - 1] : null;
+
+  const mgX = middlegameStartPly && middlegameStartPly > 1 && middlegameStartPly < n ? xForPly(middlegameStartPly - 1) : null;
+  const egX = endgameStartPly && endgameStartPly > 1 && endgameStartPly < n ? xForPly(endgameStartPly - 1) : null;
 
   const pick = (e: MouseEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -46,18 +67,72 @@ export default function EvalChart({
   };
 
   return (
-    <div className="relative w-full cursor-pointer select-none overflow-hidden">
-      <svg viewBox={`0 0 ${VIEW_W} ${height}`} preserveAspectRatio="none" className="block w-full" style={{ height }} onClick={pick}>
-        <line x1={PAD_X} y1={midY} x2={VIEW_W - PAD_X} y2={midY} stroke="var(--line-strong)" strokeWidth="1.5" strokeDasharray="4 3" />
-        <path d={area} fill="var(--win)" fillOpacity="0.2" />
-        <path d={line} fill="none" stroke="var(--win)" strokeWidth="2" strokeLinejoin="round" />
-        {pts.map((p, i) =>
-          ERROR_DOT[p.grade] ? (
-            <circle key={i} cx={p.x} cy={p.y} r={p.grade === 'blunder' ? 4 : 3.5} fill={ERROR_DOT[p.grade]} stroke="var(--surface)" strokeWidth="1.5" />
-          ) : null
+    <div className="relative w-full cursor-pointer select-none overflow-hidden rounded-xl border border-line bg-canvas">
+      <svg
+        viewBox={`0 0 ${VIEW_W} ${height}`}
+        preserveAspectRatio="none"
+        className="block w-full"
+        style={{ height }}
+        onClick={pick}
+      >
+        <line
+          x1={PAD_X}
+          y1={midY}
+          x2={VIEW_W - PAD_X}
+          y2={midY}
+          stroke="var(--line-strong)"
+          strokeWidth="1.25"
+          strokeDasharray="4 4"
+        />
+        {/* Phase vertical dividers */}
+        {mgX !== null && (
+          <line x1={mgX} y1={0} x2={mgX} y2={height} stroke="var(--line-strong)" strokeWidth="1" strokeDasharray="3 3" />
         )}
-        {cursor && <line x1={cursor.x} y1={PAD_Y} x2={cursor.x} y2={height - PAD_Y} stroke="var(--ink)" strokeWidth="2.5" />}
+        {egX !== null && (
+          <line x1={egX} y1={0} x2={egX} y2={height} stroke="var(--line-strong)" strokeWidth="1" strokeDasharray="3 3" />
+        )}
+
+        <path d={area} fill="var(--warn)" fillOpacity="0.16" />
+        <path d={line} fill="none" stroke="var(--warn)" strokeWidth="2.25" strokeLinejoin="round" />
+
+        {pts.map((p) => {
+          const meta = MARKER_META[p.grade];
+          if (!meta) return null;
+          return (
+            <circle
+              key={p.ply}
+              cx={p.x}
+              cy={p.y}
+              r={p.grade === 'blunder' || p.grade === 'brilliant' ? 4.5 : 3.75}
+              fill={meta.color}
+              stroke="var(--surface)"
+              strokeWidth="1.5"
+            />
+          );
+        })}
+
+        {cursor && (
+          <>
+            <line
+              x1={cursor.x}
+              y1={0}
+              x2={cursor.x}
+              y2={height}
+              stroke="var(--fg)"
+              strokeOpacity="0.7"
+              strokeWidth="2"
+            />
+            <circle cx={cursor.x} cy={cursor.y} r="4.5" fill="var(--fg)" stroke="var(--canvas)" strokeWidth="1.5" />
+          </>
+        )}
       </svg>
+
+      {/* Non-stretched phase labels */}
+      <div className="pointer-events-none absolute inset-x-2 top-1 flex justify-between text-[9px] font-semibold uppercase tracking-wider text-fg-3">
+        <span>{openingLabel}</span>
+        {mgX !== null && <span>{middlegameLabel}</span>}
+        {egX !== null && <span>{endgameLabel}</span>}
+      </div>
     </div>
   );
 }

@@ -407,9 +407,10 @@ export class EngineUnavailableError extends Error {
   }
 }
 
-export async function evaluateFenWithStockfish(fen: string): Promise<PositionEngineEval> {
-  if (evalCache.has(fen)) {
-    return evalCache.get(fen)!;
+export async function evaluateFenWithStockfish(fen: string, depth = 16): Promise<PositionEngineEval> {
+  const cachedEval = evalCache.get(fen);
+  if (cachedEval && cachedEval.depth >= depth) {
+    return cachedEval;
   }
 
   const chess = new Chess(fen);
@@ -458,7 +459,7 @@ export async function evaluateFenWithStockfish(fen: string): Promise<PositionEng
   try {
     const worker = getStockfishWorker();
     if (worker) {
-      const local = await worker.evaluate(fen, 16, 3);
+      const local = await worker.evaluate(fen, depth, 3);
       const sign = turn === 'w' ? 1 : -1;
 
       const topLines: EngineTopLine[] = local.lines.map((l) => {
@@ -510,7 +511,8 @@ export async function evaluateFenWithStockfish(fen: string): Promise<PositionEng
  */
 export async function evaluateBatchWithStockfish(
   fens: string[],
-  onProgress?: (completed: number, total: number) => void
+  onProgress?: (completed: number, total: number) => void,
+  depth = 16
 ): Promise<Map<string, PositionEngineEval>> {
   const results = new Map<string, PositionEngineEval>();
   const uniqueFens = Array.from(new Set(fens));
@@ -519,8 +521,9 @@ export async function evaluateBatchWithStockfish(
 
   const missingFens: string[] = [];
   for (const fen of uniqueFens) {
-    if (evalCache.has(fen)) {
-      results.set(fen, evalCache.get(fen)!);
+    const cachedEval = evalCache.get(fen);
+    if (cachedEval && cachedEval.depth >= depth) {
+      results.set(fen, cachedEval);
       completed++;
     } else {
       missingFens.push(fen);
@@ -571,7 +574,7 @@ export async function evaluateBatchWithStockfish(
       const idx = localCursor++;
       const fen = cloudMisses[idx];
       try {
-        const evalItem = await evaluateFenWithStockfish(fen);
+        const evalItem = await evaluateFenWithStockfish(fen, depth);
         results.set(fen, evalItem);
       } catch {
         // Ignore individual position error so batch always completes

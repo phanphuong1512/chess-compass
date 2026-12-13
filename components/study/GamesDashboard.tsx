@@ -751,7 +751,20 @@ export default function GamesDashboard({
               return (
                 <div
                   key={game.id}
-                  className={`${GAME_ROW_GRID} px-5 py-3 transition-colors hover:bg-fg/[0.03]`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setActivePreviewGame(game);
+                    setPreviewPly(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActivePreviewGame(game);
+                      setPreviewPly(0);
+                    }
+                  }}
+                  className={`${GAME_ROW_GRID} cursor-pointer rounded-xl border border-transparent px-5 py-3 transition-colors hover:border-warn/60 hover:bg-raised`}
                 >
                   {/* Time control & platform */}
                   <div className="flex min-w-0 items-center gap-2">
@@ -915,7 +928,8 @@ export default function GamesDashboard({
                     {isReviewed ? (
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
@@ -928,7 +942,8 @@ export default function GamesDashboard({
                     ) : game.repertoireMatch?.status === 'mistake' || game.repertoireMatch?.status === 'deviated' ? (
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setActivePreviewGame(game);
                           setPreviewPly(game.repertoireMatch?.deviationPly || 0);
                         }}
@@ -940,7 +955,8 @@ export default function GamesDashboard({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
@@ -1112,6 +1128,7 @@ export default function GamesDashboard({
                 (r) => r.name === activePreviewGame.repertoireMatch?.repertoireName
               ) || repertoires[0]
             }
+            repertoireMatch={activePreviewGame.repertoireMatch}
             onClose={() => setActivePreviewGame(null)}
             onAddToTraining={onAddToTraining}
           />

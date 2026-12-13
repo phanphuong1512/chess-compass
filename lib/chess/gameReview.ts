@@ -357,13 +357,22 @@ export function detectGamePhases(positions: string[]): {
  * 2. Uses embedded PGN [%eval ...] comments if available
  * 3. Falls back to real Lichess Cloud Stockfish (Depth 50-70+) and client-side Stockfish
  */
+export type AnalysisDepthPreset = 'fast' | 'balanced' | 'deep';
+
+export const ANALYSIS_DEPTH_MAP: Record<AnalysisDepthPreset, number> = {
+  fast: 10,
+  balanced: 14,
+  deep: 18,
+};
+
 export async function analyzeFullGameAsync(
   game: ImportedGame,
   userColor: 'white' | 'black' = 'white',
   dag?: RepertoireDAG,
   repertoire?: Repertoire,
   onProgress?: (progressPercent: number, message: string, params?: Params) => void,
-  forceReanalyze = false
+  forceReanalyze = false,
+  depth = ANALYSIS_DEPTH_MAP.balanced
 ): Promise<GameReviewResult> {
   // 0. Check persistent Dexie & in-memory cache unless forced re-analysis
   if (!forceReanalyze) {
@@ -453,12 +462,16 @@ export async function analyzeFullGameAsync(
   // Run batch MultiPV evaluation unless rich per-move PGN evals already exist
   let evalMap = new Map<string, PositionEngineEval>();
   if (!hasEmbeddedPgnEvals) {
-    evalMap = await evaluateBatchWithStockfish(Array.from(allUniqueFens), (completed, total) => {
-      if (onProgress) {
-        const pct = Math.min(96, Math.round((completed / total) * 96));
-        onProgress(pct, tk('Analysing positions with Stockfish ({done}/{total})…'), { done: completed, total });
-      }
-    });
+    evalMap = await evaluateBatchWithStockfish(
+      Array.from(allUniqueFens),
+      (completed, total) => {
+        if (onProgress) {
+          const pct = Math.min(96, Math.round((completed / total) * 96));
+          onProgress(pct, tk('Analysing positions with Stockfish ({done}/{total})…'), { done: completed, total });
+        }
+      },
+      depth
+    );
   }
 
   if (onProgress) {
@@ -497,7 +510,7 @@ export async function analyzeFullGameAsync(
 
     const engineOrNothing = async (fen: string) => {
       try {
-        return evalMap.get(fen) ?? (await evaluateFenWithStockfish(fen));
+        return evalMap.get(fen) ?? (await evaluateFenWithStockfish(fen, depth));
       } catch {
         return undefined;
       }
