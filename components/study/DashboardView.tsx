@@ -45,6 +45,9 @@ import { loadSavedOpponents } from '@/lib/chess/opponentScout';
 import { readConnectedAccounts } from '@/lib/chess/connectedAccounts';
 import { fetchLichessGames } from '@/lib/api/lichess';
 import { fetchChessComGames } from '@/lib/api/chesscom';
+import { buildDossier } from '@/lib/chess/dossier';
+import { psychologyRadar } from '@/lib/chess/dossier/report';
+import type { OpponentGameSummary } from '@/lib/chess/opponentScout';
 import { accuracyStats, filterGames, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
 import type { TimeClass } from '@/lib/chess/scoutFilters';
 import { reviewHeatmap, type HeatmapCell } from '@/lib/progress/heatmap';
@@ -510,11 +513,48 @@ export default function DashboardView({
     };
   }, [allGames, connectedAccounts, now]);
 
-  const tacticsPct =
-    tacticsSummary.exercisesTotal > 0
-      ? Math.round((tacticsSummary.exercisesSolved / tacticsSummary.exercisesTotal) * 100)
-      : 0;
-  const consistencyPct = Math.min(100, Math.round((heat.activeDays / 30) * 100));
+  const scoutHexagon = useMemo(() => {
+    const acc = playerStats.primaryAccount;
+    if (!acc || allGames.length === 0) return null;
+    const handle = acc.username.trim().toLowerCase();
+    const summaries: OpponentGameSummary[] = [];
+    for (const g of allGames) {
+      if (g.platform !== acc.platform) continue;
+      const isWhite = g.white.trim().toLowerCase() === handle;
+      const isBlack = g.black.trim().toLowerCase() === handle;
+      if (!isWhite && !isBlack) continue;
+      const color: 'white' | 'black' = isWhite ? 'white' : 'black';
+      const result: 'win' | 'loss' | 'draw' =
+        g.result === '1/2-1/2'
+          ? 'draw'
+          : (color === 'white' && g.result === '1-0') || (color === 'black' && g.result === '0-1')
+          ? 'win'
+          : 'loss';
+      summaries.push({
+        id: g.id,
+        platform: g.platform,
+        side: isWhite ? 'w' : 'b',
+        result,
+        rating: (isWhite ? g.whiteRating : g.blackRating) ?? null,
+        rated: g.rated ?? null,
+        otherPlayer: isWhite ? g.black : g.white,
+        playedAt: g.date,
+        timeControl: g.timeControl ?? '',
+        opening: g.opening ?? null,
+        url: g.url ?? null,
+        moves: [],
+        termination: g.termination as OpponentGameSummary['termination'],
+        otherRating: (isWhite ? g.blackRating : g.whiteRating) ?? null,
+      });
+    }
+    if (summaries.length === 0) return null;
+    const dossier = buildDossier(summaries, {
+      username: acc.username,
+      platform: acc.platform,
+      latestRating: playerStats.currentRating,
+    });
+    return psychologyRadar(dossier);
+  }, [allGames, playerStats.primaryAccount, playerStats.currentRating]);
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
@@ -1267,36 +1307,27 @@ export default function DashboardView({
               })()
             )}
           </section>
-          {/* 6. Your Chess Compass 6-axis Hexagon Radar in right column */}
+          {/* 6. Your Chess Compass 6-axis Hexagon Radar (using Scout's 6 psychologyRadar metrics) */}
           <section className={`${CARD_ELEVATED} p-4`}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-fg">{t('Your Chess Compass')}</h2>
               <button
                 type="button"
-                onClick={() => onNavigate('statistics')}
+                onClick={() => onNavigate('scout')}
                 className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-fg-2 hover:text-fg"
               >
-                {t('View statistics')}
+                {t('Scout')}
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
             {(() => {
-              const reviewVolumePct = Math.min(100, heat.total);
-              const axes = [
-                { label: t('Openings'), value: repertoirePct, display: `${repertoirePct}%` },
-                { label: t('Tactic'), value: tacticsPct, display: `${tacticsPct}%` },
-                {
-                  label: t('Accuracy'),
-                  value: playerStats.avgAccuracy ?? 0,
-                  display: playerStats.avgAccuracy !== null ? `${playerStats.avgAccuracy}%` : '–',
-                },
-                {
-                  label: t('Win rate'),
-                  value: playerStats.winRate ?? 0,
-                  display: playerStats.winRate !== null ? `${playerStats.winRate}%` : '–',
-                },
-                { label: t('Consistency'), value: consistencyPct, display: `${consistencyPct}%` },
-                { label: t('Activity'), value: reviewVolumePct, display: `${reviewVolumePct}%` },
+              const dims = scoutHexagon ?? [
+                { id: 'stability', label: 'Stability', resilience: null, value: '–' },
+                { id: 'tilt', label: 'Tilt', resilience: null, value: '–' },
+                { id: 'recovery', label: 'Recovery', resilience: null, value: '–' },
+                { id: 'timeouts', label: 'Timeouts', resilience: null, value: '–' },
+                { id: 'streak', label: 'Streak', resilience: null, value: '–' },
+                { id: 'resigns', label: 'Resigns', resilience: null, value: '–' },
               ];
               const cx = 130;
               const cy = 105;
@@ -1308,7 +1339,9 @@ export default function DashboardView({
                   y: cy + R * frac * Math.sin(angle),
                 };
               };
-              const dataPoints = axes.map((a, i) => pointAt(i, Math.max(0.08, Math.min(1, a.value / 100))));
+              const dataPoints = dims.map((d, i) =>
+                pointAt(i, Math.max(0.08, Math.min(1, (d.resilience ?? 0) / 100)))
+              );
               const polygonStr = dataPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
               return (
                 <div className="mt-2">
@@ -1316,7 +1349,7 @@ export default function DashboardView({
                     {[0.33, 0.66, 1].map((frac) => (
                       <polygon
                         key={frac}
-                        points={axes
+                        points={dims
                           .map((_, i) => {
                             const p = pointAt(i, frac);
                             return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
@@ -1327,7 +1360,7 @@ export default function DashboardView({
                         strokeWidth="1"
                       />
                     ))}
-                    {axes.map((_, i) => {
+                    {dims.map((_, i) => {
                       const p = pointAt(i, 1);
                       return (
                         <line
@@ -1352,18 +1385,18 @@ export default function DashboardView({
                     {dataPoints.map((p, i) => (
                       <circle key={i} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="3" fill="var(--warn)" />
                     ))}
-                    {axes.map((a, i) => {
+                    {dims.map((d, i) => {
                       const p = pointAt(i, 1.32);
                       return (
                         <text
-                          key={a.label}
+                          key={d.id}
                           x={p.x.toFixed(1)}
                           y={p.y.toFixed(1)}
                           textAnchor="middle"
                           dominantBaseline="middle"
                           className="fill-fg-2 text-[9px] font-semibold"
                         >
-                          {a.label} ({a.display})
+                          {t(d.label)} {d.resilience !== null ? `(${d.resilience})` : '(–)'}
                         </text>
                       );
                     })}
