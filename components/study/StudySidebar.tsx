@@ -257,7 +257,7 @@ export default function StudySidebar({
                                           : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
                                       }`}
                                     >
-                                      <SubIcon size={16} weight={subActive ? 'fill' : 'regular'} aria-hidden="true" />
+                                      <SubIcon size={16} weight={subActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
                                       <span>{t(label)}</span>
                                     </Link>
                                   </li>
@@ -492,7 +492,7 @@ export default function StudySidebar({
                         : 'text-fg-2 hover:bg-fg/[0.05] hover:text-fg'
                     }`}
                   >
-                    <Icon size={18} weight={subActive ? 'fill' : 'regular'} className={subActive ? 'text-ink' : 'text-fg-3'} aria-hidden="true" />
+                    <Icon size={18} weight={subActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>{t(label)}</span>
                   </Link>
                 );
