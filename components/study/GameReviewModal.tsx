@@ -44,6 +44,7 @@ import { INITIAL_CP } from '@/lib/chess/lichessModel';
 import { cpToWinPercent } from '@/lib/chess/moveGrading';
 import { timeClassOf, TIME_CLASSES } from '@/lib/chess/scoutFilters';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
+import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import EvalChart from './review/EvalChart';
 import MovePanel from './review/MovePanel';
 import RetryMistakes from './review/RetryMistakes';
@@ -538,7 +539,7 @@ export default function GameReviewModal({
                           : 'border border-line-strong bg-side-b text-side-w'
                       }`}
                     >
-                      {topPlayer.name.charAt(0).toUpperCase()}
+                      <ChessKingIcon color={topPlayer.color} size={14} />
                     </span>
                     <span className="truncate font-bold text-fg" translate="no">
                       {topPlayer.name}
@@ -600,7 +601,7 @@ export default function GameReviewModal({
                           : 'border border-line-strong bg-side-b text-side-w'
                       }`}
                     >
-                      {bottomPlayer.name.charAt(0).toUpperCase()}
+                      <ChessKingIcon color={bottomPlayer.color} size={14} />
                     </span>
                     <span className="truncate font-bold text-fg" translate="no">
                       {bottomPlayer.name}
