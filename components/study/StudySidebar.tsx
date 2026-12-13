@@ -7,8 +7,14 @@ import { createPortal } from 'react-dom';
 import Link from '@/components/ui/IntentLink';
 import {
   Dashboard3DIcon,
+  Book3DIcon,
+  Middlegame3DIcon,
+  Endgame3DIcon,
+  Blunder3DIcon,
+  Puzzle3DIcon,
   Search3DIcon,
   Games3DIcon,
+  Stats3DIcon,
   Trophy3DIcon,
 } from '@/components/icons/Tactile3DIcons';
 import {
@@ -139,16 +145,16 @@ export default function StudySidebar({
     {
       label: tk('Study'),
       items: [
-        { kind: 'flyout-openings', id: 'openings', label: tk('Openings'), Icon: BookOpen },
-        { kind: 'link', id: 'middlegame', label: tk('Middlegame'), Icon: Strategy },
-        { kind: 'link', id: 'endgames', label: tk('Endgames'), Icon: Crown },
+        { kind: 'flyout-openings', id: 'openings', label: tk('Openings'), Icon: Book3DIcon },
+        { kind: 'link', id: 'middlegame', label: tk('Middlegame'), Icon: Middlegame3DIcon },
+        { kind: 'link', id: 'endgames', label: tk('Endgames'), Icon: Endgame3DIcon },
       ],
     },
     {
       label: tk('Train'),
       items: [
-        { kind: 'link', id: 'blunder-review', label: tk('Mistake review'), Icon: Fire },
-        { kind: 'link', id: 'puzzles', label: tk('Puzzles'), Icon: PuzzlePiece },
+        { kind: 'link', id: 'blunder-review', label: tk('Mistake review'), Icon: Blunder3DIcon },
+        { kind: 'link', id: 'puzzles', label: tk('Puzzles'), Icon: Puzzle3DIcon },
       ],
     },
     {
@@ -156,7 +162,7 @@ export default function StudySidebar({
       items: [
         { kind: 'link', id: 'scout', label: tk('Scout'), Icon: Search3DIcon },
         { kind: 'link', id: 'games', label: tk('Games'), Icon: Games3DIcon },
-        { kind: 'link', id: 'statistics', label: tk('Statistics'), Icon: ChartBar },
+        { kind: 'link', id: 'statistics', label: tk('Statistics'), Icon: Stats3DIcon },
       ],
     },
     {

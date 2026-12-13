@@ -107,7 +107,6 @@ export function Blunder3DIcon({ className = 'h-7 w-7' }: IconProps) {
     <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
       <circle cx="18" cy="18" r="13" fill="#991b1b" transform="translate(0, 1.5)" />
       <circle cx="18" cy="18" r="13" fill="#ef4444" />
-      <circle cx="18" cy="18" r="9.5" fill="#fca5a5" fillOpacity="0.22" />
       {/* ?? */}
       <path
         d="M11.6 13.8C11.6 12.1 12.8 11 14.3 11C15.8 11 16.9 12 16.9 13.4C16.9 14.7 15.8 15.4 15 16C14.5 16.4 14.3 16.8 14.3 17.6V18.3"
@@ -123,6 +122,52 @@ export function Blunder3DIcon({ className = 'h-7 w-7' }: IconProps) {
         strokeLinecap="round"
       />
       <circle cx="22" cy="22.2" r="1.45" fill="#ffffff" />
+    </svg>
+  );
+}
+
+export function Middlegame3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="6" width="24" height="24" rx="6" fill="#6d28d9" transform="translate(0, 1.5)" />
+      <rect x="6" y="6" width="24" height="24" rx="6" fill="#8b5cf6" />
+      <path d="M12 24L22 14M22 14H15M22 14V21" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function Endgame3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="6" width="24" height="24" rx="6" fill="#15803d" transform="translate(0, 1.5)" />
+      <rect x="6" y="6" width="24" height="24" rx="6" fill="#22c55e" />
+      <path d="M10.5 23.5H25.5L26.5 14L22 17.5L18 11.5L14 17.5L9.5 14L10.5 23.5Z" fill="#ffffff" />
+    </svg>
+  );
+}
+
+export function Puzzle3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="6" width="24" height="24" rx="6" fill="#c2410c" transform="translate(0, 1.5)" />
+      <rect x="6" y="6" width="24" height="24" rx="6" fill="#f97316" />
+      <path
+        d="M13 13H16.5C16.5 11.6 17.4 10.7 18.5 10.7C19.6 10.7 20.5 11.6 20.5 13H24V16.5C25.4 16.5 26.3 17.4 26.3 18.5C26.3 19.6 25.4 20.5 24 20.5V24H13V13Z"
+        fill="#fef3c7"
+      />
+    </svg>
+  );
+}
+
+export function Stats3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="7" y="20" width="5.5" height="10" rx="2" fill="#0369a1" transform="translate(0, 1.3)" />
+      <rect x="7" y="20" width="5.5" height="10" rx="2" fill="#38bdf8" />
+      <rect x="15.25" y="13" width="5.5" height="17" rx="2" fill="#15803d" transform="translate(0, 1.3)" />
+      <rect x="15.25" y="13" width="5.5" height="17" rx="2" fill="#4ade80" />
+      <rect x="23.5" y="7" width="5.5" height="23" rx="2" fill="#b45309" transform="translate(0, 1.3)" />
+      <rect x="23.5" y="7" width="5.5" height="23" rx="2" fill="#fbbf24" />
     </svg>
   );
 }
