@@ -11,6 +11,7 @@ export default function PromoCodesPanel() {
   const [items, setItems] = React.useState<PromoCodeView[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [editingCode, setEditingCode] = React.useState<string | null>(null);
   const [form, setForm] = React.useState({ code: '', percent: '20', maxUses: '', expiresAt: '', note: '' });
 
   const errorText = (code: unknown) =>
@@ -39,31 +40,55 @@ export default function PromoCodesPanel() {
   }, []);
   React.useEffect(() => void load(), [load]);
 
-  const create = async (e: React.FormEvent) => {
+  const submitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
+      const payload = {
+        ...(editingCode ? { originalCode: editingCode } : {}),
+        code: form.code,
+        percent: Number(form.percent),
+        maxUses: form.maxUses ? Number(form.maxUses) : null,
+        // End of the chosen day, Vietnam time.
+        expiresAt: form.expiresAt ? `${form.expiresAt}T23:59:59+07:00` : null,
+        note: form.note,
+      };
       const res = await fetch('/api/admin/promo-codes', {
-        method: 'POST',
+        method: editingCode ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: form.code,
-          percent: Number(form.percent),
-          maxUses: form.maxUses ? Number(form.maxUses) : null,
-          // End of the chosen day, Vietnam time.
-          expiresAt: form.expiresAt ? `${form.expiresAt}T23:59:59+07:00` : null,
-          note: form.note,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json().catch(() => null);
       if (res.ok) {
+        setEditingCode(null);
         setForm({ code: '', percent: form.percent, maxUses: '', expiresAt: '', note: '' });
         await load();
       } else setError(errorText(json?.error));
     } finally {
       setBusy(false);
     }
+  };
+
+  const startEdit = (c: PromoCodeView) => {
+    setError(null);
+    setEditingCode(c.code);
+    const dateStr = c.expiresAt
+      ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(c.expiresAt))
+      : '';
+    setForm({
+      code: c.code,
+      percent: String(c.percent),
+      maxUses: c.maxUses !== null ? String(c.maxUses) : '',
+      expiresAt: dateStr,
+      note: c.note ?? '',
+    });
+  };
+
+  const cancelEdit = () => {
+    setError(null);
+    setEditingCode(null);
+    setForm({ code: '', percent: '20', maxUses: '', expiresAt: '', note: '' });
   };
 
   const toggle = async (c: PromoCodeView) => {
@@ -167,7 +192,7 @@ export default function PromoCodesPanel() {
         </div>
       )}
 
-      <form onSubmit={create} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.2fr)_6rem_7rem_10rem_minmax(0,1.5fr)_auto]">
+      <form onSubmit={submitForm} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.2fr)_6rem_7rem_10rem_minmax(0,1.5fr)_auto]">
         <input className={`${input} font-mono uppercase`} placeholder={t('Code, e.g. GIAM30')} aria-label={t('Code')} value={form.code} maxLength={24} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} required />
         <label className="relative">
           <input className={`${input} w-full pr-7 tabular-nums`} type="number" min={1} max={95} aria-label={t('Percent off')} value={form.percent} onChange={(e) => setForm({ ...form, percent: e.target.value })} required />
@@ -176,9 +201,16 @@ export default function PromoCodesPanel() {
         <input className={`${input} tabular-nums`} type="number" min={1} placeholder={t('Uses (any)')} aria-label={t('Maximum paid uses')} value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} />
         <input className={input} type="date" aria-label={t('Last day')} value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} />
         <input className={`${input} col-span-2 sm:col-span-1`} placeholder={t('Note (only you see it)')} aria-label={t('Note')} value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-        <button type="submit" disabled={busy} className="col-span-2 h-9 rounded-lg bg-ink px-4 text-sm font-semibold text-on-ink disabled:opacity-50 sm:col-span-1">
-          {t('Create code')}
-        </button>
+        <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
+          <button type="submit" disabled={busy} className="h-9 flex-1 rounded-lg bg-ink px-4 text-sm font-semibold text-on-ink disabled:opacity-50 sm:flex-initial">
+            {editingCode ? t('Save') : t('Create code')}
+          </button>
+          {editingCode && (
+            <button type="button" onClick={cancelEdit} disabled={busy} className="h-9 rounded-lg border border-line-strong px-3 text-sm font-semibold text-fg-2 hover:text-fg disabled:opacity-50">
+              {t('Cancel')}
+            </button>
+          )}
+        </div>
       </form>
       {error && <p className="text-xs text-loss" role="alert">{error}</p>}
 
@@ -222,13 +254,22 @@ export default function PromoCodesPanel() {
                     <td className="px-3 py-2 tabular-nums">{c.expiresAt ? fmt.format(new Date(c.expiresAt)) : '—'}</td>
                     <td className="max-w-[16rem] truncate px-3 py-2 text-fg-2">{c.note ?? ''}</td>
                     <td className="px-3 py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggle(c)}
-                        className={`rounded-md border px-2 py-1 text-xs font-semibold ${c.active ? 'border-win/40 text-win hover:bg-win/10' : 'border-line-strong text-fg-3 hover:text-fg'}`}
-                      >
-                        {expired ? t('Expired') : c.active ? t('Active') : t('Switched off')}
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(c)}
+                          className="rounded-md border border-line-strong px-2 py-1 text-xs font-semibold text-fg-2 hover:text-fg"
+                        >
+                          {t('Edit')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggle(c)}
+                          className={`rounded-md border px-2 py-1 text-xs font-semibold ${c.active ? 'border-win/40 text-win hover:bg-win/10' : 'border-line-strong text-fg-3 hover:text-fg'}`}
+                        >
+                          {expired ? t('Expired') : c.active ? t('Active') : t('Switched off')}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

@@ -160,6 +160,34 @@ export async function createPromoCode(db: D1DatabaseLike, input: NewPromoInput, 
   return list.find((c) => c.code === p.code)!;
 }
 
+export async function updatePromoCode(
+  db: D1DatabaseLike,
+  originalCodeInput: unknown,
+  input: NewPromoInput,
+  now = Date.now()
+): Promise<PromoCodeView | null> {
+  const originalCode = normalizeCode(originalCodeInput);
+  if (!originalCode) throw new PromoInputError('code');
+  const p = parseNewPromo(input);
+  const found = await db.prepare('SELECT 1 AS x FROM promo_codes WHERE code = ?').bind(originalCode).first<{ x: number }>();
+  if (!found) return null;
+  try {
+    await db
+      .prepare(
+        `UPDATE promo_codes
+         SET code = ?, percent = ?, max_uses = ?, expires_at = ?, note = ?, updated_at = ?
+         WHERE code = ?`
+      )
+      .bind(p.code, p.percent, p.maxUses, p.expiresAt, p.note, now, originalCode)
+      .run();
+  } catch (err) {
+    if (/UNIQUE|PRIMARY/i.test(String(err))) throw new PromoInputError('duplicate');
+    throw err;
+  }
+  const list = await listPromoCodes(db);
+  return list.find((c) => c.code === p.code) ?? null;
+}
+
 export async function setPromoActive(db: D1DatabaseLike, codeInput: unknown, active: boolean, now = Date.now()): Promise<boolean> {
   const code = normalizeCode(codeInput);
   if (!code) return false;
