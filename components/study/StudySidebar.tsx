@@ -16,6 +16,9 @@ import {
   Games3DIcon,
   Stats3DIcon,
   Trophy3DIcon,
+  Profile3DIcon,
+  Settings3DIcon,
+  Premium3DIcon,
 } from '@/components/icons/Tactile3DIcons';
 import {
   Compass,
@@ -223,7 +226,7 @@ export default function StudySidebar({
                             onClick={() => setOpeningsMobileOpen((v) => !v)}
                             className={rowClass}
                           >
-                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} className="h-6 w-6 shrink-0" aria-hidden="true" />
                             <span>{t(entry.label)}</span>
                             <CaretDown
                               size={14}
@@ -283,7 +286,7 @@ export default function StudySidebar({
                             }}
                             className={rowClass}
                           >
-                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} className="h-6 w-6 shrink-0" aria-hidden="true" />
                             <span>{t(entry.label)}</span>
                             <CaretRight size={14} aria-hidden="true" className="ml-auto shrink-0 opacity-75" />
                           </Link>
@@ -310,7 +313,7 @@ export default function StudySidebar({
                             : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
                         }`}
                       >
-                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} className="h-6 w-6 shrink-0" aria-hidden="true" />
                         <span>{t(label)}</span>
                       </Link>
                     </li>
@@ -343,7 +346,7 @@ export default function StudySidebar({
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
                 >
-                  <UserCircle size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  <Profile3DIcon className="h-5 w-5 shrink-0" />
                   {t('My profile')}
                 </Link>
                 <Link
@@ -355,7 +358,7 @@ export default function StudySidebar({
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
                 >
-                  <GearSix size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  <Settings3DIcon className="h-5 w-5 shrink-0" />
                   {t('Settings')}
                 </Link>
                 <Link
@@ -367,7 +370,7 @@ export default function StudySidebar({
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
                 >
-                  <Crown size={17} aria-hidden="true" className="shrink-0 text-ink" />
+                  <Premium3DIcon className="h-5 w-5 shrink-0" />
                   {user.isPremium ? t('Premium') : t('Go Premium')}
                 </Link>
                 <ThemeSwitchRow />

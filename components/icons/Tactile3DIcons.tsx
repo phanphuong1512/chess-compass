@@ -222,6 +222,19 @@ export function Settings3DIcon({ className = 'h-5 w-5' }: IconProps) {
   );
 }
 
+export function Premium3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="5" y="5" width="26" height="26" rx="7" fill="#b45309" transform="translate(0, 1.5)" />
+      <rect x="5" y="5" width="26" height="26" rx="7" fill="#f59e0b" />
+      <path d="M10 23.5H26L27.5 14L22.5 18L18 11.5L13.5 18L8.5 14L10 23.5Z" fill="#fef3c7" />
+      <circle cx="18" cy="10.5" r="1.6" fill="#ffffff" />
+      <circle cx="8.5" cy="13" r="1.4" fill="#fde68a" />
+      <circle cx="27.5" cy="13" r="1.4" fill="#fde68a" />
+    </svg>
+  );
+}
+
 export function LeaguePiece3DIcon({
   tier,
   className = 'h-6 w-6',
