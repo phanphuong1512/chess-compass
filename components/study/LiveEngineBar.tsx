@@ -11,6 +11,8 @@ import {
   ZoomIn,
   ZoomOut,
   Cloud,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import ChessBoard from '@/components/study/ChessBoard';
 import { SanMoveFigurine } from '@/components/icons/ChessPieceIcons';
@@ -314,6 +316,26 @@ function PvMoveSequence({
                 />
               </span>
               <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  disabled={clampedIdx <= 0}
+                  onClick={() => setHoveredIdx(Math.max(0, clampedIdx - 1))}
+                  className="p-1.5 rounded text-fg-2 hover:text-fg hover:bg-fg/10 disabled:opacity-30 cursor-pointer"
+                  title={t('Previous move')}
+                  aria-label={t('Previous move')}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={clampedIdx >= moves.length - 1}
+                  onClick={() => setHoveredIdx(Math.min(moves.length - 1, clampedIdx + 1))}
+                  className="p-1.5 rounded text-fg-2 hover:text-fg hover:bg-fg/10 disabled:opacity-30 cursor-pointer"
+                  title={t('Next move')}
+                  aria-label={t('Next move')}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   disabled={previewBoardSize <= PREVIEW_BOARD_BOUNDS.min}
