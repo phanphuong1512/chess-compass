@@ -114,6 +114,8 @@ export default function MistakeReviewView() {
   const [classFilter, setClassFilter] = useState<ClassFilter>('all');
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('asking');
+  const [replayFen, setReplayFen] = useState<string | null>(null);
+  const replayTimersRef = useRef<number[]>([]);
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [bestMoves, setBestMoves] = useState<Map<string, string | null>>(new Map());
 
@@ -340,10 +342,25 @@ export default function MistakeReviewView() {
     }
   };
 
+  const clearReplayTimers = () => {
+    for (const id of replayTimersRef.current) window.clearTimeout(id);
+    replayTimersRef.current = [];
+  };
+
+  useEffect(() => () => clearReplayTimers(), []);
+
   const next = () => {
     if (visible.length === 0) return;
-    setIndex((i) => (i + 1) % visible.length);
-    setPhase('asking');
+    clearReplayTimers();
+    const nextIdx = (safeIdx + 1) % visible.length;
+    const nextItem = visible[nextIdx];
+    const INITIAL_PAUSE_MS = 1000;
+    const doneTid = window.setTimeout(() => {
+      setReplayFen(null);
+      setIndex(nextIdx);
+      setPhase('asking');
+    }, INITIAL_PAUSE_MS);
+    replayTimersRef.current.push(doneTid);
   };
 
   const solvedCount = visible.filter((m) => solved.has(m.id)).length;
@@ -533,7 +550,7 @@ export default function MistakeReviewView() {
             </div>
             <div>
               <ChessBoard
-                fen={active.fenBefore}
+                fen={replayFen ?? active.fenBefore}
                 orientation={active.side === 'w' ? 'white' : 'black'}
                 interactive={!!bestUci && (phase === 'asking' || phase === 'wrong' || phase === 'hinted')}
                 onMove={onBoardMove}
