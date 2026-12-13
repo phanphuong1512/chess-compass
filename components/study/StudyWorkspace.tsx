@@ -1933,8 +1933,8 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('list')}
-                    className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
-                      viewMode === 'list' ? 'seg-tab-active' : ''
+                    className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
+                      viewMode === 'list' ? 'bg-ink text-on-ink font-bold' : ''
                     }`}
                     title={t('Chapters Overview')}
                   >
@@ -1944,8 +1944,8 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('graph')}
-                    className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
-                      viewMode === 'graph' ? 'seg-tab-active' : ''
+                    className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
+                      viewMode === 'graph' ? 'bg-ink text-on-ink font-bold' : ''
                     }`}
                     title={t('Interactive Diagram Graph View')}
                   >
@@ -1955,8 +1955,8 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('board')}
-                    className={`seg-tab flex items-center gap-1.5 px-3 py-1 text-xs cursor-pointer ${
-                      viewMode === 'board' ? 'seg-tab-active' : ''
+                    className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
+                      viewMode === 'board' ? 'bg-ink text-on-ink font-bold' : ''
                     }`}
                     title={t('Interactive Board & Moves')}
                   >
