@@ -1319,10 +1319,10 @@ export default function DashboardView({
                       <span
                         className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
                           active
-                            ? 'bg-warn text-on-mark'
+                            ? 'bg-warn text-on-mark shadow-[0_3px_0_#925B05,inset_0_1px_0_rgba(255,255,255,0.28)]'
                             : d.isToday
-                            ? 'border-2 border-dashed border-warn/60 text-warn'
-                            : 'bg-fg/[0.07] text-fg-3'
+                            ? 'border-2 border-dashed border-warn/60 text-warn shadow-[0_2.5px_0_var(--line-strong)]'
+                            : 'bg-fg/[0.08] text-fg-3 shadow-[0_2.5px_0_var(--line-strong),inset_0_1px_0_rgba(255,255,255,0.05)]'
                         }`}
                         aria-label={active ? t('Reviewed') : t('No review')}
                       >
