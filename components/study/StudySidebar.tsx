@@ -420,7 +420,7 @@ export default function StudySidebar({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-rail-fg">
                   <span className="truncate">{me?.name || user.name || user.email}</span>
-                  {user.isPremium && <Crown size={14} weight="fill" className="shrink-0 text-ink" aria-label="Premium" />}
+                  {user.isPremium && <Premium3DIcon className="h-4 w-4 shrink-0" />}
                 </span>
                 {me ? (
                   <>

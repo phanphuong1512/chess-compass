@@ -4,6 +4,7 @@ import React from 'react';
 import Link from '@/components/ui/IntentLink';
 import { Crown, TreeStructure } from '@phosphor-icons/react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Premium3DIcon } from '@/components/icons/Tactile3DIcons';
 import { LINES_CHANGED_EVENT, PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
 import type { MeUser } from '@/lib/auth/useAuth';
 
@@ -97,7 +98,7 @@ export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavi
         onClick={onNavigate}
         className="flex h-12 items-center gap-2.5 rounded-xl border border-ink/40 bg-ink/10 px-3 transition-colors hover:border-ink hover:bg-ink/15"
       >
-        <Crown size={20} weight="fill" aria-hidden="true" className="shrink-0 text-ink" />
+        <Premium3DIcon className="h-6 w-6 shrink-0" />
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold text-rail-fg">
             {user.isPremium ? (user.isLifetime ? t('Premium · Lifetime') : t('Premium')) : t('Go Premium')}
