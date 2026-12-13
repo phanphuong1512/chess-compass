@@ -646,7 +646,7 @@ export default function ChessBoard({
                 >
                   <ClassificationIcon
                     classification={known}
-                    size={22}
+                    size={36}
                   />
                 </div>
               );

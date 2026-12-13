@@ -181,7 +181,7 @@ export default function ReviewReport({
         </div>
 
         {/* 3. Platform & Time control bar + Players & Precision (Ảnh 3 & 4) */}
-        <div className="rounded-xl border border-line bg-raised p-3 space-y-2">
+        <div className="flex flex-1 flex-col justify-between rounded-xl border border-line bg-raised p-3.5">
           <div className="flex items-center justify-between border-b border-line pb-1.5 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <PlatformLogo platform={game.platform} size={14} />
