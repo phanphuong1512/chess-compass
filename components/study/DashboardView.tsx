@@ -1169,31 +1169,40 @@ export default function DashboardView({
               </span>
             </div>
 
-            {/* 7-day circle checkmarks */}
+            {/* 7-day circle checkmarks (reconciles local Dexie logs with server streak count) */}
             <ol className="mt-4 grid grid-cols-7 gap-1.5" aria-label={t('Last 7 days')}>
-              {localStreak.week.map((d) => (
-                <li key={d.day} className="flex flex-col items-center gap-1.5">
-                  <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                      d.active
-                        ? 'bg-warn text-on-mark'
-                        : d.isToday
-                        ? 'border-2 border-dashed border-warn/60 text-warn'
-                        : 'bg-fg/[0.07] text-fg-3'
-                    }`}
-                    aria-label={d.active ? t('Reviewed') : t('No review')}
-                  >
-                    {d.active && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
-                  </span>
-                  <span
-                    className={`text-[11px] leading-none ${
-                      d.isToday ? 'font-bold text-warn' : 'text-fg-3'
-                    }`}
-                  >
-                    {narrowWeekdayFmt.format(new Date(d.day * 86_400_000))}
-                  </span>
-                </li>
-              ))}
+              {(() => {
+                const week = localStreak.week;
+                const endIdx = localStreak.reviewedToday ? week.length - 1 : week.length - 2;
+                const serverBackfillStart =
+                  currentStreak > localStreak.streak ? Math.max(0, endIdx - currentStreak + 1) : week.length;
+                return week.map((d, idx) => {
+                  const active = d.active || (idx >= serverBackfillStart && idx <= endIdx);
+                  return (
+                    <li key={d.day} className="flex flex-col items-center gap-1.5">
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
+                          active
+                            ? 'bg-warn text-on-mark'
+                            : d.isToday
+                            ? 'border-2 border-dashed border-warn/60 text-warn'
+                            : 'bg-fg/[0.07] text-fg-3'
+                        }`}
+                        aria-label={active ? t('Reviewed') : t('No review')}
+                      >
+                        {active && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+                      </span>
+                      <span
+                        className={`text-[11px] leading-none ${
+                          d.isToday ? 'font-bold text-warn' : 'text-fg-3'
+                        }`}
+                      >
+                        {narrowWeekdayFmt.format(new Date(d.day * 86_400_000))}
+                      </span>
+                    </li>
+                  );
+                });
+              })()}
             </ol>
 
             <p className="mt-3 text-xs text-fg-2">
