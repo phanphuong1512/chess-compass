@@ -37,7 +37,7 @@ import RepertoireCard, { LEVEL_COLORS } from './RepertoireCard';
 import { LeaguePiece } from './LeagueStrip';
 import PlayerAvatar from './PlayerAvatar';
 import { LEAGUES } from '@/lib/progress/leagues';
-import type { PublicAvatar } from '@/lib/progress/identity';
+import type { LeaderboardData } from '@/lib/db/leaderboardRepository';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
 import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
@@ -57,26 +57,10 @@ const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const BOARD_CACHE_TTL_MS = 5 * 60_000;
 
-interface MiniBoardRow {
-  rank: number;
-  name: string;
-  avatar: PublicAvatar;
-  xp: number;
-  isMe: boolean;
-}
+const memBoardCache = new Map<string, { at: number; data: LeaderboardData }>();
 
-interface MiniBoardData {
-  league: number;
-  promoteCount: number;
-  weekEndsAt: number;
-  isTop: boolean;
-  rows: MiniBoardRow[];
-}
-
-const memBoardCache = new Map<string, { at: number; data: MiniBoardData }>();
-
-function useWeeklyBoard(userId: string | null): MiniBoardData | null {
-  const [board, setBoard] = useState<MiniBoardData | null>(null);
+function useWeeklyBoard(userId: string | null): LeaderboardData | null {
+  const [board, setBoard] = useState<LeaderboardData | null>(null);
   useEffect(() => {
     if (!userId) {
       setBoard(null);
@@ -91,8 +75,8 @@ function useWeeklyBoard(userId: string | null): MiniBoardData | null {
     try {
       const raw = sessionStorage.getItem(`cc_dash_board:${userId}`);
       if (raw) {
-        const parsed = JSON.parse(raw) as { at?: number; data?: MiniBoardData };
-        if (parsed.at && parsed.data && now - parsed.at < BOARD_CACHE_TTL_MS) {
+        const parsed = JSON.parse(raw) as { at?: number; data?: LeaderboardData };
+        if (parsed.at && parsed.data && Array.isArray(parsed.data.entries) && now - parsed.at < BOARD_CACHE_TTL_MS) {
           memBoardCache.set(userId, { at: parsed.at, data: parsed.data });
           setBoard(parsed.data);
           return;
@@ -103,8 +87,8 @@ function useWeeklyBoard(userId: string | null): MiniBoardData | null {
     let alive = true;
     fetch('/api/leaderboard?period=week')
       .then((r) => (r.ok ? r.json() : null))
-      .then((body: { data?: MiniBoardData } | null) => {
-        if (!alive || !body?.data || !Array.isArray(body.data.rows)) return;
+      .then((body: { data?: LeaderboardData } | null) => {
+        if (!alive || !body?.data || !Array.isArray(body.data.entries)) return;
         const entry = { at: Date.now(), data: body.data };
         memBoardCache.set(userId, entry);
         try {
@@ -1163,7 +1147,7 @@ export default function DashboardView({
                 <p className="mt-0.5 truncate text-xs text-fg-2 tabular-nums">
                   {weeklyBoard ? (
                     <>
-                      {weeklyBoard.isTop
+                      {weeklyBoard.promoteCount <= 0
                         ? t('The top league')
                         : t('Top {n} advance', { n: weeklyBoard.promoteCount })}
                       {' · '}
@@ -1198,13 +1182,13 @@ export default function DashboardView({
                 <div className="h-6 animate-pulse rounded-lg bg-fg/[0.06]" />
                 <div className="h-6 animate-pulse rounded-lg bg-fg/[0.06]" />
               </div>
-            ) : weeklyBoard.rows.length === 0 ? (
+            ) : weeklyBoard.entries.length === 0 ? (
               <div className="px-4 py-3 text-xs text-fg-2">
                 {t('Complete a review this week to join the leaderboard.')}
               </div>
             ) : (
               (() => {
-                const rows = weeklyBoard.rows;
+                const rows = weeklyBoard.entries;
                 const myIdx = rows.findIndex((r) => r.isMe);
                 const start = myIdx >= 0 ? Math.max(0, Math.min(myIdx - 1, rows.length - 3)) : 0;
                 const slice = rows.slice(start, start + 3);
