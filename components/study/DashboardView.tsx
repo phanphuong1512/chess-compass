@@ -32,6 +32,10 @@ import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { InfoTip } from './InfoTip';
 import MiniBoard from './MiniBoard';
 import RepertoireCard, { LEVEL_COLORS } from './RepertoireCard';
+import { LeaguePiece } from './LeagueStrip';
+import PlayerAvatar from './PlayerAvatar';
+import { LEAGUES } from '@/lib/progress/leagues';
+import type { PublicAvatar } from '@/lib/progress/identity';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
 import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
@@ -47,6 +51,70 @@ import type { FSRSCard, ImportedGame, Repertoire, RepertoireEdge } from '@/types
 const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
 const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+const BOARD_CACHE_TTL_MS = 5 * 60_000;
+
+interface MiniBoardRow {
+  rank: number;
+  name: string;
+  avatar: PublicAvatar;
+  xp: number;
+  isMe: boolean;
+}
+
+interface MiniBoardData {
+  league: number;
+  promoteCount: number;
+  weekEndsAt: number;
+  isTop: boolean;
+  rows: MiniBoardRow[];
+}
+
+const memBoardCache = new Map<string, { at: number; data: MiniBoardData }>();
+
+function useWeeklyBoard(userId: string | null): MiniBoardData | null {
+  const [board, setBoard] = useState<MiniBoardData | null>(null);
+  useEffect(() => {
+    if (!userId) {
+      setBoard(null);
+      return;
+    }
+    const now = Date.now();
+    const mem = memBoardCache.get(userId);
+    if (mem && now - mem.at < BOARD_CACHE_TTL_MS) {
+      setBoard(mem.data);
+      return;
+    }
+    try {
+      const raw = sessionStorage.getItem(`cc_dash_board:${userId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { at?: number; data?: MiniBoardData };
+        if (parsed.at && parsed.data && now - parsed.at < BOARD_CACHE_TTL_MS) {
+          memBoardCache.set(userId, { at: parsed.at, data: parsed.data });
+          setBoard(parsed.data);
+          return;
+        }
+      }
+    } catch {}
+
+    let alive = true;
+    fetch('/api/leaderboard?period=week')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { data?: MiniBoardData } | null) => {
+        if (!alive || !body?.data || !Array.isArray(body.data.rows)) return;
+        const entry = { at: Date.now(), data: body.data };
+        memBoardCache.set(userId, entry);
+        try {
+          sessionStorage.setItem(`cc_dash_board:${userId}`, JSON.stringify(entry));
+        } catch {}
+        setBoard(body.data);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  return board;
+}
 
 const HEAT_CLASS: Record<HeatmapCell['level'], string> = {
   0: 'bg-fg/[0.07]',
@@ -84,6 +152,7 @@ export default function DashboardView({
   const { t, tp, tag, num } = useI18n();
   const { user, loginWithGoogle } = useAuth();
   const me = useMyProgress(user?.id ?? null);
+  const weeklyBoard = useWeeklyBoard(user?.id ?? null);
 
   const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray(), []) ?? [];
   const allGames = useLiveQuery(() => db.games.toArray(), []) ?? [];
@@ -1036,30 +1105,80 @@ export default function DashboardView({
             </button>
           </div>
 
-          {/* 5. Weekly Leaderboard mini-card (only when user has real leaderboard data) */}
-          {user && me && (me.rank != null || me.weeklyXp > 0) && (
-            <button
-              type="button"
+          {/* 5. Weekly League Leaderboard card (cached, 3 neighbor rows around user) */}
+          {user && weeklyBoard && (
+            <section
+              aria-label={t('Leaderboard')}
               onClick={() => onNavigate('leaderboard')}
-              className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+              className="cursor-pointer overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-ink/50"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink/12 text-ink">
-                  <Trophy className="h-5 w-5" aria-hidden="true" />
-                </span>
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
-                    {t('Leaderboard')}
-                  </p>
-                  <p className="truncate text-sm font-bold tabular-nums text-fg">
-                    {me.rank != null ? t('#{n} this week', { n: num(me.rank) }) : ''}
-                    {me.rank != null ? ' · ' : ''}
-                    {t('{xp} XP this week', { xp: num(me.weeklyXp) })}
+                  <h2 className="truncate text-sm font-bold text-fg">
+                    {t('{name} League', { name: t(LEAGUES[weeklyBoard.league]?.name ?? 'Bronze') })}
+                  </h2>
+                  <p className="mt-0.5 truncate text-xs text-fg-2 tabular-nums">
+                    {weeklyBoard.isTop
+                      ? t('The top league')
+                      : t('Top {n} advance', { n: weeklyBoard.promoteCount })}
+                    {' · '}
+                    {(() => {
+                      const mins = Math.max(0, Math.floor((weeklyBoard.weekEndsAt - now) / 60_000));
+                      const d = Math.floor(mins / 1440);
+                      const h = Math.floor((mins % 1440) / 60);
+                      const m = mins % 60;
+                      return d > 0
+                        ? t('{d} d {h} h left', { d, h })
+                        : t('{h} h {m} min left', { h, m });
+                    })()}
                   </p>
                 </div>
+                <LeaguePiece league={weeklyBoard.league} lit size={36} />
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
-            </button>
+
+              {(() => {
+                const rows = weeklyBoard.rows;
+                if (rows.length === 0) {
+                  return (
+                    <div className="px-4 py-3 text-xs text-fg-2">
+                      {t('Complete a review this week to join the leaderboard.')}
+                    </div>
+                  );
+                }
+                const myIdx = rows.findIndex((r) => r.isMe);
+                const start = myIdx >= 0 ? Math.max(0, Math.min(myIdx - 1, rows.length - 3)) : 0;
+                const slice = rows.slice(start, start + 3);
+                return (
+                  <ol className="divide-y divide-line">
+                    {slice.map((row) => (
+                      <li
+                        key={`${row.rank}-${row.name}`}
+                        className={`flex items-center justify-between gap-3 px-4 py-2.5 text-xs ${
+                          row.isMe ? 'bg-warn/12' : ''
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
+                              row.isMe ? 'bg-warn text-on-mark' : 'text-fg-2'
+                            }`}
+                          >
+                            {row.rank}
+                          </span>
+                          <PlayerAvatar avatar={row.avatar} name={row.name} size={26} />
+                          <span className={`truncate font-semibold ${row.isMe ? 'text-fg' : 'text-fg-2'}`}>
+                            {row.name}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-semibold tabular-nums text-fg">
+                          {t('{xp} XP', { xp: num(row.xp) })}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                );
+              })()}
+            </section>
           )}
         </aside>
       </div>

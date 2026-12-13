@@ -3772,4 +3772,7 @@ export const vi: Record<string, string> = {
   "{n} positions to retrain": "{n} thế cờ cần luyện lại",
   "Repertoire overview": "Tổng quan kho khai cuộc",
   "Missed moves": "Nước đi nhầm",
+  "The top league": "Hạng cao nhất",
+  "Top {n} advance": "Top {n} thăng hạng",
+  "Complete a review this week to join the leaderboard.": "Hoàn thành một lượt ôn tuần này để vào bảng xếp hạng.",
 };
