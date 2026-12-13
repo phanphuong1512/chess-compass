@@ -1528,7 +1528,16 @@ export default function DashboardView({
             className={`cursor-pointer overflow-hidden ${CARD_ELEVATED} transition-colors hover:border-ink/50`}
           >
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {weeklyBoard ? (
+                  <LeaguePiece3DIcon
+                    tier={LEAGUES[weeklyBoard.league]?.id ?? 'bronze'}
+                    className="h-8 w-8 shrink-0"
+                  />
+                ) : (
+                  <Trophy3DIcon className="h-7 w-7 shrink-0" />
+                )}
+                <div className="min-w-0">
                 <h2 className="truncate text-sm font-bold text-fg">
                   {weeklyBoard
                     ? t('{name} League', { name: t(LEAGUES[weeklyBoard.league]?.name ?? 'Bronze') })
@@ -1557,8 +1566,8 @@ export default function DashboardView({
                     t('Sign in to join the weekly league')
                   )}
                 </p>
+                </div>
               </div>
-              <LeaguePiece league={weeklyBoard?.league ?? 0} lit={Boolean(weeklyBoard)} size={36} />
             </div>
 
             {!user ? (

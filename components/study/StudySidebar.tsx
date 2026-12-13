@@ -223,7 +223,7 @@ export default function StudySidebar({
                             onClick={() => setOpeningsMobileOpen((v) => !v)}
                             className={rowClass}
                           >
-                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} aria-hidden="true" />
+                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
                             <span>{t(entry.label)}</span>
                             <CaretDown
                               size={14}
@@ -283,7 +283,7 @@ export default function StudySidebar({
                             }}
                             className={rowClass}
                           >
-                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} aria-hidden="true" />
+                            <Icon size={18} weight={openingsActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
                             <span>{t(entry.label)}</span>
                             <CaretRight size={14} aria-hidden="true" className="ml-auto shrink-0 opacity-75" />
                           </Link>
@@ -310,7 +310,7 @@ export default function StudySidebar({
                             : 'text-rail-fg-2 hover:bg-rail-hover hover:text-rail-fg'
                         }`}
                       >
-                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
+                        <Icon size={18} weight={isActive ? 'fill' : 'regular'} className="h-5 w-5 shrink-0" aria-hidden="true" />
                         <span>{t(label)}</span>
                       </Link>
                     </li>
