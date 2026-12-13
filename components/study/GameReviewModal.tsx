@@ -544,8 +544,8 @@ export default function GameReviewModal({
             {/* Left column: Player bar + EvalBar + Board + Player bar */}
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-3 sm:p-5">
               <div className="flex w-full max-w-[540px] flex-col gap-2">
-                {/* Top player */}
-                <div className="flex items-center justify-between gap-2 px-1 text-xs">
+                {/* Top player (aligned with ChessBoard left edge) */}
+                <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] text-xs sm:pl-[calc(2rem+0.625rem)]">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${
@@ -568,7 +568,7 @@ export default function GameReviewModal({
                 {/* EvalBar + ChessBoard */}
                 <div className="relative flex w-full items-stretch gap-2.5">
                   <div
-                    className={`relative flex w-4 flex-col overflow-hidden rounded-md border border-line bg-side-b sm:w-5 ${
+                    className={`relative flex w-7 shrink-0 flex-col overflow-hidden rounded-md border border-line bg-side-b sm:w-8 ${
                       orientation === 'white' ? 'justify-end' : 'justify-start'
                     }`}
                   >
@@ -606,8 +606,8 @@ export default function GameReviewModal({
                   </div>
                 </div>
 
-                {/* Bottom player */}
-                <div className="flex items-center justify-between gap-2 px-1 text-xs">
+                {/* Bottom player (aligned with ChessBoard left edge) */}
+                <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] text-xs sm:pl-[calc(2rem+0.625rem)]">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${
