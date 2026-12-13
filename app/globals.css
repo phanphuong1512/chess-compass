@@ -427,6 +427,7 @@ cg-board square.current-premove {
   }
 
   .btn-tactile {
+    min-height: 2.375rem;
     background-color: var(--btn-bg);
     color: var(--fg);
     font-weight: 700;
@@ -444,6 +445,7 @@ cg-board square.current-premove {
   }
 
   .btn-danger {
+    min-height: 2.375rem;
     background-color: var(--btn-danger-bg);
     color: var(--loss);
     font-weight: 700;
