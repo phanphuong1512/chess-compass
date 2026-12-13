@@ -578,9 +578,13 @@ export default function DashboardView({
         date: p.date,
         rating: p.rating,
       }));
-      sparkPath = sparkCoords
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-        .join(' ');
+      const pts = sparkCoords;
+      sparkPath = pts.reduce((acc, p, i) => {
+        if (i === 0) return `M ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+        const prev = pts[i - 1];
+        const cx = ((prev.x + p.x) / 2).toFixed(1);
+        return `${acc} C ${cx},${prev.y.toFixed(1)} ${cx},${p.y.toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      }, '');
       areaPath = `${sparkPath} L 280,76 L 0,76 Z`;
     }
 
@@ -658,11 +662,38 @@ export default function DashboardView({
               }
             }
           } else {
-            const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(acc.username.toLowerCase())}/stats`);
-            if (!r.ok) continue;
-            const data = (await r.json()) as Record<string, { last?: { rating?: number } }>;
-            if (data.chess_blitz?.last?.rating) next[`${prefix}:blitz`] = data.chess_blitz.last.rating;
-            if (data.chess_rapid?.last?.rating) next[`${prefix}:rapid`] = data.chess_rapid.last.rating;
+            const uname = encodeURIComponent(acc.username.toLowerCase());
+            const [r, ar] = await Promise.all([
+              fetch(`https://api.chess.com/pub/player/${uname}/stats`),
+              fetch(`https://api.chess.com/pub/player/${uname}/games/archives`),
+            ]);
+            if (r.ok) {
+              const data = (await r.json()) as Record<string, { last?: { rating?: number } }>;
+              if (data.chess_blitz?.last?.rating) next[`${prefix}:blitz`] = data.chess_blitz.last.rating;
+              if (data.chess_rapid?.last?.rating) next[`${prefix}:rapid`] = data.chess_rapid.last.rating;
+            }
+            if (ar.ok) {
+              const { archives } = (await ar.json()) as { archives?: string[] };
+              const recentUrls = (archives ?? []).slice(-3);
+              const blitzPts: Array<{ date: string; rating: number }> = [];
+              const rapidPts: Array<{ date: string; rating: number }> = [];
+              const monthResps = await Promise.all(recentUrls.map((u) => fetch(u).then((res) => (res.ok ? res.json() : null)).catch(() => null)));
+              for (const mData of monthResps) {
+                const games = (mData as { games?: Array<{ time_class?: string; end_time?: number; white?: { username?: string; rating?: number }; black?: { username?: string; rating?: number } }> } | null)?.games ?? [];
+                for (const g of games) {
+                  if (!g.end_time) continue;
+                  const tc = g.time_class;
+                  if (tc !== 'blitz' && tc !== 'rapid') continue;
+                  const isW = g.white?.username?.toLowerCase() === acc.username.toLowerCase();
+                  const rating = isW ? g.white?.rating : g.black?.rating;
+                  if (!rating) continue;
+                  const date = new Date(g.end_time * 1000).toISOString().slice(0, 10);
+                  (tc === 'blitz' ? blitzPts : rapidPts).push({ date, rating });
+                }
+              }
+              if (blitzPts.length >= 2) nextHist[`${prefix}:blitz`] = blitzPts.slice(-40);
+              if (rapidPts.length >= 2) nextHist[`${prefix}:rapid`] = rapidPts.slice(-40);
+            }
           }
         } catch {}
       }
