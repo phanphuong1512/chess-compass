@@ -150,12 +150,22 @@ export function BookIcon({ size = 20, className = '' }: IconProps) {
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
       {/* Book pages */}
       <path
-        d="M6.8 8C8.3 7.2 10.1 7.2 11.4 8.1V16.1C10.1 15.2 8.3 15.2 6.8 16V8Z"
+        d="M6.4 8C8 7.2 9.8 7.2 11.1 8.1V16.1C9.8 15.2 8 15.2 6.4 16V8Z"
         fill="#FFFFFF"
       />
       <path
-        d="M12.6 8.1C13.9 7.2 15.7 7.2 17.2 8V16C15.7 15.2 13.9 15.2 12.6 16.1V8.1Z"
+        d="M12.9 8.1C14.2 7.2 16 7.2 17.6 8V16C16 15.2 14.2 15.2 12.9 16.1V8.1Z"
         fill="#FFFFFF"
+      />
+      <line
+        x1="12"
+        y1="8.2"
+        x2="12"
+        y2="16.2"
+        stroke="#FFFFFF"
+        strokeWidth="0.9"
+        strokeDasharray="1.4 1.4"
+        strokeOpacity="0.8"
       />
       <line x1="12" y1="8.3" x2="12" y2="16.3" stroke="#FFFFFF" strokeWidth="1.4" />
     </svg>
