@@ -108,9 +108,71 @@ export function Blunder3DIcon({ className = 'h-7 w-7' }: IconProps) {
       <circle cx="18" cy="18" r="13" fill="#991b1b" transform="translate(0, 1.5)" />
       <circle cx="18" cy="18" r="13" fill="#ef4444" />
       <circle cx="18" cy="18" r="9.5" fill="#fca5a5" fillOpacity="0.22" />
-      <path d="M14.5 11.5V19.5M21.5 11.5V19.5" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="14.5" cy="24" r="1.6" fill="#ffffff" />
-      <circle cx="21.5" cy="24" r="1.6" fill="#ffffff" />
+      {/* ?? */}
+      <path
+        d="M11.6 13.8C11.6 12.1 12.8 11 14.3 11C15.8 11 16.9 12 16.9 13.4C16.9 14.7 15.8 15.4 15 16C14.5 16.4 14.3 16.8 14.3 17.6V18.3"
+        stroke="#ffffff"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <circle cx="14.3" cy="22.2" r="1.45" fill="#ffffff" />
+      <path
+        d="M19.3 13.8C19.3 12.1 20.5 11 22 11C23.5 11 24.6 12 24.6 13.4C24.6 14.7 23.5 15.4 22.7 16C22.2 16.4 22 16.8 22 17.6V18.3"
+        stroke="#ffffff"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <circle cx="22" cy="22.2" r="1.45" fill="#ffffff" />
+    </svg>
+  );
+}
+
+export function Dashboard3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="6" width="10.5" height="10.5" rx="3" fill="#15803d" transform="translate(0, 1.4)" />
+      <rect x="6" y="6" width="10.5" height="10.5" rx="3" fill="#4ade80" />
+      <rect x="19.5" y="6" width="10.5" height="10.5" rx="3" fill="#0369a1" transform="translate(0, 1.4)" />
+      <rect x="19.5" y="6" width="10.5" height="10.5" rx="3" fill="#38bdf8" />
+      <rect x="6" y="19.5" width="10.5" height="10.5" rx="3" fill="#b45309" transform="translate(0, 1.4)" />
+      <rect x="6" y="19.5" width="10.5" height="10.5" rx="3" fill="#fbbf24" />
+      <rect x="19.5" y="19.5" width="10.5" height="10.5" rx="3" fill="#6d28d9" transform="translate(0, 1.4)" />
+      <rect x="19.5" y="19.5" width="10.5" height="10.5" rx="3" fill="#a78bfa" />
+    </svg>
+  );
+}
+
+export function Games3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="6" width="24" height="24" rx="5" fill="#334155" transform="translate(0, 1.5)" />
+      <rect x="6" y="6" width="24" height="24" rx="5" fill="#64748b" />
+      <rect x="9" y="9" width="9" height="9" rx="1.5" fill="#f8fafc" />
+      <rect x="18" y="9" width="9" height="9" rx="1.5" fill="#1e293b" />
+      <rect x="9" y="18" width="9" height="9" rx="1.5" fill="#1e293b" />
+      <rect x="18" y="18" width="9" height="9" rx="1.5" fill="#f8fafc" />
+    </svg>
+  );
+}
+
+export function Profile3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <circle cx="18" cy="12" r="5.5" fill="#0369a1" transform="translate(0, 1.3)" />
+      <circle cx="18" cy="12" r="5.5" fill="#38bdf8" />
+      <path d="M8 29C8 23.5 12.5 20 18 20C23.5 20 28 23.5 28 29H8Z" fill="#0369a1" transform="translate(0, 1.3)" />
+      <path d="M8 29C8 23.5 12.5 20 18 20C23.5 20 28 23.5 28 29H8Z" fill="#38bdf8" />
+    </svg>
+  );
+}
+
+export function Settings3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <circle cx="18" cy="18" r="11" fill="#475569" transform="translate(0, 1.4)" />
+      <circle cx="18" cy="18" r="11" fill="#94a3b8" />
+      <circle cx="18" cy="18" r="5" fill="#1e293b" />
+      <circle cx="18" cy="18" r="2.2" fill="#e2e8f0" />
     </svg>
   );
 }

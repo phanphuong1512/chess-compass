@@ -6,6 +6,12 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import Link from '@/components/ui/IntentLink';
 import {
+  Dashboard3DIcon,
+  Search3DIcon,
+  Games3DIcon,
+  Trophy3DIcon,
+} from '@/components/icons/Tactile3DIcons';
+import {
   Compass,
   House,
   BookOpen,
@@ -127,7 +133,7 @@ export default function StudySidebar({
     {
       label: tk('Main'),
       items: [
-        { kind: 'link', id: 'dashboard', label: tk('Dashboard'), Icon: House },
+        { kind: 'link', id: 'dashboard', label: tk('Dashboard'), Icon: Dashboard3DIcon },
       ],
     },
     {
@@ -148,15 +154,15 @@ export default function StudySidebar({
     {
       label: tk('Analysis'),
       items: [
-        { kind: 'link', id: 'scout', label: tk('Scout'), Icon: Crosshair },
-        { kind: 'link', id: 'games', label: tk('Games'), Icon: Sword },
+        { kind: 'link', id: 'scout', label: tk('Scout'), Icon: Search3DIcon },
+        { kind: 'link', id: 'games', label: tk('Games'), Icon: Games3DIcon },
         { kind: 'link', id: 'statistics', label: tk('Statistics'), Icon: ChartBar },
       ],
     },
     {
       label: tk('Community'),
       items: [
-        { kind: 'link', id: 'leaderboard', label: tk('Leaderboard'), Icon: Trophy },
+        { kind: 'link', id: 'leaderboard', label: tk('Leaderboard'), Icon: Trophy3DIcon },
       ],
     },
   ];
