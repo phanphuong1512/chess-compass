@@ -193,24 +193,41 @@ export default function DashboardView({
     );
   }, []);
 
-  // Auto-sync recent games once per session when user has connected accounts in Settings but db.games is empty.
+  // Auto-sync recent games once per session per connected account when that account has < 2 games in db.games.
   useEffect(() => {
-    if (connectedAccounts.length === 0 || allGames.length > 0) return;
-    try {
-      if (sessionStorage.getItem('cc_dash_games_synced') === '1') return;
-      sessionStorage.setItem('cc_dash_games_synced', '1');
-    } catch {}
+    if (connectedAccounts.length === 0) return;
+    const missing = connectedAccounts.slice(0, 3).filter((acc) => {
+      const guardKey = `cc_dash_synced:${acc.platform}:${acc.username.toLowerCase()}`;
+      try {
+        if (sessionStorage.getItem(guardKey) === '1') return false;
+      } catch {}
+      const handle = acc.username.trim().toLowerCase();
+      const count = allGames.filter(
+        (g) =>
+          g.platform === acc.platform &&
+          (g.white.trim().toLowerCase() === handle || g.black.trim().toLowerCase() === handle)
+      ).length;
+      return count < 2;
+    });
+    if (missing.length === 0) return;
+
+    for (const acc of missing) {
+      try {
+        sessionStorage.setItem(`cc_dash_synced:${acc.platform}:${acc.username.toLowerCase()}`, '1');
+      } catch {}
+    }
+
     let alive = true;
     setSyncingGames(true);
     (async () => {
       try {
         const fetched: ImportedGame[] = [];
-        for (const acc of connectedAccounts.slice(0, 3)) {
+        for (const acc of missing) {
           try {
             if (acc.platform === 'lichess') {
-              fetched.push(...(await fetchLichessGames(acc.username, 100)));
+              fetched.push(...(await fetchLichessGames(acc.username, 60)));
             } else {
-              fetched.push(...(await fetchChessComGames(acc.username, 6)));
+              fetched.push(...(await fetchChessComGames(acc.username, 4)));
             }
           } catch {}
         }
@@ -225,7 +242,7 @@ export default function DashboardView({
     return () => {
       alive = false;
     };
-  }, [connectedAccounts, allGames.length]);
+  }, [connectedAccounts, allGames]);
 
   // Repertoire telemetry (strictly scoped to user's own drill positions)
   const targets = useMemo(() => drillTargets(repertoires, allEdges), [repertoires, allEdges]);
