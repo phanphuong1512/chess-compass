@@ -7,6 +7,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, useMe
 import { usePathname } from 'next/navigation';
 import { Chess, type Square, type Move } from 'chess.js';
 import { nearestBadge, splitArrowBadge, spreadBadges } from '@/lib/chess/arrowBadgeLayout';
+import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Config } from 'chessground/config';
@@ -598,12 +599,40 @@ export default function ChessBoard({
             height: badgePosition.height,
           }}
         >
-          <div
-            className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/40 ring-1 ring-line/40"
-            style={{ backgroundColor: classificationBadge.color }}
-          >
-            {classificationBadge.glyph}
-          </div>
+          {(() => {
+            const g = (classificationBadge.glyph ?? '').toLowerCase();
+            const known =
+              g === 'book' ||
+              g === 'brilliant' ||
+              g === 'great' ||
+              g === 'best' ||
+              g === 'good' ||
+              g === 'excellent' ||
+              g === 'inaccuracy' ||
+              g === 'mistake' ||
+              g === 'blunder' ||
+              g === 'miss' ||
+              g === 'forced'
+                ? g
+                : null;
+            if (known) {
+              return (
+                <ClassificationIcon
+                  classification={known}
+                  size={22}
+                  className="drop-shadow-sm"
+                />
+              );
+            }
+            return (
+              <div
+                className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/40 ring-1 ring-line/40"
+                style={{ backgroundColor: classificationBadge.color }}
+              >
+                {classificationBadge.glyph}
+              </div>
+            );
+          })()}
         </div>
       )}
 
