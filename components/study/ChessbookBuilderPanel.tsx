@@ -1,5 +1,7 @@
 'use client';
 
+import { Coach3DIcon } from '@/components/icons/Tactile3DIcons';
+
 import { tk } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -1208,7 +1210,7 @@ export default function ChessbookBuilderPanel({
       <div className="rounded-xl border border-fg/10 bg-canvas/90 p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Compass className="h-3.5 w-3.5 text-ink shrink-0" />
+            <Coach3DIcon className="h-4 w-4 shrink-0" />
             <span className="text-2xs font-extrabold text-fg">
               {t('Coverage:')}{' '}
               <span className="text-win" title={coverageTitle(coverage, t)}>{formatCoverage(coverage)}</span>

@@ -222,6 +222,19 @@ export function Settings3DIcon({ className = 'h-5 w-5' }: IconProps) {
   );
 }
 
+export function Coach3DIcon({ className = 'h-6 w-6' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <circle cx="18" cy="18" r="13" fill="#0369a1" transform="translate(0, 1.5)" />
+      <circle cx="18" cy="18" r="13" fill="#0ea5e9" />
+      <circle cx="18" cy="18" r="9.5" fill="#e0f2fe" />
+      <path d="M22.5 13.5L19.5 19.5L13.5 22.5L16.5 16.5L22.5 13.5Z" fill="#f97316" />
+      <path d="M22.5 13.5L19.5 19.5L16.5 16.5L22.5 13.5Z" fill="#ef4444" />
+      <circle cx="18" cy="18" r="1.6" fill="#0f172a" />
+    </svg>
+  );
+}
+
 export function Premium3DIcon({ className = 'h-5 w-5' }: IconProps) {
   return (
     <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">

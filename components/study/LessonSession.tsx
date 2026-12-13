@@ -1,5 +1,7 @@
 'use client';
 
+import { Coach3DIcon } from '@/components/icons/Tactile3DIcons';
+
 import { replyDelay } from '@/lib/board/prefs';
 import { FlipBoardIcon } from '@/components/icons/FlipBoardIcon';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -382,7 +384,7 @@ export default function LessonSession({
       <div className="flex min-h-full items-center justify-center p-6">
         <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-ink/12 text-ink">
-            {phase === 'empty' ? <Compass className="h-6 w-6" /> : <Check className="h-6 w-6" />}
+            {phase === 'empty' ? <Coach3DIcon className="h-7 w-7" /> : <Check className="h-6 w-6" />}
           </span>
           <h2 className="mt-3 font-narrow text-2xl font-bold text-fg">
             {phase === 'empty' ? (mode === 'review' ? t('Nothing due') : t('Nothing new to learn')) : t('Session complete')}
@@ -467,7 +469,7 @@ export default function LessonSession({
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
             <div className="flex gap-3">
               <span className="sticky top-0 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-on-ink" aria-hidden="true">
-                <Compass className="h-5 w-5" />
+                <Coach3DIcon className="h-6 w-6" />
               </span>
               <ol className="min-w-0 flex-1 space-y-2.5">
                 {feed.map((item, i) => {
