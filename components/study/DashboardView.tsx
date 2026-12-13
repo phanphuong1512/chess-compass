@@ -56,6 +56,7 @@ const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
 const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const BOARD_CACHE_TTL_MS = 5 * 60_000;
+const CARD_ELEVATED = 'rounded-2xl border border-line-strong/65 bg-surface shadow-[0_6px_20px_rgba(0,0,0,0.22)]';
 
 const memBoardCache = new Map<string, { at: number; data: LeaderboardData }>();
 
@@ -487,7 +488,7 @@ export default function DashboardView({
           {/* 1. Reviews due & 7-day forecast hero (ChessAtlas / ChessCompass style) */}
           <section
             aria-labelledby="dash-due-heading"
-            className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+            className={`${CARD_ELEVATED} p-5 sm:p-6`}
           >
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
@@ -586,7 +587,7 @@ export default function DashboardView({
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[auto_minmax(0,1fr)]">
               {/* Activity calendar */}
-              <section className="rounded-2xl border border-line bg-surface p-5">
+              <section className={`${CARD_ELEVATED} p-5`}>
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="whitespace-nowrap text-sm font-semibold text-fg">{t('Activity calendar')}</h3>
                   <button
@@ -663,7 +664,7 @@ export default function DashboardView({
               </section>
 
               {/* Current rating card */}
-              <section className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5">
+              <section className={`flex flex-col justify-between ${CARD_ELEVATED} p-5`}>
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-fg">{t('Current rating')}</h3>
@@ -909,7 +910,7 @@ export default function DashboardView({
         {/* Right "Today" column (ChessFlare Today + ChessAtlas Streak/Drill inspired) */}
         <aside className="space-y-4">
           {/* 1. Streak & Level card */}
-          <section aria-labelledby="dash-streak-heading" className="rounded-2xl border border-line bg-surface p-5">
+          <section aria-labelledby="dash-streak-heading" className={`${CARD_ELEVATED} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span
@@ -1004,7 +1005,7 @@ export default function DashboardView({
           {showGettingStarted && stepsDone < steps.length && (
             <section
               aria-labelledby="dash-start-heading"
-              className="rounded-2xl border border-line bg-surface p-4"
+              className={`${CARD_ELEVATED} p-4`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1080,7 +1081,7 @@ export default function DashboardView({
               if (totalMistakesCount > 0) onDrillMistakes();
               else onNavigate('blunder-review');
             }}
-            className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-ink/50"
+            className={`group flex w-full items-center justify-between gap-3 ${CARD_ELEVATED} p-4 text-left transition-colors hover:border-ink/50`}
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-loss/12 text-loss">
@@ -1135,7 +1136,7 @@ export default function DashboardView({
           <section
             aria-label={t('Leaderboard')}
             onClick={() => onNavigate('leaderboard')}
-            className="cursor-pointer overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-ink/50"
+            className={`cursor-pointer overflow-hidden ${CARD_ELEVATED} transition-colors hover:border-ink/50`}
           >
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
               <div className="min-w-0">
@@ -1225,7 +1226,7 @@ export default function DashboardView({
             )}
           </section>
           {/* 6. Your Chess Compass 6-axis Hexagon Radar in right column */}
-          <section className="rounded-2xl border border-line bg-surface p-4">
+          <section className={`${CARD_ELEVATED} p-4`}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-fg">{t('Your Chess Compass')}</h2>
               <button
