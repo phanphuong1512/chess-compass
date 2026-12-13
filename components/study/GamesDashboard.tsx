@@ -307,7 +307,7 @@ export default function GamesDashboard({
         if (!g.repertoireMatch?.repertoireName.toLowerCase().includes(filterRepertoire.toLowerCase())) return false;
       }
       return true;
-    });
+    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [
     analyzedGames,
     accounts,
