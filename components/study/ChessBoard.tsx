@@ -193,7 +193,13 @@ export default function ChessBoard({
     const raf = requestAnimationFrame(() => {
       groundRef.current?.redrawAll();
     });
-    return () => cancelAnimationFrame(raf);
+    const tId = window.setTimeout(() => {
+      groundRef.current?.redrawAll();
+    }, 120);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(tId);
+    };
   }, [size]);
 
   const reportedSize = resizable && chosen !== null && size ? size : null;

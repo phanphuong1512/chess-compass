@@ -629,7 +629,7 @@ export default function GameReviewModal({
             </div>
 
             {/* Right column */}
-            <div className="flex w-full shrink-0 flex-col border-t border-line bg-canvas lg:min-h-0 lg:w-[440px] lg:border-t-0 lg:border-l">
+            <div className="flex w-full shrink-0 flex-col border-t border-line bg-canvas lg:min-h-0 lg:w-[360px] lg:border-t-0 lg:border-l">
               {!review ? (
                 /* PRE-ANALYSIS STATE (Ảnh 1 + 7/8) */
                 <>

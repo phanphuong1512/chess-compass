@@ -102,7 +102,7 @@ export function ExcellentIcon({ size = 20, className = '' }: IconProps) {
       <circle cx="12" cy="12" r="11" fill="#96BC4B" />
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
       <path
-        d="M12 6.5L7.5 11.2H10.3V17H13.7V11.2H16.5L12 6.5Z"
+        d="M8.5 11.5V16.8H6.8V11.5H8.5ZM10 16.8H14.6C15.3 16.8 15.9 16.4 16.1 15.7L17.2 12.2C17.4 11.4 16.8 10.6 16 10.6H13.3L13.8 8C13.9 7.4 13.5 6.8 12.9 6.7C12.5 6.6 12.1 6.8 11.9 7.1L9.6 11.1V16.8H10Z"
         fill="#FFFFFF"
       />
     </svg>
@@ -151,10 +151,7 @@ export function BookIcon({ size = 20, className = '' }: IconProps) {
       {/* Book pages */}
       <path
         d="M6.8 8C8.2 7.2 10.4 7.2 12 8.3C13.6 7.2 15.8 7.2 17.2 8V16C15.8 15.2 13.6 15.2 12 16.3C10.4 15.2 8.2 15.2 6.8 16V8Z"
-        stroke="#FFFFFF"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        fill="rgba(255,255,255,0.15)"
+        fill="#FFFFFF"
       />
       <line x1="12" y1="8.3" x2="12" y2="16.3" stroke="#FFFFFF" strokeWidth="1.4" />
     </svg>
