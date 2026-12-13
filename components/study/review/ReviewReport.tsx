@@ -275,7 +275,7 @@ export default function ReviewReport({
                 b: insights.phases.endgame?.blackAccuracy ?? null,
               },
             ].map((row) => (
-              <div key={row.label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div key={row.label} className="grid grid-cols-[1fr_5.75rem_1fr] items-center gap-2">
                 <div className="flex justify-center">
                   <PhaseBadgeCell accuracy={row.w} label={`${t('White')} · ${row.label}`} />
                 </div>
