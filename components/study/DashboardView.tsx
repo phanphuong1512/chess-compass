@@ -166,8 +166,10 @@ export default function DashboardView({
 
   const [connectedAccounts, setConnectedAccounts] = useState<ReturnType<typeof readConnectedAccounts>>([]);
   const [syncingGames, setSyncingGames] = useState(false);
-  const [ratingAccountIdx, setRatingAccountIdx] = useState<number | null>(null);
-  const [liveRatingFallback, setLiveRatingFallback] = useState<{ key: string; rating: number; tc: string } | null>(null);
+  const [ratingAccountIdx, setRatingAccountIdx] = useState<number>(0);
+  const [ratingTc, setRatingTc] = useState<'blitz' | 'rapid'>('rapid');
+  const [hoverRatingIdx, setHoverRatingIdx] = useState<number | null>(null);
+  const [liveRatingMap, setLiveRatingMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
     try {
@@ -472,49 +474,47 @@ export default function DashboardView({
     for (const g of filtered) scoreSum += g.score;
     const winRate = filtered.length > 0 ? Math.round((scoreSum / filtered.length) * 100) : null;
 
-    // Pick the user-selected account, or the first connected account that actually has rating points.
-    const candidates = connectedAccounts.map((acc, idx) => {
-      const key = `${acc.platform}:${acc.username.toLowerCase()}`;
-      const accGames = filterGames(
-        allGames,
-        accounts,
-        { account: key, platform: 'all', color: 'both', period: 'all', timeClass: 'all' },
-        now
-      );
-      const tcCounts = timeClassCounts(accGames.map((g) => g.game));
-      const bestTc: TimeClass = (['blitz', 'rapid', 'bullet', 'classical'] as const).reduce(
-        (best, tc) => (tcCounts[tc] > tcCounts[best] ? tc : best),
-        'rapid' as TimeClass
-      );
-      const points = ratingSeries(accGames, bestTc);
-      return { acc, idx, bestTc, points };
-    });
+    const chosenAcc = connectedAccounts[ratingAccountIdx] ?? connectedAccounts[0] ?? null;
+    const chosenKey = chosenAcc ? `${chosenAcc.platform}:${chosenAcc.username.toLowerCase()}` : null;
+    const chosenGames = chosenKey
+      ? filterGames(
+          allGames,
+          accounts,
+          { account: chosenKey, platform: 'all', color: 'both', period: 'all', timeClass: 'all' },
+          now
+        )
+      : filtered;
 
-    const chosen =
-      (ratingAccountIdx !== null ? candidates[ratingAccountIdx] : undefined) ??
-      candidates.find((c) => c.points.length > 0) ??
-      candidates[0] ??
-      null;
-
-    const primaryAccount = chosen?.acc ?? null;
-    const bestTc: TimeClass = chosen?.bestTc ?? 'rapid';
-    const points = chosen?.points ?? ratingSeries(filtered, 'rapid');
-    const currentRating = points.length > 0 ? points[points.length - 1].rating : null;
+    const primaryAccount = chosenAcc;
+    const bestTc: TimeClass = ratingTc;
+    const points = ratingSeries(chosenGames, bestTc);
+    const liveKey = chosenKey ? `${chosenKey}:${bestTc}` : '';
+    const currentRating =
+      points.length > 0
+        ? points[points.length - 1].rating
+        : liveKey && liveRatingMap[liveKey]
+        ? liveRatingMap[liveKey]
+        : null;
     const ratingDelta = points.length >= 2 ? points[points.length - 1].rating - points[0].rating : 0;
 
     let sparkPath = '';
+    let areaPath = '';
+    let sparkCoords: Array<{ x: number; y: number; date: string; rating: number }> = [];
     if (points.length >= 2) {
       const vals = points.map((p) => p.rating);
       const min = Math.min(...vals);
       const max = Math.max(...vals);
       const span = Math.max(10, max - min);
-      sparkPath = points
-        .map((p, i) => {
-          const x = (i / (points.length - 1)) * 280;
-          const y = 70 - ((p.rating - min) / span) * 56;
-          return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)},${y.toFixed(1)}`;
-        })
+      sparkCoords = points.map((p, i) => ({
+        x: (i / (points.length - 1)) * 280,
+        y: 68 - ((p.rating - min) / span) * 54,
+        date: p.date,
+        rating: p.rating,
+      }));
+      sparkPath = sparkCoords
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.y.toFixed(1)}`)
         .join(' ');
+      areaPath = `${sparkPath} L 280,76 L 0,76 Z`;
     }
 
     return {
@@ -524,64 +524,64 @@ export default function DashboardView({
       primaryAccount,
       bestTc,
       points,
-      currentRating:
-        currentRating ??
-        (primaryAccount &&
-        liveRatingFallback?.key === `${primaryAccount.platform}:${primaryAccount.username.toLowerCase()}`
-          ? liveRatingFallback.rating
-          : null),
+      currentRating,
       ratingDelta,
       sparkPath,
+      areaPath,
+      sparkCoords,
     };
-  }, [allGames, connectedAccounts, ratingAccountIdx, liveRatingFallback, now]);
+  }, [allGames, connectedAccounts, ratingAccountIdx, ratingTc, liveRatingMap, now]);
 
-  // If db.games has no rating points for the selected account, fetch live platform rating once.
+  // Pre-fetch live Blitz & Rapid ratings for all connected accounts so switching never flickers.
   useEffect(() => {
-    const acc = playerStats.primaryAccount;
-    if (!acc || playerStats.currentRating !== null) return;
-    const key = `${acc.platform}:${acc.username.toLowerCase()}`;
-    if (liveRatingFallback?.key === key) return;
+    if (connectedAccounts.length === 0) return;
     let alive = true;
-    const fetchLiveRating = async () => {
-      try {
-        if (acc.platform === 'lichess') {
-          const r = await fetch(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}`);
-          if (!r.ok) return;
-          const data = (await r.json()) as { perfs?: Record<string, { rating?: number; games?: number }> };
-          const best = (['blitz', 'rapid', 'bullet', 'classical'] as const)
-            .map((tc) => ({ tc, rating: data.perfs?.[tc]?.rating ?? 0, games: data.perfs?.[tc]?.games ?? 0 }))
-            .sort((a, b) => b.games - a.games)[0];
-          if (alive && best && best.rating > 0) setLiveRatingFallback({ key, rating: best.rating, tc: best.tc });
-        } else {
-          const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(acc.username.toLowerCase())}/stats`);
-          if (!r.ok) return;
-          const data = (await r.json()) as Record<string, { last?: { rating?: number } }>;
-          const best = (['chess_blitz', 'chess_rapid', 'chess_bullet'] as const)
-            .map((k) => ({ tc: k.replace('chess_', ''), rating: data[k]?.last?.rating ?? 0 }))
-            .find((x) => x.rating > 0);
-          if (alive && best) setLiveRatingFallback({ key, rating: best.rating, tc: best.tc });
-        }
-      } catch {}
-    };
-    void fetchLiveRating();
+    (async () => {
+      const next: Record<string, number> = {};
+      for (const acc of connectedAccounts.slice(0, 4)) {
+        const prefix = `${acc.platform}:${acc.username.toLowerCase()}`;
+        try {
+          if (acc.platform === 'lichess') {
+            const r = await fetch(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}`);
+            if (!r.ok) continue;
+            const data = (await r.json()) as { perfs?: Record<string, { rating?: number }> };
+            if (data.perfs?.blitz?.rating) next[`${prefix}:blitz`] = data.perfs.blitz.rating;
+            if (data.perfs?.rapid?.rating) next[`${prefix}:rapid`] = data.perfs.rapid.rating;
+          } else {
+            const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(acc.username.toLowerCase())}/stats`);
+            if (!r.ok) continue;
+            const data = (await r.json()) as Record<string, { last?: { rating?: number } }>;
+            if (data.chess_blitz?.last?.rating) next[`${prefix}:blitz`] = data.chess_blitz.last.rating;
+            if (data.chess_rapid?.last?.rating) next[`${prefix}:rapid`] = data.chess_rapid.last.rating;
+          }
+        } catch {}
+      }
+      if (alive && Object.keys(next).length > 0) {
+        setLiveRatingMap((prev) => ({ ...prev, ...next }));
+      }
+    })();
     return () => {
       alive = false;
     };
-  }, [playerStats.primaryAccount, playerStats.currentRating, liveRatingFallback]);
+  }, [connectedAccounts]);
 
+  // Scout 6-axis Hexagon Radar: analyzes combined games across ALL connected accounts (last 6 months, max 100 games)
   const scoutHexagon = useMemo(() => {
-    const acc = playerStats.primaryAccount;
-    if (!acc || allGames.length === 0) return null;
-    const handle = acc.username.trim().toLowerCase();
+    if (connectedAccounts.length === 0 || allGames.length === 0) return null;
+    const handleMap = new Map(
+      connectedAccounts.map((a) => [`${a.platform}:${a.username.trim().toLowerCase()}`, a])
+    );
     const sixMonthsAgo = now - 180 * 86_400_000;
     const recentGames = [...allGames]
-      .filter((g) => g.platform === acc.platform && (new Date(g.date).getTime() || 0) >= sixMonthsAgo)
+      .filter((g) => (new Date(g.date).getTime() || 0) >= sixMonthsAgo)
       .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
       .slice(0, 100);
     const summaries: OpponentGameSummary[] = [];
     for (const g of recentGames) {
-      const isWhite = g.white.trim().toLowerCase() === handle;
-      const isBlack = g.black.trim().toLowerCase() === handle;
+      const wKey = `${g.platform}:${g.white.trim().toLowerCase()}`;
+      const bKey = `${g.platform}:${g.black.trim().toLowerCase()}`;
+      const isWhite = handleMap.has(wKey);
+      const isBlack = handleMap.has(bKey);
       if (!isWhite && !isBlack) continue;
       const color: 'white' | 'black' = isWhite ? 'white' : 'black';
       const result: 'win' | 'loss' | 'draw' =
@@ -608,13 +608,14 @@ export default function DashboardView({
       });
     }
     if (summaries.length === 0) return null;
+    const primary = connectedAccounts[0];
     const dossier = buildDossier(summaries, {
-      username: acc.username,
-      platform: acc.platform,
+      username: primary.username,
+      platform: primary.platform,
       latestRating: playerStats.currentRating,
     });
     return psychologyRadar(dossier);
-  }, [allGames, playerStats.primaryAccount, playerStats.currentRating, now]);
+  }, [allGames, connectedAccounts, playerStats.currentRating, now]);
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
@@ -803,32 +804,53 @@ export default function DashboardView({
               {/* Current rating card */}
               <section className={`flex flex-col justify-between ${CARD_ELEVATED} p-5`}>
                 <div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-fg">{t('Current rating')}</h3>
-                    {connectedAccounts.length > 1 ? (
-                      <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5 text-[11px]">
-                        {connectedAccounts.map((acc, idx) => {
-                          const active = playerStats.primaryAccount?.username === acc.username && playerStats.primaryAccount?.platform === acc.platform;
-                          return (
-                            <button
-                              key={`${acc.platform}:${acc.username}`}
-                              type="button"
-                              onClick={() => setRatingAccountIdx(idx)}
-                              className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                                active ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
-                              }`}
-                            >
-                              {acc.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
-                            </button>
-                          );
-                        })}
+                    <div className="flex items-center gap-1.5">
+                      {/* Blitz / Rapid selector */}
+                      <div className="flex items-center rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+                        {(['blitz', 'rapid'] as const).map((tc) => (
+                          <button
+                            key={tc}
+                            type="button"
+                            onClick={() => {
+                              setRatingTc(tc);
+                              setHoverRatingIdx(null);
+                            }}
+                            className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                              ratingTc === tc ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                            }`}
+                          >
+                            {t(tc === 'blitz' ? 'Blitz' : 'Rapid')}
+                          </button>
+                        ))}
                       </div>
-                    ) : playerStats.primaryAccount ? (
-                      <span className="text-xs text-fg-3">
-                        {t(playerStats.bestTc.charAt(0).toUpperCase() + playerStats.bestTc.slice(1))} ·{' '}
-                        {playerStats.primaryAccount.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
-                      </span>
-                    ) : null}
+                      {/* Platform / Account selector */}
+                      {connectedAccounts.length > 1 && (
+                        <div className="flex items-center rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+                          {connectedAccounts.map((acc, idx) => {
+                            const active =
+                              playerStats.primaryAccount?.username === acc.username &&
+                              playerStats.primaryAccount?.platform === acc.platform;
+                            return (
+                              <button
+                                key={`${acc.platform}:${acc.username}`}
+                                type="button"
+                                onClick={() => {
+                                  setRatingAccountIdx(idx);
+                                  setHoverRatingIdx(null);
+                                }}
+                                className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                                  active ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                                }`}
+                              >
+                                {acc.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {playerStats.currentRating !== null ? (
@@ -850,8 +872,29 @@ export default function DashboardView({
                         )}
                       </div>
                       {playerStats.sparkPath && (
-                        <div className="mt-3">
-                          <svg viewBox="0 0 280 78" className="h-20 w-full overflow-visible" aria-hidden="true">
+                        <div
+                          className="relative mt-3"
+                          onMouseLeave={() => setHoverRatingIdx(null)}
+                        >
+                          <svg
+                            viewBox="0 0 280 78"
+                            className="h-20 w-full overflow-visible"
+                            onMouseMove={(e) => {
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                              const idx = Math.round(frac * (playerStats.sparkCoords.length - 1));
+                              setHoverRatingIdx(idx);
+                            }}
+                          >
+                            <defs>
+                              <linearGradient id="dashRatingGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="var(--warn)" stopOpacity="0.28" />
+                                <stop offset="100%" stopColor="var(--warn)" stopOpacity="0" />
+                              </linearGradient>
+                            </defs>
+                            {playerStats.areaPath && (
+                              <path d={playerStats.areaPath} fill="url(#dashRatingGrad)" />
+                            )}
                             <path
                               d={playerStats.sparkPath}
                               fill="none"
@@ -860,7 +903,37 @@ export default function DashboardView({
                               strokeLinecap="round"
                               strokeLinejoin="round"
                             />
+                            {(() => {
+                              const pt =
+                                hoverRatingIdx !== null
+                                  ? playerStats.sparkCoords[hoverRatingIdx]
+                                  : playerStats.sparkCoords[playerStats.sparkCoords.length - 1];
+                              if (!pt) return null;
+                              return (
+                                <>
+                                  {hoverRatingIdx !== null && (
+                                    <line
+                                      x1={pt.x}
+                                      y1={0}
+                                      x2={pt.x}
+                                      y2={76}
+                                      stroke="var(--line-strong)"
+                                      strokeWidth="1.25"
+                                    />
+                                  )}
+                                  <circle cx={pt.x} cy={pt.y} r="3.5" fill="var(--warn)" stroke="var(--raised)" strokeWidth="1.5" />
+                                </>
+                              );
+                            })()}
                           </svg>
+                          {hoverRatingIdx !== null && playerStats.sparkCoords[hoverRatingIdx] && (
+                            <div className="pointer-events-none absolute top-0 left-2 rounded-lg border border-line-strong bg-surface/95 px-2.5 py-1.5 text-[11px] shadow-md">
+                              <p className="font-semibold text-fg">{playerStats.sparkCoords[hoverRatingIdx].date}</p>
+                              <p className="font-mono font-bold text-warn tabular-nums">
+                                {num(playerStats.sparkCoords[hoverRatingIdx].rating)}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       )}
                     </>

@@ -126,14 +126,14 @@ export default function ProfileView() {
             {t('{n} reviews in the last year', { n: num(heat.total) })}
           </h2>
           <div ref={scrollRef} className="mt-4 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex w-max gap-2">
-              <div className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-1 text-[10px] leading-[10px] text-fg-3" aria-hidden="true">
+            <div className="mx-auto flex w-max gap-2.5">
+              <div className="grid shrink-0 grid-rows-[1rem_repeat(7,13px)] gap-[3px] pr-1 text-[10px] leading-[13px] text-fg-3" aria-hidden="true">
                 <span />
                 {weekdayLabels.map((d, i) => (
                   <span key={i} className="whitespace-nowrap">{d}</span>
                 ))}
               </div>
-              <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, 10px)` }}>
+              <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${heat.weeks.length}, 13px)` }}>
                 {monthLabels.map((label, i) => (
                   <span key={`m${i}`} className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-fg-3">
                     {label}
@@ -143,12 +143,12 @@ export default function ProfileView() {
                   <div key={w} className="grid grid-rows-7 gap-[3px]" style={{ gridColumn: w + 1, gridRow: 2 }}>
                     {week.map((cell) =>
                       cell.future ? (
-                        <span key={cell.date} className="h-[10px] w-[10px]" />
+                        <span key={cell.date} className="h-[13px] w-[13px]" />
                       ) : (
                         <span
                           key={cell.date}
                           title={t('{n} reviews · {date}', { n: num(cell.count), date: dayFmt.format(cell.date) })}
-                          className={`h-[10px] w-[10px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
+                          className={`h-[13px] w-[13px] rounded-[2px] ${HEAT_CLASS[cell.level]}`}
                         />
                       )
                     )}
