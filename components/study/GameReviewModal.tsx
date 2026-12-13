@@ -270,7 +270,7 @@ export default function GameReviewModal({
 
   const gradeBadge = useMemo((): ClassificationBadge | null => {
     const meta = move && !explore ? CLASSIFICATION_META[move.classification] : null;
-    return meta && move ? { square: move.to, color: meta.dotColor, glyph: meta.short, icon: meta.label } : null;
+    return meta && move ? { square: move.to, color: meta.dotColor, glyph: meta.short, icon: meta.label, classification: move.classification } : null;
   }, [move, explore]);
 
   const endBadges = useMemo(

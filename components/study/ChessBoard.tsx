@@ -36,6 +36,7 @@ export interface ClassificationBadge {
   color: string;
   glyph?: string;
   icon?: string;
+  classification?: string;
 }
 
 export interface BoardHeatmapTag {
@@ -610,7 +611,7 @@ export default function ChessBoard({
           }}
         >
           {(() => {
-            const g = (classificationBadge.glyph ?? '').toLowerCase();
+            const g = (classificationBadge.classification ?? classificationBadge.glyph ?? '').toLowerCase();
             const known =
               g === 'book' ||
               g === 'brilliant' ||
