@@ -1848,7 +1848,7 @@ export default function StudyWorkspace() {
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative z-10 w-[260px] h-full border-r border-fg/10"
+              className="relative z-10 w-[260px] h-full bg-rail shadow-2xl"
             >
               <StudySidebar
                 activeTab={studyNavTab}
