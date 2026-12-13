@@ -111,7 +111,7 @@ export interface Limits {
   gameReviewPerMonth: number | null;
 }
 
-export const FREE_LIMITS: Limits = { lines: 500, linkedAccounts: 2, scoutPerMonth: 5, gameReviewPerMonth: 10 };
+export const FREE_LIMITS: Limits = { lines: 200, linkedAccounts: 2, scoutPerMonth: 5, gameReviewPerMonth: 10 };
 /** linkedAccounts matches MAX_ACCOUNTS in lib/chess/playerAccounts.ts. */
 export const PREMIUM_LIMITS: Limits = { lines: null, linkedAccounts: 10, scoutPerMonth: null, gameReviewPerMonth: null };
 
@@ -128,7 +128,7 @@ export interface FeatureRow {
 }
 
 export const FEATURES: readonly FeatureRow[] = [
-  { id: 'lines', label: tk('Repertoire lines'), free: tk('500 lines'), premium: tk('Unlimited') },
+  { id: 'lines', label: tk('Repertoire lines'), free: tk('200 lines'), premium: tk('Unlimited') },
   { id: 'reviews', label: tk('Spaced-repetition reviews'), free: tk('Unlimited'), premium: tk('Unlimited') },
   { id: 'accounts', label: tk('Linked game accounts'), free: tk('2 accounts'), premium: tk('10 accounts') },
   { id: 'scout', label: tk('Player scouting'), free: tk('5 players a month'), premium: tk('Unlimited') },
