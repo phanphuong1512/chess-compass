@@ -7,27 +7,37 @@
     "e4",
     "e5"
   ],
-  "description": "A complete classical answer to 1.e4: the Closed Spanish, the Giuoco Piano, and replies to the Scotch, Vienna and gambits.",
-  "summary": "You play 2...Nc6 against 2.Nf3. Against the Ruy Lopez you choose 3...a6 and the Closed Spanish; against the Italian 3...Bc5; against the Scotch you take and hit e4 with ...Nf6. The Vienna, King's Gambit and other second moves are covered as masters meet them.",
-  "lines": 34,
-  "positions": 113,
+  "description": "A complete classical answer to 1.e4: the Closed Spanish, the Giuoco Piano and the Two Knights, and replies to the Scotch, Vienna and gambits.",
+  "summary": "You play 2...Nc6 against 2.Nf3. Against the Ruy Lopez you choose 3...a6 and the Closed Spanish; against the Italian you have two systems, the quiet 3...Bc5 and the sharp Two Knights 3...Nf6 (with ...d5 and ...Na5 against Ng5); against the Scotch you take and hit e4 with ...Nf6. The Vienna, King's Gambit and other second moves are covered as masters meet them.",
+  "lines": 55,
+  "positions": 172,
   "maxDepth": 12,
-  "coverage": 51.1,
+  "coverage": 62.5,
   "masterGames": 332635,
-  "ideas": 5,
+  "ideas": 10,
   "chapters": [
     {
       "name": "Ruy Lopez: Closed",
-      "lines": 9
+      "lines": 11
     },
     {
       "name": "Italian Game: Classical Variation",
-      "lines": 8
+      "lines": 10
+    },
+    {
+      "name": "Scotch Game",
+      "lines": 7
+    },
+    {
+      "name": "Ruy Lopez: Morphy Defense",
+      "lines": 6
     },
     {
       "name": "Other lines",
-      "lines": 17
+      "lines": 21
     }
   ],
-  "systems": []
+  "systems": [
+    "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -"
+  ]
 }

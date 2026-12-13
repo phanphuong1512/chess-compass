@@ -1,42 +1,104 @@
 {
   "id": "course_open_sicilian",
-  "title": "Open Sicilian for White",
+  "title": "White vs Sicilian",
   "color": "white",
-  "moves": "1. e4 c5 2. Nf3",
+  "moves": "1. e4 c5",
   "firstMoves": [
     "e4",
-    "c5",
-    "Nf3"
+    "c5"
   ],
-  "description": "Meet the Sicilian head-on with Nf3 and d4: the main lines against the Najdorf, Dragon, Taimanov and Sveshnikov.",
-  "summary": "You trade the d-pawn for Black's c-pawn and get a lead in development. Against the Najdorf you play the English Attack, against the Dragon the Yugoslav set-up, and against ...e6 and ...Nc6 systems the main lines masters use. Lines stop where the middlegame plan is clear.",
-  "lines": 46,
-  "positions": 127,
-  "maxDepth": 13,
-  "coverage": 57.8,
-  "masterGames": 523463,
-  "ideas": 5,
+  "description": "Every way White meets the Sicilian, each as its own chapter: the Open Sicilian, the Rossolimo, the Alapin, the Grand Prix Attack and the Smith-Morra Gambit.",
+  "summary": "In the Open Sicilian (2.Nf3 and 3.d4) you play the English Attack against the Najdorf and the Yugoslav set-up against the Dragon; against 2...Nc6 the Rossolimo 3.Bb5 is a second system. The Alapin (2.c3) prepares d4 with a pawn recapture, the Grand Prix (2.Nc3 and f4) aims at the king, and the Smith-Morra (2.d4 cxd4 3.c3) gives a pawn for open lines. Lines stop where the middlegame plan is clear.",
+  "lines": 475,
+  "positions": 1117,
+  "maxDepth": 14,
+  "coverage": 76.9,
+  "masterGames": 627286,
+  "ideas": 16,
   "chapters": [
     {
+      "name": "Sicilian Defense: Alapin Variation",
+      "lines": 120
+    },
+    {
+      "name": "Sicilian Defense: Smith-Morra Gambit Accepted",
+      "lines": 33
+    },
+    {
+      "name": "Sicilian Defense: Grand Prix Attack",
+      "lines": 43
+    },
+    {
       "name": "Sicilian Defense: Najdorf Variation",
-      "lines": 9
+      "lines": 34
     },
     {
-      "name": "Sicilian Defense: Lasker-Pelikan Variation",
-      "lines": 5
+      "name": "Sicilian Defense: Closed",
+      "lines": 28
     },
     {
-      "name": "Sicilian Defense: Scheveningen Variation",
+      "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
+      "lines": 57
+    },
+    {
+      "name": "Sicilian Defense: Taimanov Variation",
+      "lines": 8
+    },
+    {
+      "name": "Sicilian Defense: Smith-Morra Gambit Declined",
       "lines": 6
     },
     {
       "name": "Sicilian Defense: Kan Variation",
-      "lines": 5
+      "lines": 41
+    },
+    {
+      "name": "Sicilian Defense: Delayed Alapin Variation",
+      "lines": 18
+    },
+    {
+      "name": "Sicilian Defense: Lasker-Pelikan Variation",
+      "lines": 7
+    },
+    {
+      "name": "Sicilian Defense: Scheveningen Variation",
+      "lines": 7
+    },
+    {
+      "name": "Sicilian Defense: O'Kelly Variation",
+      "lines": 9
+    },
+    {
+      "name": "Sicilian Defense: Dragon Variation",
+      "lines": 7
+    },
+    {
+      "name": "Sicilian Defense: Accelerated Dragon",
+      "lines": 10
+    },
+    {
+      "name": "Sicilian Defense: Richter-Rauzer Variation",
+      "lines": 14
+    },
+    {
+      "name": "Sicilian Defense: Kalashnikov Variation",
+      "lines": 7
+    },
+    {
+      "name": "Caro-Kann Defense: Panov Attack",
+      "lines": 4
+    },
+    {
+      "name": "Sicilian Defense: Godiva Variation",
+      "lines": 4
     },
     {
       "name": "Other lines",
-      "lines": 21
+      "lines": 18
     }
   ],
-  "systems": []
+  "systems": [
+    "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+    "r1bqkbnr/pp1ppppp/2n5/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -"
+  ]
 }

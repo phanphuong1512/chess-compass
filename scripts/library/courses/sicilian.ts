@@ -1,9 +1,10 @@
 import type { CourseSpec } from '../types';
 
 /*
- * One course for the whole Sicilian as Black. The open main line branches at move 5 into the
- * two systems (Najdorf, Dragon); every anti-Sicilian (Alapin, Closed, Grand Prix, Rossolimo /
- * Moscow, Smith-Morra) is a chapter of the same course, not a course of its own.
+ * One course for the whole Sicilian as Black. Every Sicilian system is a chapter of this book,
+ * never a book of its own: 2...d6 (Najdorf and Dragon at move 5), 2...Nc6 with ...g6 (Accelerated
+ * Dragon), 2...g6 (Hyper-Accelerated) and 2...e6 with ...Nc6 (Taimanov). Every anti-Sicilian
+ * (Alapin, Closed, Grand Prix, Rossolimo / Moscow, Smith-Morra) is a chapter too.
  */
 const spec: CourseSpec = {
   id: 'course_sicilian_classical',
@@ -11,15 +12,29 @@ const spec: CourseSpec = {
   color: 'black',
   root: ['e4', 'c5'],
   description:
-    'The whole Sicilian as Black in one course: the Najdorf and the Dragon against the Open Sicilian, and every anti-Sicilian White tries, each as its own chapter.',
+    'The whole Sicilian as Black in one book: the Najdorf, Dragon, Accelerated Dragon and Taimanov against the Open Sicilian, and every anti-Sicilian White tries, each as its own chapter.',
   summary:
-    'After 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 you have two systems. The Najdorf (5...a6) keeps every option: ...e5 or ...e6, against the English Attack, 6.Bg5, 6.Be2, 6.Bc4 and the rest. The Dragon (5...g6) puts the bishop on the long diagonal and races White on opposite wings in the Yugoslav Attack. The Moscow (3.Bb5+), 4.Qxd4, Alapin, Closed, Grand Prix and Smith-Morra are chapters of the same course, answered the way masters do.',
-  params: { minReach: 0.0015, minMoveGames: 12, minGames: 30, maxPly: 30, chapterPly: 16, minChapterLines: 6 },
+    'After 2.Nf3 you choose a system. With 2...d6 and 5.Nc3 there are two: The Najdorf (5...a6) keeps every option: ...e5 or ...e6, against the English Attack, 6.Bg5, 6.Be2, 6.Bc4 and the rest. The Dragon (5...g6) puts the bishop on the long diagonal and races White on opposite wings in the Yugoslav Attack. With 2...Nc6 or 2...g6 the Accelerated Dragon gets the bishop to g7 before ...d6, so ...d5 can come in one move. With 2...e6 and ...Nc6 the Taimanov keeps the d-pawn back and plays ...Qc7 and ...a6. The Moscow (3.Bb5+), 4.Qxd4, Alapin, Closed, Grand Prix and Smith-Morra are chapters of the same course, answered the way masters do.',
+  params: { minReach: 0.001, minMoveGames: 12, minGames: 30, maxPly: 30, chapterPly: 16, minChapterLines: 6 },
   choices: {
-    'e4 c5 Nf3': 'd6',
     'e4 c5 Nf3 d6 d4 cxd4 Nxd4': 'Nf6',
+    'e4 c5 Nf3 Nc6 d4': 'cxd4',
+    'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4': 'g6',
+    'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4': 'Nf6',
+    'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3': 'Bg7',
+    'e4 c5 Nf3 Nc6 Bb5': 'g6',
+    'e4 c5 Nf3 g6 d4': 'cxd4',
+    'e4 c5 Nf3 g6 d4 cxd4 Nxd4': 'Nc6',
+    'e4 c5 Nf3 e6 d4': 'cxd4',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4': 'Nc6',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3': 'Qc7',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nb5': 'd6',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3 Qc7 Be3': 'a6',
+    'e4 c5 Nc3': 'd6',
+    'e4 c5 Nc3 d6 f4': 'g6',
   },
   systems: {
+    'e4 c5 Nf3': ['d6', 'Nc6', 'g6', 'e6'],
     'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3': ['a6', 'g6'],
   },
   ideas: {
@@ -77,6 +92,22 @@ const spec: CourseSpec = {
       'Recapture with the queen so the b8-knight can go to c6. Then ...Nf6 and ...g6 or ...e6.',
     'e4 c5 Nf3 d6 Bb5+ Bd7 Bxd7+ Qxd7 O-O Nc6':
       'Develop the knight before ...Nf6; if White plays c3 and d4, Black takes on e4 or keeps the centre tense.',
+    'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6':
+      'The Accelerated Dragon: the bishop reaches g7 before ...d6, so Black can later play ...d5 in one go. The Yugoslav Attack is less effective here.',
+    'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4':
+      'The Maróczy Bind: c4 and e4 clamp d5. Black plays ...Bg7, ...Nf6, ...d6 and ...O-O, then ...a5, ...Nd7-c5 or ...f5 to loosen the bind.',
+    'e4 c5 Nf3 g6':
+      'The Hyper-Accelerated move order: ...g6 at move two keeps ...Nc6 and ...d5 options; after d4 cxd4 Nxd4 Nc6 it transposes.',
+    'e4 c5 Nf3 Nc6 Bb5 g6':
+      'Against the Rossolimo, fianchetto anyway: ...Bg7 and ...Nf6, or ...e5 with ...Nge7. If Bxc6, take back towards the centre with ...dxc6.',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6':
+      'The Taimanov: ...e6 and ...Nc6 keep the d-pawn back, so Black can use c7, a6 and b4 before deciding the centre.',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3 Qc7':
+      'The queen watches e5 and c3; ...a6, ...Nf6 and ...Bb4 or ...b5 follow.',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nb5 d6':
+      'Stop Nd6+. After c4, ...Nf6, ...a6 and ...Be7 give a Hedgehog-like set-up.',
+    'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3 Qc7 Be3 a6':
+      'Against the English Attack (Be3, Qd2, O-O-O), Black counters with ...Nf6 and ...Bb4, or ...b5 and ...Bb7.',
     'e4 c5 Nc3 d6':
       'Against 2.Nc3 ...d6 keeps every set-up open. Black does not need to know the Open Sicilian theory if White goes for the Closed.',
     'e4 c5 Nc3 d6 f4 g6':

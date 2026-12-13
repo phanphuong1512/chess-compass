@@ -9,14 +9,14 @@
     "c4",
     "c6"
   ],
-  "description": "Defend d5 with the c-pawn and keep the c8-bishop free: solid like the QGD, without the problem bishop.",
-  "summary": "In the main line you take on c4 and develop the bishop to f5 after a4. Against the quiet e3 the bishop comes out before ...e6. Against the Exchange Slav you copy White's development carefully. Lines follow master practice.",
-  "lines": 64,
-  "positions": 173,
+  "description": "Defend d5 with the c-pawn and keep the c8-bishop free: solid like the QGD, without the problem bishop. The Semi-Slav is a chapter of the same book.",
+  "summary": "After 4.Nc3 you have two systems. In the main Slav you take on c4 and develop the bishop to f5 after a4. In the Semi-Slav (4...e6) you build an unbreakable centre: the Meran ...dxc4 and ...b5 against e3, the Moscow ...h6 against Bg5. Against the quiet e3 the bishop comes out before ...e6, and against the Exchange Slav you copy White's development carefully.",
+  "lines": 91,
+  "positions": 256,
   "maxDepth": 13,
-  "coverage": 64.4,
+  "coverage": 62.2,
   "masterGames": 111032,
-  "ideas": 5,
+  "ideas": 8,
   "chapters": [
     {
       "name": "Slav Defense: Czech Variation",
@@ -31,13 +31,31 @@
       "lines": 5
     },
     {
+      "name": "Semi-Slav Defense: Anti-Moscow Gambit",
+      "lines": 5
+    },
+    {
+      "name": "Semi-Slav Defense: Stoltz Variation",
+      "lines": 7
+    },
+    {
+      "name": "Semi-Slav Defense: Main Line",
+      "lines": 4
+    },
+    {
       "name": "Queen's Gambit Accepted: Mannheim Variation",
       "lines": 4
     },
     {
+      "name": "Semi-Slav Defense: Moscow Variation",
+      "lines": 5
+    },
+    {
       "name": "Other lines",
-      "lines": 18
+      "lines": 24
     }
   ],
-  "systems": []
+  "systems": [
+    "rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -"
+  ]
 }

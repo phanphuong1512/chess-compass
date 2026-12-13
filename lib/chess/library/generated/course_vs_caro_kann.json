@@ -7,23 +7,45 @@
     "e4",
     "c6"
   ],
-  "description": "The Advance Variation: grab space with e5 and play against Black's light-squared bishop.",
-  "summary": "After 2.d4 d5 3.e5 Black chooses between ...Bf5 and an early ...c5. Against ...Bf5 you play the Short system with Nf3, Be2, O-O and c3; against ...c5 you take on c5 and keep the pawn as long as it is safe. Black's second moves other than ...d5 are covered as masters meet them.",
-  "lines": 67,
-  "positions": 157,
+  "description": "Two ways to meet the Caro-Kann: the Advance Variation, and 3.Nc3 with Ng5 attacks and the Alien Gambit.",
+  "summary": "After 2.d4 d5 you have two systems. With 3.e5 you grab space: against ...Bf5 the Short system (Nf3, Be2, O-O, c3), against ...c5 you take on c5 and keep the pawn. With 3.Nc3 dxe4 4.Nxe4 the knight jumps to g5: a sound main line against 4...Nd7, pressure on e6 and f7 against 4...Bf5, and the Alien Gambit sacrifice on f7 against 4...Nf6 ...h6. The sacrifice is objectively dubious, so Black's replies there come from the engine.",
+  "lines": 376,
+  "positions": 979,
   "maxDepth": 14,
-  "coverage": 63.2,
+  "coverage": 75.5,
   "masterGames": 111624,
-  "ideas": 3,
+  "ideas": 7,
   "chapters": [
     {
       "name": "Caro-Kann Defense: Advance Variation",
-      "lines": 65
+      "lines": 142
+    },
+    {
+      "name": "Caro-Kann Defense: Classical Variation",
+      "lines": 46
+    },
+    {
+      "name": "Caro-Kann Defense: Karpov Variation",
+      "lines": 18
+    },
+    {
+      "name": "Caro-Kann Defense: Main Line",
+      "lines": 19
+    },
+    {
+      "name": "Caro-Kann Defense: Gurgenidze System",
+      "lines": 102
+    },
+    {
+      "name": "Caro-Kann Defense: Gurgenidze Counterattack",
+      "lines": 43
     },
     {
       "name": "Other lines",
-      "lines": 2
+      "lines": 6
     }
   ],
-  "systems": []
+  "systems": [
+    "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq -"
+  ]
 }

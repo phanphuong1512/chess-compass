@@ -32,20 +32,16 @@ export const COURSE_TEXT_VI: Record<string, { description: string; summary: stri
     summary: "Gặp Gambit Hậu Từ chối, bạn phát triển bằng Nc3, Nf3 và Bg5 hoặc Bf4, và nắm tấn công thiểu số trong cấu trúc Carlsbad. Gặp Slav, bạn giữ thế căng ở Tốt c bằng Nf3 và Nc3. Gặp Gambit Hậu Chấp nhận, bạn lấy lại Tốt bằng e3 và Bxc4 hoặc chiếm trung tâm bằng e4.",
   },
   "course_sicilian_classical": {
-    description: "Toàn bộ Phòng thủ Sicilian cho bên Đen trong một khoá học: Najdorf và Rồng (Dragon) trước Sicilian Mở, cùng mọi hệ thống chống Sicilian mà Trắng thử, mỗi hệ thống là một chương.",
-    summary: "Sau 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3, bạn có hai hệ thống. Najdorf (5...a6) giữ mọi lựa chọn: ...e5 hoặc ...e6, trước Tấn công Anh, 6.Bg5, 6.Be2, 6.Bc4 và các nước khác. Biến Rồng (5...g6) đặt Tượng trên đường chéo dài và đua tấn công với Trắng ở hai cánh ngược nhau trong Tấn công Nam Tư. Moscow (3.Bb5+), 4.Qxd4, Alapin, Sicilian Đóng, Grand Prix và Smith-Morra là các chương của cùng khoá học, được đối phó theo cách các kiện tướng làm.",
+    description: "Toàn bộ Phòng thủ Sicilian cho bên Đen trong một cuốn: Najdorf, Rồng (Dragon), Rồng Cấp tốc và Taimanov trước Sicilian Mở, cùng mọi hệ thống chống Sicilian mà Trắng thử, mỗi hệ thống là một chương.",
+    summary: "Sau 2.Nf3 bạn chọn một hệ thống. Với 2...d6 và 5.Nc3 có hai: Najdorf (5...a6) giữ mọi lựa chọn: ...e5 hoặc ...e6, trước Tấn công Anh, 6.Bg5, 6.Be2, 6.Bc4 và các nước khác. Biến Rồng (5...g6) đặt Tượng trên đường chéo dài và đua tấn công với Trắng ở hai cánh ngược nhau trong Tấn công Nam Tư. Với 2...Nc6 hoặc 2...g6, Rồng Cấp tốc đưa Tượng lên g7 trước ...d6, nên ...d5 có thể đi một nước. Với 2...e6 và ...Nc6, Taimanov giữ Tốt d lại và chơi ...Qc7 và ...a6. Moscow (3.Bb5+), 4.Qxd4, Alapin, Sicilian Đóng, Grand Prix và Smith-Morra là các chương của cùng cuốn sách, được đối phó theo cách các kiện tướng làm.",
   },
   "course_vienna": {
     description: "Phát triển Mã Hậu trước, giữ f2-f4 làm phương án dự trữ và lái ván cờ tránh xa Phòng thủ Petroff và Berlin.",
     summary: "Gặp 2...Nf6, bạn chơi Gambit Vienna 3.f4, mở cột f và lấn không gian bằng e5. Gặp 2...Nc6, Tượng ra c4 cùng d3 và Nge2 (hoặc Qg4 khi gặp ...Bc5); gặp 2...Bc5, Nf3 đánh vào e5. Các lựa chọn đi theo những gì kiện tướng chơi. Các biến dừng lại khi kế hoạch trung cuộc đã rõ.",
   },
   "course_london": {
-    description: "Một thế trận dùng được trước gần như mọi cách chơi: d4, Bf4, e3, Nf3, c3 và Bd3. Dễ học, khó phá.",
-    summary: "Tượng ô đen ra f4 trước khi e3 nhốt nó lại. Trước 1...d5 và 1...Nf6 bạn đi ngay 2.Bf4; trước các nước đầu khác, Nf3 đi trước rồi Tượng theo sau. Bạn học cách đáp ...c5 và ...Qb6, khi nào đi Ne5 hay h3, và đòn phá e3-e4 hoạt động ra sao.",
-  },
-  "course_jobava_london": {
-    description: "London kiểu tấn công: Nc3 và Bf4 nhắm vào c7 và e5, thường kèm nhập thành cánh Hậu và đẩy Tốt tấn công.",
-    summary: "Trước 1...d5 và 1...Nf6, Mã ra c3 trước khi Tượng tới f4, nên Nb5 đánh c7 là đe doạ ngay từ đầu. Sau đó Trắng chọn e3 và lối chơi êm, hoặc f3, Qd2, O-O-O rồi e4 hay g4. Các nước đầu khác được đáp theo cách kiện tướng chơi.",
+    description: "Một thế trận dùng được trước gần như mọi cách chơi: d4, Bf4, e3, Nf3, c3 và Bd3. Dễ học, khó phá. London Jobava (Nc3 và Bf4) mạnh mẽ hơn là một chương của cùng cuốn sách.",
+    summary: "Tượng ô đen ra f4 trước khi e3 nhốt nó lại. Trước 1...d5 và 1...Nf6 bạn có hai hệ thống: 2.Bf4 cổ điển với e3, Nf3, c3 và Bd3, hoặc Jobava 2.Nc3 và Bf4, với Nb5 đánh c7 và thường là f3, Qd2 và O-O-O. Trước các nước đầu khác, Nf3 đi trước rồi Tượng theo sau. Bạn học cách đáp ...c5 và ...Qb6, khi nào đi Ne5 hay h3, và đòn phá e3-e4 hoạt động ra sao.",
   },
   "course_ruy_lopez": {
     description: "Khai cuộc Tây Ban Nha: hàng trăm năm được chơi ở đỉnh cao, sức ép bền bỉ lên e5 và trung cuộc phong phú.",
@@ -72,32 +68,12 @@ export const COURSE_TEXT_VI: Record<string, { description: string; summary: stri
     summary: "Từ khai cuộc Bốn Mã, Trắng bỏ một Mã ở e5 rồi đuổi quân Đen bằng d4 và e5. Về lý thuyết Đen phải tốt hơn, nên khoá học đi theo các cách phòng thủ tốt nhất của engine khi kiện tướng không có ván, và bạn học được những nước lui nào giữ được đợt tấn công của Trắng.",
   },
   "course_open_sicilian": {
-    description: "Đối đầu trực diện với Sicilian bằng Nf3 và d4: các biến chính trước Najdorf, Rồng, Taimanov và Sveshnikov.",
-    summary: "Bạn đổi Tốt d lấy Tốt c của Đen và phát triển vượt trước. Trước Najdorf bạn chơi Tấn công Anh, trước Rồng là thế trận Nam Tư, và trước các hệ thống ...e6 và ...Nc6 là các biến chính kiện tướng dùng. Các biến dừng lại khi kế hoạch trung cuộc đã rõ.",
-  },
-  "course_rossolimo": {
-    description: "Ghim Mã c6 thay vì mở trung tâm: một hệ thống chống Sicilian mang tính chiến lược, mục tiêu là cặp Tốt c chồng.",
-    summary: "Sau 3.Bb5, Trắng nhập thành, thường đổi Tượng lấy Mã và đi d3, c3 hoặc b3 với một ván cờ thế trận dài hơi. Trước ...g6, ...e6 và ...d6 kế hoạch hơi khác nhau, mỗi cách là một chương riêng.",
-  },
-  "course_alapin": {
-    description: "Chuẩn bị d4 bằng c3 để ăn lại bằng Tốt và giữ trọn trung tâm. Ít lý thuyết, kế hoạch rõ ràng.",
-    summary: "Đen phải đánh vào trung tâm ngay bằng 2...d5 hoặc 2...Nf6. Sau 2...d5 exd5 Qxd5 d4, Hậu Đen bị lộ và Trắng thường có Tốt cô lập với quân hoạt động. Sau 2...Nf6 e5 Nd5 d4, Trắng có không gian. Các cách đáp khác được đối phó theo cách kiện tướng làm.",
-  },
-  "course_grand_prix": {
-    description: "Nc3 và f4 trước Sicilian: phát triển nhanh, nhập thành rồi dồn Tốt cánh Vua và Hậu vào Vua Đen.",
-    summary: "Sau 2.Nc3 và 3.f4, Trắng đi Nf3, Bc4 hoặc Bb5, O-O rồi Qe1-h4 hoặc f4-f5. Kế hoạch tốt nhất của Đen là ...g6 kèm ...Bg7, hoặc ...e6 kèm ...d5, và khoá học dạy cả hai. Các nước thứ hai khác được đối phó theo cách kiện tướng làm.",
-  },
-  "course_smith_morra": {
-    description: "Bỏ Tốt d để đổi lấy các đường mở và phát triển vượt trước. Vũ khí thực dụng trước Sicilian.",
-    summary: "Sau 3...dxc3 Nxc3, Trắng phát triển bằng Nf3, Bc4, O-O, Qe2 và Rd1, và Tốt d cùng Hậu Đen chịu sức ép trên các cột mở. Nếu Đen từ chối bằng ...Nf6 hoặc ...d5, ván cờ thành Alapin với trung tâm của Trắng còn nguyên.",
+    description: "Mọi cách Trắng đối phó Sicilian, mỗi cách là một chương: Sicilian Mở, Rossolimo, Alapin, Tấn công Grand Prix và Gambit Smith-Morra.",
+    summary: "Ở Sicilian Mở (2.Nf3 và 3.d4), bạn chơi Tấn công Anh trước Najdorf và thế trận Nam Tư trước Rồng; trước 2...Nc6, Rossolimo 3.Bb5 là hệ thống thứ hai. Alapin (2.c3) chuẩn bị d4 để ăn lại bằng Tốt, Grand Prix (2.Nc3 và f4) nhắm vào Vua, còn Smith-Morra (2.d4 cxd4 3.c3) bỏ một Tốt để mở cột. Các biến dừng lại khi kế hoạch trung cuộc đã rõ.",
   },
   "course_vs_caro_kann": {
-    description: "Biến Tiến Tốt: lấn không gian bằng e5 và chơi nhắm vào Tượng ô trắng của Đen.",
-    summary: "Sau 2.d4 d5 3.e5, Đen chọn giữa ...Bf5 và ...c5 sớm. Trước ...Bf5 bạn chơi hệ thống Short với Nf3, Be2, O-O và c3; trước ...c5 bạn ăn ở c5 và giữ Tốt chừng nào còn an toàn. Các nước thứ hai khác ngoài ...d5 được đối phó theo cách kiện tướng làm.",
-  },
-  "course_caro_kann_gambits": {
-    description: "Thí Mã trước Caro-Kann: Ng5 rồi ném quân vào f7. Vũ khí bất ngờ cho cờ nhanh.",
-    summary: "Sau 4.Nxe4, Mã nhảy tới g5 trước cả ba nước chính. Trước 4...Nf6, Gambit Alien thí quân ở f7; trước 4...Bf5, Mã nhắm vào e6 và f7 nên Đen phải phòng thủ chính xác; trước 4...Nd7, Ng5 là một biến chính được đánh giá cao. Đòn thí về lý thuyết là đáng ngờ: kiện tướng gần như không chơi, nên nước đáp của Đen lấy từ engine, và bạn thấy cả cách phòng thủ tốt nhất lẫn các bẫy.",
+    description: "Hai cách đối phó Caro-Kann: Biến Tiến Tốt, và 3.Nc3 với các đòn Ng5 và Gambit Alien.",
+    summary: "Sau 2.d4 d5 bạn có hai hệ thống. Với 3.e5 bạn lấn không gian: trước ...Bf5 là hệ thống Short (Nf3, Be2, O-O, c3), trước ...c5 bạn ăn ở c5 và giữ Tốt. Với 3.Nc3 dxe4 4.Nxe4, Mã nhảy lên g5: một biến chính vững chắc trước 4...Nd7, sức ép lên e6 và f7 trước 4...Bf5, và đòn thí Gambit Alien ở f7 trước 4...Nf6 ...h6. Đòn thí về lý thuyết là đáng ngờ, nên các nước đáp của Đen ở đó lấy từ engine.",
   },
   "course_vs_french": {
     description: "Biến Tiến Tốt: không gian bên cánh Vua, trung tâm khoá chặt và Tượng ô trắng của Đen bị nhốt.",
@@ -132,36 +108,20 @@ export const COURSE_TEXT_VI: Record<string, { description: string; summary: stri
     summary: "Sau 3.Nc3, Đen chọn: 3...Bg7 và ...d6 (Đông Ấn Vua) hoặc 3...d5 (Grünfeld). Trước Đông Ấn Vua, bạn đi e4, Nf3, Be2 và O-O rồi tranh đấu bên cánh Hậu. Trước Grünfeld, bạn ăn ở d5, đi e4 và giữ trung tâm lớn an toàn trước ...c5 và ...Bg7.",
   },
   "course_e4_e5_black": {
-    description: "Một cách đáp cổ điển trọn vẹn trước 1.e4: Tây Ban Nha Đóng, Giuoco Piano, và cách đối phó Scotch, Vienna cùng các gambit.",
-    summary: "Trước 2.Nf3 bạn đi 2...Nc6. Trước Tây Ban Nha bạn chọn 3...a6 và Tây Ban Nha Đóng; trước Italian là 3...Bc5; trước Scotch bạn ăn Tốt rồi đánh e4 bằng ...Nf6. Vienna, Gambit Vua và các nước thứ hai khác được đối phó theo cách kiện tướng làm.",
-  },
-  "course_two_knights": {
-    description: "Phản công e4 thay vì đi đối xứng Tượng của Trắng. Lối chơi mở, sắc bén, Đen phải nắm các biến Ng5.",
-    summary: "Trước 4.Ng5, bạn chặn bằng ...d5 và sau exd5 đi ...Na5, bỏ một Tốt để lấy nhịp và các đường mở. Trước 4.d4, bạn ăn Tốt và đáp e5 bằng ...d5. Trước nước êm 4.d3, bạn chuyển sang Giuoco Pianissimo với ...Bc5. Mỗi biến là một chương riêng.",
+    description: "Một cách đáp cổ điển trọn vẹn trước 1.e4: Tây Ban Nha Đóng, Giuoco Piano và Hai Mã, cùng cách đối phó Scotch, Vienna và các gambit.",
+    summary: "Trước 2.Nf3 bạn đi 2...Nc6. Trước Tây Ban Nha bạn chọn 3...a6 và Tây Ban Nha Đóng; trước Italian bạn có hai hệ thống, 3...Bc5 êm và Hai Mã sắc bén 3...Nf6 (với ...d5 và ...Na5 trước Ng5); trước Scotch bạn ăn Tốt rồi đánh e4 bằng ...Nf6. Vienna, Gambit Vua và các nước thứ hai khác được đối phó theo cách kiện tướng làm.",
   },
   "course_petrov": {
-    description: "Phản công e4 thay vì bảo vệ e5: vững chắc, đối xứng và khó bị đánh bại.",
-    summary: "Trước 3.Nxe5, bạn đi ...d6 trước, rồi ăn ở e4 và phát triển ...d5, ...Bd6 và ...O-O. Trước 3.d4, bạn ăn ở e4 và giữ Mã bằng ...d5. Các nước thứ ba khác được đối phó theo cách kiện tướng làm.",
+    description: "Phản công e4 thay vì bảo vệ e5: vững chắc, đối xứng và khó bị đánh bại. Gambit Stafford là một chương của cùng cuốn sách.",
+    summary: "Trước 3.Nxe5, bạn đi ...d6 trước, rồi ăn ở e4 và phát triển ...d5, ...Bd6 và ...O-O. Trước 3.d4, bạn ăn ở e4 và giữ Mã bằng ...d5. Các nước thứ ba khác được đối phó theo cách kiện tướng làm. Hệ thống thứ hai trước 3.Nxe5 là Gambit Stafford (3...Nc6): bỏ một Tốt để phát triển nhanh và giăng bẫy, về lý thuyết là đáng ngờ, nên các nước đáp của Trắng ở đó lấy từ engine.",
   },
   "course_philidor": {
     description: "Bảo vệ e5 bằng Tốt và dựng thế trận Hanham: vững chắc, gọn gàng và khó bị phá.",
     summary: "Sau 3.d4, bạn đi ...Nf6 trước, để sau Nc3 thì ...Nbd7 giữ e5 mà không phải đổi Hậu. Rồi ...Be7, ...O-O, ...c6 và ...Qc7 hoàn tất thế trận Hanham. Đen hơi chật nhưng vững; khoá học chỉ ra các bẫy Trắng giăng ở f7.",
   },
-  "course_stafford_gambit": {
-    description: "Bỏ một Tốt để lấy phát triển và bẫy trước nước Nxe5 trong Petrov. Không chính xác, nhưng nguy hiểm trong cờ nhanh.",
-    summary: "Sau 4.Nxc6 dxc6, Hậu và hai Tượng Đen ra rất nhanh với ...Bc5 và ...Ng4 nhắm vào f2. Kiện tướng gần như không cho phép biến này, nên nước đáp của Trắng lấy từ engine: bạn học được các bẫy và cả các cách phòng thủ an toàn nhất, khiến Đen bị kém hơn.",
-  },
   "course_elephant_gambit": {
     description: "Đánh vào e4 ngay nước thứ hai: lối chơi mở và nhanh, đổi lại thế cờ hơi kém.",
     summary: "Sau 3.exd5, Đen chọn ...e4 để lấn không gian kèm nhịp, hoặc ...Bd6 để giữ e5 và phát triển. Khi hết ván của kiện tướng, nước đáp của Trắng lấy từ engine, nên bạn cũng thấy cách tốt nhất để đối phó gambit này.",
-  },
-  "course_accelerated_dragon": {
-    description: "Tượng Rồng mà chưa cần ...d6: đi ...g6 sớm để ...d5 có thể đi một bước. Gồm cả thứ tự nước Hyper-Accelerated.",
-    summary: "Sau 2.Nf3, khoá học dạy cả 2...Nc6 kèm ...g6 (Accelerated) và 2...g6 ngay (Hyper-Accelerated), mỗi cách là một hệ thống riêng. Trước Maróczy Bind, bạn đi ...Bg7, ...Nf6, ...d6 và ...O-O rồi nới lỏng thế kẹp sau. Trước Rossolimo và các hệ thống chống Sicilian khác, bạn vẫn giữ fianchetto.",
-  },
-  "course_taimanov": {
-    description: "...e6 và ...Nc6, giữ Tốt d lại phía sau: quân cờ linh hoạt và ít biến ép buộc.",
-    summary: "Trước 5.Nc3, bạn đi ...Qc7 rồi ...a6, ...Nf6 và ...Bb4 hoặc ...b5. Trước 5.Nb5, bạn chặn Nd6+ bằng ...d6 và dựng thế trận kiểu Nhím. Trước Tấn công Anh, bạn phản công bên cánh Hậu.",
   },
   "course_scandinavian": {
     description: "Đánh vào e4 ngay và ăn lại bằng Hậu: cấu trúc rõ ràng, dễ chơi, ít lý thuyết.",
@@ -192,12 +152,8 @@ export const COURSE_TEXT_VI: Record<string, { description: string; summary: stri
     summary: "Bạn phát triển ...Nf6, ...Be7 và ...O-O rồi giải phóng thế cờ bằng ...c5 hoặc ...e5. Trước Bg5, bạn gỡ ghim bình tĩnh; trước biến Đổi quân, bạn nắm cấu trúc Carlsbad và tấn công thiểu số của Trắng. Các biến theo thực tiễn của kiện tướng.",
   },
   "course_slav": {
-    description: "Bảo vệ d5 bằng Tốt c và giữ Tượng c8 tự do: vững như Gambit Hậu Từ chối nhưng không có con Tượng khó chịu.",
-    summary: "Ở biến chính, bạn ăn ở c4 và đưa Tượng ra f5 sau a4. Trước nước êm e3, Tượng ra ngoài trước ...e6. Trước Slav Đổi quân, bạn phát triển đối xứng một cách cẩn thận. Các biến theo thực tiễn của kiện tướng.",
-  },
-  "course_semi_slav": {
-    description: "...c6 và ...e6 tạo trung tâm không thể phá, sẵn sàng ...dxc4 và ...b5 để giành không gian cánh Hậu.",
-    summary: "Trước 5.e3, bạn đi ...Nbd7 và Meran ...dxc4 rồi ...b5. Trước 5.Bg5, bạn chọn biến Moscow ...h6. Các nước thứ năm khác được đối phó theo cách kiện tướng làm.",
+    description: "Bảo vệ d5 bằng Tốt c và giữ Tượng c8 tự do: vững như Gambit Hậu Từ chối nhưng không có con Tượng khó chịu. Semi-Slav là một chương của cùng cuốn sách.",
+    summary: "Sau 4.Nc3 bạn có hai hệ thống. Ở Slav chính, bạn ăn ở c4 và đưa Tượng ra f5 sau a4. Ở Semi-Slav (4...e6), bạn dựng trung tâm không thể phá: Meran ...dxc4 và ...b5 trước e3, Moscow ...h6 trước Bg5. Trước nước êm e3, Tượng ra ngoài trước ...e6; trước Slav Đổi quân, bạn phát triển đối xứng một cách cẩn thận.",
   },
   "course_qga": {
     description: "Ăn Tốt mà không cố giữ nó: phát triển thoải mái và đánh nhanh vào d4.",
@@ -802,7 +758,7 @@ export const IDEA_VI: Record<string, string> = {
 /** Course titles that read better translated (the rest are opening names, kept as they are). */
 export const COURSE_TITLE_VI: Record<string, string> = {
   "course_vs_caro_kann": "Trắng đối đầu Caro-Kann",
-  "course_caro_kann_gambits": "Caro-Kann: tấn công Ng5 và Gambit Alien",
+  "course_open_sicilian": "Trắng đối đầu Sicilian",
   "course_vs_french": "Trắng đối đầu Phòng thủ Pháp",
   "course_vs_scandi_alekhine_pirc": "Trắng đối đầu Scandinavian, Alekhine và Pirc",
   "course_vs_kid_grunfeld": "Trắng đối đầu Đông Ấn Vua và Grünfeld",

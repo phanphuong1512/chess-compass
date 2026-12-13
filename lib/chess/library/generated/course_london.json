@@ -6,15 +6,19 @@
   "firstMoves": [
     "d4"
   ],
-  "description": "One set-up against almost everything: d4, Bf4, e3, Nf3, c3 and Bd3. Easy to learn, hard to crack.",
-  "summary": "The dark-squared bishop goes to f4 before e3 shuts it in. Against 1...d5 and 1...Nf6 you play 2.Bf4 at once; against other first moves Nf3 comes first and the bishop follows. You learn the answers to ...c5 and ...Qb6, when to play Ne5 or h3, and how the e3-e4 break works.",
-  "lines": 80,
-  "positions": 181,
+  "description": "One set-up against almost everything: d4, Bf4, e3, Nf3, c3 and Bd3. Easy to learn, hard to crack. The aggressive Jobava London (Nc3 and Bf4) is a chapter of the same book.",
+  "summary": "The dark-squared bishop goes to f4 before e3 shuts it in. Against 1...d5 and 1...Nf6 you have two systems: the classical 2.Bf4 with e3, Nf3, c3 and Bd3, or the Jobava 2.Nc3 and Bf4, with Nb5 hitting c7 and often f3, Qd2 and O-O-O. Against other first moves Nf3 comes first and the bishop follows. You learn the answers to ...c5 and ...Qb6, when to play Ne5 or h3, and how the e3-e4 break works.",
+  "lines": 132,
+  "positions": 318,
   "maxDepth": 14,
-  "coverage": 46.1,
+  "coverage": 53.3,
   "masterGames": 1070515,
-  "ideas": 5,
+  "ideas": 8,
   "chapters": [
+    {
+      "name": "Rapport-Jobava System",
+      "lines": 48
+    },
     {
       "name": "Indian Defense: Accelerated London System",
       "lines": 41
@@ -24,13 +28,16 @@
       "lines": 8
     },
     {
-      "name": "Rapport-Jobava System",
-      "lines": 12
+      "name": "French Defense",
+      "lines": 4
     },
     {
       "name": "Other lines",
-      "lines": 19
+      "lines": 31
     }
   ],
-  "systems": []
+  "systems": [
+    "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+    "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -"
+  ]
 }
