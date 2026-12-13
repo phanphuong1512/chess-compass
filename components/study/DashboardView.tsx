@@ -58,7 +58,7 @@ const GETTING_STARTED_KEY = 'cc_getting_started_hidden';
 const ORDER_KEY = 'cc_repertoire_order';
 const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const BOARD_CACHE_TTL_MS = 5 * 60_000;
-const CARD_ELEVATED = 'rounded-2xl border border-line-strong/65 bg-surface shadow-[0_6px_20px_rgba(0,0,0,0.22)]';
+const CARD_ELEVATED = 'rounded-2xl border border-line-strong bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]';
 
 const memBoardCache = new Map<string, { at: number; data: LeaderboardData }>();
 
