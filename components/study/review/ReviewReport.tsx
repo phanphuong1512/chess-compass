@@ -6,10 +6,9 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
-import { CLASSIFICATION_META, detectGamePhases, type GameReviewResult, type MoveClassification } from '@/lib/chess/gameReview';
+import { CLASSIFICATION_META, type GameReviewResult, type MoveClassification } from '@/lib/chess/gameReview';
 import { accuracyToPerformanceBadge, computeComparisonRadar } from '@/lib/chess/gameInsights';
 import type { ImportedGame } from '@/types/chess';
-import EvalChart from './EvalChart';
 
 type Side = 'white' | 'black';
 
@@ -76,7 +75,6 @@ export default function ReviewReport({
   onStartRetry: () => void;
 }) {
   const { t } = useI18n();
-  const phases = useMemo(() => detectGamePhases(review.positions), [review.positions]);
   const radarAxes = useMemo(
     () => computeComparisonRadar(review, insights, userColor),
     [review, insights, userColor]
@@ -107,20 +105,7 @@ export default function ReviewReport({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
-        {/* 1. Eval curve with phase dividers */}
-        <EvalChart
-          moves={review.moves}
-          currentPly={currentPly}
-          onSelectPly={onOpenPly}
-          height={82}
-          middlegameStartPly={phases.middlegameStartPly}
-          endgameStartPly={phases.endgameStartPly}
-          openingLabel={t('Opening')}
-          middlegameLabel={t('Middlegame')}
-          endgameLabel={t('Endgame')}
-        />
-
-        {/* 2. 5-axis You vs Opponent Radar (Ảnh 3) */}
+        {/* 1. 5-axis You vs Opponent Radar (Ảnh 3) */}
         <div className="rounded-xl border border-line bg-raised p-3.5">
           <svg viewBox="0 0 270 198" className="mx-auto w-full max-w-[265px]" role="img" aria-label={t('Performance radar')}>
             {[0.33, 0.66, 1].map((frac) => (

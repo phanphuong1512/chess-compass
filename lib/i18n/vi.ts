@@ -1572,7 +1572,7 @@ export const vi: Record<string, string> = {
   "Flip board": "Lật bàn cờ",
   "Engine": "Máy",
   "Moves played": "Các nước đã đi",
-  "Start": "Đầu",
+  "Start": "Bắt đầu",
   "Paste a FEN and press Enter to explore it. Arrow keys step through moves.": "Dán FEN rồi nhấn Enter để khám phá. Phím mũi tên để đi qua các nước.",
   "Copy FEN": "Sao chép FEN",
   "Loading database": "Đang tải cơ sở dữ liệu",

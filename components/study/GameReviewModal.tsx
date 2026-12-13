@@ -626,6 +626,21 @@ export default function GameReviewModal({
                     ) : null}
                   </div>
                 </div>
+
+                {/* Eval line chart below board (when game is analyzed) */}
+                {review && (
+                  <EvalChart
+                    moves={moves}
+                    currentPly={ply}
+                    onSelectPly={openPly}
+                    height={64}
+                    middlegameStartPly={phases?.middlegameStartPly}
+                    endgameStartPly={phases?.endgameStartPly}
+                    openingLabel={t('Opening')}
+                    middlegameLabel={t('Middlegame')}
+                    endgameLabel={t('Endgame')}
+                  />
+                )}
               </div>
             </div>
 
@@ -798,20 +813,6 @@ export default function GameReviewModal({
                         <span>{loading ? `${progress.pct}%` : t('Re-analyse')}</span>
                       </button>
                     </div>
-                  </div>
-
-                  <div className="shrink-0 border-b border-line bg-surface p-2.5">
-                    <EvalChart
-                      moves={moves}
-                      currentPly={ply}
-                      onSelectPly={goTo}
-                      height={74}
-                      middlegameStartPly={phases?.middlegameStartPly}
-                      endgameStartPly={phases?.endgameStartPly}
-                      openingLabel={t('Opening')}
-                      middlegameLabel={t('Middlegame')}
-                      endgameLabel={t('Endgame')}
-                    />
                   </div>
 
                   <MovePanel

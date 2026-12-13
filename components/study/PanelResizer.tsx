@@ -30,6 +30,8 @@ export default function PanelResizer({
 }) {
   const { t } = useI18n();
   const start = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const latestTravel = useRef<number>(0);
   const Grip = axis === 'x' ? GripVertical : GripHorizontal;
   const place =
     edge === 'left'
@@ -56,15 +58,29 @@ export default function PanelResizer({
       }}
       onPointerMove={(e) => {
         if (start.current === null) return;
-        onResize((axis === 'x' ? e.clientX : e.clientY) - start.current);
+        latestTravel.current = (axis === 'x' ? e.clientX : e.clientY) - start.current;
+        if (rafRef.current === null) {
+          rafRef.current = window.requestAnimationFrame(() => {
+            rafRef.current = null;
+            if (start.current !== null) onResize(latestTravel.current);
+          });
+        }
       }}
       onPointerUp={() => {
         start.current = null;
+        if (rafRef.current !== null) {
+          window.cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
       }}
       onPointerCancel={() => {
         start.current = null;
+        if (rafRef.current !== null) {
+          window.cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
       }}
