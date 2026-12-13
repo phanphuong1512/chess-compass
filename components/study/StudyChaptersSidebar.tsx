@@ -145,6 +145,18 @@ export default function StudyChaptersSidebar({
         )}
       </div>
 
+      {/* Primary CTA: "Learn now!" right under repertoire title */}
+      <div className="px-3 pt-2.5">
+        <button
+          type="button"
+          onClick={() => onStartTraining()}
+          className="w-full flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-xs py-2.5 px-3 transition active:scale-[0.99] cursor-pointer"
+        >
+          <GraduationCap className="h-4 w-4 stroke-[2.5]" />
+          <span>{t('Learn now!')}</span>
+        </button>
+      </div>
+
       {/* Action buttons: + Chapter | + Position */}
       <div className="px-3 py-2.5 grid grid-cols-2 gap-2 border-b border-fg/[0.06]">
         <button
@@ -233,17 +245,6 @@ export default function StudyChaptersSidebar({
         )}
       </div>
 
-      {/* Bottom CTA: "Learn this study" button */}
-      <div className="p-3 border-t border-fg/[0.08] bg-canvas/90">
-        <button
-          type="button"
-          onClick={() => onStartTraining()}
-          className="w-full flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-win hover:bg-win text-on-ink font-extrabold text-xs py-2.5 px-3 transition active:scale-[0.99] cursor-pointer"
-        >
-          <GraduationCap className="h-4 w-4 stroke-[2.5]" />
-          <span>{t('Learn this study')}</span>
-        </button>
-      </div>
     </aside>
   );
 }

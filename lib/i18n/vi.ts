@@ -1997,6 +1997,7 @@ export const vi: Record<string, string> = {
   "Remove bookmark": "Xoá đánh dấu",
   "No variations yet": "Chưa có biến nào",
   "Learn this study": "Học lý thuyết",
+  "Learn now!": "Học ngay!",
   "After {move}": "Sau {move}",
   "Chapter {n}": "Chương {n}",
   "Position after {n} half-moves": "Thế cờ sau {n} nửa nước",
