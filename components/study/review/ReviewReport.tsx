@@ -104,7 +104,7 @@ export default function ReviewReport({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-3 pr-2 sm:p-3.5">
+      <div className="flex flex-1 flex-col justify-between gap-2.5 overflow-y-auto p-3 pr-2 sm:p-3.5">
         {/* 1. 5-axis You vs Opponent Radar (Ảnh 3) */}
         <div className="rounded-xl border border-line bg-raised p-2.5">
           <svg viewBox="0 0 250 164" className="mx-auto w-full max-w-[215px]" role="img" aria-label={t('Performance radar')}>

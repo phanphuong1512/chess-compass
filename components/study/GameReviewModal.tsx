@@ -527,7 +527,7 @@ export default function GameReviewModal({
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
             {/* Left column: Player bar + EvalBar + Board + Player bar */}
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-3 sm:p-5">
-              <div className="flex w-full max-w-[540px] flex-col gap-2">
+              <div className="flex w-full max-w-[min(82%,720px)] flex-col gap-2">
                 {/* Top player (aligned with ChessBoard left edge) */}
                 <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] text-xs sm:pl-[calc(2rem+0.625rem)]">
                   <div className="flex min-w-0 items-center gap-2">
