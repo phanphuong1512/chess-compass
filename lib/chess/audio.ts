@@ -87,16 +87,72 @@ function play(knocks: Array<[number, Knock]>): void {
   }
 }
 
+const SOUND_URLS: Record<'move' | 'capture' | 'error', string> = {
+  move: 'https://lichess1.org/assets/sound/standard/Move.mp3',
+  capture: 'https://lichess1.org/assets/sound/standard/Capture.mp3',
+  error: 'https://lichess1.org/assets/sound/standard/Error.mp3',
+};
+
+const decodedBuffers = new Map<string, AudioBuffer>();
+const pendingLoads = new Map<string, Promise<void>>();
+
+function loadSample(ctx: AudioContext, key: 'move' | 'capture' | 'error'): void {
+  if (decodedBuffers.has(key) || pendingLoads.has(key) || typeof fetch === 'undefined') return;
+  const p = fetch(SOUND_URLS[key])
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((buf) => (buf ? ctx.decodeAudioData(buf) : null))
+    .then((decoded) => {
+      if (decoded) decodedBuffers.set(key, decoded);
+    })
+    .catch(() => {})
+    .finally(() => {
+      pendingLoads.delete(key);
+    });
+  pendingLoads.set(key, p);
+}
+
+function playSampleOrFallback(
+  key: 'move' | 'capture' | 'error',
+  fallback: Array<[number, Knock]>,
+  volume = 0.75
+): void {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') void ctx.resume();
+    // Preload all standard samples on first interaction
+    loadSample(ctx, 'move');
+    loadSample(ctx, 'capture');
+    loadSample(ctx, 'error');
+
+    const buf = decodedBuffers.get(key);
+    if (buf) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.value = volume;
+      src.connect(g);
+      g.connect(ctx.destination);
+      src.start();
+      return;
+    }
+    const now = ctx.currentTime + 0.005;
+    for (const [offset, k] of fallback) knock(ctx, now + offset, k);
+  } catch {
+    // Audio is a nicety; never let it break a move.
+  }
+}
+
 /** A piece placed on an empty square. */
 export function playMoveSound(): void {
-  play([[0, { click: 1500, body: 200, gain: 0.8, decay: 0.05 }]]);
+  playSampleOrFallback('move', [[0, { click: 900, body: 140, gain: 0.45, decay: 0.04 }]]);
 }
 
 /** A piece taking another: a brighter, double knock. */
 export function playCaptureSound(): void {
-  play([
-    [0, { click: 2300, body: 260, gain: 0.75, decay: 0.035 }],
-    [0.04, { click: 1300, body: 180, gain: 0.95, decay: 0.06 }],
+  playSampleOrFallback('capture', [
+    [0, { click: 1400, body: 180, gain: 0.45, decay: 0.03 }],
+    [0.04, { click: 900, body: 140, gain: 0.55, decay: 0.05 }],
   ]);
 }
 
@@ -107,7 +163,7 @@ export function playCheckSound(): void {
 
 /** A dull, low thud for a move the board refused. */
 export function playErrorSound(): void {
-  play([[0, { click: 600, body: 110, gain: 0.5, decay: 0.08 }]]);
+  playSampleOrFallback('error', [[0, { click: 450, body: 95, gain: 0.35, decay: 0.07 }]], 0.55);
 }
 
 /** Counts pieces in the board part of a FEN. */
