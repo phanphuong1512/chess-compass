@@ -1760,10 +1760,10 @@ function RecentGameRow({
   const blackScore = game.result === '0-1' ? '1' : game.result === '1-0' ? '0' : '½';
   const outcomeBadge =
     outcome === 'win'
-      ? { label: '+', cls: 'bg-win/15 text-win' }
+      ? { label: '+', cls: 'bg-win text-canvas shadow-[0_2.5px_0_#3E611E]' }
       : outcome === 'loss'
-      ? { label: '−', cls: 'bg-loss/15 text-loss' }
-      : { label: '=', cls: 'bg-fg/10 text-fg-2' };
+      ? { label: '−', cls: 'bg-loss text-canvas shadow-[0_2.5px_0_#661311]' }
+      : { label: '=', cls: 'bg-fg-3 text-canvas shadow-[0_2.5px_0_#334155]' };
 
   return (
     <button

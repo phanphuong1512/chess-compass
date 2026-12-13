@@ -821,7 +821,13 @@ export default function GamesDashboard({
                       <div>{sideScore(game.result, 'black') ?? '–'}</div>
                     </div>
                     <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${isWin ? 'bg-win text-canvas' : isDraw ? 'bg-draw text-canvas' : 'bg-loss text-canvas'}`}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                        isWin
+                          ? 'bg-win text-canvas shadow-[0_2.5px_0_#3E611E]'
+                          : isDraw
+                          ? 'bg-draw text-canvas shadow-[0_2.5px_0_#334155]'
+                          : 'bg-loss text-canvas shadow-[0_2.5px_0_#661311]'
+                      }`}
                       role="img"
                       aria-label={isWin ? t('Win') : isDraw ? t('Draw') : t('Loss')}
                       title={isWin ? t('Win') : isDraw ? t('Draw') : t('Loss')}
