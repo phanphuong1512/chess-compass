@@ -1704,9 +1704,14 @@ function RecentGameRow({
       ? 'bg-fg-3'
       : 'bg-line-strong';
 
-  const opponent = isWhiteUser && !isBlackUser ? game.black : isBlackUser && !isWhiteUser ? game.white : null;
-  const opponentRating =
-    isWhiteUser && !isBlackUser ? game.blackRating : isBlackUser && !isWhiteUser ? game.whiteRating : undefined;
+  const whiteScore = game.result === '1-0' ? '1' : game.result === '0-1' ? '0' : '½';
+  const blackScore = game.result === '0-1' ? '1' : game.result === '1-0' ? '0' : '½';
+  const outcomeBadge =
+    outcome === 'win'
+      ? { label: '+', cls: 'bg-win/15 text-win' }
+      : outcome === 'loss'
+      ? { label: '−', cls: 'bg-loss/15 text-loss' }
+      : { label: '=', cls: 'bg-fg/10 text-fg-2' };
 
   return (
     <button
@@ -1714,32 +1719,54 @@ function RecentGameRow({
       onClick={onOpenGames}
       className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-sunken/70"
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden="true" className={`h-7 w-1 shrink-0 rounded-full ${barClass}`} />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-fg">
-            {opponent ? (
-              <>
-                {t('vs')} {opponent}
-                {opponentRating ? (
-                  <span className="ml-1.5 text-xs font-normal tabular-nums text-fg-3">
-                    ({opponentRating})
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              `${game.white} — ${game.black}`
-            )}
-          </p>
-          <p className="truncate text-xs text-fg-2">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span aria-hidden="true" className={`h-8 w-1 shrink-0 rounded-full ${barClass}`} />
+
+        {/* Players (White top, Black bottom, matching Games page) */}
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex items-center gap-1.5 truncate text-xs">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong bg-white" aria-hidden="true" />
+            <span className={`truncate ${isWhiteUser ? 'font-semibold text-fg' : 'text-fg-2'}`}>
+              {game.white}
+            </span>
+            {game.whiteRating ? (
+              <span className="shrink-0 tabular-nums text-fg-3">{game.whiteRating}</span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-1.5 truncate text-xs">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong bg-zinc-900" aria-hidden="true" />
+            <span className={`truncate ${isBlackUser ? 'font-semibold text-fg' : 'text-fg-2'}`}>
+              {game.black}
+            </span>
+            {game.blackRating ? (
+              <span className="shrink-0 tabular-nums text-fg-3">{game.blackRating}</span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Opening & Platform / TimeControl (hidden on very narrow screens) */}
+        <div className="hidden min-w-0 flex-1 sm:block">
+          <p className="truncate text-xs font-medium text-fg-2">
             {game.opening || t('Opening')}
+          </p>
+          <p className="truncate text-[11px] text-fg-3">
+            {game.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
             {game.timeControl ? ` · ${game.timeControl}` : ''}
+            {game.date ? ` · ${game.date.slice(0, 10)}` : ''}
           </p>
         </div>
       </div>
+
+      {/* Stacked Score + Outcome badge */}
       <div className="flex shrink-0 items-center gap-2.5">
-        <span className="rounded-md bg-sunken px-2 py-0.5 text-xs font-semibold tabular-nums text-fg">
-          {game.result}
+        <div className="flex flex-col items-center text-[11px] font-bold leading-tight tabular-nums text-fg-2">
+          <span>{whiteScore}</span>
+          <span>{blackScore}</span>
+        </div>
+        <span
+          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${outcomeBadge.cls}`}
+        >
+          {outcomeBadge.label}
         </span>
         <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
       </div>
