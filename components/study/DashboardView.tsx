@@ -169,6 +169,7 @@ export default function DashboardView({
   const [ratingTc, setRatingTc] = useState<'blitz' | 'rapid'>('rapid');
   const [hoverRatingIdx, setHoverRatingIdx] = useState<number | null>(null);
   const [liveRatingMap, setLiveRatingMap] = useState<Record<string, number>>({});
+  const [liveHistoryMap, setLiveHistoryMap] = useState<Record<string, Array<{ date: string; rating: number }>>>({});
   const [dailyPuzzleElo, setDailyPuzzleElo] = useState<number | null>(null);
 
   useEffect(() => {
@@ -529,15 +530,26 @@ export default function DashboardView({
 
     const primaryAccount = chosenAcc;
     const bestTc: TimeClass = ratingTc;
-    const points = ratingSeries(chosenGames, bestTc);
+    const syncedPoints = ratingSeries(chosenGames, bestTc);
     const liveKey = chosenKey ? `${chosenKey}:${bestTc}` : '';
+    const liveHist = liveKey ? liveHistoryMap[liveKey] ?? [] : [];
+    const rawPoints = syncedPoints.length >= 2 ? syncedPoints : liveHist.length >= 2 ? liveHist : syncedPoints;
     const currentRating =
-      points.length > 0
-        ? points[points.length - 1].rating
+      rawPoints.length > 0
+        ? rawPoints[rawPoints.length - 1].rating
         : liveKey && liveRatingMap[liveKey]
         ? liveRatingMap[liveKey]
         : null;
-    const ratingDelta = points.length >= 2 ? points[points.length - 1].rating - points[0].rating : 0;
+    const points =
+      rawPoints.length >= 2
+        ? rawPoints
+        : currentRating !== null
+        ? [
+            { date: '—', rating: currentRating },
+            { date: t('Today'), rating: currentRating },
+          ]
+        : [];
+    const ratingDelta = rawPoints.length >= 2 ? rawPoints[rawPoints.length - 1].rating - rawPoints[0].rating : 0;
 
     let sparkPath = '';
     let areaPath = '';
@@ -572,18 +584,23 @@ export default function DashboardView({
       areaPath,
       sparkCoords,
     };
-  }, [allGames, connectedAccounts, ratingAccountIdx, ratingTc, liveRatingMap, now]);
+  }, [allGames, connectedAccounts, ratingAccountIdx, ratingTc, liveRatingMap, liveHistoryMap, now, t]);
 
-  // Pre-fetch live Blitz & Rapid ratings with 10-min sessionStorage cache so tab switches make 0 extra requests.
+  // Pre-fetch live Blitz & Rapid ratings + Lichess rating history with 10-min sessionStorage cache.
   useEffect(() => {
     if (connectedAccounts.length === 0) return;
-    const cacheKey = `cc_dash_live_ratings:${connectedAccounts.map((a) => `${a.platform}:${a.username}`).join(',')}`;
+    const cacheKey = `cc_dash_live_ratings_v2:${connectedAccounts.map((a) => `${a.platform}:${a.username}`).join(',')}`;
     try {
       const raw = sessionStorage.getItem(cacheKey);
       if (raw) {
-        const parsed = JSON.parse(raw) as { at?: number; data?: Record<string, number> };
+        const parsed = JSON.parse(raw) as {
+          at?: number;
+          data?: Record<string, number>;
+          history?: Record<string, Array<{ date: string; rating: number }>>;
+        };
         if (parsed.at && parsed.data && Date.now() - parsed.at < 10 * 60_000) {
           setLiveRatingMap(parsed.data);
+          if (parsed.history) setLiveHistoryMap(parsed.history);
           return;
         }
       }
@@ -591,15 +608,32 @@ export default function DashboardView({
     let alive = true;
     (async () => {
       const next: Record<string, number> = {};
+      const nextHist: Record<string, Array<{ date: string; rating: number }>> = {};
       for (const acc of connectedAccounts.slice(0, 4)) {
         const prefix = `${acc.platform}:${acc.username.toLowerCase()}`;
         try {
           if (acc.platform === 'lichess') {
-            const r = await fetch(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}`);
-            if (!r.ok) continue;
-            const data = (await r.json()) as { perfs?: Record<string, { rating?: number }> };
-            if (data.perfs?.blitz?.rating) next[`${prefix}:blitz`] = data.perfs.blitz.rating;
-            if (data.perfs?.rapid?.rating) next[`${prefix}:rapid`] = data.perfs.rapid.rating;
+            const [r, hr] = await Promise.all([
+              fetch(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}`),
+              fetch(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}/rating-history`),
+            ]);
+            if (r.ok) {
+              const data = (await r.json()) as { perfs?: Record<string, { rating?: number }> };
+              if (data.perfs?.blitz?.rating) next[`${prefix}:blitz`] = data.perfs.blitz.rating;
+              if (data.perfs?.rapid?.rating) next[`${prefix}:rapid`] = data.perfs.rapid.rating;
+            }
+            if (hr.ok) {
+              const histData = (await hr.json()) as Array<{ name?: string; points?: Array<[number, number, number, number]> }>;
+              for (const entry of histData) {
+                const key = entry.name === 'Blitz' ? `${prefix}:blitz` : entry.name === 'Rapid' ? `${prefix}:rapid` : null;
+                if (key && Array.isArray(entry.points) && entry.points.length > 0) {
+                  nextHist[key] = entry.points.slice(-30).map(([y, m, d, rating]) => ({
+                    date: `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+                    rating,
+                  }));
+                }
+              }
+            }
           } else {
             const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(acc.username.toLowerCase())}/stats`);
             if (!r.ok) continue;
@@ -609,10 +643,11 @@ export default function DashboardView({
           }
         } catch {}
       }
-      if (alive && Object.keys(next).length > 0) {
+      if (alive && (Object.keys(next).length > 0 || Object.keys(nextHist).length > 0)) {
         setLiveRatingMap((prev) => ({ ...prev, ...next }));
+        setLiveHistoryMap((prev) => ({ ...prev, ...nextHist }));
         try {
-          sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: next }));
+          sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: next, history: nextHist }));
         } catch {}
       }
     })();
