@@ -147,16 +147,26 @@ export default function ChessBoard({
   useIsoLayoutEffect(() => {
     const el = outerRef.current;
     if (!el) return;
-    const clampViewport = (width: number) => {
-      if (fitViewport === undefined) return width;
-      const top = el.getBoundingClientRect().top;
-      return Math.min(width, Math.max(0, window.innerHeight - top - fitViewport));
+    const clampViewport = (width: number, boundsEl?: HTMLElement | null) => {
+      let next = width;
+      if (fitViewport !== undefined) {
+        const top = el.getBoundingClientRect().top;
+        next = Math.min(next, Math.max(0, window.innerHeight - top - fitViewport));
+      }
+      if (boundsEl) {
+        const elTop = el.getBoundingClientRect().top;
+        const bRect = boundsEl.getBoundingClientRect();
+        const usedAbove = Math.max(0, elTop - bRect.top);
+        const maxH = Math.max(120, bRect.height - usedAbove - 52);
+        next = Math.min(next, maxH);
+      }
+      return next;
     };
     const measure = () => {
-      const available = clampViewport(el.clientWidth);
-      const boundsEl = boundsRef?.current;
+      const boundsEl = boundsRef?.current ?? null;
+      const available = clampViewport(el.clientWidth, boundsEl);
       const boundsAvailable = boundsEl
-        ? clampViewport(Math.max(0, boundsEl.clientWidth - boundsInset))
+        ? clampViewport(Math.max(0, boundsEl.clientWidth - boundsInset), boundsEl)
         : null;
       const dpr = window.devicePixelRatio || 1;
       setRoom((prev) =>
