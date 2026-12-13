@@ -3,6 +3,7 @@
 import React from 'react';
 import { GearSix, Sun, Moon, Globe, CaretRight, Check } from '@phosphor-icons/react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Moon3DIcon, Globe3DIcon } from '@/components/icons/Tactile3DIcons';
 import { LOCALES, LOCALE_NAMES, type Locale } from '@/lib/i18n';
 import { usePopover } from './usePopover';
 
@@ -54,7 +55,7 @@ export function ThemeSwitchRow() {
   const dark = theme === 'dark';
   return (
     <button type="button" role="switch" aria-checked={dark} onClick={() => setTheme(dark ? 'light' : 'dark')} className={ROW}>
-      <Moon size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+      <Moon3DIcon className="h-5 w-5 shrink-0" />
       <span className="flex-1">{t('Dark mode')}</span>
       <span
         aria-hidden="true"
@@ -134,7 +135,7 @@ export function LanguageRow() {
         onMouseEnter={() => window.matchMedia('(min-width: 768px)').matches && setOpen(true)}
         className={`${ROW} ${open ? 'bg-fg/5' : ''}`}
       >
-        <Globe size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+        <Globe3DIcon className="h-5 w-5 shrink-0" />
         <span className="flex-1">
           <span className="mr-1.5 text-2xs font-semibold text-fg-3">{LOCALE_CODES[locale]}</span>
           {LOCALE_NAMES[locale]}

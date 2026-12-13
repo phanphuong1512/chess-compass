@@ -88,9 +88,9 @@ export default function StudySidebar({
 
   type NavLinkItem = { id: StudyNavTab; label: string; Icon: React.ElementType };
   const OPENING_ITEMS: NavLinkItem[] = [
-    { id: 'repertoire', label: tk('My Repertoire'), Icon: BookOpen },
-    { id: 'explorer', label: tk('Explorer'), Icon: Compass },
-    { id: 'library', label: tk('Library'), Icon: Books },
+    { id: 'repertoire', label: tk('My Repertoire'), Icon: Book3DIcon },
+    { id: 'explorer', label: tk('Explorer'), Icon: Coach3DIcon },
+    { id: 'library', label: tk('Library'), Icon: Library3DIcon },
   ];
   const openingsActive = activeTab === 'repertoire' || activeTab === 'explorer' || activeTab === 'library';
 
