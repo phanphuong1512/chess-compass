@@ -332,7 +332,7 @@ export default function RepertoireDetail({
                     } catch {}
                   }}
                   aria-label={t('Bot level')}
-                  className="h-full border-l border-fg/10 bg-transparent px-2 py-2.5 text-xs font-semibold tabular-nums text-fg-2 focus:outline-none"
+                  className="h-full border-l border-fg/10 bg-transparent pl-2.5 pr-3.5 py-2.5 text-xs font-semibold tabular-nums text-fg-2 focus:outline-none"
                 >
                   {[800, 1000, 1200, 1400, 1500, 1600, 1800, 2000, 2200, 2400].map((n) => (
                     <option key={n} value={n}>{n}</option>
