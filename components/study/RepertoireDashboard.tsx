@@ -180,14 +180,24 @@ export default function RepertoireDashboard({
   const gamesCount = useLiveQuery(() => db.games.count(), []) ?? 0;
   const deviationsCount = useLiveQuery(() => db.deviations.count(), []) ?? 0;
   const [scouted, setScouted] = useState(false);
-  React.useEffect(() => setScouted(loadSavedOpponents().length > 0), []);
+  const [mistakesSolved, setMistakesSolved] = useState(0);
+  React.useEffect(() => {
+    setScouted(loadSavedOpponents().length > 0);
+    try {
+      const raw = localStorage.getItem('cc_mistakes_solved');
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) setMistakesSolved(parsed.length);
+    } catch {
+      setMistakesSolved(0);
+    }
+  }, []);
   const firstLearnAt = useMemo(() => cards.filter((c) => c.reps > 0).map((c) => c.dueDate).sort((a, b) => a - b)[0], [cards]);
 
   const steps: Array<{ done: boolean; label: string; cta: string; Icon: typeof BookOpen; tint: string; action: () => void; note?: string }> = [
     { done: learnedTotal > 0, label: t('First lines'), cta: repertoires.length ? t('Learn') : t('Browse Library'), Icon: GraduationCap, tint: 'text-ink bg-ink/12', action: () => (topDueRepertoire ? onSelectRepertoire(topDueRepertoire.id) : onOpenLibrary?.()) },
     { done: Boolean(user), label: t('Your account'), cta: t('Sign in'), Icon: UserRound, tint: 'text-win bg-win/12', action: () => loginWithGoogle('/repertoire') },
     { done: gamesCount > 0, label: t('Your games'), cta: t('See my games'), Icon: Swords, tint: 'text-warn bg-warn/12', action: () => onNavigate?.('games') },
-    { done: deviationsCount > 0, label: t('Your mistakes'), cta: t('Find my mistakes'), Icon: Target, tint: 'text-loss bg-loss/12', action: () => onNavigate?.('blunder-review') },
+    { done: deviationsCount > 0 || mistakesSolved > 0, label: t('Your mistakes'), cta: t('Find my mistakes'), Icon: Target, tint: 'text-loss bg-loss/12', action: () => onNavigate?.('blunder-review') },
     { done: scouted, label: t('Scouting'), cta: t('Scout a player'), Icon: ScanSearch, tint: 'text-ink bg-ink/12', action: () => onNavigate?.('scout') },
     {
       done: cards.some((c) => c.reps > 1),
