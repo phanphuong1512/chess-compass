@@ -80,10 +80,10 @@ export default function ReviewReport({
     [review, insights, userColor]
   );
 
-  // 5-axis pentagon coordinates
-  const cx = 135;
-  const cy = 102;
-  const R = 58;
+  // Compact 5-axis pentagon coordinates so Summary fits without mini-scroll
+  const cx = 125;
+  const cy = 84;
+  const R = 46;
   const pointAt = (i: number, frac: number) => {
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
     return { x: cx + R * frac * Math.cos(angle), y: cy + R * frac * Math.sin(angle) };
@@ -104,10 +104,10 @@ export default function ReviewReport({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
+      <div className="flex-1 space-y-2.5 overflow-y-auto p-3 pr-2 sm:p-3.5">
         {/* 1. 5-axis You vs Opponent Radar (Ảnh 3) */}
-        <div className="rounded-xl border border-line bg-raised p-3.5">
-          <svg viewBox="0 0 270 198" className="mx-auto w-full max-w-[265px]" role="img" aria-label={t('Performance radar')}>
+        <div className="rounded-xl border border-line bg-raised p-2.5">
+          <svg viewBox="0 0 250 164" className="mx-auto w-full max-w-[215px]" role="img" aria-label={t('Performance radar')}>
             {[0.33, 0.66, 1].map((frac) => (
               <polygon
                 key={frac}
@@ -181,8 +181,8 @@ export default function ReviewReport({
         </div>
 
         {/* 3. Platform & Time control bar + Players & Precision (Ảnh 3 & 4) */}
-        <div className="rounded-xl border border-line bg-raised p-3.5 space-y-3">
-          <div className="flex items-center justify-between border-b border-line pb-2 text-xs text-fg-2">
+        <div className="rounded-xl border border-line bg-raised p-3 space-y-2">
+          <div className="flex items-center justify-between border-b border-line pb-1.5 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <PlatformLogo platform={game.platform} size={14} />
               {platformName}
@@ -255,8 +255,8 @@ export default function ReviewReport({
             })}
           </div>
 
-          {/* 5. Phase performance using move classification badges (Ảnh 4 with Best/Great/Good icons instead of A/B/C) */}
-          <div className="space-y-2 border-t border-line pt-3">
+          {/* 5. Phase performance using move classification badges */}
+          <div className="space-y-1.5 border-t border-line pt-2">
             {[
               { label: t('Performance'), w: whiteOverall, b: blackOverall, strong: true },
               {
@@ -291,8 +291,8 @@ export default function ReviewReport({
         </div>
       </div>
 
-      {/* Bottom sticky Start button (Ảnh 3 & 4) */}
-      <div className="shrink-0 space-y-2 border-t border-line bg-surface p-3.5">
+      {/* Bottom sticky Start + Retry row (2 buttons side-by-side to save vertical height) */}
+      <div className={`shrink-0 border-t border-line bg-surface p-3 ${retryCount > 0 ? 'grid grid-cols-2 gap-2' : ''}`}>
         <button
           type="button"
           onClick={() => onOpenPly(1)}
@@ -305,10 +305,10 @@ export default function ReviewReport({
           <button
             type="button"
             onClick={onStartRetry}
-            className="btn-tactile flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold"
+            className="btn-tactile flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold"
           >
             <RefreshCw className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
-            <span>{t('Retry mistakes ({n})', { n: retryCount })}</span>
+            <span className="truncate">{t('Retry mistakes ({n})', { n: retryCount })}</span>
           </button>
         )}
       </div>

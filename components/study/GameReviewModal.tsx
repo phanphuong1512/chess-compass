@@ -483,53 +483,37 @@ export default function GameReviewModal({
         exit={{ opacity: 0, scale: 0.97 }}
         className="relative flex h-[95vh] max-h-[920px] w-full max-w-[1260px] flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface text-fg shadow-2xl"
       >
-        {/* Top breadcrumb header (Ảnh 1) */}
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas px-4 py-2.5 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={onClose}
-              className="cursor-pointer font-semibold text-fg-2 transition-colors hover:text-fg"
+        {/* Top-right floating utility controls (replaces full-width header to maximize vertical height) */}
+        <div className="absolute right-3 top-2.5 z-30 flex items-center gap-1">
+          {game.url && (
+            <a
+              href={game.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-1 rounded-lg border border-line bg-surface/90 px-2 py-1 text-[11px] font-semibold text-fg-2 backdrop-blur-sm transition-colors hover:border-line-strong hover:text-fg sm:inline-flex"
+              title={t('View on {platform}', { platform: platformName })}
             >
-              {t('Games')}
-            </button>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
-            <span className="truncate font-bold text-fg" translate="no">
-              {game.white} vs {game.black}
-            </span>
-            <span className="hidden shrink-0 text-fg-3 sm:inline">
-              · {game.date} · {platformName}
-            </span>
-            <span className="shrink-0 rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-fg">
-              {game.result}
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            {game.url && (
-              <a
-                href={game.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg sm:inline-flex"
-              >
-                <span>{t('View on {platform}', { platform: platformName })}</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => setSound((s) => !s)}
-              className={iconButton}
-              title={sound ? t('Mute sounds') : t('Turn sounds on')}
-            >
-              {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            </button>
-            <button type="button" onClick={onClose} className={iconButton} title={t('Close Review')}>
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </header>
+              <span>{platformName}</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setSound((s) => !s)}
+            className={`${iconButton} bg-surface/90 backdrop-blur-sm`}
+            title={sound ? t('Mute sounds') : t('Turn sounds on')}
+          >
+            {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${iconButton} bg-surface/90 backdrop-blur-sm`}
+            title={t('Close Review')}
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
         {/* Main 2-column split (Board always on left, Review/Summary/Moves on right) */}
         {review && view === 'retry' && mistakes.length > 0 ? (
@@ -649,7 +633,7 @@ export default function GameReviewModal({
               {!review ? (
                 /* PRE-ANALYSIS STATE (Ảnh 1 + 7/8) */
                 <>
-                  <div className="relative shrink-0 space-y-2 border-b border-line bg-surface p-3.5">
+                  <div className="relative shrink-0 space-y-2 border-b border-line bg-surface p-3.5 pr-28 sm:pr-36">
                     <button
                       type="button"
                       disabled={loading}
@@ -781,7 +765,7 @@ export default function GameReviewModal({
               ) : (
                 /* POST-ANALYSIS MOVES (Ảnh 2 + 5) */
                 <>
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3.5 py-2">
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3.5 py-2 pr-28 sm:pr-36">
                     <button
                       type="button"
                       onClick={() => setView('report')}
