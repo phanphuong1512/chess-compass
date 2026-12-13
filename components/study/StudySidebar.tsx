@@ -391,7 +391,7 @@ export default function StudySidebar({
               aria-haspopup="menu"
               aria-label={t('Account menu')}
               onClick={() => setUserMenuOpen((prev) => !prev)}
-              className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-colors duration-150 ${
+              className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left shadow-[0_3px_0_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)] transition-colors duration-150 ${
                 userMenuOpen ? 'border-ink bg-rail-active' : 'border-rail-fg/15 bg-rail-hover/50 hover:border-ink/60 hover:bg-rail-hover'
               }`}
             >
