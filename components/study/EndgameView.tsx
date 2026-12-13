@@ -638,7 +638,7 @@ function PositionScreen({
         </div>
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="rounded-xl border border-line bg-surface p-3 sm:p-4 lg:col-span-7">
+          <div className="lg:col-span-7">
             <div className="mx-auto max-w-[520px]">
               <ChessBoard
                 fitViewport={44}
