@@ -62,8 +62,19 @@ export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavi
             <TreeStructure size={14} aria-hidden="true" />
             {t('Lines')}
           </span>
-          <span className={`tabular-nums font-semibold ${full ? 'text-loss' : 'text-rail-fg'}`}>
-            {lines ? (limit === null ? `${fmt(lines.used)} / ∞` : `${fmt(lines.used)} / ${fmt(limit)}`) : '—'}
+          <span className={`inline-flex items-center tabular-nums font-semibold ${full ? 'text-loss' : 'text-rail-fg'}`}>
+            {lines ? (
+              limit === null ? (
+                <>
+                  <span>{fmt(lines.used)} /</span>
+                  <span className="ml-1 text-base leading-none">∞</span>
+                </>
+              ) : (
+                `${fmt(lines.used)} / ${fmt(limit)}`
+              )
+            ) : (
+              '—'
+            )}
           </span>
         </div>
         <div
