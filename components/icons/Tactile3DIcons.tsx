@@ -248,6 +248,61 @@ export function Premium3DIcon({ className = 'h-5 w-5' }: IconProps) {
   );
 }
 
+export function Moon3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <path d="M25.5 22.5C20.5 22.5 16.5 18.5 16.5 13.5C16.5 10.6 17.8 8 19.9 6.3C13.6 6.8 8.5 12.1 8.5 18.5C8.5 25.4 14.1 31 21 31C25.9 31 30.1 28.1 32 23.9C30 24.7 27.8 22.5 25.5 22.5Z" fill="#b45309" transform="translate(0, 1.4)" />
+      <path d="M25.5 22.5C20.5 22.5 16.5 18.5 16.5 13.5C16.5 10.6 17.8 8 19.9 6.3C13.6 6.8 8.5 12.1 8.5 18.5C8.5 25.4 14.1 31 21 31C25.9 31 30.1 28.1 32 23.9C30 24.7 27.8 22.5 25.5 22.5Z" fill="#fbbf24" />
+    </svg>
+  );
+}
+
+export function Globe3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <circle cx="18" cy="18" r="12" fill="#0369a1" transform="translate(0, 1.4)" />
+      <circle cx="18" cy="18" r="12" fill="#38bdf8" />
+      <ellipse cx="18" cy="18" rx="5.5" ry="12" stroke="#e0f2fe" strokeWidth="1.8" />
+      <path d="M6.5 18H29.5M8.5 12.5H27.5M8.5 23.5H27.5" stroke="#e0f2fe" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+export function Chat3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <path d="M6 10C6 7.8 7.8 6 10 6H26C28.2 6 30 7.8 30 10V22C30 24.2 28.2 26 26 26H15L9 31V26H10C7.8 26 6 24.2 6 22V10Z" fill="#15803d" transform="translate(0, 1.4)" />
+      <path d="M6 10C6 7.8 7.8 6 10 6H26C28.2 6 30 7.8 30 10V22C30 24.2 28.2 26 26 26H15L9 31V26H10C7.8 26 6 24.2 6 22V10Z" fill="#4ade80" />
+      <circle cx="13" cy="16" r="1.8" fill="#ffffff" />
+      <circle cx="18" cy="16" r="1.8" fill="#ffffff" />
+      <circle cx="23" cy="16" r="1.8" fill="#ffffff" />
+    </svg>
+  );
+}
+
+export function Logout3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="7" width="14" height="22" rx="4" fill="#991b1b" transform="translate(0, 1.4)" />
+      <rect x="6" y="7" width="14" height="22" rx="4" fill="#ef4444" />
+      <path d="M16 18H29M29 18L24.5 13.5M29 18L24.5 22.5" stroke="#fca5a5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function Library3DIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="7" width="7" height="22" rx="2" fill="#0369a1" transform="translate(0, 1.4)" />
+      <rect x="6" y="7" width="7" height="22" rx="2" fill="#38bdf8" />
+      <rect x="14.5" y="9" width="7" height="20" rx="2" fill="#15803d" transform="translate(0, 1.4)" />
+      <rect x="14.5" y="9" width="7" height="20" rx="2" fill="#4ade80" />
+      <rect x="23" y="6" width="7" height="23" rx="2" fill="#b45309" transform="translate(0, 1.4)" />
+      <rect x="23" y="6" width="7" height="23" rx="2" fill="#fbbf24" />
+    </svg>
+  );
+}
+
 export function LeaguePiece3DIcon({
   tier,
   className = 'h-6 w-6',

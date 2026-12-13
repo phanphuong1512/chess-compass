@@ -19,6 +19,10 @@ import {
   Profile3DIcon,
   Settings3DIcon,
   Premium3DIcon,
+  Chat3DIcon,
+  Logout3DIcon,
+  Library3DIcon,
+  Coach3DIcon,
 } from '@/components/icons/Tactile3DIcons';
 import {
   Compass,
@@ -385,7 +389,7 @@ export default function StudySidebar({
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
                 >
-                  <ChatCircleText size={17} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  <Chat3DIcon className="h-5 w-5 shrink-0" />
                   {t('Feedback')}
                 </button>
                 <div className="my-1 border-t border-line" />
@@ -395,7 +399,7 @@ export default function StudySidebar({
                   onClick={logout}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-loss transition-colors hover:bg-loss/10"
                 >
-                  <SignOut size={17} aria-hidden="true" />
+                  <Logout3DIcon className="h-5 w-5 shrink-0" />
                   {t('Sign out')}
                 </button>
               </div>
