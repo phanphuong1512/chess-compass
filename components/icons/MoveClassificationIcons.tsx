@@ -150,7 +150,11 @@ export function BookIcon({ size = 20, className = '' }: IconProps) {
       <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
       {/* Book pages */}
       <path
-        d="M6.8 8C8.2 7.2 10.4 7.2 12 8.3C13.6 7.2 15.8 7.2 17.2 8V16C15.8 15.2 13.6 15.2 12 16.3C10.4 15.2 8.2 15.2 6.8 16V8Z"
+        d="M6.8 8C8.3 7.2 10.1 7.2 11.4 8.1V16.1C10.1 15.2 8.3 15.2 6.8 16V8Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M12.6 8.1C13.9 7.2 15.7 7.2 17.2 8V16C15.7 15.2 13.9 15.2 12.6 16.1V8.1Z"
         fill="#FFFFFF"
       />
       <line x1="12" y1="8.3" x2="12" y2="16.3" stroke="#FFFFFF" strokeWidth="1.4" />

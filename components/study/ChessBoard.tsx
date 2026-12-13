@@ -601,15 +601,27 @@ export default function ChessBoard({
 
       {/* Destination square classification badge glyph */}
       {badgePosition && classificationBadge && (
-        <div
-          className="pointer-events-none absolute z-30 flex items-start justify-end"
-          style={{
-            left: badgePosition.left,
-            top: badgePosition.top,
-            width: badgePosition.width,
-            height: badgePosition.height,
-          }}
-        >
+        <>
+          <div
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: badgePosition.left,
+              top: badgePosition.top,
+              width: badgePosition.width,
+              height: badgePosition.height,
+              backgroundColor: classificationBadge.color,
+              opacity: 0.36,
+            }}
+          />
+          <div
+            className="pointer-events-none absolute z-30 flex items-start justify-end"
+            style={{
+              left: badgePosition.left,
+              top: badgePosition.top,
+              width: badgePosition.width,
+              height: badgePosition.height,
+            }}
+          >
           {(() => {
             const g = (classificationBadge.classification ?? classificationBadge.glyph ?? '').toLowerCase();
             const known =
@@ -629,7 +641,7 @@ export default function ChessBoard({
             if (known) {
               return (
                 <div
-                  className="rounded-full shadow-[0_2px_0_rgba(0,0,0,0.45)]"
+                  className="rounded-full shadow-[0_2.5px_0_rgba(0,0,0,0.45)]"
                   style={{ transform: 'translate(35%, -35%)' }}
                 >
                   <ClassificationIcon
@@ -649,6 +661,7 @@ export default function ChessBoard({
             );
           })()}
         </div>
+        </>
       )}
 
       {/* Badges on the kings once the game is over: crown, #, flag, clock or ½ */}
