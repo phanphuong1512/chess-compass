@@ -2160,7 +2160,10 @@ export default function StudyWorkspace() {
               />
             ) : viewMode === 'board' && activeRepertoire ? (
               <div className="min-h-full lg:h-full flex flex-col lg:flex-row lg:overflow-hidden bg-canvas">
-                {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn this study" CTA */}
+                {/* Left + Center column: [Chapters | Board] stacked above Bottom Dock */}
+                <div className="flex-1 flex flex-col min-w-0 min-h-0 lg:h-full lg:overflow-hidden">
+                <div className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden">
+                {/* Pane 1 (Left): Collapsible Chapters Sidebar + "Learn now!" CTA */}
                 {!isMobile && chaptersOpen && (
                   <div className="relative hidden lg:block shrink-0 h-full" style={{ width: panelSizes.left }}>
                     <PanelResizer axis="x" edge="right" label={t('Resize the chapters panel')} {...resizerFor('left', 1)} />
@@ -2428,7 +2431,10 @@ export default function StudyWorkspace() {
                     </div>
                   </div>
 
-                  {/* Center-Bottom Docked Reading | Graph + Next line to prepare */}
+                </div>
+                </div>
+
+                  {/* Center-Bottom Docked Reading | Graph + Next line to prepare (spans Left + Center) */}
                   {!isMobile && (
                   <div className="relative hidden md:block">
                     {bottomDockOpen && <PanelResizer axis="y" edge="top" label={t('Resize the bottom panel')} {...resizerFor('dock', -1)} />}

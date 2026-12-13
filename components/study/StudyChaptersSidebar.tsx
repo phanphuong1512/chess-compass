@@ -123,7 +123,7 @@ export default function StudyChaptersSidebar({
   return (
     <aside className="flex flex-col h-full bg-surface border-r border-fg/[0.08] select-none">
       {/* Header: Repertoire Name + Count + Collapse */}
-      <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-fg/[0.06]">
+      <div className="px-3.5 pt-3.5 pb-1 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-sm font-extrabold text-fg truncate">
             {repertoire.name}
@@ -146,7 +146,7 @@ export default function StudyChaptersSidebar({
       </div>
 
       {/* Primary CTA: "Learn now!" right under repertoire title */}
-      <div className="px-3 pt-2.5">
+      <div className="px-3 pt-2 pb-2.5 border-b border-fg/[0.06]">
         <button
           type="button"
           onClick={() => onStartTraining()}
