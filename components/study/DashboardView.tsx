@@ -530,9 +530,14 @@ export default function DashboardView({
 
     const primaryAccount = chosenAcc;
     const bestTc: TimeClass = ratingTc;
-    const syncedPoints = ratingSeries(chosenGames, bestTc);
+    const sixMonthsAgo = now - 180 * 86_400_000;
+    const syncedPoints = ratingSeries(chosenGames, bestTc).filter(
+      (p) => new Date(p.date).getTime() >= sixMonthsAgo
+    );
     const liveKey = chosenKey ? `${chosenKey}:${bestTc}` : '';
-    const liveHist = liveKey ? liveHistoryMap[liveKey] ?? [] : [];
+    const liveHist = (liveKey ? liveHistoryMap[liveKey] ?? [] : []).filter(
+      (p) => new Date(p.date).getTime() >= sixMonthsAgo
+    );
     const rawPoints = syncedPoints.length >= 2 ? syncedPoints : liveHist.length >= 2 ? liveHist : syncedPoints;
     const currentRating =
       rawPoints.length > 0
@@ -627,10 +632,20 @@ export default function DashboardView({
               for (const entry of histData) {
                 const key = entry.name === 'Blitz' ? `${prefix}:blitz` : entry.name === 'Rapid' ? `${prefix}:rapid` : null;
                 if (key && Array.isArray(entry.points) && entry.points.length > 0) {
-                  nextHist[key] = entry.points.slice(-30).map(([y, m, d, rating]) => ({
+                  const cutoff = Date.now() - 180 * 86_400_000;
+                  const recent = entry.points
+                    .map(([y, m, d, rating]) => ({
+                      ts: Date.UTC(y, m, d),
+                      date: `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+                      rating,
+                    }))
+                    .filter((p) => p.ts >= cutoff);
+                  const chosen = recent.length >= 2 ? recent : entry.points.slice(-30).map(([y, m, d, rating]) => ({
+                    ts: Date.UTC(y, m, d),
                     date: `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
                     rating,
                   }));
+                  nextHist[key] = chosen.map(({ date, rating }) => ({ date, rating }));
                 }
               }
             }
