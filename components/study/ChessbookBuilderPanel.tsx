@@ -997,15 +997,15 @@ export default function ChessbookBuilderPanel({
                   <div className="min-w-0 space-y-0.5 pr-1">
                     <div className="flex items-center gap-1 min-w-0">
                       <span className="font-extrabold text-sm text-fg shrink-0">
-                        <SanMoveFigurine san={m.san} color={turnColor} size={13} />
+                        <SanMoveFigurine san={m.san} color={turnColor} size={19} />
                       </span>
                       {/* A theory move shows the book icon only, in place of the quality icon (no extra BOOK label). */}
                       {m.isBookMove ? (
                         <span className="inline-flex shrink-0" title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Named opening (ECO) move')}>
-                          <ClassificationIcon classification="book" size={13} />
+                          <ClassificationIcon classification="book" size={19} />
                         </span>
                       ) : (
-                        m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />
+                        m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={19} />
                       )}
                       {m.heuristic.badge && <HeuristicBadgePill badgeId={m.heuristic.badge} inline />}
                     </div>
@@ -1107,15 +1107,15 @@ export default function ChessbookBuilderPanel({
                           : 'text-fg'
                       }`}
                     >
-                      <SanMoveFigurine san={m.san} color={turnColor} size={13} />
+                      <SanMoveFigurine san={m.san} color={turnColor} size={19} />
                     </span>
                     {/* A theory move shows the book icon only, in place of the quality icon (no extra BOOK label). */}
                     {m.isBookMove ? (
                       <span className="inline-flex shrink-0" title={m.ecoCode ? `${m.ecoCode} ${m.openingLabel || ''}` : t('Theory move (ECO)')}>
-                        <ClassificationIcon classification="book" size={13} />
+                        <ClassificationIcon classification="book" size={19} />
                       </span>
                     ) : (
-                      m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={13} />
+                      m.heuristic.quality && <ClassificationIcon classification={m.heuristic.quality} size={19} />
                     )}
                     {m.heuristic.badge && <HeuristicBadgePill badgeId={m.heuristic.badge} inline />}
                     {m.isSavedInRepertoire && m.savedEdge && (
