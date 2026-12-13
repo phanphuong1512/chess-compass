@@ -189,7 +189,11 @@ export default function ChessBoard({
       : null;
 
   useEffect(() => {
-    if (size) groundRef.current?.redrawAll();
+    if (!size) return;
+    const raf = requestAnimationFrame(() => {
+      groundRef.current?.redrawAll();
+    });
+    return () => cancelAnimationFrame(raf);
   }, [size]);
 
   const reportedSize = resizable && chosen !== null && size ? size : null;
