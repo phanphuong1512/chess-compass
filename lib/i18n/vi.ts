@@ -3783,4 +3783,6 @@ export const vi: Record<string, string> = {
   "Weekly league standings": "Bảng xếp hạng giải đấu tuần",
   "Sign in to join the weekly league": "Đăng nhập để tham gia giải đấu tuần",
   "Earn XP from reviews to climb the leagues.": "Tích luỹ XP qua mỗi lượt ôn để thăng hạng.",
+  "Connected as {name}. Open Games to sync your rating history.": "Đã kết nối {name}. Mở mục Ván đấu để đồng bộ lịch sử hệ số.",
+  "Activity": "Hoạt động",
 };

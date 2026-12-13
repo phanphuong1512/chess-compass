@@ -267,8 +267,8 @@ export default function DashboardView({
   const currentLevel = me ? Math.max(me.level, levelFor(totalXp)) : levelFor(totalXp);
   const xpInLevel = totalXp % XP_PER_LEVEL;
 
-  // Compact 16-week heatmap for the Dashboard card (fits cleanly with weekday labels, zero scroll)
-  const heat = useMemo(() => reviewHeatmap(reviewedAt, now, 16), [reviewedAt, now]);
+  // Compact 14-week heatmap for the Dashboard card (zero horizontal or vertical scroll)
+  const heat = useMemo(() => reviewHeatmap(reviewedAt, now, 14), [reviewedAt, now]);
   const heatScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = heatScrollRef.current;
@@ -615,7 +615,7 @@ export default function DashboardView({
                   </button>
                 </div>
 
-                <div ref={heatScrollRef} className="mt-3.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div ref={heatScrollRef} className="mt-3.5 overflow-visible">
                   <div className="flex w-max gap-2.5">
                     <div
                       className="grid shrink-0 grid-rows-[1rem_repeat(7,10px)] gap-[3px] pr-1 text-[10px] leading-[10px] text-fg-3"
@@ -724,6 +724,23 @@ export default function DashboardView({
                         </div>
                       )}
                     </>
+                  ) : playerStats.primaryAccount ? (
+                    <div className="mt-4 space-y-2">
+                      <p className="font-narrow text-3xl font-bold leading-none text-fg-3">–</p>
+                      <p className="text-xs text-fg-2">
+                        {t('Connected as {name}. Open Games to sync your rating history.', {
+                          name: playerStats.primaryAccount.username,
+                        })}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('games')}
+                        className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      >
+                        <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('See my games')}
+                      </button>
+                    </div>
                   ) : (
                     <div className="mt-4 space-y-2">
                       <p className="font-narrow text-3xl font-bold leading-none text-fg-3">–</p>
@@ -743,71 +760,6 @@ export default function DashboardView({
                 </div>
               </section>
             </div>
-
-            {/* Your Chess Compass 5-metric insight card */}
-            <section className="rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-fg">{t('Your Chess Compass')}</h3>
-                <span className="text-xs text-fg-3 tabular-nums">
-                  {playerStats.gamesCount > 0 ? t('{n} games', { n: num(playerStats.gamesCount) }) : ''}
-                </span>
-              </div>
-              <div className="mt-4 space-y-3">
-                {(
-                  [
-                    {
-                      label: t('Openings'),
-                      Icon: BookOpen,
-                      value: repertoirePct,
-                      display: `${repertoirePct}%`,
-                      tone: 'bg-win',
-                    },
-                    {
-                      label: t('Tactic'),
-                      Icon: Zap,
-                      value: tacticsPct,
-                      display: `${tacticsPct}%`,
-                      tone: 'bg-ink',
-                    },
-                    {
-                      label: t('Accuracy'),
-                      Icon: Target,
-                      value: playerStats.avgAccuracy ?? 0,
-                      display: playerStats.avgAccuracy !== null ? `${playerStats.avgAccuracy}%` : '–',
-                      tone: 'bg-warn',
-                    },
-                    {
-                      label: t('Win rate'),
-                      Icon: Trophy,
-                      value: playerStats.winRate ?? 0,
-                      display: playerStats.winRate !== null ? `${playerStats.winRate}%` : '–',
-                      tone: 'bg-win',
-                    },
-                    {
-                      label: t('Consistency'),
-                      Icon: Activity,
-                      value: consistencyPct,
-                      display: `${consistencyPct}%`,
-                      tone: 'bg-warn',
-                    },
-                  ] as const
-                ).map(({ label, Icon, value, display, tone }) => (
-                  <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)_48px] items-center gap-3">
-                    <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-fg-2">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
-                      <span className="truncate">{label}</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-fg/10">
-                      <div
-                        className={`h-full rounded-full ${tone} transition-all`}
-                        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-                      />
-                    </div>
-                    <span className="text-right text-xs font-semibold tabular-nums text-fg">{display}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
           </section>
 
           {/* 3. My Repertoires preview (ChessFlare Courses section inspired) */}
@@ -1287,6 +1239,111 @@ export default function DashboardView({
                 );
               })()
             )}
+          </section>
+          {/* 6. Your Chess Compass 6-axis Hexagon Radar in right column */}
+          <section className="rounded-2xl border border-line bg-surface p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-fg">{t('Your Chess Compass')}</h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('statistics')}
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-fg-2 hover:text-fg"
+              >
+                {t('View statistics')}
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </div>
+            {(() => {
+              const reviewVolumePct = Math.min(100, heat.total);
+              const axes = [
+                { label: t('Openings'), value: repertoirePct, display: `${repertoirePct}%` },
+                { label: t('Tactic'), value: tacticsPct, display: `${tacticsPct}%` },
+                {
+                  label: t('Accuracy'),
+                  value: playerStats.avgAccuracy ?? 0,
+                  display: playerStats.avgAccuracy !== null ? `${playerStats.avgAccuracy}%` : '–',
+                },
+                {
+                  label: t('Win rate'),
+                  value: playerStats.winRate ?? 0,
+                  display: playerStats.winRate !== null ? `${playerStats.winRate}%` : '–',
+                },
+                { label: t('Consistency'), value: consistencyPct, display: `${consistencyPct}%` },
+                { label: t('Activity'), value: reviewVolumePct, display: `${reviewVolumePct}%` },
+              ];
+              const cx = 130;
+              const cy = 105;
+              const R = 64;
+              const pointAt = (i: number, frac: number) => {
+                const angle = -Math.PI / 2 + (i * Math.PI) / 3;
+                return {
+                  x: cx + R * frac * Math.cos(angle),
+                  y: cy + R * frac * Math.sin(angle),
+                };
+              };
+              const dataPoints = axes.map((a, i) => pointAt(i, Math.max(0.08, Math.min(1, a.value / 100))));
+              const polygonStr = dataPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+              return (
+                <div className="mt-2">
+                  <svg viewBox="0 0 260 210" className="mx-auto w-full max-w-[260px]" role="img" aria-label={t('Your Chess Compass')}>
+                    {[0.33, 0.66, 1].map((frac) => (
+                      <polygon
+                        key={frac}
+                        points={axes
+                          .map((_, i) => {
+                            const p = pointAt(i, frac);
+                            return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+                          })
+                          .join(' ')}
+                        fill="none"
+                        stroke="var(--line-strong)"
+                        strokeWidth="1"
+                      />
+                    ))}
+                    {axes.map((_, i) => {
+                      const p = pointAt(i, 1);
+                      return (
+                        <line
+                          key={i}
+                          x1={cx}
+                          y1={cy}
+                          x2={p.x.toFixed(1)}
+                          y2={p.y.toFixed(1)}
+                          stroke="var(--line)"
+                          strokeWidth="1"
+                        />
+                      );
+                    })}
+                    <polygon
+                      points={polygonStr}
+                      fill="var(--warn)"
+                      fillOpacity="0.22"
+                      stroke="var(--warn)"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                    />
+                    {dataPoints.map((p, i) => (
+                      <circle key={i} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="3" fill="var(--warn)" />
+                    ))}
+                    {axes.map((a, i) => {
+                      const p = pointAt(i, 1.32);
+                      return (
+                        <text
+                          key={a.label}
+                          x={p.x.toFixed(1)}
+                          y={p.y.toFixed(1)}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          className="fill-fg-2 text-[9px] font-semibold"
+                        >
+                          {a.label} ({a.display})
+                        </text>
+                      );
+                    })}
+                  </svg>
+                </div>
+              );
+            })()}
           </section>
         </aside>
       </div>
