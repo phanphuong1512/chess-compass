@@ -760,8 +760,8 @@ export const COURSE_TITLE_VI: Record<string, string> = {
   "course_vs_caro_kann": "Trắng đối đầu Caro-Kann",
   "course_open_sicilian": "Trắng đối đầu Sicilian",
   "course_vs_french": "Trắng đối đầu Phòng thủ Pháp",
-  "course_vs_scandi_alekhine_pirc": "Trắng đối đầu Scandinavian, Alekhine và Pirc",
-  "course_vs_kid_grunfeld": "Trắng đối đầu Đông Ấn Vua và Grünfeld",
+  "course_vs_scandi_alekhine_pirc": "1.e4 vs Scandi, Alekhine & Pirc",
+  "course_vs_kid_grunfeld": "Trắng đối đầu King's Indian & Grünfeld",
   "course_e4_e5_black": "1.e4 e5 cho Đen",
   "course_vs_english_reti": "Đen đối đầu English và Réti"
 };

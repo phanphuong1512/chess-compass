@@ -452,11 +452,14 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
             />
           )}
           <p className="pr-6 text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">{t(GROUP_LABEL[group])}</p>
-          <h3 className="mt-1 line-clamp-2 min-h-[2.5em] pr-2 font-narrow text-[17px] font-bold leading-tight">
+          <h3
+            className="mt-1 h-[2.5em] overflow-hidden pr-2 font-narrow text-[17px] font-bold leading-tight"
+            title={courseTitle(course, locale)}
+          >
             <button
               type="button"
               onClick={() => onOpen(course.id)}
-              className="text-left after:absolute after:inset-0 after:rounded-[9px] focus-visible:outline-none group-focus-within:underline"
+              className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-[9px] focus-visible:outline-none group-focus-within:underline"
             >
               {courseTitle(course, locale)}
             </button>
