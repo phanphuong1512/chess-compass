@@ -718,9 +718,9 @@ export default function DashboardView({
     const handleMap = new Map(
       connectedAccounts.map((a) => [`${a.platform}:${a.username.trim().toLowerCase()}`, a])
     );
-    const sixMonthsAgo = todayBucket * 86_400_000 - 180 * 86_400_000;
+    const threeMonthsAgo = todayBucket * 86_400_000 - 90 * 86_400_000;
     const recentGames = [...allGames]
-      .filter((g) => (new Date(g.date).getTime() || 0) >= sixMonthsAgo)
+      .filter((g) => (new Date(g.date).getTime() || 0) >= threeMonthsAgo)
       .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
       .slice(0, 100);
     const summaries: OpponentGameSummary[] = [];
