@@ -896,7 +896,7 @@ export default function GamesDashboard({
                             <BookOpen className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
                             <span className="truncate">{m.repertoireName}</span>
                           </p>
-                          <CursorTip title={status.title} content={status.tip} className="inline-flex max-w-full">
+                          <CursorTip title={status.title} content={status.tip} className="mt-1 mr-2.5 inline-flex max-w-full">
                             <span className="flex min-w-0 items-center gap-1.5 text-2xs">
                               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
                               <span className={`font-semibold ${tone}`}>{status.label}</span>
@@ -910,7 +910,7 @@ export default function GamesDashboard({
                       <CursorTip
                         title={t('Reviewed')}
                         content={t('The engine has reviewed this game. Accuracy: White {white}%, Black {black}%. Open it to see every move graded.', { white: reviewMeta?.whiteAccuracy ?? 0, black: reviewMeta?.blackAccuracy ?? 0 })}
-                        className="inline-flex"
+                        className="mt-1 inline-flex"
                       >
                         <span className="flex items-center gap-1 text-2xs text-fg-3">
                           <CheckCircle2 className="h-3 w-3 shrink-0 text-win" aria-hidden="true" />
@@ -933,7 +933,7 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
-                        className="flex items-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
+                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-2 text-[13px] font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                         title={t('Review ready to view instantly')}
                       >
                         <BarChart3 className="h-3.5 w-3.5 fill-canvas" />
@@ -947,7 +947,7 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(game.repertoireMatch?.deviationPly || 0);
                         }}
-                        className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
+                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-2 text-[13px] font-semibold text-fg transition-colors cursor-pointer"
                       >
                         <BarChart3 className="h-3.5 w-3.5 text-ink" />
                         <span>{t('Review Game')}</span>
@@ -960,7 +960,7 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
-                        className="flex items-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-1.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
+                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-2 text-[13px] font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>{t('Review Game')}</span>
