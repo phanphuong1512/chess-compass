@@ -28,7 +28,6 @@ import type { Translator } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth/useAuth';
 import { db } from '@/lib/db';
 import type { StudyNavTab } from '@/lib/navigation/routes';
-import { useMyProgress } from './useMyProgress';
 import { StackedBar, ColumnChart, LegendDot } from './charts';
 import { InfoTip } from './InfoTip';
 import MiniBoard from './MiniBoard';
@@ -144,8 +143,8 @@ export default function DashboardView({
 }: DashboardViewProps) {
   const { t, tp, tag, num } = useI18n();
   const { user, loginWithGoogle } = useAuth();
-  const me = useMyProgress(user?.id ?? null);
   const weeklyBoard = useWeeklyBoard(user?.id ?? null);
+  const me = weeklyBoard?.me ?? null;
 
   const reviewLogs = useLiveQuery(() => db.reviewLogs.toArray(), []) ?? [];
   const allGames = useLiveQuery(() => db.games.toArray(), []) ?? [];
@@ -532,9 +531,20 @@ export default function DashboardView({
     };
   }, [allGames, connectedAccounts, ratingAccountIdx, ratingTc, liveRatingMap, now]);
 
-  // Pre-fetch live Blitz & Rapid ratings for all connected accounts so switching never flickers.
+  // Pre-fetch live Blitz & Rapid ratings with 10-min sessionStorage cache so tab switches make 0 extra requests.
   useEffect(() => {
     if (connectedAccounts.length === 0) return;
+    const cacheKey = `cc_dash_live_ratings:${connectedAccounts.map((a) => `${a.platform}:${a.username}`).join(',')}`;
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { at?: number; data?: Record<string, number> };
+        if (parsed.at && parsed.data && Date.now() - parsed.at < 10 * 60_000) {
+          setLiveRatingMap(parsed.data);
+          return;
+        }
+      }
+    } catch {}
     let alive = true;
     (async () => {
       const next: Record<string, number> = {};
@@ -558,6 +568,9 @@ export default function DashboardView({
       }
       if (alive && Object.keys(next).length > 0) {
         setLiveRatingMap((prev) => ({ ...prev, ...next }));
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: next }));
+        } catch {}
       }
     })();
     return () => {
@@ -565,13 +578,15 @@ export default function DashboardView({
     };
   }, [connectedAccounts]);
 
+  const todayBucket = Math.floor(now / 86_400_000);
+
   // Scout 6-axis Hexagon Radar: analyzes combined games across ALL connected accounts (last 6 months, max 100 games)
   const scoutHexagon = useMemo(() => {
     if (connectedAccounts.length === 0 || allGames.length === 0) return null;
     const handleMap = new Map(
       connectedAccounts.map((a) => [`${a.platform}:${a.username.trim().toLowerCase()}`, a])
     );
-    const sixMonthsAgo = now - 180 * 86_400_000;
+    const sixMonthsAgo = todayBucket * 86_400_000 - 180 * 86_400_000;
     const recentGames = [...allGames]
       .filter((g) => (new Date(g.date).getTime() || 0) >= sixMonthsAgo)
       .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
@@ -615,7 +630,7 @@ export default function DashboardView({
       latestRating: playerStats.currentRating,
     });
     return psychologyRadar(dossier);
-  }, [allGames, connectedAccounts, playerStats.currentRating, now]);
+  }, [allGames, connectedAccounts, playerStats.currentRating, todayBucket]);
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
