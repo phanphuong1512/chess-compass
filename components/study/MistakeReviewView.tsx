@@ -342,6 +342,19 @@ export default function MistakeReviewView() {
     }
   };
 
+  useEffect(() => {
+    if (visible.length === 0) return;
+    if (solved.has(visible[safeIdx]?.id ?? '')) {
+      const firstUnsolved = visible.findIndex((m) => !solved.has(m.id));
+      if (firstUnsolved !== -1 && firstUnsolved !== safeIdx) {
+        setIndex(firstUnsolved);
+        setPhase('asking');
+      }
+    }
+    // Only jump when visible list or solved set changes on load/filter switch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible.length, classFilter, solved.size]);
+
   const clearReplayTimers = () => {
     for (const id of replayTimersRef.current) window.clearTimeout(id);
     replayTimersRef.current = [];
@@ -352,7 +365,14 @@ export default function MistakeReviewView() {
   const next = () => {
     if (visible.length === 0) return;
     clearReplayTimers();
-    const nextIdx = (safeIdx + 1) % visible.length;
+    let nextIdx = (safeIdx + 1) % visible.length;
+    for (let offset = 1; offset <= visible.length; offset++) {
+      const cand = (safeIdx + offset) % visible.length;
+      if (!solved.has(visible[cand].id)) {
+        nextIdx = cand;
+        break;
+      }
+    }
     const nextItem = visible[nextIdx];
     const INITIAL_PAUSE_MS = 1000;
     const doneTid = window.setTimeout(() => {
