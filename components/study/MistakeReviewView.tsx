@@ -2,7 +2,14 @@
 
 import { errorText, tk } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  clearMistakeScanError,
+  getMistakeScanSnapshot,
+  maybeAutoScanMistakes,
+  startMistakeBackgroundScan,
+  subscribeMistakeScan,
+} from '@/lib/chess/mistakeScanStore';
 import { Chess, type Square } from 'chess.js';
 import {
   AlertTriangle,
@@ -107,10 +114,11 @@ export default function MistakeReviewView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [evalOverrides, setEvalOverrides] = useState<Map<string, Array<PlyEval | null>>>(new Map());
-  const [scan, setScan] = useState<{ done: number; total: number } | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
-  const autoScannedSampleRef = useRef<object | null>(null);
+  const { evalOverrides, scan, scanError } = useSyncExternalStore(
+    subscribeMistakeScan,
+    getMistakeScanSnapshot,
+    getMistakeScanSnapshot
+  );
 
   const [classFilter, setClassFilter] = useState<ClassFilter>('all');
   const [index, setIndex] = useState(0);
@@ -192,8 +200,7 @@ export default function MistakeReviewView() {
         }
       }
       setSample(result);
-      setEvalOverrides(new Map());
-      setScanError(null);
+      clearMistakeScanError();
       setIndex(0);
       setPhase('asking');
     } catch (err) {
@@ -250,44 +257,28 @@ export default function MistakeReviewView() {
     [sample, evalOverrides]
   );
 
-  const runScan = useCallback(async () => {
-    if (!sample || scan || unanalysed.length === 0) return;
-    setScanError(null);
-    const plan = planEngineScan(unanalysed, SCAN_GAMES, SCAN_PLIES);
-    if (plan.fens.length === 0) return;
-    setScan({ done: 0, total: plan.fens.length });
-    try {
-      const { evaluateBatchWithStockfish } = await import('@/lib/chess/stockfish');
-      const results = await evaluateBatchWithStockfish(plan.fens, (done, total) => setScan({ done, total }));
-      setEvalOverrides((prev) => {
-        const next = new Map(prev);
-        for (const id of plan.gameIds) {
-          const game = sample.games.find((g) => g.id === id);
-          if (!game) continue;
-          const evals = evalsFromPositions(game, (fen) => results.get(fen), SCAN_PLIES).map((e, i) => {
-            if (!e) return e;
-            // The best move instead of ply i is the engine's choice in the position before it.
-            const prevFen = i === 0 ? null : game.moves[i - 1].afterFen;
-            const best = prevFen ? results.get(prevFen)?.bestMoveUci ?? null : null;
-            return best ? { ...e, best } : e;
-          });
-          next.set(id, evals);
-        }
-        return next;
-      });
-    } catch {
-      setScanError(t('The engine analysis failed. Try again in a moment.'));
-    } finally {
-      setScan(null);
-    }
-  }, [sample, scan, unanalysed, t]);
+  const runScan = useCallback(() => {
+    if (!sample) return;
+    void startMistakeBackgroundScan(
+      sample.games,
+      SCAN_GAMES,
+      SCAN_PLIES,
+      t('The engine analysis failed. Try again in a moment.')
+    );
+  }, [sample, t]);
 
   useEffect(() => {
-    if (!sample || scan || unanalysed.length === 0 || mistakes.length > 0) return;
-    if (autoScannedSampleRef.current === sample) return;
-    autoScannedSampleRef.current = sample;
-    void runScan();
-  }, [sample, scan, unanalysed.length, mistakes.length, runScan]);
+    if (!sample) return;
+    const sampleKey = `${sample.games[0]?.id ?? 'empty'}:${sample.games.length}:${size}`;
+    maybeAutoScanMistakes(
+      sampleKey,
+      sample.games,
+      mistakes.length > 0,
+      SCAN_GAMES,
+      SCAN_PLIES,
+      t('The engine analysis failed. Try again in a moment.')
+    );
+  }, [sample, size, mistakes.length, t]);
 
   const classCounts = useMemo(() => {
     const counts = new Map<ClassFilter, number>([['all', mistakes.length]]);
