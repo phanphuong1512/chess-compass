@@ -153,7 +153,7 @@ export default function ChessBoard({
         const top = el.getBoundingClientRect().top;
         next = Math.min(next, Math.max(0, window.innerHeight - top - fitViewport));
       }
-      if (boundsEl) {
+      if (boundsEl && window.innerWidth >= 1024) {
         const elTop = el.getBoundingClientRect().top;
         const bRect = boundsEl.getBoundingClientRect();
         const usedAbove = Math.max(0, elTop - bRect.top);
@@ -878,7 +878,7 @@ export default function ChessBoard({
           onPointerCancel={onResizeEnd}
           onDoubleClick={() => saveChosen(null)}
           onKeyDown={onResizeKey}
-          className="group absolute -bottom-3.5 -right-3.5 z-40 h-3.5 w-3.5 cursor-nwse-resize touch-none focus-visible:outline-offset-1"
+          className="group hidden md:block absolute -bottom-3.5 -right-3.5 z-40 h-3.5 w-3.5 cursor-nwse-resize touch-none focus-visible:outline-offset-1"
         >
           {/* Sits just outside the board's bottom-right corner, so it never covers a square at any size:
               a small corner bracket that reads as "drag this corner". */}

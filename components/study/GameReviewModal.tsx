@@ -127,7 +127,7 @@ function evalLabelOf(cp: number): string {
 const navButton =
   'p-2 rounded-lg bg-fg/5 hover:bg-fg/10 text-fg disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer';
 const iconButton =
-  'p-1.5 rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer';
+  'flex h-9 w-9 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-fg-2 hover:text-fg hover:bg-fg/10 transition-colors cursor-pointer';
 
 /**
  * Game Review workspace:
@@ -477,12 +477,12 @@ export default function GameReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-scrim p-2 backdrop-blur-md select-none sm:p-4 lg:p-5">
+    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-scrim p-0 backdrop-blur-md select-none lg:p-5">
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.97 }}
-        className="relative flex h-[95vh] max-h-[920px] w-full max-w-[1260px] flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface text-fg shadow-2xl"
+        className="relative flex h-[100dvh] max-h-none w-full max-w-[1260px] flex-col overflow-hidden rounded-none border-0 bg-surface text-fg shadow-2xl lg:h-[95vh] lg:max-h-[920px] lg:rounded-2xl lg:border lg:border-line-strong"
       >
         {/* Top-right floating utility controls (replaces full-width header to maximize vertical height) */}
         <div className="absolute right-3 top-2.5 z-30 flex items-center gap-1">
@@ -529,8 +529,8 @@ export default function GameReviewModal({
             {/* Left column: Player bar + EvalBar + Board + Player bar */}
             <div className="flex shrink-0 flex-col items-center p-2.5 sm:p-4 lg:min-h-0 lg:flex-1 lg:justify-center lg:overflow-y-auto lg:p-5">
               <div className="flex w-full max-w-full flex-col gap-2 lg:max-w-[min(82%,720px)]">
-                {/* Top player (aligned with ChessBoard left edge) */}
-                <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] text-xs sm:pl-[calc(2rem+0.625rem)]">
+                {/* Top player (aligned with ChessBoard left edge, padded right on mobile for Sound/Close buttons) */}
+                <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] pr-24 text-xs sm:pl-[calc(2rem+0.625rem)] lg:pr-0">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${

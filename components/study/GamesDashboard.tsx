@@ -661,7 +661,7 @@ export default function GamesDashboard({
         </section>
       )}
 
-      <div className={`flex flex-wrap items-center gap-2 ${needsAccount ? 'hidden' : ''}`}>
+      <div className={`flex flex-nowrap overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0 items-center gap-2 [scrollbar-width:none] ${needsAccount ? 'hidden' : ''}`}>
         {/* Filter: Repertoire */}
         <FilterSelect label={t('Filter by repertoire')} value={filterRepertoire} onChange={setFilterRepertoire}>
           <option value="all">{t('Repertoire')}</option>
@@ -713,7 +713,7 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       {/* GAMES TABLE LIST (SCREENSHOT 3) */}
       {/* ========================================================================= */}
-      <div className={`overflow-x-auto rounded-2xl border border-fg/[0.08] bg-surface ${needsAccount ? 'hidden' : ''}`}>
+      <div className={`hidden md:block overflow-x-auto rounded-2xl border border-fg/[0.08] bg-surface ${needsAccount ? '!hidden' : ''}`}>
         <div className="min-w-[56rem]">
         {/* Table Header */}
         <div className={`${GAME_ROW_GRID} border-b border-fg/[0.06] px-5 py-3 text-2xs font-bold text-fg-3`}>
@@ -981,6 +981,152 @@ export default function GamesDashboard({
         </div>
         </div>
       </div>
+
+      {/* MOBILE GAMES CARD LIST (< md) */}
+      {!needsAccount && (
+        <div className="md:hidden space-y-2.5">
+          {filteredGames.length === 0 ? (
+            <div className="rounded-2xl border border-fg/[0.08] bg-surface py-12 text-center text-sm text-fg-2">
+              {isSyncing ? (
+                <div className="flex flex-col items-center gap-2">
+                  <Loader2 className="h-6 w-6 animate-spin text-ink" />
+                  <span>{t('Syncing games from Lichess & Chess.com...')}</span>
+                </div>
+              ) : (
+                t('No games found matching the selected filters.')
+              )}
+            </div>
+          ) : (
+            filteredGames.slice(0, 40).map((game) => {
+              const gameKey = getGameReviewKey(game);
+              const reviewMeta = reviewedGames[gameKey];
+              const isReviewed = Boolean(reviewMeta);
+              const isWin =
+                (game.userColor === 'white' && game.result === '1-0') ||
+                (game.userColor === 'black' && game.result === '0-1');
+              const isDraw = game.result === '1/2-1/2';
+              const tc = timeClassOf(game.timeControl);
+              const TcIcon = TIME_CLASS_ICONS[tc];
+              const tcName = t(TIME_CLASSES.find((c) => c.id === tc)?.label ?? '');
+              const wScore = game.result === '1-0' ? '1' : game.result === '0-1' ? '0' : '½';
+              const bScore = game.result === '0-1' ? '1' : game.result === '1-0' ? '0' : '½';
+              const m = game.repertoireMatch;
+
+              return (
+                <div
+                  key={`m-${game.id}`}
+                  onClick={() => {
+                    setActivePreviewGame(game);
+                    setPreviewPly(m && (m.status === 'mistake' || m.status === 'deviated') ? m.deviationPly || 0 : 0);
+                  }}
+                  className="rounded-2xl border border-line bg-surface p-3.5 space-y-2.5 active:bg-raised transition-colors cursor-pointer"
+                >
+                  {/* Top: Platform + TimeClass + Date | Score + 3D Outcome Badge */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2 text-xs text-fg-2">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken">
+                        <PlatformLogo platform={game.platform} size={13} />
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-fg">
+                        <TcIcon className="h-3 w-3 text-fg-2" aria-hidden="true" />
+                        <span>{tcName}</span>
+                      </span>
+                      {clockLabel(game.timeControl) && (
+                        <span className="text-2xs tabular-nums text-fg-3">{clockLabel(game.timeControl)}</span>
+                      )}
+                      <span className="text-2xs tabular-nums text-fg-3">· {game.date}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex flex-col items-center text-[11px] font-bold leading-none tabular-nums text-fg-2">
+                        <span>{wScore}</span>
+                        <span>{bScore}</span>
+                      </div>
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                          isWin
+                            ? 'bg-win text-canvas shadow-[0_2.5px_0_#3E611E]'
+                            : isDraw
+                            ? 'bg-draw text-canvas shadow-[0_2.5px_0_#334155]'
+                            : 'bg-loss text-canvas shadow-[0_2.5px_0_#661311]'
+                        }`}
+                      >
+                        {isWin ? <Plus className="h-3.5 w-3.5" strokeWidth={3} /> : isDraw ? <Equal className="h-3.5 w-3.5" strokeWidth={3} /> : <Minus className="h-3.5 w-3.5" strokeWidth={3} />}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Middle: White & Black players */}
+                  <div className="space-y-1">
+                    {(['white', 'black'] as const).map((side) => {
+                      const name = side === 'white' ? game.white : game.black;
+                      const rating = side === 'white' ? game.whiteRating : game.blackRating;
+                      const mine = game.userColor === side;
+                      return (
+                        <div key={side} className="flex min-w-0 items-center gap-2 text-xs">
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full border ${
+                              side === 'white' ? 'border-side-b/40 bg-side-w' : 'border-side-w/50 bg-side-b'
+                            }`}
+                          />
+                          <span className={`truncate ${mine ? 'font-bold text-fg' : 'text-fg-2'}`} translate="no">
+                            {name}
+                          </span>
+                          {rating ? <span className="shrink-0 text-2xs tabular-nums text-fg-3">{rating}</span> : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Bottom: Repertoire / Opening + Review button */}
+                  <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-fg-2">
+                        {m && m.status !== 'off-book' ? m.repertoireName : game.opening || t('Opening')}
+                      </p>
+                      {isReviewed && (
+                        <span className="mt-0.5 inline-flex items-center gap-1 text-2xs text-fg-3">
+                          <CheckCircle2 className="h-3 w-3 shrink-0 text-win" aria-hidden="true" />
+                          {t('Reviewed ({white}% / {black}%)', { white: reviewMeta?.whiteAccuracy ?? 0, black: reviewMeta?.blackAccuracy ?? 0 })}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePreviewGame(game);
+                        setPreviewPly(m && (m.status === 'mistake' || m.status === 'deviated') ? m.deviationPly || 0 : 0);
+                      }}
+                      className={`flex min-h-[2.375rem] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
+                        isReviewed || !(m?.status === 'mistake' || m?.status === 'deviated')
+                          ? 'bg-ink text-on-ink'
+                          : 'border border-fg/10 bg-fg/5 text-fg'
+                      }`}
+                    >
+                      {isReviewed ? (
+                        <>
+                          <BarChart3 className="h-3.5 w-3.5 fill-canvas" />
+                          <span>{t('View Review')}</span>
+                        </>
+                      ) : m?.status === 'mistake' || m?.status === 'deviated' ? (
+                        <>
+                          <BarChart3 className="h-3.5 w-3.5 text-ink" />
+                          <span>{t('Review Game')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>{t('Review Game')}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* IMPORT GAMES FROM PGN MODAL (SCREENSHOT 4) */}

@@ -429,7 +429,7 @@ export default function LessonSession({
         </div>
       </div>
 
-      <div className="mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col gap-4 p-4 sm:px-6 lg:flex-row lg:items-start">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col gap-4 overflow-y-auto p-2.5 sm:p-4 sm:px-6 lg:flex-row lg:items-start lg:overflow-visible">
         <div className="mx-auto w-full max-w-[min(640px,calc(100dvh-140px))] lg:mx-0 lg:flex-1">
           <ChessBoard
             fen={boardFen}
@@ -444,7 +444,7 @@ export default function LessonSession({
           />
         </div>
 
-        <aside className="flex min-h-[420px] w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[min(640px,calc(100dvh-140px))] lg:w-[400px] lg:shrink-0">
+        <aside className="flex w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[min(640px,calc(100dvh-140px))] lg:min-h-[420px] lg:w-[400px]">
           <header className="border-b border-line px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink/12 text-ink">

@@ -13,6 +13,7 @@ import { viEndgame } from './vi-endgame';
 import { viTactics } from './vi-tactics';
 
 export const vi: Record<string, string> = {
+  "Primary navigation": "Điều hướng chính",
   ...viEndgame,
   ...viTactics,
   'Tiếng Việt': 'Tiếng Việt',

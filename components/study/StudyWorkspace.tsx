@@ -83,6 +83,7 @@ import StudyChaptersSidebar from '@/components/study/StudyChaptersSidebar';
 import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import StreakCard from '@/components/study/StreakCard';
+import MobileBottomNav from '@/components/study/MobileBottomNav';
 import FeedbackMenu from '@/components/study/FeedbackMenu';
 import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
@@ -1903,7 +1904,7 @@ export default function StudyWorkspace() {
                 <span className="min-w-0 truncate text-sm font-bold text-fg sm:max-w-md">
                   {activeRepertoire?.name || t('Repertoire')}
                 </span>
-                <span className="shrink-0 rounded-full bg-fg/10 px-2 text-2xs font-bold text-fg">
+                <span className="hidden sm:inline-flex shrink-0 rounded-full bg-fg/10 px-2 text-2xs font-bold text-fg">
                   {activeRepertoire?.color === 'white' ? t('White') : t('Black')}
                 </span>
               </div>
@@ -2040,7 +2041,7 @@ export default function StudyWorkspace() {
         {/* Scrollable View Area: only this scrolls, the sidebar never moves. Board screens fill it;
             other pages get side gutters, a max width and the footer at the end. The gutter lives here
             only, so every page lines up; views add no horizontal or top padding of their own. */}
-        <div className={`flex-1 overflow-y-auto ${fullBleed && viewMode !== 'list' ? '' : '[scrollbar-gutter:stable_both-edges]'}`}>
+        <div className={`flex-1 overflow-y-auto ${fullBleed && viewMode !== 'list' ? '' : '[scrollbar-gutter:stable_both-edges]'} ${!isTraining && !(authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') ? 'pb-20 md:pb-0' : ''}`}>
           <div className={fullBleed ? 'h-full' : 'content-scale flex min-h-full flex-col'}>
           <div className={fullBleed ? 'h-full' : `${PAGE_GUTTER} flex-1 pt-6 lg:pt-[2rem]`}>
           {/* Active Training Session */}
@@ -2356,8 +2357,8 @@ export default function StudyWorkspace() {
                           />
                         </div>
 
-                        {/* Action icons beside the board */}
-                        <div className="flex flex-col gap-1.5 shrink-0 pt-1">
+                        {/* Action icons beside the board (hidden on phones to maximize board width) */}
+                        <div className="hidden sm:flex flex-col gap-1.5 shrink-0 pt-1">
                           <button
                             type="button"
                             onClick={() => setHeatmapEnabled((v) => !v)}
@@ -2394,10 +2395,31 @@ export default function StudyWorkspace() {
                         </div>
                       </div>
 
-                      {/* Bottom navigation: centred under the board. First/last use double chevrons so they read
-                          apart from one-move steps; going to the first move replaces the old Reset button. */}
-                      <div className="grid grid-cols-[1fr_auto_1fr] items-center pl-7 pr-10 pt-1 sm:pl-8">
-                        <div />
+                      {/* Bottom navigation: responsive wrap on phones with quick flip/heatmap toggles, centred grid on desktop. */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:pl-8 lg:pr-10 lg:pt-1">
+                        <div className="flex items-center gap-1 sm:hidden">
+                          <button
+                            type="button"
+                            onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+                            className="btn-tactile flex h-9 w-9 items-center justify-center text-fg cursor-pointer"
+                            title={t('Flip Board (F)')}
+                            aria-label={t('Flip Board (F)')}
+                          >
+                            <FlipBoardIcon className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setHeatmapEnabled((v) => !v)}
+                            className={`flex h-9 w-9 items-center justify-center cursor-pointer ${
+                              heatmapEnabled ? 'btn-primary' : 'btn-tactile text-fg-2'
+                            }`}
+                            title={heatmapEnabled ? t('Hide the evaluation heatmap') : t('Show the evaluation heatmap on the board')}
+                            aria-label={heatmapEnabled ? t('Hide the evaluation heatmap') : t('Show the evaluation heatmap on the board')}
+                          >
+                            <FlameIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="hidden lg:block" />
                         <div className="flex items-center gap-1.5">
                           <button type="button" onClick={navigateFirst} className="btn-tactile flex h-9 w-9 items-center justify-center cursor-pointer" title={t('First Move (Home)')} aria-label={t('First Move (Home)')}>
                             <ChevronsLeft className="h-4 w-4 stroke-[2.25]" />
@@ -2682,6 +2704,10 @@ export default function StudyWorkspace() {
           </div>
         </div>
       </div>
+
+      {!isTraining && !(authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') && (
+        <MobileBottomNav activeTab={studyNavTab} onSelectTab={navigateToTab} />
+      )}
 
       <ActionToast toast={actionToast} onClose={closeActionToast} />
       <PremiumDialog />

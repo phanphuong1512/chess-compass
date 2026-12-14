@@ -47,6 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: '#262421',
+  viewportFit: 'cover',
 };
 
 // Runs before paint so a stored theme applies without a flash; dark is the default.
