@@ -3,7 +3,8 @@
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Flame, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import { Flame3DIcon } from '@/components/icons/Tactile3DIcons';
 import { db } from '@/lib/db';
 import { useAuth } from '@/lib/auth/useAuth';
 import { utcDay } from '@/lib/progress/xp';
@@ -21,7 +22,33 @@ export default function StreakCard() {
   const { user } = useAuth();
   const logs = useLiveQuery(() => (user ? db.reviewLogs.toArray() : []), [user?.id]);
   const [kind, setKind] = useState<StreakCardKind | null>(null);
+  const [serverStreak, setServerStreak] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const cacheKey = `cc_streak_server:${user.id}`;
+    try {
+      const cached = Number(sessionStorage.getItem(cacheKey) || '0');
+      if (Number.isFinite(cached) && cached > 0) setServerStreak(cached);
+    } catch {}
+    let alive = true;
+    fetch('/api/profile')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { data?: { streak?: number } } | null) => {
+        const s = body?.data?.streak;
+        if (alive && typeof s === 'number' && s >= 0) {
+          setServerStreak(s);
+          try {
+            sessionStorage.setItem(cacheKey, String(s));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user?.id, kind]);
 
   // Re-check every few minutes, so the evening reminder can appear on a page left open.
   useEffect(() => {
@@ -55,6 +82,11 @@ export default function StreakCard() {
   if (!kind || !user) return null;
   const close = () => setKind(null);
   const extended = kind === 'extended';
+  const displayStreak = Math.max(state.streak, serverStreak);
+  const displayBest = Math.max(state.best, displayStreak);
+  const endIdx = state.reviewedToday ? state.week.length - 1 : state.week.length - 2;
+  const serverBackfillStart =
+    displayStreak > state.streak ? Math.max(0, endIdx - displayStreak + 1) : state.week.length;
 
   return (
     <div
@@ -64,11 +96,9 @@ export default function StreakCard() {
     >
       <div className="flex items-center gap-3.5 p-3.5 pr-3">
         <div className="relative shrink-0">
-          <span className={`flex h-14 w-14 items-center justify-center rounded-xl ${extended ? 'bg-warn/15 text-warn' : 'bg-fg/5 text-fg-3'}`}>
-            <Flame className="h-8 w-8" strokeWidth={2} fill="currentColor" fillOpacity={extended ? 0.25 : 0} aria-hidden="true" />
-          </span>
-          <span className="absolute -bottom-1.5 -right-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-raised bg-warn px-1 text-2xs font-bold tabular-nums text-on-mark">
-            {state.streak}
+          <Flame3DIcon className="h-14 w-14" />
+          <span className="absolute -bottom-1 -right-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-raised bg-warn px-1 text-2xs font-bold tabular-nums text-on-mark shadow-[0_2px_0_#925B05]">
+            {displayStreak}
           </span>
         </div>
 
@@ -76,12 +106,12 @@ export default function StreakCard() {
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-fg">
-                {extended ? tp(state.streak, 'Streak of {n} day', 'Streak of {n} days') : tp(state.streak, 'Keep your {n}-day streak', 'Keep your {n}-day streak')}
+                {extended ? tp(displayStreak, 'Streak of {n} day', 'Streak of {n} days') : tp(displayStreak, 'Keep your {n}-day streak', 'Keep your {n}-day streak')}
               </p>
               <p className="truncate text-2xs text-fg-2">
                 {extended
-                  ? state.best > state.streak
-                    ? t('Best: {n} days. Come back tomorrow to keep it going.', { n: state.best })
+                  ? displayBest > displayStreak
+                    ? t('Best: {n} days. Come back tomorrow to keep it going.', { n: displayBest })
                     : t('Your best yet. Come back tomorrow to keep it going.')
                   : t('Review one position today, or it starts again from zero.')}
               </p>
@@ -92,19 +122,26 @@ export default function StreakCard() {
           </div>
 
           <ol className="mt-2 grid grid-cols-7 gap-1" aria-label={t('Last 7 days')}>
-            {state.week.map((d) => (
-              <li key={d.day} className="flex flex-col items-center gap-1">
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                    d.active ? 'bg-warn text-on-mark' : d.isToday ? 'border-2 border-dashed border-warn/60' : 'bg-fg/[0.07]'
-                  }`}
-                  aria-label={d.active ? t('Reviewed') : t('No review')}
-                >
-                  {d.active && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
-                </span>
-                <span className={`text-2xs leading-none ${d.isToday ? 'font-bold text-warn' : 'text-fg-3'}`}>{dayLabel(d.day)}</span>
-              </li>
-            ))}
+            {state.week.map((d, idx) => {
+              const active = d.active || (idx >= serverBackfillStart && idx <= endIdx);
+              return (
+                <li key={d.day} className="flex flex-col items-center gap-1">
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                      active
+                        ? 'bg-warn text-on-mark shadow-[0_2.5px_0_#925B05,inset_0_1px_0_rgba(255,255,255,0.28)]'
+                        : d.isToday
+                        ? 'border-2 border-dashed border-warn/60 shadow-[0_2px_0_var(--line-strong)]'
+                        : 'bg-fg/[0.08] shadow-[0_2px_0_var(--line-strong)]'
+                    }`}
+                    aria-label={active ? t('Reviewed') : t('No review')}
+                  >
+                    {active && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+                  </span>
+                  <span className={`text-2xs leading-none ${d.isToday ? 'font-bold text-warn' : 'text-fg-3'}`}>{dayLabel(d.day)}</span>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </div>
