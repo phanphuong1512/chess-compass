@@ -495,6 +495,18 @@ export default function ChessBoard({
     [classificationBadge, getSquareStyle]
   );
 
+  const [showMateBanner, setShowMateBanner] = useState(false);
+  const hasCheckmateBadge = Boolean(pieceBadges?.some((b) => b.glyph === '#'));
+  useEffect(() => {
+    if (!hasCheckmateBadge) {
+      setShowMateBanner(false);
+      return;
+    }
+    setShowMateBanner(true);
+    const id = window.setTimeout(() => setShowMateBanner(false), 1400);
+    return () => window.clearTimeout(id);
+  }, [hasCheckmateBadge, fen]);
+
   const getArrowBadgeStyle = useCallback(
     (from: string, to: string) => {
       const p1 = getSquareStyle(from);
@@ -674,23 +686,92 @@ export default function ChessBoard({
         </>
       )}
 
+          {/* Badges on the kings once the game is over: crown, #, flag, clock or ½ */}
       {/* Badges on the kings once the game is over: crown, #, flag, clock or ½ */}
       {pieceBadges?.map((b, idx) => {
         const pos = getSquareStyle(b.square);
         if (!pos) return null;
+        const isWin = b.icon === 'crown';
+        const isMate = b.glyph === '#';
+        const isFlag = b.icon === 'flag';
+        const isClock = b.icon === 'clock';
+        const isDraw = b.glyph === '½';
+        const turnSide = fen.split(' ')[1] === 'w' ? 'w' : 'b';
+        const bg = isWin ? '#81B64C' : isDraw ? '#64748B' : '#CA3431';
+        const lip = isWin ? '#3E611E' : isDraw ? '#334155' : '#661311';
         return (
-          <div
-            key={`piece-badge-${b.square}-${idx}`}
-            className="pointer-events-none absolute z-30 flex items-start justify-end p-0.5 sm:p-1"
-            style={pos}
-          >
+          <React.Fragment key={`piece-badge-${b.square}-${idx}`}>
+            {(isWin || isMate || isFlag || isClock) && (
+              <div
+                className="pointer-events-none absolute z-10"
+                style={{
+                  left: pos.left,
+                  top: pos.top,
+                  width: pos.width,
+                  height: pos.height,
+                  backgroundColor: bg,
+                  opacity: 0.36,
+                }}
+              />
+            )}
             <div
-              className="flex size-5 sm:size-6 items-center justify-center rounded-full font-black text-2xs sm:text-xs text-fg border border-fg/50 ring-1 ring-line/50"
-              style={{ backgroundColor: b.color }}
+              className="pointer-events-none absolute z-30 flex items-start justify-end"
+              style={pos}
             >
-              {b.glyph || (b.icon === 'crown' ? '♛' : b.icon === 'flag' ? '⚑' : b.icon === 'clock' ? '⏱' : '')}
+              {showMateBanner && (isWin || isMate) ? (
+                <div
+                  className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight shadow-md"
+                  style={{ color: bg, transform: 'translate(25%, -45%)' }}
+                >
+                  {isWin ? 'Winner' : 'Checkmate'}
+                </div>
+              ) : (
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="shrink-0"
+                  style={{ transform: 'translate(35%, -35%)' }}
+                  aria-label={b.icon ?? b.glyph ?? ''}
+                >
+                  <circle cx="12" cy="13.5" r="10.5" fill={lip} />
+                  <circle cx="12" cy="11" r="10.5" fill={bg} />
+                  {isWin && (
+                    <path
+                      d="M6.8 14.8H17.2L18 8.6L14.8 11.4L12 7.2L9.2 11.4L6 8.6L6.8 14.8Z"
+                      fill="#FFFFFF"
+                    />
+                  )}
+                  {isFlag && (
+                    <g stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="8" y1="6.5" x2="10.2" y2="16.2" />
+                      <path d="M8.5 7.2C10.8 6.4 13.5 7.6 15.8 6.8L16.8 11.4C14.5 12.2 11.8 11 9.5 11.8Z" fill="#FFFFFF" stroke="none" />
+                    </g>
+                  )}
+                  {isClock && (
+                    <g stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round">
+                      <circle cx="12" cy="11.2" r="4.8" />
+                      <path d="M12 8.6V11.2L13.8 12.4" />
+                    </g>
+                  )}
+                  {isMate && (
+                    <g transform="rotate(-90 12 11)">
+                      <path
+                        d="M11.1 5.2H12.9V6.8H14.5V8.3H12.9V9.6C14.9 10.1 16.4 11.6 16.4 13.6C16.4 15.1 15.4 16.4 14 16.9L15.2 18.6H8.8L10 16.9C8.6 16.4 7.6 15.1 7.6 13.6C7.6 11.6 9.1 10.1 11.1 9.6V8.3H9.5V6.8H11.1V5.2Z"
+                        fill={turnSide === 'b' ? '#111827' : '#FFFFFF'}
+                      />
+                    </g>
+                  )}
+                  {isDraw && (
+                    <text x="12" y="11.5" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontWeight="800" fontSize="11">
+                      ½
+                    </text>
+                  )}
+                </svg>
+              )}
             </div>
-          </div>
+          </React.Fragment>
         );
       })}
 
