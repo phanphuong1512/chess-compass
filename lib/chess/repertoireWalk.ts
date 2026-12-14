@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { fenToNodeId, type RepertoireDAG } from './dag';
 
 export interface RepertoireWalk {
-  /** Repertoire the game followed longest; null when none had the first move. */
+  /** Repertoire the game followed longest; null when no repertoire matched at least 1 full move (2 plies). */
   repertoireId: string | null;
   /** Plies played inside the repertoire. */
   inBookPlies: number;
@@ -59,7 +59,7 @@ export function walkGameInRepertoires(
       result.inBookPlies = ply + 1;
       result.ply = ply + 1;
     }
-    if (result.inBookPlies > best.inBookPlies) best = result;
+    if (result.inBookPlies >= 2 && result.inBookPlies > best.inBookPlies) best = result;
   }
   return best;
 }

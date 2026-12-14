@@ -23,8 +23,16 @@ test('who left the repertoire', () => {
   rep(dag, 'r', 'e4 e5 Nf3 Nc6 Bc4');
   const you = walkGameInRepertoires('e4 e5 Nf3 Nc6 Bb5'.split(' '), 'white', dag, ['r']);
   assert.deepEqual([you.left, you.ply, you.playedSan, you.preparedSan], ['you', 4, 'Bb5', 'Bc4']);
-  const opp = walkGameInRepertoires('e4 c5'.split(' '), 'white', dag, ['r']);
-  assert.deepEqual([opp.left, opp.ply, opp.playedSan], ['opp', 1, 'c5']);
+  const opp = walkGameInRepertoires('e4 e5 Nf3 d6'.split(' '), 'white', dag, ['r']);
+  assert.deepEqual([opp.left, opp.ply, opp.playedSan], ['opp', 3, 'd6']);
+});
+
+test('a single shared first move does not match an unrelated opening', () => {
+  const dag = new RepertoireDAG();
+  rep(dag, 'vienna', 'e4 e5 Nc3 Nf6');
+  const w = walkGameInRepertoires('e4 d5 exd5'.split(' '), 'white', dag, ['vienna']);
+  assert.equal(w.repertoireId, null);
+  assert.equal(w.inBookPlies, 0);
 });
 
 test('no repertoire move at all', () => {
