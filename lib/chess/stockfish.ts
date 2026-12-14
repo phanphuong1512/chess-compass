@@ -455,6 +455,15 @@ export async function evaluateFenWithStockfish(fen: string, depth = 16): Promise
     }
   } catch {}
 
+  // 2. Try Railway native Stockfish NNUE cloud service
+  try {
+    const railway = await fetchRailwayEval(fen, depth, 3);
+    if (railway) {
+      evalCache.set(fen, railway);
+      return railway;
+    }
+  } catch {}
+
   // 2. Real Stockfish 19 NNUE WebAssembly Worker (MultiPV = 3, Depth 16)
   try {
     const worker = getStockfishWorker();
@@ -565,14 +574,39 @@ export async function evaluateBatchWithStockfish(
     Array.from({ length: Math.min(CLOUD_CONCURRENCY, missingFens.length) }, runCloudWorker)
   );
 
-  // 2. Evaluate remaining misses using local WASM worker pool concurrently (MultiPV = 2)
+  // 2. Try Railway native Stockfish NNUE cloud batch for remaining misses
+  const railwayMisses: string[] = [];
+  if (cloudMisses.length > 0) {
+    const CHUNK = 20;
+    for (let i = 0; i < cloudMisses.length; i += CHUNK) {
+      const slice = cloudMisses.slice(i, i + CHUNK);
+      const batch = await fetchRailwayBatch(slice, depth, 2).catch(() => null);
+      if (!batch) {
+        railwayMisses.push(...slice);
+        continue;
+      }
+      for (const fen of slice) {
+        const hit = batch.get(fen);
+        if (hit) {
+          evalCache.set(fen, hit);
+          results.set(fen, hit);
+          completed++;
+          if (onProgress) onProgress(completed, total);
+        } else {
+          railwayMisses.push(fen);
+        }
+      }
+    }
+  }
+
+  // 3. Evaluate any remaining misses using local WASM worker pool concurrently (MultiPV = 2)
   const LOCAL_CONCURRENCY = getWorkerPoolSize();
   let localCursor = 0;
 
   const runLocalWorker = async () => {
-    while (localCursor < cloudMisses.length) {
+    while (localCursor < railwayMisses.length) {
       const idx = localCursor++;
-      const fen = cloudMisses[idx];
+      const fen = railwayMisses[idx];
       try {
         const evalItem = await evaluateFenWithStockfish(fen, depth);
         results.set(fen, evalItem);
@@ -585,10 +619,120 @@ export async function evaluateBatchWithStockfish(
   };
 
   await Promise.all(
-    Array.from({ length: Math.min(LOCAL_CONCURRENCY, cloudMisses.length) }, runLocalWorker)
+    Array.from({ length: Math.min(LOCAL_CONCURRENCY, railwayMisses.length) }, runLocalWorker)
   );
 
   return results;
+}
+
+const RAILWAY_STOCKFISH_URL =
+  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_STOCKFISH_API_URL) ||
+  'https://stockfish-production-aa9be494.up.railway.app';
+
+interface RailwayEvalLine {
+  pvIndex: number;
+  moveUci: string;
+  pvUci: string[];
+  cp: number | null;
+  mate: number | null;
+}
+
+interface RailwayEvalData {
+  fen: string;
+  depth: number;
+  bestMoveUci: string;
+  cp: number | null;
+  mate: number | null;
+  topLines: RailwayEvalLine[];
+}
+
+function buildFromRailwayData(fen: string, data: RailwayEvalData): PositionEngineEval | null {
+  if (!data || !Array.isArray(data.topLines)) return null;
+  const turn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+  const sign = turn === 'w' ? 1 : -1;
+
+  const topLines: EngineTopLine[] = data.topLines.map((l) => {
+    const mateWhite = l.mate !== null ? sign * l.mate : null;
+    const cpWhite = l.cp !== null ? sign * l.cp : null;
+    const scoreCp = mateWhite !== null ? mateToSortCp(mateWhite) : cpWhite ?? 0;
+    return {
+      pvIndex: l.pvIndex,
+      moveUci: l.moveUci,
+      moveSan: uciToSan(fen, l.moveUci),
+      pvUci: l.pvUci,
+      scoreCp,
+      cp: cpWhite,
+      mate: mateWhite,
+    };
+  });
+
+  const best = topLines[0];
+  const whiteScoreCp = best ? best.scoreCp : sign * (data.cp ?? 0);
+  const whiteMate = best ? best.mate : data.mate !== null ? sign * data.mate : null;
+
+  return {
+    fen,
+    scoreCp: whiteScoreCp,
+    mate: whiteMate,
+    depth: data.depth,
+    bestMoveSan: best?.moveSan ?? uciToSan(fen, data.bestMoveUci),
+    bestMoveUci: best?.moveUci ?? data.bestMoveUci,
+    topLines,
+    source: 'lichess-cloud',
+    engineLabel: 'SF 19 NNUE',
+  };
+}
+
+async function fetchRailwayEval(fen: string, depth: number, multiPv: number): Promise<PositionEngineEval | null> {
+  if (typeof fetch !== 'function') return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const res = await fetch(`${RAILWAY_STOCKFISH_URL}/eval`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fen, depth, multiPv }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { success?: boolean; data?: RailwayEvalData };
+    return json.success && json.data ? buildFromRailwayData(fen, json.data) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchRailwayBatch(
+  fens: string[],
+  depth: number,
+  multiPv: number
+): Promise<Map<string, PositionEngineEval> | null> {
+  if (typeof fetch !== 'function' || fens.length === 0) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  try {
+    const res = await fetch(`${RAILWAY_STOCKFISH_URL}/eval-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fens, depth, multiPv }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { success?: boolean; data?: RailwayEvalData[] };
+    if (!json.success || !Array.isArray(json.data)) return null;
+    const map = new Map<string, PositionEngineEval>();
+    for (const item of json.data) {
+      const built = buildFromRailwayData(item.fen, item);
+      if (built) map.set(item.fen, built);
+    }
+    return map;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
