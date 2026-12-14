@@ -2,10 +2,14 @@
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk, type Translator } from '@/lib/i18n';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ExternalLink, Loader2, Plus, CheckCircle2, RotateCcw, Zap } from 'lucide-react';
+import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Cpu, ExternalLink, Loader2, Plus, CheckCircle2, RotateCcw, Zap } from 'lucide-react';
 import ChessBoard from '@/components/study/ChessBoard';
+import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
+import { moverWinPercent } from '@/lib/chess/moveGrading';
+import type { MoveClassification } from '@/lib/chess/gameReview';
+import type { PositionEngineEval } from '@/lib/chess/stockfish';
 import { ColumnChart, Meter, StackedBar } from '@/components/study/charts';
 import {
   CompareRows,
@@ -818,7 +822,64 @@ export function RepertoirePanel({
     onLast: () => setCursor(path.length),
   });
 
-  const arrows = moves.slice(0, 3).map((m, i) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: i === 0 ? 'blue' : 'paleGrey' }));
+  const [engineOn, setEngineOn] = useState(true);
+  const [engineEval, setEngineEval] = useState<PositionEngineEval | null>(null);
+  const [engineLoading, setEngineLoading] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'openings' || !engineOn) {
+      setEngineLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setEngineLoading(true);
+    import('@/lib/chess/stockfish')
+      .then(({ evaluateFenWithStockfish }) => evaluateFenWithStockfish(fen, 16))
+      .then((res) => {
+        if (!cancelled) {
+          setEngineEval(res);
+          setEngineLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEngineEval(null);
+          setEngineLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fen, tab, engineOn]);
+
+  const moveClassifications = useMemo(() => {
+    const map = new Map<string, MoveClassification>();
+    if (!engineOn || !engineEval || engineEval.fen !== fen) return map;
+    const turn: 'white' | 'black' = fen.split(' ')[1] === 'b' ? 'black' : 'white';
+    const top1 = engineEval.topLines?.[0];
+    const bestWin = top1 ? moverWinPercent(top1.cp ?? top1.scoreCp, top1.mate, turn) : moverWinPercent(engineEval.scoreCp, engineEval.mate, turn);
+    if (engineEval.bestMoveUci) map.set(engineEval.bestMoveUci, 'best');
+    for (const line of engineEval.topLines ?? []) {
+      if (!line.moveUci) continue;
+      if (line.moveUci === engineEval.bestMoveUci) {
+        map.set(line.moveUci, 'best');
+        continue;
+      }
+      const lineWin = moverWinPercent(line.cp ?? line.scoreCp, line.mate, turn);
+      const drop = Math.max(0, bestWin - lineWin);
+      const cls: MoveClassification =
+        drop < 2 ? 'excellent' : drop < 5 ? 'good' : drop < 10 ? 'inaccuracy' : drop < 20 ? 'mistake' : 'blunder';
+      map.set(line.moveUci, cls);
+    }
+    return map;
+  }, [engineOn, engineEval, fen]);
+
+  const arrows = [
+    ...moves.slice(0, 3).map((m, i) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: i === 0 ? 'blue' : 'paleGrey' })),
+    ...(engineOn && engineEval?.fen === fen && engineEval.bestMoveUci
+      ? [{ from: engineEval.bestMoveUci.slice(0, 2), to: engineEval.bestMoveUci.slice(2, 4), color: 'green' }]
+      : []),
+  ];
   const navBtn = 'rounded-md p-2 text-fg-2 transition-colors hover:bg-sunken hover:text-fg disabled:opacity-35';
 
   const tabs: Array<{ id: RepTab; label: string }> = [
@@ -854,15 +915,30 @@ export function RepertoirePanel({
       }
       action={
         tab === 'openings' ? (
-          <SegToggle
-            value={side}
-            options={[
-              { id: 'w', label: t('They play White') },
-              { id: 'b', label: t('They play Black') },
-            ]}
-            onChange={switchSide}
-            label={t('Colour')}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEngineOn((v) => !v)}
+              aria-pressed={engineOn}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                engineOn
+                  ? 'border-win/50 bg-win/12 text-win'
+                  : 'border-line-strong bg-surface text-fg-2 hover:text-fg'
+              }`}
+            >
+              <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('Engine')}
+            </button>
+            <SegToggle
+              value={side}
+              options={[
+                { id: 'w', label: t('They play White') },
+                { id: 'b', label: t('They play Black') },
+              ]}
+              onChange={switchSide}
+              label={t('Colour')}
+            />
+          </div>
         ) : undefined
       }
     >
@@ -910,6 +986,32 @@ export function RepertoirePanel({
             <p className="text-sm font-semibold text-fg">
               {t('Explore the repertoire')} <span className="font-normal text-fg-3">{t('every move played, ranked by frequency')}</span>
             </p>
+            {engineOn && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-sunken px-3 py-1.5 text-xs tabular-nums">
+                {engineLoading && engineEval?.fen !== fen ? (
+                  <span className="inline-flex items-center gap-1.5 text-fg-3">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    {t('Evaluating position…')}
+                  </span>
+                ) : engineEval && engineEval.fen === fen ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded bg-surface px-1.5 py-0.5 font-mono font-bold text-fg">
+                      {engineEval.mate != null
+                        ? `${engineEval.mate > 0 ? '+' : '-'}M${Math.abs(engineEval.mate)}`
+                        : `${engineEval.scoreCp >= 0 ? '+' : ''}${(engineEval.scoreCp / 100).toFixed(2)}`}
+                    </span>
+                    {engineEval.bestMoveSan && (
+                      <span className="text-fg-2">
+                        {t('Best:')} <span className="font-mono font-semibold text-win">{engineEval.bestMoveSan}</span>
+                      </span>
+                    )}
+                    <span className="text-2xs text-fg-3">d{engineEval.depth}</span>
+                  </div>
+                ) : (
+                  <span className="text-fg-3">{t('Engine unavailable for this position.')}</span>
+                )}
+              </div>
+            )}
             <p className="mt-2 border-y border-line py-2 text-xs tabular-nums text-fg-2">
               {total.games === 0 ? (
                 t('No game reached this position.')
@@ -938,9 +1040,14 @@ export function RepertoirePanel({
                       return (
                         <tr key={m.san} className="cursor-pointer hover:bg-sunken" onClick={() => play(m.san)}>
                           <td className="py-1.5">
-                            <button type="button" className="font-semibold text-fg hover:text-ink" onClick={() => play(m.san)}>
-                              {label}
-                            </button>
+                            <div className="flex items-center gap-1.5">
+                              <button type="button" className="font-semibold text-fg hover:text-ink" onClick={() => play(m.san)}>
+                                {label}
+                              </button>
+                              {moveClassifications.has(m.uci) && (
+                                <ClassificationIcon classification={moveClassifications.get(m.uci)!} size={16} />
+                              )}
+                            </div>
                           </td>
                           <td className="py-1.5 text-right tabular-nums text-fg-2">{m.games}</td>
                           <td className="py-1.5 text-right tabular-nums text-fg-3">{ago(m.last, undefined, t)}</td>

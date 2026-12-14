@@ -3845,4 +3845,7 @@ export const vi: Record<string, string> = {
   "Expiry date (UTC+7 end of day)": "Ngày hết hạn (cuối ngày UTC+7)",
   "Save plan": "Lưu gói",
   "View daily chart": "Xem biểu đồ theo ngày",
+  "Evaluating position…": "Đang phân tích thế cờ…",
+  "Engine unavailable for this position.": "Không có đánh giá máy cho thế cờ này.",
+  "Best:": "Tốt nhất:",
 };
