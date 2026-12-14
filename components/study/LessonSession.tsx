@@ -14,6 +14,7 @@ import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/type
 import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from '@/lib/chess/dag';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { localizeComment } from '@/lib/chess/library/localize';
 import { RepertoireDAG } from '@/lib/chess/dag';
 import {
@@ -166,6 +167,14 @@ export default function LessonSession({
 
   const side = (white: boolean) => (white ? t('White') : t('Black'));
   const title = chapterTitle || repertoireName || 'this repertoire';
+  const variationTitle = useMemo(() => {
+    if (!line) return null;
+    const sans = line.moves.map((m) => m.san);
+    const name = line.openingName || lookupOpeningByMoveHistory(sans)?.name || line.title;
+    const moves = line.formattedMoves;
+    if (name && moves) return `${name} : ${moves}`;
+    return name || moves || null;
+  }, [line]);
 
   // Start each line: intro, then let the opponent move or prompt the learner.
   useEffect(() => {
@@ -443,6 +452,11 @@ export default function LessonSession({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-fg">{t(Meta.title)}</p>
                 <p className="truncate text-xs text-fg-2">{title}</p>
+                {variationTitle && (
+                  <p className="truncate text-[11px] font-medium text-ink" title={variationTitle}>
+                    {variationTitle}
+                  </p>
+                )}
               </div>
               {streak >= 2 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-bold tabular-nums text-warn" title={t('Streak')}>
