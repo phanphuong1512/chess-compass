@@ -73,11 +73,12 @@ export default function BuildFromGamesModal({
 
   // Saving states
   const [isSaving, setIsSaving] = useState(false);
+  const [minimized, setMinimized] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  if (!isOpen) return null;
+  if (!isOpen && !isSaving) return null;
 
   // Clean and format opening name from ECO URL or Lichess opening
   const formatOpeningName = (rawName: string): string => {
@@ -496,6 +497,7 @@ export default function BuildFromGamesModal({
       }
 
       setIsSaving(false);
+      setMinimized(false);
       onClose();
       if (createdRepertoireId) {
         onRepertoireCreated(createdRepertoireId);
@@ -504,8 +506,34 @@ export default function BuildFromGamesModal({
       console.error('Failed to create repertoire from games:', err);
       setError(errorText(err, t, 'Could not save the repertoire.'));
       setIsSaving(false);
+      setMinimized(false);
     }
   };
+
+  if (isSaving && (minimized || !isOpen)) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed bottom-20 right-4 z-[110] flex items-center gap-3 rounded-2xl border border-ink/40 bg-raised px-4 py-3 text-xs text-fg shadow-2xl sm:bottom-6 sm:right-6"
+      >
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink" />
+        <div className="min-w-0">
+          <p className="font-bold text-fg">{t('Saving repertoire…')}</p>
+          <p className="text-2xs text-fg-2">{t('Feel free to explore other features.')}</p>
+        </div>
+        {isOpen && (
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            className="rounded-lg border border-line bg-surface px-2.5 py-1 text-2xs font-semibold text-fg hover:bg-sunken cursor-pointer"
+          >
+            {t('View')}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <AnimatePresence>
@@ -562,6 +590,21 @@ export default function BuildFromGamesModal({
                 <div className="mb-4 flex items-center gap-2 rounded-xl border border-loss/30 bg-loss/10 p-3 text-xs text-loss">
                   <AlertCircle className="h-4 w-4 shrink-0 text-loss" />
                   <span>{error}</span>
+                </div>
+              )}
+
+              {isSaving && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/30 bg-ink/10 px-3.5 py-2.5 text-xs text-fg">
+                  <span className="text-fg-2">
+                    {t('You can explore other features while we finish saving in the background.')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMinimized(true)}
+                    className="shrink-0 rounded-lg border border-ink/40 bg-surface px-2.5 py-1 text-2xs font-bold text-ink hover:bg-ink/10 cursor-pointer"
+                  >
+                    {t('Explore in background')}
+                  </button>
                 </div>
               )}
 
@@ -705,6 +748,21 @@ export default function BuildFromGamesModal({
                 <div className="mb-4 flex items-center gap-2 rounded-xl border border-loss/30 bg-loss/10 p-3 text-xs text-loss">
                   <AlertCircle className="h-4 w-4 shrink-0 text-loss" />
                   <span>{error}</span>
+                </div>
+              )}
+
+              {isSaving && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/30 bg-ink/10 px-3.5 py-2.5 text-xs text-fg">
+                  <span className="text-fg-2">
+                    {t('You can explore other features while we finish saving in the background.')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMinimized(true)}
+                    className="shrink-0 rounded-lg border border-ink/40 bg-surface px-2.5 py-1 text-2xs font-bold text-ink hover:bg-ink/10 cursor-pointer"
+                  >
+                    {t('Explore in background')}
+                  </button>
                 </div>
               )}
 

@@ -14,6 +14,11 @@ import { viTactics } from './vi-tactics';
 
 export const vi: Record<string, string> = {
   "Primary navigation": "Điều hướng chính",
+  "Saving repertoire…": "Đang lưu kho khai cuộc…",
+  "Feel free to explore other features.": "Bạn có thể khám phá tính năng khác trong lúc chờ.",
+  "You can explore other features while we finish saving in the background.": "Bạn có thể khám phá tính năng khác trong lúc hệ thống tiếp tục lưu ở chế độ nền.",
+  "Explore in background": "Thu gọn & khám phá",
+  "View": "Xem",
   ...viEndgame,
   ...viTactics,
   'Tiếng Việt': 'Tiếng Việt',
