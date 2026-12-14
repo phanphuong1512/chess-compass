@@ -258,30 +258,43 @@ export default function AdminDashboard({
           <span className="whitespace-nowrap font-narrow text-sm font-bold tracking-tight text-fg">Chess Compass</span>
           <span className="rounded-md bg-ink/12 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-ink">Admin</span>
         </div>
-        <nav aria-label={t('Dashboard sections')} className="flex-1 space-y-0.5 px-3 py-3">
-          {ADMIN_TABS.map((x) => {
-            const Icon = TAB_ICON[x.id];
-            const active = x.id === tab;
-            const count = x.id === 'feedback' ? feedback?.filter((f) => f.resolvedAt === null).length ?? 0 : 0;
-            return (
-              <a
-                key={x.id}
-                href={x.id === 'overview' ? '/admin' : `/admin?tab=${x.id}`}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
-                  active ? 'bg-ink/12 text-fg' : 'text-fg-2 hover:bg-sunken hover:text-fg'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="flex-1">{t(x.label)}</span>
-                {count > 0 && (
-                  <span className={`rounded-full px-1.5 text-2xs font-bold tabular-nums ${x.id === 'overview' ? 'bg-win/15 text-win' : 'bg-ink/15 text-ink'}`}>
-                    {count}
-                  </span>
-                )}
-              </a>
-            );
-          })}
+        <nav aria-label={t('Dashboard sections')} className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
+          {(
+            [
+              { heading: t('Pulse'), ids: ['overview'] },
+              { heading: t('Operations'), ids: ['customers', 'revenue', 'feedback'] },
+              { heading: t('Analytics'), ids: ['engagement'] },
+            ] as const
+          ).map((group) => (
+            <div key={group.heading} className="space-y-0.5">
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-fg-3">{group.heading}</p>
+              {group.ids.map((id) => {
+                const x = ADMIN_TABS.find((item) => item.id === id);
+                if (!x) return null;
+                const Icon = TAB_ICON[x.id];
+                const active = x.id === tab;
+                const count = x.id === 'feedback' ? feedback?.filter((f) => f.resolvedAt === null).length ?? 0 : 0;
+                return (
+                  <a
+                    key={x.id}
+                    href={x.id === 'overview' ? '/admin' : `/admin?tab=${x.id}`}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                      active ? 'bg-ink/12 text-fg' : 'text-fg-2 hover:bg-sunken hover:text-fg'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{t(x.label)}</span>
+                    {count > 0 && (
+                      <span className="rounded-full bg-ink/15 px-1.5 text-2xs font-bold tabular-nums text-ink">
+                        {count}
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          ))}
         </nav>
         <div className="space-y-2 border-t border-line p-4 text-xs text-fg-3">
           <p className="truncate" title={adminEmail}>{adminEmail}</p>
@@ -348,11 +361,16 @@ export default function AdminDashboard({
                 )}
 
                 {c && (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
                       <SectionHead title={t('Visitors per day')} desc={t('People with the app open that day, last 30 days (UTC+7).')} />
                       <SeriesStats data={c.visitorsDaily} t={t} />
                       <ColumnChart data={c.visitorsDaily} height={140} label={t('Visitors per day')} emptyText={t('No visits recorded yet.')} />
+                    </div>
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                      <SectionHead title={t('Signups per day')} desc={t('New Google accounts per day, last 30 days (UTC+7).')} />
+                      <SeriesStats data={data.signupsDaily} t={t} />
+                      <ColumnChart data={data.signupsDaily} height={140} label={t('Signups per day')} emptyText={t('No signups in the last 30 days.')} />
                     </div>
                   </div>
                 )}
@@ -360,7 +378,15 @@ export default function AdminDashboard({
                 {c && (
                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                     <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
-                      <SectionHead title={t('Most engaged users')} desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')} />
+                      <SectionHead
+                        title={t('Most engaged users')}
+                        desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')}
+                        aside={
+                          <a href="/admin?tab=customers" className="text-xs font-semibold text-ink hover:underline">
+                            {t('Manage all')}
+                          </a>
+                        }
+                      />
                       {regulars.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No visits recorded yet.')}</p>
                       ) : (
@@ -432,10 +458,29 @@ export default function AdminDashboard({
             )}
 
             {tab === 'customers' && (
-              <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                <SectionHead title={t('All customers')} desc={t('Plan, payments, last seen and usage for every account.')} />
-                <UserDirectory users={data.userDirectory} customers={c?.customers} now={data.generatedAt} />
-              </section>
+              <>
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line xl:grid-cols-4">
+                  {[
+                    { label: t('Total users'), value: String(data.kpis.totalUsers), sub: <span className="text-fg-3">{t('+{n} in last 7d', { n: data.kpis.newUsers7d })}</span> },
+                    { label: t('Paying now'), value: String(c?.payingNow ?? 0), sub: <span className="text-fg-3">{t('Conversion {n}%', { n: c?.conversionPct ?? 0 })}</span> },
+                    { label: t('Active 7d'), value: String(data.kpis.wau), sub: <Delta now={data.kpis.wau} prev={data.kpis.wauPrev} suffix={vsPrev} /> },
+                    { label: t('At risk & Dormant'), value: String(data.statusCounts['at-risk'] + data.statusCounts.dormant), sub: <span className="text-fg-3">{t('{r} at risk · {d} dormant', { r: data.statusCounts['at-risk'], d: data.statusCounts.dormant })}</span> },
+                  ].map((cell) => (
+                    <div key={cell.label} className="bg-surface p-4">
+                      <p className="text-xs font-medium text-fg-2">{cell.label}</p>
+                      <p className="mt-1.5 font-narrow text-3xl font-bold leading-none text-fg tabular-nums">{cell.value}</p>
+                      <p className="mt-2 text-2xs tabular-nums">{cell.sub}</p>
+                    </div>
+                  ))}
+                </div>
+                <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                  <SectionHead
+                    title={t('All customers')}
+                    desc={t('Plan, payments, last seen and usage for every account. Click the edit icon next to a plan to update it.')}
+                  />
+                  <UserDirectory users={data.userDirectory} customers={c?.customers} now={data.generatedAt} />
+                </section>
+              </>
             )}
 
             {tab === 'revenue' && (
@@ -491,7 +536,8 @@ export default function AdminDashboard({
             {tab === 'engagement' && (
               <>
             <section className="space-y-4">
-              <div className="space-y-1">
+              <div className="space-y-1 border-b border-line pb-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-ink">{t('Activity & Retention')}</p>
                 <h1 className="text-sm font-bold text-fg">{t('Product metrics')}</h1>
                 <p className="text-sm text-fg-2 tabular-nums">{t(data.headline, data.headlineParams)}</p>
               </div>
@@ -630,6 +676,10 @@ export default function AdminDashboard({
               </div>
             </section>
             <section className="space-y-4">
+              <div className="space-y-1 border-b border-line pb-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-ink">{t('Study & SRS Volume')}</p>
+                <h2 className="text-sm font-bold text-fg">{t('Learning activity')}</h2>
+              </div>
               <div
                 aria-label={t('Study volume metrics')}
                 className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6"
@@ -743,7 +793,20 @@ export default function AdminDashboard({
 
             {tab === 'feedback' && (
             <section className="rounded-xl border border-line bg-surface p-5 space-y-3">
-              <SectionHead title={t('User feedback')} desc={t('Messages sent from the Feedback button in the app, newest first.')} />
+              <SectionHead
+                title={t('User feedback')}
+                desc={t('Messages sent from the Feedback button in the app, newest first.')}
+                aside={
+                  feedback && (
+                    <span className="text-xs text-fg-2 tabular-nums">
+                      {t('{open} open · {total} total', {
+                        open: feedback.filter((f) => f.resolvedAt === null).length,
+                        total: feedback.length,
+                      })}
+                    </span>
+                  )
+                }
+              />
               {feedback ? (
                 <FeedbackInbox items={feedback} />
               ) : (

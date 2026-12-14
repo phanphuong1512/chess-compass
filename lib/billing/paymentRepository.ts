@@ -245,6 +245,45 @@ export async function grantPremium(db: D1DatabaseLike, userId: string, days: num
   return getUserPlan(db, userId, now);
 }
 
+export type AdminPlanUpdate =
+  | { mode: 'free' }
+  | { mode: 'lifetime' }
+  | { mode: 'days'; days: number }
+  | { mode: 'date'; expiresAt: number };
+
+/**
+ * Owner tool: directly set a user's current plan (free, timed premium, or lifetime).
+ * Unlike grantPremium(), this overwrites the current plan and expiry rather than extending.
+ */
+export async function setUserPlan(
+  db: D1DatabaseLike,
+  userId: string,
+  update: AdminPlanUpdate,
+  now = Date.now(),
+): Promise<UserPlan | null> {
+  const existing = await db.prepare('SELECT id FROM users WHERE id = ?').bind(userId).first<{ id: string }>();
+  if (!existing) return null;
+
+  let plan: string;
+  let expiresAt: number | null;
+  if (update.mode === 'free') {
+    plan = 'free';
+    expiresAt = null;
+  } else if (update.mode === 'lifetime') {
+    plan = 'premium_lifetime';
+    expiresAt = LIFETIME_EXPIRES_AT;
+  } else if (update.mode === 'days') {
+    plan = 'premium_manual';
+    expiresAt = Math.min(now + Math.round(update.days * 86_400_000), LIFETIME_EXPIRES_AT);
+  } else {
+    plan = 'premium_manual';
+    expiresAt = Math.min(Math.round(update.expiresAt), LIFETIME_EXPIRES_AT);
+  }
+
+  await db.prepare('UPDATE users SET plan = ?, premium_expires_at = ? WHERE id = ?').bind(plan, expiresAt, userId).run();
+  return getUserPlan(db, userId, now);
+}
+
 /* ── SePay webhook ──────────────────────────────────────────────────────── */
 
 export interface SepayPayload {

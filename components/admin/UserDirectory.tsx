@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { MagnifyingGlass, CaretUp, CaretDown } from '@phosphor-icons/react';
+import { useRouter } from 'next/navigation';
+import { MagnifyingGlass, CaretUp, CaretDown, PencilSimple, X } from '@phosphor-icons/react';
 import type { AdminDirectoryUser, AdminUserStatus } from '@/lib/admin/metrics';
 import type { AdminCustomer } from '@/lib/admin/customers';
 import { PLAN_META, USAGE_META } from '@/lib/admin/status';
@@ -71,6 +72,7 @@ export default function UserDirectory({
   customers?: Record<string, AdminCustomer>;
   now: number;
 }) {
+  const router = useRouter();
   const { t, tag } = useI18n();
   const dateFmt = React.useMemo(
     () => new Intl.DateTimeFormat(tag, { timeZone: 'Asia/Ho_Chi_Minh', day: 'numeric', month: 'short', year: 'numeric' }),
@@ -80,15 +82,18 @@ export default function UserDirectory({
   const [status, setStatus] = React.useState<AdminUserStatus | 'all' | 'inactive'>('all');
   const [plan, setPlan] = React.useState<'all' | 'paying' | AdminPlanStatus>('all');
   const [sort, setSort] = React.useState<{ key: SortKey; desc: boolean }>({ key: 'lastSeen', desc: true });
+  const [planOverrides, setPlanOverrides] = React.useState<Record<string, { plan: AdminPlanStatus; premiumExpiresAt: number | null }>>({});
+  const [editingUser, setEditingUser] = React.useState<Row | null>(null);
 
   const users: Row[] = React.useMemo(
     () =>
       base.map((u) => {
         const c = customers?.[u.id];
+        const ov = planOverrides[u.id];
         return {
           ...u,
-          plan: c?.plan ?? 'free',
-          premiumExpiresAt: c?.premiumExpiresAt ?? null,
+          plan: ov ? ov.plan : (c?.plan ?? 'free'),
+          premiumExpiresAt: ov ? ov.premiumExpiresAt : (c?.premiumExpiresAt ?? null),
           paidTotal: c?.paidTotal ?? 0,
           lastSeen: Math.max(u.lastActive, c?.lastSeenAt ?? 0),
           online: c?.online ?? false,
@@ -100,7 +105,7 @@ export default function UserDirectory({
           usage: c?.usage ?? 'idle',
         };
       }),
-    [base, customers]
+    [base, customers, planOverrides]
   );
 
   const rows = React.useMemo(() => {
@@ -227,7 +232,18 @@ export default function UserDirectory({
                       <p className="truncate text-2xs text-fg-3">{u.email}</p>
                     </td>
                     <td className="whitespace-nowrap py-2 px-3">
-                      <span className={`inline-flex rounded-md px-1.5 py-0.5 text-2xs font-semibold ${pm.chip}`}>{t(pm.label)}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className={`inline-flex rounded-md px-1.5 py-0.5 text-2xs font-semibold ${pm.chip}`}>{t(pm.label)}</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingUser(u)}
+                          title={t('Edit plan')}
+                          aria-label={t('Edit plan for {user}', { user: u.name || u.email })}
+                          className="inline-flex h-5 w-5 items-center justify-center rounded border border-transparent text-fg-3 transition-colors hover:border-line-strong hover:bg-sunken hover:text-fg"
+                        >
+                          <PencilSimple size={12} aria-hidden="true" />
+                        </button>
+                      </div>
                       {u.plan === 'premium' && u.premiumExpiresAt && (
                         <p className="mt-0.5 text-2xs text-fg-3">{t('until {date}', { date: dateFmt.format(new Date(u.premiumExpiresAt)) })}</p>
                       )}
@@ -277,6 +293,242 @@ export default function UserDirectory({
       <p className="text-2xs text-fg-3 tabular-nums">
         {t('Showing {n} of {total} users. Click a column header to sort.', { n: rows.length, total: users.length })}
       </p>
+      {editingUser && (
+        <EditPlanModal
+          user={editingUser}
+          dateFmt={dateFmt}
+          onClose={() => setEditingUser(null)}
+          onSaved={(nextPlan, nextExpiresAt) => {
+            setPlanOverrides((prev) => ({
+              ...prev,
+              [editingUser.id]: { plan: nextPlan, premiumExpiresAt: nextExpiresAt },
+            }));
+            setEditingUser(null);
+            router.refresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function toDateInputValue(ms: number | null): string {
+  const target = ms && ms > Date.now() ? ms : Date.now() + 30 * DAY_MS;
+  return new Date(target).toISOString().slice(0, 10);
+}
+
+function EditPlanModal({
+  user,
+  dateFmt,
+  onClose,
+  onSaved,
+}: {
+  user: Row;
+  dateFmt: Intl.DateTimeFormat;
+  onClose: () => void;
+  onSaved: (plan: AdminPlanStatus, premiumExpiresAt: number | null) => void;
+}) {
+  const { t } = useI18n();
+  const initialMode = user.plan === 'lifetime' ? 'lifetime' : user.plan === 'premium' ? 'days' : 'free';
+  const [mode, setMode] = React.useState<'free' | 'days' | 'date' | 'lifetime'>(initialMode);
+  const [days, setDays] = React.useState<string>('30');
+  const [dateStr, setDateStr] = React.useState<string>(() => toDateInputValue(user.premiumExpiresAt));
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const pm = PLAN_META[user.plan];
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    let payload: Record<string, unknown> = { userId: user.id, mode };
+    if (mode === 'days') {
+      const n = Number(days);
+      if (!Number.isFinite(n) || n <= 0 || n > 36_500) {
+        setError(t('Enter a valid number of days (1–36500).'));
+        return;
+      }
+      payload = { userId: user.id, mode: 'days', days: n };
+    } else if (mode === 'date') {
+      const parsed = Date.parse(`${dateStr}T23:59:59+07:00`);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        setError(t('Choose a valid expiry date.'));
+        return;
+      }
+      payload = { userId: user.id, mode: 'date', expiresAt: parsed };
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/users/plan', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        error?: string;
+        data?: { isPremium: boolean; isLifetime: boolean; premiumExpiresAt: number | null };
+      } | null;
+
+      if (!res.ok || !json?.success || !json.data) {
+        setError(t('Failed to update plan.'));
+        setSaving(false);
+        return;
+      }
+
+      const d = json.data;
+      const nextPlan: AdminPlanStatus = d.isLifetime
+        ? 'lifetime'
+        : d.isPremium
+          ? 'premium'
+          : d.premiumExpiresAt !== null
+            ? 'expired'
+            : 'free';
+      onSaved(nextPlan, d.premiumExpiresAt);
+    } catch {
+      setError(t('Network error. Please try again.'));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-plan-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-md space-y-4 rounded-xl border border-line-strong bg-surface p-5 shadow-xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="edit-plan-title" className="text-sm font-bold text-fg">
+              {t('Edit user plan')}
+            </h2>
+            <p className="mt-0.5 truncate text-xs font-medium text-fg-2">{user.name || t('Unnamed')}</p>
+            <p className="truncate text-2xs text-fg-3">{user.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label={t('Close')}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-fg-3 hover:bg-sunken hover:text-fg"
+          >
+            <X size={15} />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border border-line bg-sunken px-3 py-2 text-xs">
+          <span className="text-fg-2">{t('Current plan')}</span>
+          <div className="text-right">
+            <span className={`inline-flex rounded-md px-1.5 py-0.5 text-2xs font-semibold ${pm.chip}`}>{t(pm.label)}</span>
+            {user.plan === 'premium' && user.premiumExpiresAt && (
+              <p className="mt-0.5 text-2xs text-fg-3">{t('until {date}', { date: dateFmt.format(new Date(user.premiumExpiresAt)) })}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-fg-2">{t('Set plan to')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { id: 'free', label: t('Free') },
+                { id: 'days', label: t('Premium (days)') },
+                { id: 'date', label: t('Premium (until date)') },
+                { id: 'lifetime', label: t('Lifetime') },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setMode(opt.id)}
+                className={`h-9 rounded-lg border px-3 text-left text-xs font-semibold transition-colors ${
+                  mode === opt.id
+                    ? 'border-ink bg-ink/12 text-fg'
+                    : 'border-line-strong text-fg-2 hover:border-fg-3 hover:text-fg'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {mode === 'days' && (
+          <div className="space-y-2 rounded-lg border border-line bg-sunken p-3">
+            <div className="flex flex-wrap gap-1.5">
+              {[7, 30, 90, 180, 365].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setDays(String(preset))}
+                  className={`rounded-md border px-2 py-1 text-2xs font-semibold tabular-nums transition-colors ${
+                    days === String(preset)
+                      ? 'border-ink bg-ink/15 text-ink'
+                      : 'border-line-strong text-fg-2 hover:text-fg'
+                  }`}
+                >
+                  {t('{n}d', { n: preset })}
+                </button>
+              ))}
+            </div>
+            <label className="block space-y-1 text-xs">
+              <span className="text-fg-2">{t('Duration from today (days)')}</span>
+              <input
+                type="number"
+                min={1}
+                max={36500}
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+                className="h-9 w-full rounded-lg border border-line-strong bg-canvas px-3 text-xs text-fg tabular-nums focus:border-ink focus:outline-none"
+              />
+            </label>
+          </div>
+        )}
+
+        {mode === 'date' && (
+          <div className="space-y-2 rounded-lg border border-line bg-sunken p-3">
+            <label className="block space-y-1 text-xs">
+              <span className="text-fg-2">{t('Expiry date (UTC+7 end of day)')}</span>
+              <input
+                type="date"
+                value={dateStr}
+                onChange={(e) => setDateStr(e.target.value)}
+                className="h-9 w-full rounded-lg border border-line-strong bg-canvas px-3 text-xs text-fg tabular-nums focus:border-ink focus:outline-none"
+              />
+            </label>
+          </div>
+        )}
+
+        {error && <p className="text-xs text-loss">{error}</p>}
+
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="h-9 rounded-lg border border-line-strong px-3.5 text-xs font-semibold text-fg-2 hover:text-fg"
+          >
+            {t('Cancel')}
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-canvas hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? t('Saving…') : t('Save plan')}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

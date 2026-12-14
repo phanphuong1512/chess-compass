@@ -5,7 +5,7 @@ import path from 'node:path';
 import { wrapNodeSqlite } from '../../db/sqliteAdapter';
 import type { D1DatabaseLike } from '../../db/d1';
 import type { PaymentConfig } from '../config';
-import { createOrder, launchSlots, getOrderStatus, getUserPlan, grantPremium, handleSepayWebhook, hmacSha256Hex, InvalidPlanError } from '../paymentRepository';
+import { createOrder, launchSlots, getOrderStatus, getUserPlan, grantPremium, setUserPlan, handleSepayWebhook, hmacSha256Hex, InvalidPlanError } from '../paymentRepository';
 import { recordUsage } from '../usageRepository';
 import { PremiumRequiredError } from '../errors';
 import { recordMoves, upsertRepertoire } from '../../db/studyRepository';
@@ -183,6 +183,24 @@ test('grantPremium adds days by hand', { skip }, async () => {
   const db = await freshDb();
   const p = await grantPremium(db, 'bob', 7, NOW);
   assert.equal(p.premiumExpiresAt, NOW + 7 * DAY);
+});
+
+test('setUserPlan overwrites user plan between free, timed, and lifetime', { skip }, async () => {
+  const db = await freshDb();
+  const timed = await setUserPlan(db, 'bob', { mode: 'days', days: 14 }, NOW);
+  assert.ok(timed && timed.isPremium && !timed.isLifetime);
+  assert.equal(timed.premiumExpiresAt, NOW + 14 * DAY);
+
+  const life = await setUserPlan(db, 'bob', { mode: 'lifetime' }, NOW);
+  assert.ok(life && life.isPremium && life.isLifetime);
+  assert.equal(life.premiumExpiresAt, LIFETIME_EXPIRES_AT);
+
+  const free = await setUserPlan(db, 'bob', { mode: 'free' }, NOW);
+  assert.ok(free && !free.isPremium && !free.isLifetime);
+  assert.equal(free.premiumExpiresAt, null);
+
+  const missing = await setUserPlan(db, 'nonexistent', { mode: 'free' }, NOW);
+  assert.equal(missing, null);
 });
 
 test('12. free limits: usage past the cap needs Premium; Premium and expiry', { skip }, async () => {
