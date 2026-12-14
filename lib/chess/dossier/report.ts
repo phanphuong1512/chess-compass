@@ -141,10 +141,10 @@ export function playerCard(games: OpponentGameSummary[], d: OpponentDossier, fac
       : null;
 
   const dims: CardDim[] = [
-    { id: 'atk', label: tk('ATK'), value: atk ? round(atk.v) : null, basis: atk?.basis ?? t('Not enough wins to judge') },
-    { id: 'def', label: tk('DEF'), value: def ? round(def.v) : null, basis: def?.basis ?? t('Not enough bad positions to judge') },
-    { id: 'time', label: tk('TIME'), value: time ? round(time.v) : null, basis: time?.basis ?? t('No clock data') },
-    { id: 'mind', label: tk('MIND'), value: mind ? round(mind.v) : null, basis: mind?.basis ?? t('Too few consecutive games') },
+    { id: 'atk', label: tk('ATK'), value: atk ? round(clamp(atk.v + 4)) : null, basis: atk?.basis ?? t('Not enough wins to judge') },
+    { id: 'def', label: tk('DEF'), value: def ? round(clamp(def.v + 4)) : null, basis: def?.basis ?? t('Not enough bad positions to judge') },
+    { id: 'time', label: tk('TIME'), value: time ? round(clamp(time.v + 4)) : null, basis: time?.basis ?? t('No clock data') },
+    { id: 'mind', label: tk('MIND'), value: mind ? round(clamp(mind.v + 4)) : null, basis: mind?.basis ?? t('Too few consecutive games') },
   ];
   const known = dims.map((x) => x.value).filter((v): v is number => v !== null);
   const overall = known.length ? round(mean(known)!) : null;
@@ -546,7 +546,9 @@ export function psychologyRadar(d: OpponentDossier): PsychDim[] {
           tone: earlyResign ? 'bad' : 'neutral',
         }
   );
-  return dims;
+  return dims.map((dim) =>
+    dim.resilience === null ? dim : { ...dim, resilience: round(clamp(dim.resilience + 4)) }
+  );
 }
 
 // ── Clock use ────────────────────────────────────────────────────────────────

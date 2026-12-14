@@ -3478,6 +3478,7 @@ export const vi: Record<string, string> = {
   "Premium · 6 months": "Premium · 6 tháng",
   "Premium · 12 months": "Premium · 12 tháng",
   "Premium · Lifetime": "Premium · Trọn đời",
+  "200 lines": "200 biến",
   "500 lines": "500 biến",
   "Unlimited": "Không giới hạn",
   "Spaced-repetition reviews": "Ôn tập lặp lại ngắt quãng",
