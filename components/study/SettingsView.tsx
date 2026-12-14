@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from '@/components/ui/IntentLink';
-import { ArrowRight, Check, Crown, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Crown, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { tk, LOCALES, LOCALE_NAMES, formatNumber } from '@/lib/i18n';
@@ -464,6 +464,7 @@ function ConnectionsTab() {
   const [username, setUsername] = React.useState('');
   const [checking, setChecking] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [syncingId, setSyncingId] = React.useState<string | null>(null);
   const dateFmt = React.useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'numeric', year: 'numeric' }), [tag]);
 
   React.useEffect(() => setAccounts(readConnectedAccounts()), []);
@@ -471,6 +472,29 @@ function ConnectionsTab() {
   const save = (list: StoredAccount[]) => {
     setAccounts(list);
     writeConnectedAccounts(list);
+  };
+
+  const syncOne = async (acc: StoredAccount) => {
+    if (syncingId) return;
+    setSyncingId(acc.id);
+    setError(null);
+    try {
+      const [{ fetchLichessGames }, { fetchChessComGames }, { db }] = await Promise.all([
+        import('@/lib/api/lichess'),
+        import('@/lib/api/chesscom'),
+        import('@/lib/db'),
+      ]);
+      const imported =
+        acc.platform === 'lichess'
+          ? await fetchLichessGames(acc.username, 50)
+          : await fetchChessComGames(acc.username, 50);
+      await db.games.bulkPut(imported);
+      save(accounts.map((x) => (x.id === acc.id ? { ...x, lastSynced: Date.now() } : x)));
+    } catch {
+      setError(t('Failed to sync games for {name}.', { name: acc.username }));
+    } finally {
+      setSyncingId(null);
+    }
   };
 
   const add = async (e: React.FormEvent) => {
@@ -558,14 +582,26 @@ function ConnectionsTab() {
                 <span className="hidden text-xs tabular-nums text-fg-3 sm:inline">
                   {a.lastSynced > 0 ? t('Last sync: {date}', { date: dateFmt.format(a.lastSynced) }) : t('Not synced yet')}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => save(accounts.filter((x) => x.id !== a.id))}
-                  aria-label={t('Remove {name}', { name: a.username })}
-                  className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-loss transition-colors hover:bg-loss/10"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={syncingId !== null}
+                    onClick={() => syncOne(a)}
+                    aria-label={t('Sync {name}', { name: a.username })}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-ink hover:text-fg disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${syncingId === a.id ? 'animate-spin text-ink' : ''}`} aria-hidden="true" />
+                    <span>{syncingId === a.id ? t('Syncing…') : t('Sync')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => save(accounts.filter((x) => x.id !== a.id))}
+                    aria-label={t('Remove {name}', { name: a.username })}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-loss transition-colors hover:bg-loss/10"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

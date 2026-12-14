@@ -3848,4 +3848,7 @@ export const vi: Record<string, string> = {
   "Evaluating position…": "Đang phân tích thế cờ…",
   "Engine unavailable for this position.": "Không có đánh giá máy cho thế cờ này.",
   "Best:": "Tốt nhất:",
+  "Failed to sync games for {name}.": "Đồng bộ ván đấu cho {name} thất bại.",
+  "Sync {name}": "Đồng bộ {name}",
+  "Syncing…": "Đang đồng bộ…",
 };
