@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronLeft, Eye, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import type { RetryItem } from '@/lib/chess/gameInsights';
+import { acceptedMistakeMovesFromLines } from '@/lib/chess/mistakes';
+import type { EngineTopLine } from '@/lib/chess/stockfish';
 import ChessBoard from '../ChessBoard';
 
 type Status = 'asking' | 'played' | 'wrong' | 'solved' | 'revealed';
@@ -29,18 +31,48 @@ export default function RetryMistakes({
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<Status>('asking');
   const [results, setResults] = useState<Record<number, boolean>>({});
+  const [linesByFen, setLinesByFen] = useState<Map<string, EngineTopLine[]>>(new Map());
   const item = mistakes[index];
+
+  useEffect(() => {
+    if (!item || linesByFen.has(item.fenBefore)) return;
+    let cancelled = false;
+    const fen = item.fenBefore;
+    import('@/lib/chess/stockfish')
+      .then(({ evaluateFenWithStockfish }) => evaluateFenWithStockfish(fen))
+      .then((res) => {
+        if (!cancelled) {
+          setLinesByFen((prev) => new Map(prev).set(fen, res.topLines ?? []));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLinesByFen((prev) => new Map(prev).set(fen, []));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item, linesByFen]);
+
+  const acceptedUcis = useMemo(() => {
+    if (!item) return [];
+    const lines = linesByFen.get(item.fenBefore) ?? [];
+    return acceptedMistakeMovesFromLines(lines, userColor, item.bestUci).acceptedUcis;
+  }, [item, linesByFen, userColor]);
+
   if (!item) return null;
 
   const open = status === 'asking' || status === 'wrong' || status === 'played';
   const done = !open;
 
-  const tryMove = (move: { from: string; to: string; san: string }) => {
-    const uci = `${move.from}${move.to}`;
-    if (move.san === item.bestSan || uci === item.bestUci.slice(0, 4)) {
+  const tryMove = (move: { from: string; to: string; san: string; promotion?: string }) => {
+    const uci = `${move.from}${move.to}${move.promotion || ''}`;
+    const isAccepted =
+      move.san === item.bestSan ||
+      acceptedUcis.some((a) => a === uci || a.slice(0, 4) === uci.slice(0, 4));
+    if (isAccepted) {
       setStatus('solved');
       setResults((r) => ({ ...r, [index]: true }));
-    } else if (move.san === item.playedSan || uci === item.playedUci) {
+    } else if (move.san === item.playedSan || uci.slice(0, 4) === item.playedUci.slice(0, 4)) {
       setStatus('played');
     } else {
       setStatus('wrong');

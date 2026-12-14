@@ -1,6 +1,8 @@
 import type { OpponentGameSummary, OpponentPlatform, PlyEval } from '@/lib/chess/opponentScout';
 import { boardsOf, judgePly, whiteWinPercent, type Phase, type Severity } from '@/lib/chess/dossier/facts';
 import { divideGame, phaseOfPly } from '@/lib/chess/lichessModel';
+import { moverScoreCp, moverWinPercent } from '@/lib/chess/moveGrading';
+import type { EngineTopLine } from '@/lib/chess/stockfish';
 import { timeClassOf, type TimeClass } from '@/lib/chess/scoutFilters';
 
 /**
@@ -144,4 +146,74 @@ export function collectMistakes(
       worstPhase,
     },
   };
+}
+
+/**
+ * Determine all acceptable moves for a mistake-retry puzzle from MultiPV engine lines.
+ * Allows Best, Brilliant, Great (only good move), and Excellent moves (win-chance drop < 2%,
+ * or mate within 1 move of the fastest mate); rejects normal Good moves (drop >= 2%) and worse.
+ */
+export function acceptedMistakeMovesFromLines(
+  topLines: EngineTopLine[],
+  turn: 'white' | 'black',
+  fallbackBestUci?: string | null
+): { acceptedUcis: string[]; bestUci: string | null; mayHaveMore: boolean } {
+  const accepted = new Set<string>();
+  const top1 = topLines[0];
+  const bestUci = top1?.moveUci ?? fallbackBestUci ?? null;
+  if (fallbackBestUci) accepted.add(fallbackBestUci);
+  if (!top1) {
+    return { acceptedUcis: [...accepted], bestUci, mayHaveMore: false };
+  }
+
+  let lastAccepted = false;
+  for (const line of topLines) {
+    if (!line.moveUci) continue;
+    const ok =
+      line === top1 ||
+      isAfterEvalAcceptable(top1, line.cp ?? line.scoreCp, line.mate, turn);
+    if (ok) {
+      accepted.add(line.moveUci);
+      lastAccepted = true;
+    } else {
+      lastAccepted = false;
+    }
+  }
+
+  return {
+    acceptedUcis: [...accepted],
+    bestUci,
+    mayHaveMore: topLines.length >= 3 && lastAccepted,
+  };
+}
+
+/**
+ * Check whether an arbitrary move's resulting position evaluation meets the
+ * Excellent/Best/Great/Brilliant threshold (win-chance drop < 2% vs top1).
+ */
+export function isAfterEvalAcceptable(
+  top1: EngineTopLine,
+  afterCpWhite: number | null | undefined,
+  afterMateWhite: number | null | undefined,
+  turn: 'white' | 'black'
+): boolean {
+  const flip = (mate: number | null | undefined) => (mate == null ? null : turn === 'white' ? mate : -mate);
+  const bestMate = flip(top1.mate);
+  const playedMate = flip(afterMateWhite);
+
+  if (playedMate === 0) return true; // Immediate checkmate
+  if (bestMate !== null && bestMate > 0) {
+    if (playedMate !== null && playedMate > 0) {
+      return playedMate <= bestMate + 1;
+    }
+    const playedScore = moverScoreCp(afterCpWhite, afterMateWhite, turn);
+    return playedScore >= 600;
+  }
+  if (playedMate !== null && playedMate < 0) {
+    if (bestMate === null || bestMate >= 0) return false;
+  }
+
+  const bestWin = moverWinPercent(top1.cp ?? top1.scoreCp, top1.mate, turn);
+  const playedWin = moverWinPercent(afterCpWhite, afterMateWhite, turn);
+  return Math.max(0, bestWin - playedWin) < 2;
 }

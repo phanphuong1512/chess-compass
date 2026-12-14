@@ -28,12 +28,13 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import ChessBoard from '@/components/study/ChessBoard';
+import type { EngineTopLine } from '@/lib/chess/stockfish';
 import LiveEngineBar from '@/components/study/LiveEngineBar';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { loadMyName } from '@/components/study/useOpponentDossier';
 import { analyzeMoveHeuristics } from '@/lib/chess/moveInsights';
 import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
-import { collectMistakes, hasEvals, type PlayerMistake } from '@/lib/chess/mistakes';
+import { acceptedMistakeMovesFromLines, collectMistakes, hasEvals, isAfterEvalAcceptable, type PlayerMistake } from '@/lib/chess/mistakes';
 import { type IndexedOpponentSample, type PlyEval } from '@/lib/chess/opponentScout';
 import {
   CONNECTED_ACCOUNTS_EVENT,
@@ -126,7 +127,8 @@ export default function MistakeReviewView() {
   const [replayFen, setReplayFen] = useState<string | null>(null);
   const replayTimersRef = useRef<number[]>([]);
   const [solved, setSolved] = useState<Set<string>>(new Set());
-  const [bestMoves, setBestMoves] = useState<Map<string, string | null>>(new Map());
+  const [engineLines, setEngineLines] = useState<Map<string, EngineTopLine[]>>(new Map());
+  const [checkingMove, setCheckingMove] = useState(false);
 
   useEffect(() => {
     try {
@@ -293,27 +295,53 @@ export default function MistakeReviewView() {
   const safeIdx = visible.length > 0 ? index % visible.length : 0;
   const active: PlayerMistake | null = visible[safeIdx] ?? null;
 
-  // Best move: from the source when known, otherwise from the engine for this position only.
-  const bestUci = active ? active.bestUci ?? bestMoves.get(active.id) ?? null : null;
-  const bestPending = !!active && !active.bestUci && !bestMoves.has(active.id);
+  // Engine top lines (MultiPV=3) so Best, Excellent, Great, and Brilliant moves are all accepted.
+  const activeLines = active ? engineLines.get(active.id) ?? null : null;
+  const activeTurn: 'white' | 'black' = active?.side === 'b' ? 'black' : 'white';
+  const { acceptedUcis, bestUci, mayHaveMore } = useMemo(
+    () =>
+      active
+        ? acceptedMistakeMovesFromLines(activeLines ?? [], activeTurn, active.bestUci)
+        : { acceptedUcis: [], bestUci: null, mayHaveMore: false },
+    [active, activeLines, activeTurn]
+  );
+  const bestPending = !!active && !active.bestUci && activeLines === null;
+
   useEffect(() => {
-    if (!active || active.bestUci || bestMoves.has(active.id)) return;
+    if (!active || engineLines.has(active.id)) return;
     let cancelled = false;
     const id = active.id;
     import('@/lib/chess/stockfish')
       .then(({ evaluateFenWithStockfish }) => evaluateFenWithStockfish(active.fenBefore))
       .then((res) => {
-        if (!cancelled) setBestMoves((prev) => new Map(prev).set(id, res.bestMoveUci ?? null));
+        if (!cancelled) {
+          const lines =
+            res.topLines && res.topLines.length > 0
+              ? res.topLines
+              : res.bestMoveUci
+              ? [{ pvIndex: 1, moveUci: res.bestMoveUci, moveSan: res.bestMoveSan ?? '', pvUci: [res.bestMoveUci], scoreCp: res.scoreCp, cp: res.scoreCp, mate: res.mate ?? null }]
+              : [];
+          setEngineLines((prev) => new Map(prev).set(id, lines));
+        }
       })
       .catch(() => {
-        if (!cancelled) setBestMoves((prev) => new Map(prev).set(id, null));
+        if (!cancelled) setEngineLines((prev) => new Map(prev).set(id, []));
       });
     return () => {
       cancelled = true;
     };
-  }, [active, bestMoves]);
+  }, [active, engineLines]);
 
   const bestSan = active && bestUci ? sanOf(active.fenBefore, bestUci) : null;
+  const acceptedSans = useMemo(() => {
+    if (!active) return new Set<string>();
+    const out = new Set<string>();
+    for (const uci of acceptedUcis) {
+      const s = sanOf(active.fenBefore, uci);
+      if (s) out.add(s);
+    }
+    return out;
+  }, [active, acceptedUcis]);
 
   const explanation = useMemo(() => {
     if (!active || !bestSan) return null;
@@ -331,14 +359,54 @@ export default function MistakeReviewView() {
   }, []);
 
   const onBoardMove = (move: { from: string; to: string; san: string; promotion?: string }) => {
-    if (!active || !bestUci || phase === 'solved' || phase === 'solution') return;
+    if (!active || !bestUci || checkingMove || phase === 'solved' || phase === 'solution') return;
     const uci = `${move.from}${move.to}${move.promotion || ''}`;
-    if (move.san === bestSan || uci.slice(0, 4) === bestUci.slice(0, 4)) {
+    const isAccepted =
+      acceptedSans.has(move.san) ||
+      acceptedUcis.some((a) => a === uci || a.slice(0, 4) === uci.slice(0, 4));
+    if (isAccepted) {
       setPhase('solved');
       markSolved(active.id);
-    } else {
-      setPhase('wrong');
+      return;
     }
+
+    if (
+      mayHaveMore &&
+      activeLines?.[0] &&
+      uci.slice(0, 4) !== active.playedUci.slice(0, 4) &&
+      move.san !== active.playedSan
+    ) {
+      const top1 = activeLines[0];
+      const fenBefore = active.fenBefore;
+      const mistakeId = active.id;
+      const turn = activeTurn;
+      try {
+        const c = new Chess(fenBefore);
+        c.move({ from: move.from, to: move.to, promotion: move.promotion });
+        const fenAfter = c.fen();
+        setCheckingMove(true);
+        import('@/lib/chess/stockfish')
+          .then(({ evaluateFenWithStockfish }) => evaluateFenWithStockfish(fenAfter, 12))
+          .then((res) => {
+            setCheckingMove(false);
+            if (isAfterEvalAcceptable(top1, res.scoreCp, res.mate, turn)) {
+              setPhase('solved');
+              markSolved(mistakeId);
+            } else {
+              setPhase('wrong');
+            }
+          })
+          .catch(() => {
+            setCheckingMove(false);
+            setPhase('wrong');
+          });
+        return;
+      } catch {
+        setCheckingMove(false);
+      }
+    }
+
+    setPhase('wrong');
   };
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { collectMistakes, findPlayerMistakes } from '../mistakes';
+import { acceptedMistakeMovesFromLines, collectMistakes, findPlayerMistakes, isAfterEvalAcceptable } from '../mistakes';
 import { normalizeFen4, type OpponentGameSummary, type PlyEval } from '../opponentScout';
 
 function gameFrom(sans: string[], side: 'w' | 'b', evals: Array<PlyEval | null> | null, id = 'g1'): OpponentGameSummary {
@@ -77,4 +77,30 @@ test('inaccuracies are left out unless asked for', () => {
   const g = gameFrom(['e4', 'f6'], 'b', evals);
   assert.equal(findPlayerMistakes(g).length, 0);
   assert.equal(findPlayerMistakes(g, { minSeverity: 'inaccuracy' })[0]?.severity, 'inaccuracy');
+});
+
+test('acceptedMistakeMovesFromLines allows Best and Excellent moves but rejects normal Good moves', () => {
+  const lines = [
+    { pvIndex: 1, moveUci: 'd2d4', moveSan: 'd4', pvUci: ['d2d4'], scoreCp: 100, cp: 100, mate: null },
+    // +85 cp is < 2% win-chance drop vs +100 cp -> Excellent -> allowed
+    { pvIndex: 2, moveUci: 'e2e4', moveSan: 'e4', pvUci: ['e2e4'], scoreCp: 85, cp: 85, mate: null },
+    // +40 cp is > 2% win-chance drop vs +100 cp -> normal Good move -> rejected
+    { pvIndex: 3, moveUci: 'c2c4', moveSan: 'c4', pvUci: ['c2c4'], scoreCp: 40, cp: 40, mate: null },
+  ];
+  const res = acceptedMistakeMovesFromLines(lines, 'white');
+  assert.deepEqual(res.acceptedUcis, ['d2d4', 'e2e4']);
+  assert.equal(res.bestUci, 'd2d4');
+  assert.equal(res.mayHaveMore, false);
+});
+
+test('acceptedMistakeMovesFromLines handles mate lines and signals mayHaveMore when all 3 PV lines are excellent', () => {
+  const lines = [
+    { pvIndex: 1, moveUci: 'd1h5', moveSan: 'Qh5', pvUci: ['d1h5'], scoreCp: 29800, cp: null, mate: 2 },
+    { pvIndex: 2, moveUci: 'f1c4', moveSan: 'Bc4', pvUci: ['f1c4'], scoreCp: 29700, cp: null, mate: 3 },
+    { pvIndex: 3, moveUci: 'b1c3', moveSan: 'Nc3', pvUci: ['b1c3'], scoreCp: 700, cp: 700, mate: null },
+  ];
+  const res = acceptedMistakeMovesFromLines(lines, 'white');
+  assert.deepEqual(res.acceptedUcis, ['d1h5', 'f1c4', 'b1c3']);
+  assert.equal(res.mayHaveMore, true);
+  assert.equal(isAfterEvalAcceptable(lines[0], 100, null, 'white'), false);
 });
