@@ -432,7 +432,7 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
 
   return (
     <article className="group relative flex h-full flex-col">
-      <div className="relative pb-[5px] pr-[5px] transition-transform duration-75 ease-out group-focus-within:-translate-y-1 group-hover:-translate-y-1">
+      <div className="relative pb-[5px] pr-[5px] group-focus-within:-translate-y-1 group-hover:-translate-y-1">
         {/* Page block behind the cover. */}
         <span
           className="absolute bottom-0 left-2 right-0 top-2 rounded-[3px_9px_9px_3px] shadow-[0_8px_16px_-10px_rgba(0,0,0,0.6)]"
