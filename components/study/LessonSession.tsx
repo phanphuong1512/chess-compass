@@ -440,6 +440,7 @@ export default function LessonSession({
             arrows={arrows}
             incorrectSquares={flash?.squares ?? null}
             correctSquares={okSquares}
+            resizable
           />
         </div>
 
