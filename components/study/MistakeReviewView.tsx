@@ -110,6 +110,7 @@ export default function MistakeReviewView() {
   const [evalOverrides, setEvalOverrides] = useState<Map<string, Array<PlyEval | null>>>(new Map());
   const [scan, setScan] = useState<{ done: number; total: number } | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const autoScannedSampleRef = useRef<object | null>(null);
 
   const [classFilter, setClassFilter] = useState<ClassFilter>('all');
   const [index, setIndex] = useState(0);
@@ -249,7 +250,7 @@ export default function MistakeReviewView() {
     [sample, evalOverrides]
   );
 
-  const runScan = async () => {
+  const runScan = useCallback(async () => {
     if (!sample || scan || unanalysed.length === 0) return;
     setScanError(null);
     const plan = planEngineScan(unanalysed, SCAN_GAMES, SCAN_PLIES);
@@ -279,7 +280,14 @@ export default function MistakeReviewView() {
     } finally {
       setScan(null);
     }
-  };
+  }, [sample, scan, unanalysed, t]);
+
+  useEffect(() => {
+    if (!sample || scan || unanalysed.length === 0 || mistakes.length > 0) return;
+    if (autoScannedSampleRef.current === sample) return;
+    autoScannedSampleRef.current = sample;
+    void runScan();
+  }, [sample, scan, unanalysed.length, mistakes.length, runScan]);
 
   const classCounts = useMemo(() => {
     const counts = new Map<ClassFilter, number>([['all', mistakes.length]]);
