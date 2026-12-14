@@ -496,7 +496,7 @@ export default function ChessBoard({
   );
 
   const [showEndBanner, setShowEndBanner] = useState(false);
-  const hasEndBannerBadge = Boolean(pieceBadges?.some((b) => b.glyph === '#' || b.glyph === '½'));
+  const hasEndBannerBadge = Boolean(pieceBadges && pieceBadges.length > 0);
   useEffect(() => {
     if (!hasEndBannerBadge) {
       setShowEndBanner(false);
@@ -718,12 +718,12 @@ export default function ChessBoard({
               className="pointer-events-none absolute z-30 flex items-start justify-end"
               style={pos}
             >
-              {showEndBanner && (isWin || isMate || isDraw) ? (
+              {showEndBanner && (isWin || isMate || isDraw || isClock || isFlag) ? (
                 <div
                   className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight shadow-md transition-all duration-300"
                   style={{ color: bg, transform: 'translate(25%, -45%)' }}
                 >
-                  {isWin ? 'Winner' : isDraw ? 'Draw' : 'Checkmate'}
+                  {isWin ? 'Winner' : isDraw ? 'Draw' : isClock ? 'Timeout' : isFlag ? 'Resign' : 'Checkmate'}
                 </div>
               ) : (
                 <svg
