@@ -343,15 +343,14 @@ export default function MistakeReviewView() {
   };
 
   useEffect(() => {
-    if (visible.length === 0) return;
+    if (visible.length === 0 || phase !== 'asking') return;
     if (solved.has(visible[safeIdx]?.id ?? '')) {
       const firstUnsolved = visible.findIndex((m) => !solved.has(m.id));
       if (firstUnsolved !== -1 && firstUnsolved !== safeIdx) {
         setIndex(firstUnsolved);
-        setPhase('asking');
       }
     }
-    // Only jump when visible list or solved set changes on load/filter switch
+    // Only jump when visible list or solved set loads while idle in 'asking'
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible.length, classFilter, solved.size]);
 
