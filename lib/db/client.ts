@@ -256,13 +256,18 @@ export async function batchRecordMovesInD1(
   repertoireId: string
 ): Promise<boolean> {
   if (moves.length === 0) return true;
+  const CHUNK_SIZE = 150;
   try {
-    const res = await sendWithRepertoireSync('/api/study/moves', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ moves, repertoireId }),
-    });
-    return res.ok;
+    for (let i = 0; i < moves.length; i += CHUNK_SIZE) {
+      const chunk = moves.slice(i, i + CHUNK_SIZE);
+      const res = await sendWithRepertoireSync('/api/study/moves', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ moves: chunk, repertoireId }),
+      });
+      if (!res.ok) return false;
+    }
+    return true;
   } catch (err) {
     console.warn('D1 batch moves deferred:', err);
     return false;
