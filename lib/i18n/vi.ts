@@ -3844,4 +3844,5 @@ export const vi: Record<string, string> = {
   "Duration from today (days)": "Thời hạn từ hôm nay (ngày)",
   "Expiry date (UTC+7 end of day)": "Ngày hết hạn (cuối ngày UTC+7)",
   "Save plan": "Lưu gói",
+  "View daily chart": "Xem biểu đồ theo ngày",
 };

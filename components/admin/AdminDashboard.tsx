@@ -343,9 +343,10 @@ export default function AdminDashboard({
                 )}
                 {!c && <p className="text-xs text-loss">{t('Could not load plans and payments.')}</p>}
                 {c && (
-                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-6">
                     {[
                       { label: t('Visitors today'), value: String(c.visitorsToday), sub: <span className="text-fg-3">{t('{n} in the last 7 days', { n: c.visitors7d })}</span> },
+                      { label: t('Active 7d'), value: String(data.kpis.wau), sub: <Delta now={data.kpis.wau} prev={data.kpis.wauPrev} suffix={vsPrev} /> },
                       { label: t('Regular users'), value: String(c.regularUsers), sub: <span className="text-fg-3">{t('~{n} min per visitor (30d)', { n: c.avgMinutesPerVisitor30d })}</span> },
                       { label: t('Paying now'), value: String(c.payingNow), sub: <span className="text-fg-3">{t('of {n} users', { n: data.kpis.totalUsers })}</span> },
                       { label: t('Revenue (30d)'), value: vnd(c.revenue30d), sub: <Delta now={c.revenue30d} prev={c.revenuePrev30d} suffix={t('vs prev 30d')} format={vnd} /> },
@@ -360,36 +361,110 @@ export default function AdminDashboard({
                   </div>
                 )}
 
-                {c && (
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {c && (
                     <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
                       <SectionHead title={t('Visitors per day')} desc={t('People with the app open that day, last 30 days (UTC+7).')} />
                       <SeriesStats data={c.visitorsDaily} t={t} />
-                      <ColumnChart data={c.visitorsDaily} height={140} label={t('Visitors per day')} emptyText={t('No visits recorded yet.')} />
+                      <ColumnChart data={c.visitorsDaily} height={130} label={t('Visitors per day')} emptyText={t('No visits recorded yet.')} />
                     </div>
-                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                      <SectionHead title={t('Signups per day')} desc={t('New Google accounts per day, last 30 days (UTC+7).')} />
-                      <SeriesStats data={data.signupsDaily} t={t} />
-                      <ColumnChart data={data.signupsDaily} height={140} label={t('Signups per day')} emptyText={t('No signups in the last 30 days.')} />
-                    </div>
+                  )}
+                  <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                    <SectionHead title={t('Signups per day')} desc={t('New Google accounts per day, last 30 days (UTC+7).')} />
+                    <SeriesStats data={data.signupsDaily} t={t} />
+                    <ColumnChart data={data.signupsDaily} height={130} label={t('Signups per day')} emptyText={t('No signups in the last 30 days.')} />
                   </div>
-                )}
+                  <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                    <SectionHead title={t('Active users per day')} desc={t('Opened the app, signed in or studied that day.')} />
+                    <SeriesStats data={data.activeDaily} t={t} />
+                    <ColumnChart data={data.activeDaily} height={130} label={t('Active users per day')} emptyText={t('No recorded user activity in the last 30 days.')} />
+                  </div>
+                  <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                    <SectionHead title={t('Reviews per day')} desc={t('FSRS review logs across all accounts, last 30 days.')} />
+                    <SeriesStats data={data.reviewsDaily} t={t} />
+                    <ColumnChart data={data.reviewsDaily} height={130} label={t('Reviews per day')} emptyText={t('No reviews logged in the last 30 days.')} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {c && (
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                      <SectionHead title={t('Revenue per day')} desc={t('Paid orders, last 30 days (UTC+7).')} />
+                      <ColumnChart data={c.revenueDaily} height={140} label={t('Revenue per day')} valueFormat="compact" emptyText={t('No payments in the last 30 days.')} />
+                    </div>
+                  )}
+                  <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                    <SectionHead title={t('Activation funnel')} desc={t('Share of signed-up accounts reaching each milestone, with drop-off from the step before.')} />
+                    {data.kpis.totalUsers === 0 ? (
+                      <div className="rounded-lg border border-dashed border-line p-5 text-xs text-fg-3">
+                        {t('Funnel milestones will populate once the first user signs up.')}
+                      </div>
+                    ) : (
+                      <ol className="space-y-2.5">
+                        {data.funnel.map((step, i) => {
+                          const prev = i > 0 ? data.funnel[i - 1].count : step.count;
+                          const drop = prev > 0 ? Math.round(((prev - step.count) / prev) * 100) : 0;
+                          return (
+                            <li key={step.label} className="space-y-1">
+                              <div className="flex items-baseline justify-between gap-2 text-xs">
+                                <span className="font-semibold text-fg">
+                                  <span className="mr-1.5 tabular-nums text-fg-3">{i + 1}.</span>
+                                  {t(step.label)}
+                                </span>
+                                <span className="text-fg-2 tabular-nums">
+                                  {i > 0 && drop > 0 && <span className="mr-2 text-loss">−{drop}%</span>}
+                                  <span className="font-semibold text-fg">{step.count}</span> ({step.pct}%)
+                                </span>
+                              </div>
+                              <Meter value={step.pct} max={100} label={t('{step}: {n} users ({pct}%)', { step: t(step.label), n: step.count, pct: step.pct })} />
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                  <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
+                    <SectionHead title={t('When people review')} desc={t('Reviews in the last 30 days by weekday and hour. Darker = more reviews.')} />
+                    <ReviewHeatmap grid={data.reviewHeatmap} t={t} />
+                  </div>
+                  <div className="space-y-4">
+                    {c && (
+                      <BreakdownCard
+                        t={t}
+                        title={t('Users by plan')}
+                        emptyText={t('No users yet.')}
+                        segments={PLAN_ORDER.map((p) => ({ value: c.planCounts[p], className: PLAN_META[p].dot, label: t(PLAN_META[p].label) }))}
+                        items={PLAN_ORDER.map((p) => ({ label: t(PLAN_META[p].label), count: c.planCounts[p], dotClass: PLAN_META[p].dot }))}
+                      />
+                    )}
+                    <BreakdownCard
+                      t={t}
+                      title={t('User health')}
+                      emptyText={t('No users yet.')}
+                      segments={STATUS_ORDER.map((k) => ({ value: data.statusCounts[k], className: STATUS_META[k].dot, label: t(STATUS_META[k].label) }))}
+                      items={STATUS_ORDER.map((k) => ({ label: t(STATUS_META[k].label), count: data.statusCounts[k], dotClass: STATUS_META[k].dot }))}
+                    />
+                  </div>
+                </div>
 
                 {c && (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
-                      <SectionHead
-                        title={t('Most engaged users')}
-                        desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')}
-                        aside={
-                          <a href="/admin?tab=customers" className="text-xs font-semibold text-ink hover:underline">
-                            {t('Manage all')}
-                          </a>
-                        }
-                      />
-                      {regulars.length === 0 ? (
-                        <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No visits recorded yet.')}</p>
-                      ) : (
+                  <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                    <SectionHead
+                      title={t('Most engaged users')}
+                      desc={t('Days with the app open in the last 14 days, then minutes in the last 30. Regular = 4+ days.')}
+                      aside={
+                        <a href="/admin?tab=customers" className="text-xs font-semibold text-ink hover:underline">
+                          {t('Manage all')}
+                        </a>
+                      }
+                    />
+                    {regulars.length === 0 ? (
+                      <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No visits recorded yet.')}</p>
+                    ) : (
+                      <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs tabular-nums">
                           <thead className="text-fg-3">
                             <tr className="border-b border-line">
@@ -443,15 +518,8 @@ export default function AdminDashboard({
                             })}
                           </tbody>
                         </table>
-                      )}
-                    </div>
-                    <BreakdownCard
-                      t={t}
-                      title={t('Users by plan')}
-                      emptyText={t('No users yet.')}
-                      segments={PLAN_ORDER.map((p) => ({ value: c.planCounts[p], className: PLAN_META[p].dot, label: t(PLAN_META[p].label) }))}
-                      items={PLAN_ORDER.map((p) => ({ label: t(PLAN_META[p].label), count: c.planCounts[p], dotClass: PLAN_META[p].dot }))}
-                    />
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -501,28 +569,30 @@ export default function AdminDashboard({
                         </div>
                       ))}
                     </div>
-                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                      <div className="space-y-3 rounded-xl border border-line bg-surface p-5 xl:col-span-2">
-                        <SectionHead title={t('Revenue per day')} desc={t('Paid orders, last 30 days (UTC+7).')} />
-                        <ColumnChart data={c.revenueDaily} height={140} label={t('Revenue per day')} valueFormat="compact" emptyText={t('No payments in the last 30 days.')} />
-                      </div>
-                      <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                        <SectionHead title={t('Revenue by plan')} desc={t('All paid orders.')} />
-                        {c.revenueByPlan.length === 0 ? (
-                          <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No paid orders yet.')}</p>
-                        ) : (
-                          <ul className="divide-y divide-line text-xs tabular-nums">
-                            {c.revenueByPlan.map((r) => (
-                              <li key={r.plan} className="flex items-center justify-between gap-3 py-2">
-                                <span className="font-semibold text-fg">{isPlanId(r.plan) ? t(PLANS[r.plan].name) : r.plan}</span>
-                                <span className="text-fg-2">
-                                  {t('{n} orders', { n: r.orders })} · <span className="font-semibold text-fg">{vnd(r.amount)}</span>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
+                    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                      <SectionHead
+                        title={t('Revenue by plan')}
+                        desc={t('All paid orders.')}
+                        aside={
+                          <a href="/admin" className="text-xs font-semibold text-ink hover:underline">
+                            {t('View daily chart')}
+                          </a>
+                        }
+                      />
+                      {c.revenueByPlan.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No paid orders yet.')}</p>
+                      ) : (
+                        <ul className="divide-y divide-line text-xs tabular-nums">
+                          {c.revenueByPlan.map((r) => (
+                            <li key={r.plan} className="flex items-center justify-between gap-3 py-2">
+                              <span className="font-semibold text-fg">{isPlanId(r.plan) ? t(PLANS[r.plan].name) : r.plan}</span>
+                              <span className="text-fg-2">
+                                {t('{n} orders', { n: r.orders })} · <span className="font-semibold text-fg">{vnd(r.amount)}</span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </>
                 )}
@@ -535,111 +605,6 @@ export default function AdminDashboard({
 
             {tab === 'engagement' && (
               <>
-            <section className="space-y-4">
-              <div className="space-y-1 border-b border-line pb-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-ink">{t('Activity & Retention')}</p>
-                <h1 className="text-sm font-bold text-fg">{t('Product metrics')}</h1>
-                <p className="text-sm text-fg-2 tabular-nums">{t(data.headline, data.headlineParams)}</p>
-              </div>
-
-              <div
-                aria-label={t('Key user metrics')}
-                className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 xl:grid-cols-6"
-              >
-                {[
-                  { label: t('Total users'), value: String(data.kpis.totalUsers), sub: <span className="text-fg-3">{t('Google accounts')}</span> },
-                  { label: t('New users (7d)'), value: String(data.kpis.newUsers7d), sub: <Delta now={data.kpis.newUsers7d} prev={data.kpis.newUsersPrev7d} suffix={vsPrev} /> },
-                  { label: t('Active today'), value: String(data.kpis.dau), sub: <span className="text-fg-3">{t('DAU · since 00:00 UTC+7')}</span> },
-                  { label: t('Active 7d'), value: String(data.kpis.wau), sub: <Delta now={data.kpis.wau} prev={data.kpis.wauPrev} suffix={vsPrev} /> },
-                  { label: t('Active 30d'), value: String(data.kpis.mau), sub: <span className="text-fg-3">{t('Stickiness {n}% (DAU/MAU)', { n: data.kpis.stickinessPct })}</span> },
-                  { label: t('Activation'), value: `${data.kpis.activationPct}%`, sub: <span className="text-fg-3">{t('Users with a repertoire')}</span> },
-                ].map((cell) => (
-                  <div key={cell.label} className="bg-surface p-4">
-                    <p className="text-xs font-medium text-fg-2">{cell.label}</p>
-                    <p className="mt-1.5 font-narrow text-3xl font-bold leading-none text-fg tabular-nums">{cell.value}</p>
-                    <p className="mt-2 text-2xs tabular-nums">{cell.sub}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
-                <SectionHead
-                  title={t('User health')}
-                  desc={t('Every account by its latest activity. Status rules: New = joined ≤7d, Active = active ≤7d, At risk = 7–30d, Dormant = 30d+.')}
-                />
-                <StackedBar
-                  height={12}
-                  label={t('User status mix')}
-                  segments={STATUS_ORDER.map((k) => ({
-                    value: data.statusCounts[k],
-                    className: STATUS_META[k].dot,
-                    label: t(STATUS_META[k].label),
-                  }))}
-                />
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {STATUS_ORDER.map((k) => {
-                    const n = data.statusCounts[k];
-                    const pct = data.kpis.totalUsers > 0 ? Math.round((n / data.kpis.totalUsers) * 100) : 0;
-                    return (
-                      <div key={k} className="rounded-lg border border-line bg-sunken px-3 py-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
-                          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATUS_META[k].dot}`} />
-                          {t(STATUS_META[k].label)}
-                        </p>
-                        <p className="mt-0.5 tabular-nums">
-                          <span className="font-narrow text-xl font-bold text-fg">{n}</span>
-                          <span className="ml-1.5 text-xs text-fg-3">{pct}%</span>
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-            <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {[
-                { title: t('Signups per day'), desc: t('New Google accounts per day, last 30 days (UTC+7).'), series: data.signupsDaily, empty: t('No signups in the last 30 days.') },
-                { title: t('Active users per day'), desc: t('Opened the app, signed in or studied that day.'), series: data.activeDaily, empty: t('No recorded user activity in the last 30 days.') },
-                { title: t('Reviews per day'), desc: t('FSRS review logs across all accounts, last 30 days.'), series: data.reviewsDaily, empty: t('No reviews logged in the last 30 days.') },
-              ].map((c) => (
-                <div key={c.title} className="rounded-xl border border-line bg-surface p-5 space-y-4">
-                  <SectionHead title={c.title} desc={c.desc} />
-                  <SeriesStats data={c.series} t={t} />
-                  <ColumnChart data={c.series} height={120} label={t('{title}, last 30 days', { title: c.title })} emptyText={c.empty} />
-                </div>
-              ))}
-
-              <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
-                <SectionHead title={t('Activation funnel')} desc={t('Share of signed-up accounts reaching each milestone, with drop-off from the step before.')} />
-                {data.kpis.totalUsers === 0 ? (
-                  <div className="rounded-lg border border-dashed border-line p-5 text-xs text-fg-3">
-                    {t('Funnel milestones will populate once the first user signs up.')}
-                  </div>
-                ) : (
-                  <ol className="space-y-3">
-                    {data.funnel.map((step, i) => {
-                      const prev = i > 0 ? data.funnel[i - 1].count : step.count;
-                      const drop = prev > 0 ? Math.round(((prev - step.count) / prev) * 100) : 0;
-                      return (
-                        <li key={step.label} className="space-y-1">
-                          <div className="flex items-baseline justify-between gap-2 text-xs">
-                            <span className="font-semibold text-fg">
-                              <span className="mr-1.5 tabular-nums text-fg-3">{i + 1}.</span>
-                              {t(step.label)}
-                            </span>
-                            <span className="text-fg-2 tabular-nums">
-                              {i > 0 && drop > 0 && <span className="mr-2 text-loss">−{drop}%</span>}
-                              <span className="font-semibold text-fg">{step.count}</span> ({step.pct}%)
-                            </span>
-                          </div>
-                          <Meter value={step.pct} max={100} label={t('{step}: {n} users ({pct}%)', { step: t(step.label), n: step.count, pct: step.pct })} />
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-              </div>
-            </section>
             <section className="rounded-xl border border-line bg-surface p-5 space-y-3">
               <SectionHead
                 title={t('Weekly retention')}
@@ -700,45 +665,7 @@ export default function AdminDashboard({
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <div className="rounded-xl border border-line bg-surface p-5 space-y-3 xl:col-span-2">
-                  <SectionHead title={t('When people review')} desc={t('Reviews in the last 30 days by weekday and hour. Darker = more reviews.')} />
-                  <ReviewHeatmap grid={data.reviewHeatmap} t={t} />
-                </div>
-                <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
-                  <SectionHead title={t('Latest signups')} desc={t('Newest Google accounts.')} />
-                  {data.recentSignups.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No signups recorded yet.')}</p>
-                  ) : (
-                    <ul className="divide-y divide-line text-xs">
-                      {data.recentSignups.map((u) => (
-                        <li key={u.id} className="flex items-center justify-between gap-3 py-2">
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-fg">{u.name || t('Unnamed')}</p>
-                            <p className="truncate text-2xs text-fg-3">{u.email}</p>
-                          </div>
-                          <span className="shrink-0 text-fg-2 tabular-nums">{formatDate(u.createdAt)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-                <BreakdownCard
-                  t={t}
-                  title={t('Repertoire colours')}
-                  emptyText={t('No user repertoires created yet.')}
-                  segments={[
-                    { value: data.repertoireColors.white, className: 'bg-side-w border border-line-strong', label: t('White') },
-                    { value: data.repertoireColors.black, className: 'bg-side-b', label: t('Black') },
-                  ]}
-                  items={[
-                    { label: t('White'), count: data.repertoireColors.white, dotClass: 'bg-side-w border border-line-strong' },
-                    { label: t('Black'), count: data.repertoireColors.black, dotClass: 'bg-side-b' },
-                  ]}
-                />
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <BreakdownCard
                   t={t}
                   title={t('Card states')}
@@ -773,19 +700,24 @@ export default function AdminDashboard({
                     { label: t('Easy'), count: data.ratingMix.easy, dotClass: 'bg-ink' },
                   ]}
                 />
-                <BreakdownCard
-                  t={t}
-                  title={t('Deviations by platform')}
-                  emptyText={t('No deviations logged yet.')}
-                  segments={[
-                    { value: data.deviationPlatforms.lichess, className: 'bg-fg/60', label: 'Lichess' },
-                    { value: data.deviationPlatforms.chesscom, className: 'bg-win', label: 'Chess.com' },
-                  ]}
-                  items={[
-                    { label: 'Lichess', count: data.deviationPlatforms.lichess, dotClass: 'bg-fg/60' },
-                    { label: 'Chess.com', count: data.deviationPlatforms.chesscom, dotClass: 'bg-win' },
-                  ]}
-                />
+                <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
+                  <SectionHead title={t('Latest signups')} desc={t('Newest Google accounts.')} />
+                  {data.recentSignups.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No signups recorded yet.')}</p>
+                  ) : (
+                    <ul className="divide-y divide-line text-xs">
+                      {data.recentSignups.map((u) => (
+                        <li key={u.id} className="flex items-center justify-between gap-3 py-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-fg">{u.name || t('Unnamed')}</p>
+                            <p className="truncate text-2xs text-fg-3">{u.email}</p>
+                          </div>
+                          <span className="shrink-0 text-fg-2 tabular-nums">{formatDate(u.createdAt)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
             </section>
               </>
