@@ -495,17 +495,17 @@ export default function ChessBoard({
     [classificationBadge, getSquareStyle]
   );
 
-  const [showMateBanner, setShowMateBanner] = useState(false);
-  const hasCheckmateBadge = Boolean(pieceBadges?.some((b) => b.glyph === '#'));
+  const [showEndBanner, setShowEndBanner] = useState(false);
+  const hasEndBannerBadge = Boolean(pieceBadges?.some((b) => b.glyph === '#' || b.glyph === '½'));
   useEffect(() => {
-    if (!hasCheckmateBadge) {
-      setShowMateBanner(false);
+    if (!hasEndBannerBadge) {
+      setShowEndBanner(false);
       return;
     }
-    setShowMateBanner(true);
-    const id = window.setTimeout(() => setShowMateBanner(false), 1400);
+    setShowEndBanner(true);
+    const id = window.setTimeout(() => setShowEndBanner(false), 1000);
     return () => window.clearTimeout(id);
-  }, [hasCheckmateBadge, fen]);
+  }, [hasEndBannerBadge, fen]);
 
   const getArrowBadgeStyle = useCallback(
     (from: string, to: string) => {
@@ -701,9 +701,9 @@ export default function ChessBoard({
         const lip = isWin ? '#3E611E' : isDraw ? '#334155' : '#661311';
         return (
           <React.Fragment key={`piece-badge-${b.square}-${idx}`}>
-            {(isWin || isMate || isFlag || isClock) && (
+            {(isWin || isMate || isFlag || isClock || (isDraw && showEndBanner)) && (
               <div
-                className="pointer-events-none absolute z-10"
+                className="pointer-events-none absolute z-10 transition-opacity duration-300"
                 style={{
                   left: pos.left,
                   top: pos.top,
@@ -718,12 +718,12 @@ export default function ChessBoard({
               className="pointer-events-none absolute z-30 flex items-start justify-end"
               style={pos}
             >
-              {showMateBanner && (isWin || isMate) ? (
+              {showEndBanner && (isWin || isMate || isDraw) ? (
                 <div
-                  className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight shadow-md"
+                  className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight shadow-md transition-all duration-300"
                   style={{ color: bg, transform: 'translate(25%, -45%)' }}
                 >
-                  {isWin ? 'Winner' : 'Checkmate'}
+                  {isWin ? 'Winner' : isDraw ? 'Draw' : 'Checkmate'}
                 </div>
               ) : (
                 <svg
