@@ -46,15 +46,14 @@ function MoveCell({
       ref={ref}
       type="button"
       onClick={() => onSelect(ply)}
-      className={`flex w-full cursor-pointer items-center justify-between gap-1 rounded-md border px-2 py-1 text-left transition-colors ${
+      className={`grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_18px_42px] items-center gap-1 rounded-md border px-2 py-1 text-left transition-colors ${
         active
           ? 'border-warn/60 bg-warn/15 font-bold text-fg'
           : 'border-transparent text-fg hover:bg-fg/5'
       }`}
     >
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex min-w-0 items-center gap-1">
         <span className="truncate font-mono text-xs">{san}</span>
-        {move && <ClassificationIcon classification={move.classification} size={15} />}
         {move?.isDeviation && (
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full bg-loss"
@@ -67,11 +66,12 @@ function MoveCell({
           </span>
         )}
       </span>
-      {evalText && (
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-fg-3">
-          {evalText}
-        </span>
-      )}
+      <span className="flex items-center justify-center">
+        {move && <ClassificationIcon classification={move.classification} size={15} />}
+      </span>
+      <span className="text-right font-mono text-[11px] tabular-nums text-fg-3">
+        {evalText}
+      </span>
     </button>
   );
 }
