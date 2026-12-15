@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, GraduationCap, Lock, RotateCcw, Brain, Search, Check } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, GraduationCap, RotateCcw, Brain, Search, Check } from 'lucide-react';
 import MiniBoard from './MiniBoard';
 import type { ChapterNode, Progress, VariationNode } from '@/lib/chess/chapterTree';
 import { countVariations, OTHER_LINES } from '@/lib/chess/chapterTree';
@@ -329,21 +329,16 @@ export default function ChapterBrowser({ chapters, color, onTrain, extras }: Pro
                     <ProgressRing percent={ch.progress.percent} />
                   </div>
                   <div className="flex items-center justify-between">
-                    {locked ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                    <ActionButton
+                      p={ch.progress}
+                      onClick={(mode) => {
+                        if (locked) {
                           notifyPremiumRequired({ limit: 'lines', max: freeLineLimit, used: startOffset });
-                        }}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-warn/40 bg-warn/10 px-3 text-xs font-semibold text-warn transition-colors hover:bg-warn/15"
-                      >
-                        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Pro</span>
-                      </button>
-                    ) : (
-                      <ActionButton p={ch.progress} onClick={(mode) => onTrain(mode, ch.leafIds, chapterTitle(ch.title, t))} />
-                    )}
+                          return;
+                        }
+                        onTrain(mode, ch.leafIds, chapterTitle(ch.title, t));
+                      }}
+                    />
                     <button
                       type="button"
                       onClick={(e) => {
