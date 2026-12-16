@@ -256,7 +256,7 @@ export async function batchRecordMovesInD1(
   repertoireId: string
 ): Promise<boolean> {
   if (moves.length === 0) return true;
-  const CHUNK_SIZE = 150;
+  const CHUNK_SIZE = 25;
   try {
     for (let i = 0; i < moves.length; i += CHUNK_SIZE) {
       const chunk = moves.slice(i, i + CHUNK_SIZE);
