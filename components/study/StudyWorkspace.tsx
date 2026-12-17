@@ -1175,7 +1175,9 @@ export default function StudyWorkspace() {
         if (course.pgn && typeof course.pgn === 'string' && course.pgn.trim()) {
           const tempDag = new RepertoireDAG(allNodes, existingRepEdges);
           const { nodes, edges } = await importPgnToRepertoireDAG(course.pgn, targetRep.id, tempDag);
-          for (const n of nodes) await db.nodes.put(n);
+          if (nodes.length > 0) await db.nodes.bulkPut(nodes);
+          const newEdges: typeof edges = [];
+          const newCards: ReturnType<typeof createCard>[] = [];
           const movesToSave: Array<{
             fromFen: string;
             toFen: string;
@@ -1190,11 +1192,11 @@ export default function StudyWorkspace() {
             if (seenEdgeKeys.has(eKey)) continue;
             seenEdgeKeys.add(eKey);
 
-            await db.edges.put(e);
+            newEdges.push(e);
             const cardId = makeCardId(e.toNodeId, targetRep.id);
             if (!existingCardIds.has(cardId)) {
               existingCardIds.add(cardId);
-              await db.cards.put(createCard(e.toNodeId, targetRep.id));
+              newCards.push(createCard(e.toNodeId, targetRep.id));
             }
             const nb = tempDag.getNode(e.fromNodeId);
             const na = tempDag.getNode(e.toNodeId);
@@ -1209,6 +1211,8 @@ export default function StudyWorkspace() {
               });
             }
           }
+          if (newEdges.length > 0) await db.edges.bulkPut(newEdges);
+          if (newCards.length > 0) await db.cards.bulkPut(newCards);
           if (movesToSave.length > 0) {
             await batchRecordMovesInD1(movesToSave, targetRep.id);
           }

@@ -256,16 +256,41 @@ export async function batchRecordMovesInD1(
   repertoireId: string
 ): Promise<boolean> {
   if (moves.length === 0) return true;
-  const CHUNK_SIZE = 25;
+  // 60 moves per Worker request keeps chess.js validation ~4 ms CPU (< 10 ms Free Tier cap)
+  // while server-side db.batch() executes each chunk in ~3 D1 subrequests (< 50 cap).
+  const CHUNK_SIZE = 60;
+  const CONCURRENCY = 2;
+  const chunks: Array<typeof moves> = [];
+  for (let i = 0; i < moves.length; i += CHUNK_SIZE) {
+    chunks.push(moves.slice(i, i + CHUNK_SIZE));
+  }
   try {
-    for (let i = 0; i < moves.length; i += CHUNK_SIZE) {
-      const chunk = moves.slice(i, i + CHUNK_SIZE);
-      const res = await sendWithRepertoireSync('/api/study/moves', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ moves: chunk, repertoireId }),
-      });
-      if (!res.ok) return false;
+    // Send the first chunk alone so sendWithRepertoireSync creates the parent repertoire once if missing.
+    const firstRes = await sendWithRepertoireSync('/api/study/moves', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ moves: chunks[0], repertoireId }),
+    });
+    if (!firstRes.ok) return false;
+
+    if (chunks.length > 1) {
+      let cursor = 1;
+      let failed = false;
+      const worker = async () => {
+        while (!failed && cursor < chunks.length) {
+          const idx = cursor++;
+          const res = await sendWithRepertoireSync('/api/study/moves', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ moves: chunks[idx], repertoireId }),
+          });
+          if (!res.ok) failed = true;
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(CONCURRENCY, chunks.length - 1) }, () => worker())
+      );
+      if (failed) return false;
     }
     return true;
   } catch (err) {
@@ -285,12 +310,15 @@ export async function updateEdgesInD1(
   }>
 ): Promise<void> {
   if (updates.length === 0) return;
+  const CHUNK_SIZE = 100;
   try {
-    await fetch('/api/study/moves', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ updates }),
-    });
+    for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
+      await fetch('/api/study/moves', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ updates: updates.slice(i, i + CHUNK_SIZE) }),
+      });
+    }
   } catch (err) {
     console.warn('D1 update edges deferred:', err);
   }
@@ -308,12 +336,15 @@ export async function deleteEdgesFromD1(
       .filter((row) => row.fromNodeId === e.fromNodeId && row.toNodeId === e.toNodeId && row.san === e.san)
       .delete();
   }
+  const CHUNK_SIZE = 60;
   try {
-    await fetch('/api/study/moves', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ edges, repertoireId }),
-    });
+    for (let i = 0; i < edges.length; i += CHUNK_SIZE) {
+      await fetch('/api/study/moves', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ edges: edges.slice(i, i + CHUNK_SIZE), repertoireId }),
+      });
+    }
     notifyLinesChanged();
   } catch (err) {
     console.warn('D1 delete edges deferred:', err);

@@ -167,22 +167,6 @@ async function weeklyXpByUser(db: D1DatabaseLike, me: string, to: number): Promi
   return out;
 }
 
-/** One user's capped review count in [from, to] (indexed by user_id, reviewed_at). */
-async function countedForUser(db: D1DatabaseLike, userId: string, from: number, to: number): Promise<number> {
-  const row = await db
-    .prepare(
-      `SELECT SUM(MIN(n, ${MAX_COUNTED_PER_CARD_DAY})) AS counted FROM (
-         SELECT card_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
-         FROM study_review_logs
-         WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at <= ?
-         GROUP BY card_id, day
-       )`
-    )
-    .bind(userId, from, to)
-    .first<{ counted: number | null }>();
-  return Number(row?.counted) || 0;
-}
-
 /**
  * Everything on the board that is the same for every viewer. These queries scan every player's
  * review logs, so the route serves them from a short cache (lib/server/sharedCache); the caller's
@@ -224,7 +208,14 @@ export const loadBoard: BoardLoader = async (db, now, period) => {
     .bind(any, now - 400 * DAY_MS, to)
     .all<{ user_id: string; day: number }>();
   const days = new Map<string, number[]>();
-  for (const r of dayRows) days.set(r.user_id, [...(days.get(r.user_id) ?? []), Number(r.day)]);
+  for (const r of dayRows) {
+    let list = days.get(r.user_id);
+    if (!list) {
+      list = [];
+      days.set(r.user_id, list);
+    }
+    list.push(Number(r.day));
+  }
   return {
     users,
     pastWeeks: [...pastWeeks].map(([w, m]) => [w, [...m]]),
@@ -248,22 +239,41 @@ export async function getLeaderboard(
 
   const board = await loader(db, now, period);
   // The caller's own row is always fresh, so a review shows up at once for them.
-  const [meRow, myWeekly, myAllTime, myPeriod, myDays] = await Promise.all([
+  // Batched into 1 D1 roundtrip to minimize subrequests and latency.
+  const countedStmt = (windowFrom: number) =>
+    db
+      .prepare(
+        `SELECT SUM(MIN(n, ${MAX_COUNTED_PER_CARD_DAY})) AS counted FROM (
+           SELECT card_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
+           FROM study_review_logs
+           WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at <= ?
+           GROUP BY card_id, day
+         )`
+      )
+      .bind(userId, windowFrom, to);
+
+  const stmts = [
     db
       .prepare(`SELECT id, name, picture, leaderboard_name, avatar FROM users WHERE id = ? AND id != '__legacy__'`)
-      .bind(userId)
-      .first<{ id: string } & IdentityRow>(),
-    countedForUser(db, userId, start, to),
-    countedForUser(db, userId, 0, to),
-    period === 'week' || period === 'all' ? Promise.resolve(0) : countedForUser(db, userId, from, to),
+      .bind(userId),
+    countedStmt(start),
+    countedStmt(0),
     db
       .prepare(
         `SELECT DISTINCT CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day FROM study_review_logs
          WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at <= ?`
       )
-      .bind(userId, now - 400 * DAY_MS, to)
-      .all<{ day: number }>(),
-  ]);
+      .bind(userId, now - 400 * DAY_MS, to),
+  ];
+  const needCustomPeriod = period !== 'week' && period !== 'all';
+  if (needCustomPeriod) stmts.push(countedStmt(from));
+
+  const batchRes = (await db.batch(stmts)) as Array<{ results?: Array<Record<string, unknown>> }>;
+  const meRow = (batchRes[0]?.results?.[0] as ({ id: string } & IdentityRow) | undefined) ?? null;
+  const myWeekly = Number(batchRes[1]?.results?.[0]?.counted) || 0;
+  const myAllTime = Number(batchRes[2]?.results?.[0]?.counted) || 0;
+  const myDays = { results: (batchRes[3]?.results ?? []) as Array<{ day: number }> };
+  const myPeriod = needCustomPeriod ? Number(batchRes[4]?.results?.[0]?.counted) || 0 : 0;
 
   const users = board.users.filter((u) => u.id !== userId);
   if (meRow) users.push(meRow);

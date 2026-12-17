@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { fetchLichessPuzzle } from '@/lib/api/lichessPuzzles';
-import { PUZZLE_OPENING_KEY } from '@/lib/chess/repertoireExtras';
+import { PUZZLE_OPENING_KEY } from '@/lib/chess/puzzleOpeningKey';
 
 export const dynamic = 'force-dynamic';
 

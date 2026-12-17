@@ -1,6 +1,6 @@
 import { checkLineLimit } from '@/lib/billing/lines';
 import { PremiumRequiredError } from '@/lib/billing/errors';
-import type { D1DatabaseLike } from './d1';
+import type { D1DatabaseLike, D1PreparedStatement } from './d1';
 import type {
   DeviationReport,
   FSRSCard,
@@ -11,7 +11,7 @@ import type {
   ReviewLog,
 } from '@/types/chess';
 import { fenToNodeId } from '@/lib/chess/dag';
-import { validateMove } from '@/lib/chess/moveValidation';
+import { validateMovesBatch } from '@/lib/chess/moveValidation';
 import { createCard } from '@/lib/fsrs/scheduler';
 
 /**
@@ -31,6 +31,15 @@ export class RepertoireNotFoundError extends Error {
 const MAX_BATCH = 5000;
 const MAX_TEXT = 2000;
 const FSRS_STATES = new Set(['new', 'learning', 'review', 'relearning']);
+/** Keep D1 statement batches and SQLite IN(...) parameter lists comfortably within D1 limits. */
+const D1_STMT_CHUNK = 180;
+const D1_IN_PARAM_CHUNK = 80;
+
+async function runBatched(db: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<void> {
+  for (let i = 0; i < statements.length; i += D1_STMT_CHUNK) {
+    await db.batch(statements.slice(i, i + D1_STMT_CHUNK));
+  }
+}
 
 function str(value: unknown, field: string, max = 200): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > max) {
@@ -134,18 +143,19 @@ export async function upsertRepertoire(
 
 export async function deleteRepertoire(db: D1DatabaseLike, userId: string, repertoireId: unknown): Promise<string> {
   const id = str(repertoireId, 'id');
-  // Children first, so this is correct even where foreign keys are not enforced.
-  await db
-    .prepare(
-      `DELETE FROM study_review_logs WHERE user_id = ? AND card_id IN
-         (SELECT id FROM study_cards WHERE user_id = ? AND repertoire_id = ?)`
-    )
-    .bind(userId, userId, id)
-    .run();
-  await db.prepare('DELETE FROM study_deviations WHERE user_id = ? AND repertoire_id = ?').bind(userId, id).run();
-  await db.prepare('DELETE FROM study_cards WHERE user_id = ? AND repertoire_id = ?').bind(userId, id).run();
-  await db.prepare('DELETE FROM study_edges WHERE user_id = ? AND repertoire_id = ?').bind(userId, id).run();
-  await db.prepare('DELETE FROM study_repertoires WHERE user_id = ? AND id = ?').bind(userId, id).run();
+  // Children first in one D1 batch (1 subrequest), correct even where foreign keys are not enforced.
+  await db.batch([
+    db
+      .prepare(
+        `DELETE FROM study_review_logs WHERE user_id = ? AND card_id IN
+           (SELECT id FROM study_cards WHERE user_id = ? AND repertoire_id = ?)`
+      )
+      .bind(userId, userId, id),
+    db.prepare('DELETE FROM study_deviations WHERE user_id = ? AND repertoire_id = ?').bind(userId, id),
+    db.prepare('DELETE FROM study_cards WHERE user_id = ? AND repertoire_id = ?').bind(userId, id),
+    db.prepare('DELETE FROM study_edges WHERE user_id = ? AND repertoire_id = ?').bind(userId, id),
+    db.prepare('DELETE FROM study_repertoires WHERE user_id = ? AND id = ?').bind(userId, id),
+  ]);
   return id;
 }
 
@@ -203,14 +213,16 @@ export async function getGraph(
         .prepare('SELECT * FROM study_edges WHERE user_id = ? AND repertoire_id = ? ORDER BY sort_order ASC')
         .bind(userId, repertoireId)
     : db.prepare('SELECT * FROM study_edges WHERE user_id = ? ORDER BY sort_order ASC').bind(userId);
-  const { results: rawEdges } = await edgeStmt.all<Record<string, unknown>>();
-  const edges = (rawEdges || []).map(rowToEdge);
-  const cards = await listCards(db, userId, repertoireId);
+  const cardStmt = repertoireId
+    ? db
+        .prepare('SELECT * FROM study_cards WHERE user_id = ? AND repertoire_id = ? ORDER BY due_date ASC')
+        .bind(userId, repertoireId)
+    : db.prepare('SELECT * FROM study_cards WHERE user_id = ? ORDER BY due_date ASC').bind(userId);
 
   // Nodes are shared positions; return only the ones this user's data references.
   const repFilter = repertoireId ? 'AND repertoire_id = ?' : '';
   const repArgs = repertoireId ? [repertoireId] : [];
-  const { results: rawNodes } = await db
+  const nodeStmt = db
     .prepare(
       `SELECT * FROM study_nodes WHERE id IN (
          SELECT from_node_id FROM study_edges WHERE user_id = ? ${repFilter}
@@ -218,9 +230,16 @@ export async function getGraph(
          UNION SELECT node_id FROM study_cards WHERE user_id = ? ${repFilter}
        )`
     )
-    .bind(userId, ...repArgs, userId, ...repArgs, userId, ...repArgs)
-    .all<Record<string, unknown>>();
-  const nodes: RepertoireNode[] = (rawNodes || []).map((row) => ({
+    .bind(userId, ...repArgs, userId, ...repArgs, userId, ...repArgs);
+
+  // Single D1 batch roundtrip (1 subrequest instead of 3 sequential queries).
+  const [edgeRes, cardRes, nodeRes] = (await db.batch([edgeStmt, cardStmt, nodeStmt])) as Array<{
+    results?: Record<string, unknown>[];
+  }>;
+
+  const edges = (edgeRes?.results || []).map(rowToEdge);
+  const cards = (cardRes?.results || []).map(rowToCard);
+  const nodes: RepertoireNode[] = (nodeRes?.results || []).map((row) => ({
     id: String(row.id),
     fen: String(row.fen),
     comments: String(row.comments ?? ''),
@@ -232,23 +251,14 @@ export async function getGraph(
   return { nodes, edges, cards };
 }
 
-async function ensureNode(db: D1DatabaseLike, fen: string, now: number): Promise<string> {
-  const id = fenToNodeId(fen);
-  await db
-    .prepare(`INSERT OR IGNORE INTO study_nodes (id, fen, comments, annotations, created_at) VALUES (?, ?, '', '[]', ?)`)
-    .bind(id, fen, now)
-    .run();
-  return id;
-}
-
-async function writeInitialCard(
+function buildInitialCardStatement(
   db: D1DatabaseLike,
   userId: string,
   nodeId: string,
   repertoireId: string,
   initialLearned: boolean,
   now: number
-): Promise<void> {
+): D1PreparedStatement {
   const card = createCard(nodeId, repertoireId);
   if (initialLearned) {
     card.state = 'review';
@@ -259,7 +269,7 @@ async function writeInitialCard(
     card.lastReview = now;
     card.dueDate = now + 86400000;
   }
-  await db
+  return db
     .prepare(
       `${initialLearned ? 'INSERT OR REPLACE' : 'INSERT OR IGNORE'} INTO study_cards
        (user_id, id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
@@ -279,8 +289,7 @@ async function writeInitialCard(
       card.lapses,
       card.lastReview,
       card.dueDate
-    )
-    .run();
+    );
 }
 
 export interface MoveInput {
@@ -319,11 +328,17 @@ export async function recordMoves(
 ): Promise<RepertoireEdge[]> {
   if (!Array.isArray(moves) || moves.length === 0) throw new StudyValidationError('Missing moves');
   if (moves.length > MAX_BATCH) throw new StudyValidationError('Too many moves');
-  const validated = moves.map((m, i) => {
-    const v = validateMove(m.fromFen, m.san, m.toFen);
-    if (!v) throw new StudyValidationError(`Illegal move at index ${i}`);
+
+  const batchValidation = validateMovesBatch(moves);
+  if (!batchValidation.ok) {
+    throw new StudyValidationError(`Illegal move at index ${batchValidation.index}`);
+  }
+  const validated = batchValidation.moves.map((v, i) => {
+    const m = moves[i];
     const sortOrder = m.sortOrder === undefined || m.sortOrder === null ? undefined : num(m.sortOrder, 'sortOrder');
-    return { ...v, sortOrder, annotation: annotationJson(m.annotation) };
+    const fromNodeId = fenToNodeId(v.fromFen);
+    const toNodeId = fenToNodeId(v.toFen);
+    return { ...v, fromNodeId, toNodeId, sortOrder, annotation: annotationJson(m.annotation) };
   });
 
   const repertoireId = await requireRepertoire(db, userId, repertoireIdInput);
@@ -331,43 +346,116 @@ export async function recordMoves(
     await enforceLineLimit(db, userId, repertoireId, validated, options.lineLimit);
   }
   const now = Date.now();
-  const saved: RepertoireEdge[] = [];
+  const initialLearned = Boolean(options.initialLearned);
 
-  for (let i = 0; i < validated.length; i++) {
-    const m = validated[i];
-    const fromNodeId = await ensureNode(db, m.fromFen, now);
-    const toNodeId = await ensureNode(db, m.toFen, now);
-
-    let sortOrder = m.sortOrder;
-    if (sortOrder === undefined) {
-      const row = await db
-        .prepare('SELECT COUNT(*) AS cnt FROM study_edges WHERE user_id = ? AND repertoire_id = ? AND from_node_id = ?')
-        .bind(userId, repertoireId, fromNodeId)
-        .first<{ cnt: number }>();
-      sortOrder = Number(row?.cnt ?? 0);
+  // Resolve missing sortOrder values in bulk (0 queries when sortOrder is supplied, e.g. PGN/Library imports).
+  const missingParents = Array.from(
+    new Set(validated.filter((m) => m.sortOrder === undefined).map((m) => m.fromNodeId))
+  );
+  const nextSortByParent = new Map<string, number>();
+  if (missingParents.length > 0) {
+    const countStmts: D1PreparedStatement[] = [];
+    for (let i = 0; i < missingParents.length; i += D1_IN_PARAM_CHUNK) {
+      const slice = missingParents.slice(i, i + D1_IN_PARAM_CHUNK);
+      const placeholders = slice.map(() => '?').join(', ');
+      countStmts.push(
+        db
+          .prepare(
+            `SELECT from_node_id, COUNT(*) AS cnt FROM study_edges
+             WHERE user_id = ? AND repertoire_id = ? AND from_node_id IN (${placeholders})
+             GROUP BY from_node_id`
+          )
+          .bind(userId, repertoireId, ...slice)
+      );
     }
-
-    await db
-      .prepare(
-        `INSERT INTO study_edges (user_id, from_node_id, to_node_id, san, uci, repertoire_id, annotation, sort_order, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(user_id, from_node_id, to_node_id, san, repertoire_id) DO UPDATE SET
-           annotation = COALESCE(excluded.annotation, study_edges.annotation)`
-      )
-      .bind(userId, fromNodeId, toNodeId, m.san, m.uci, repertoireId, m.annotation, sortOrder, now)
-      .run();
-
-    await writeInitialCard(db, userId, toNodeId, repertoireId, Boolean(options.initialLearned), now);
-
-    const row = await db
-      .prepare(
-        'SELECT * FROM study_edges WHERE user_id = ? AND from_node_id = ? AND to_node_id = ? AND san = ? AND repertoire_id = ?'
-      )
-      .bind(userId, fromNodeId, toNodeId, m.san, repertoireId)
-      .first<Record<string, unknown>>();
-    if (row) saved.push(rowToEdge(row));
+    const countBatches = (await db.batch(countStmts)) as Array<{
+      results?: Array<{ from_node_id: string; cnt: number }>;
+    }>;
+    for (const res of countBatches) {
+      for (const r of res.results || []) {
+        nextSortByParent.set(String(r.from_node_id), Number(r.cnt ?? 0));
+      }
+    }
   }
 
+  // Deduplicate node & card inserts across the batch so shared positions are written once.
+  const uniqueNodes = new Map<string, string>();
+  const uniqueTargetNodes = new Set<string>();
+  for (const m of validated) {
+    if (!uniqueNodes.has(m.fromNodeId)) uniqueNodes.set(m.fromNodeId, m.fromFen);
+    if (!uniqueNodes.has(m.toNodeId)) uniqueNodes.set(m.toNodeId, m.toFen);
+    uniqueTargetNodes.add(m.toNodeId);
+  }
+
+  const writeStmts: D1PreparedStatement[] = [];
+  for (const [nodeId, fen] of uniqueNodes) {
+    writeStmts.push(
+      db
+        .prepare(`INSERT OR IGNORE INTO study_nodes (id, fen, comments, annotations, created_at) VALUES (?, ?, '', '[]', ?)`)
+        .bind(nodeId, fen, now)
+    );
+  }
+
+  const seenBatchEdges = new Set<string>();
+  for (const m of validated) {
+    const edgeKey = `${m.fromNodeId}\0${m.toNodeId}\0${m.san}`;
+    let sortOrder = m.sortOrder;
+    if (sortOrder === undefined) {
+      const cur = nextSortByParent.get(m.fromNodeId) ?? 0;
+      sortOrder = cur;
+      if (!seenBatchEdges.has(edgeKey)) {
+        nextSortByParent.set(m.fromNodeId, cur + 1);
+      }
+    }
+    seenBatchEdges.add(edgeKey);
+
+    writeStmts.push(
+      db
+        .prepare(
+          `INSERT INTO study_edges (user_id, from_node_id, to_node_id, san, uci, repertoire_id, annotation, sort_order, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, from_node_id, to_node_id, san, repertoire_id) DO UPDATE SET
+             annotation = COALESCE(excluded.annotation, study_edges.annotation)`
+        )
+        .bind(userId, m.fromNodeId, m.toNodeId, m.san, m.uci, repertoireId, m.annotation, sortOrder, now)
+    );
+  }
+
+  for (const toNodeId of uniqueTargetNodes) {
+    writeStmts.push(buildInitialCardStatement(db, userId, toNodeId, repertoireId, initialLearned, now));
+  }
+
+  await runBatched(db, writeStmts);
+
+  // Read back stored edges in 1 batched SELECT roundtrip by unique parent nodes.
+  const allParents = Array.from(new Set(validated.map((m) => m.fromNodeId)));
+  const readStmts: D1PreparedStatement[] = [];
+  for (let i = 0; i < allParents.length; i += D1_IN_PARAM_CHUNK) {
+    const slice = allParents.slice(i, i + D1_IN_PARAM_CHUNK);
+    const placeholders = slice.map(() => '?').join(', ');
+    readStmts.push(
+      db
+        .prepare(
+          `SELECT * FROM study_edges
+           WHERE user_id = ? AND repertoire_id = ? AND from_node_id IN (${placeholders})`
+        )
+        .bind(userId, repertoireId, ...slice)
+    );
+  }
+  const readBatches = (await db.batch(readStmts)) as Array<{ results?: Record<string, unknown>[] }>;
+  const edgeByKey = new Map<string, RepertoireEdge>();
+  for (const res of readBatches) {
+    for (const row of res.results || []) {
+      const edge = rowToEdge(row);
+      edgeByKey.set(`${edge.fromNodeId}\0${edge.toNodeId}\0${edge.san}`, edge);
+    }
+  }
+
+  const saved: RepertoireEdge[] = [];
+  for (const m of validated) {
+    const hit = edgeByKey.get(`${m.fromNodeId}\0${m.toNodeId}\0${m.san}`);
+    if (hit) saved.push(hit);
+  }
   return saved;
 }
 
@@ -377,7 +465,7 @@ export async function updateEdges(
   updates: Array<{ fromNodeId?: unknown; san?: unknown; repertoireId?: unknown; annotation?: unknown; sortOrder?: unknown }>
 ): Promise<number> {
   if (!Array.isArray(updates) || updates.length > MAX_BATCH) throw new StudyValidationError('Invalid updates');
-  let count = 0;
+  const stmts: D1PreparedStatement[] = [];
   for (const item of updates) {
     const fromNodeId = str(item.fromNodeId, 'fromNodeId', 120);
     const san = str(item.san, 'san', 12);
@@ -393,16 +481,17 @@ export async function updateEdges(
       args.push(num(item.sortOrder, 'sortOrder'));
     }
     if (sets.length === 0) continue;
-    await db
-      .prepare(
-        `UPDATE study_edges SET ${sets.join(', ')}
-         WHERE user_id = ? AND from_node_id = ? AND san = ? AND repertoire_id = ?`
-      )
-      .bind(...args, userId, fromNodeId, san, repertoireId)
-      .run();
-    count++;
+    stmts.push(
+      db
+        .prepare(
+          `UPDATE study_edges SET ${sets.join(', ')}
+           WHERE user_id = ? AND from_node_id = ? AND san = ? AND repertoire_id = ?`
+        )
+        .bind(...args, userId, fromNodeId, san, repertoireId)
+    );
   }
-  return count;
+  if (stmts.length > 0) await runBatched(db, stmts);
+  return stmts.length;
 }
 
 export async function deleteEdges(
@@ -415,37 +504,49 @@ export async function deleteEdges(
   if (!Array.isArray(edges) || edges.length === 0 || edges.length > MAX_BATCH) {
     throw new StudyValidationError('Invalid edges');
   }
+  const stmts: D1PreparedStatement[] = [];
+  const targetNodeIds = new Set<string>();
   for (const edge of edges) {
     const fromNodeId = str(edge.fromNodeId, 'fromNodeId', 120);
     const toNodeId = str(edge.toNodeId, 'toNodeId', 120);
     const san = str(edge.san, 'san', 12);
-    await db
-      .prepare(
-        `DELETE FROM study_edges
-         WHERE user_id = ? AND from_node_id = ? AND to_node_id = ? AND san = ? AND repertoire_id = ?`
-      )
-      .bind(userId, fromNodeId, toNodeId, san, repertoireId)
-      .run();
-
-    // Remove the position's card once no edge in this repertoire reaches it.
-    const remaining = await db
-      .prepare('SELECT COUNT(*) AS cnt FROM study_edges WHERE user_id = ? AND to_node_id = ? AND repertoire_id = ?')
-      .bind(userId, toNodeId, repertoireId)
-      .first<{ cnt: number }>();
-    if (!remaining || Number(remaining.cnt) === 0) {
-      await db
+    targetNodeIds.add(toNodeId);
+    stmts.push(
+      db
         .prepare(
-          `DELETE FROM study_review_logs WHERE user_id = ? AND card_id IN
-             (SELECT id FROM study_cards WHERE user_id = ? AND node_id = ? AND repertoire_id = ?)`
+          `DELETE FROM study_edges
+           WHERE user_id = ? AND from_node_id = ? AND to_node_id = ? AND san = ? AND repertoire_id = ?`
         )
-        .bind(userId, userId, toNodeId, repertoireId)
-        .run();
-      await db
-        .prepare('DELETE FROM study_cards WHERE user_id = ? AND node_id = ? AND repertoire_id = ?')
-        .bind(userId, toNodeId, repertoireId)
-        .run();
-    }
+        .bind(userId, fromNodeId, toNodeId, san, repertoireId)
+    );
   }
+  // Clean up cards & review logs for target positions no longer reached by any edge in this repertoire.
+  for (const toNodeId of targetNodeIds) {
+    stmts.push(
+      db
+        .prepare(
+          `DELETE FROM study_review_logs
+           WHERE user_id = ? AND card_id IN (
+             SELECT id FROM study_cards
+             WHERE user_id = ? AND node_id = ? AND repertoire_id = ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM study_edges WHERE user_id = ? AND to_node_id = ? AND repertoire_id = ?
+               )
+           )`
+        )
+        .bind(userId, userId, toNodeId, repertoireId, userId, toNodeId, repertoireId),
+      db
+        .prepare(
+          `DELETE FROM study_cards
+           WHERE user_id = ? AND node_id = ? AND repertoire_id = ?
+             AND NOT EXISTS (
+               SELECT 1 FROM study_edges WHERE user_id = ? AND to_node_id = ? AND repertoire_id = ?
+             )`
+        )
+        .bind(userId, toNodeId, repertoireId, userId, toNodeId, repertoireId)
+    );
+  }
+  await runBatched(db, stmts);
   return edges.length;
 }
 
@@ -622,39 +723,47 @@ export async function insertDeviations(
   deviations: Array<Partial<DeviationReport>>
 ): Promise<number> {
   if (!Array.isArray(deviations) || deviations.length > MAX_BATCH) throw new StudyValidationError('Invalid deviations');
-  const owned = new Map<string, boolean>();
+  if (deviations.length === 0) return 0;
+
+  const repIds = Array.from(new Set(deviations.map((d) => str(d.repertoireId, 'repertoireId'))));
+  for (const repId of repIds) {
+    if (!(await repertoireExists(db, userId, repId))) throw new RepertoireNotFoundError(repId);
+  }
+
+  const now = Date.now();
+  const stmts: D1PreparedStatement[] = [];
   for (const dev of deviations) {
     const repertoireId = str(dev.repertoireId, 'repertoireId');
-    if (!owned.has(repertoireId)) owned.set(repertoireId, await repertoireExists(db, userId, repertoireId));
-    if (!owned.get(repertoireId)) throw new RepertoireNotFoundError(repertoireId);
     if (dev.platform !== 'lichess' && dev.platform !== 'chesscom') throw new StudyValidationError('Invalid platform');
     if (dev.playerColor !== 'white' && dev.playerColor !== 'black') throw new StudyValidationError('Invalid playerColor');
     const cpl = dev.centipawnLoss === undefined || dev.centipawnLoss === null ? null : num(dev.centipawnLoss, 'centipawnLoss');
 
-    await db
-      .prepare(
-        `INSERT INTO study_deviations
-         (user_id, game_id, platform, player_username, player_color, deviation_ply, played_move, prepared_move, position_fen, centipawn_loss, is_opponent_deviation, repertoire_id, added_to_training, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .bind(
-        userId,
-        str(dev.gameId, 'gameId'),
-        dev.platform,
-        str(dev.playerUsername, 'playerUsername'),
-        dev.playerColor,
-        num(dev.deviationPly, 'deviationPly'),
-        str(dev.playedMove, 'playedMove', 12),
-        dev.preparedMove ? str(dev.preparedMove, 'preparedMove', 12) : null,
-        str(dev.positionFen, 'positionFen', 120),
-        cpl,
-        dev.isOpponentDeviation ? 1 : 0,
-        repertoireId,
-        dev.addedToTraining ? 1 : 0,
-        Number.isFinite(Number(dev.createdAt)) && Number(dev.createdAt) > 0 ? Number(dev.createdAt) : Date.now()
-      )
-      .run();
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO study_deviations
+           (user_id, game_id, platform, player_username, player_color, deviation_ply, played_move, prepared_move, position_fen, centipawn_loss, is_opponent_deviation, repertoire_id, added_to_training, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          userId,
+          str(dev.gameId, 'gameId'),
+          dev.platform,
+          str(dev.playerUsername, 'playerUsername'),
+          dev.playerColor,
+          num(dev.deviationPly, 'deviationPly'),
+          str(dev.playedMove, 'playedMove', 12),
+          dev.preparedMove ? str(dev.preparedMove, 'preparedMove', 12) : null,
+          str(dev.positionFen, 'positionFen', 120),
+          cpl,
+          dev.isOpponentDeviation ? 1 : 0,
+          repertoireId,
+          dev.addedToTraining ? 1 : 0,
+          Number.isFinite(Number(dev.createdAt)) && Number(dev.createdAt) > 0 ? Number(dev.createdAt) : now
+        )
+    );
   }
+  await runBatched(db, stmts);
   return deviations.length;
 }
 

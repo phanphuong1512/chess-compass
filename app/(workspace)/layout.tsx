@@ -1,4 +1,4 @@
-import StudyWorkspace from '@/components/study/StudyWorkspace';
+import WorkspaceClientShell from '@/components/study/WorkspaceClientShell';
 
 export default function WorkspaceLayout({
   children,
@@ -7,7 +7,7 @@ export default function WorkspaceLayout({
 }>) {
   return (
     <>
-      <StudyWorkspace />
+      <WorkspaceClientShell />
       {children}
     </>
   );

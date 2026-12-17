@@ -1,5 +1,8 @@
 import { lookupOpeningByFen } from './openings';
+import { openingFamily, PUZZLE_OPENING_KEY, puzzleOpeningKey } from './puzzleOpeningKey';
 import type { RepertoireLine } from './repertoireTree';
+
+export { openingFamily, PUZZLE_OPENING_KEY, puzzleOpeningKey };
 
 /*
  * Master games and tactics for one repertoire: which opening family it belongs to, which positions
@@ -10,24 +13,6 @@ import type { RepertoireLine } from './repertoireTree';
 export const MASTER_GAMES_MAX = 20;
 export const TACTICS_GOAL = 20;
 const CACHE_DAYS = 7;
-
-/** "Caro-Kann Defense: Advance Variation, Short Variation" → "Caro-Kann Defense". */
-export function openingFamily(name: string): string {
-  return name.split(':')[0].trim();
-}
-
-/** Lichess puzzle angle for an opening family: "King's Indian Defense" → "Kings_Indian_Defense". */
-export function puzzleOpeningKey(family: string): string {
-  return family
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/['’.]/g, '')
-    .trim()
-    .replace(/\s+/g, '_');
-}
-
-/** Accepted puzzle opening keys (the API route validates with this). */
-export const PUZZLE_OPENING_KEY = /^[A-Za-z][A-Za-z_-]{2,60}$/;
 
 /** Number of leading moves every line shares. */
 function sharedPlies(lines: RepertoireLine[]): number {

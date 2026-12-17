@@ -174,4 +174,63 @@ describe('study repository (D1 schema from migrations/)', { skip: !DatabaseSync 
     assert.equal(rep.createdAt, 100);
     await assert.rejects(() => upsertRepertoire(db, 'alice', { id: 'r2', name: 'x', color: 'red' }), StudyValidationError);
   });
+
+  test('recordMoves and getGraph batch D1 subrequests well below Cloudflare Free Tier 50-subrequest cap', async () => {
+    const baseDb = freshDb();
+    let subrequests = 0;
+    const rawStmtMap = new WeakMap<object, ReturnType<typeof baseDb.prepare>>();
+    const countingDb: D1DatabaseLike = {
+      prepare(query: string) {
+        const stmt = baseDb.prepare(query);
+        const wrapped = {
+          bind(...args: unknown[]) {
+            stmt.bind(...args);
+            return wrapped;
+          },
+          async all<T = unknown>() {
+            subrequests++;
+            return stmt.all<T>();
+          },
+          async run<T = unknown>() {
+            subrequests++;
+            return stmt.run<T>();
+          },
+          async first<T = unknown>(col?: string) {
+            subrequests++;
+            return stmt.first<T>(col);
+          },
+        };
+        rawStmtMap.set(wrapped, stmt);
+        return wrapped;
+      },
+      async batch(statements) {
+        subrequests++;
+        return baseDb.batch(statements.map((s) => rawStmtMap.get(s) ?? s));
+      },
+      exec(q) {
+        return baseDb.exec(q);
+      },
+    };
+
+    await upsertRepertoire(baseDb, 'alice', { id: 'r1', name: 'Sicilian', color: 'black' });
+
+    const { Chess } = await import('chess.js');
+    const c = new Chess();
+    const line = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5', 'Nb3', 'Be6', 'f3', 'Be7', 'Qd2', 'O-O', 'O-O-O', 'Nbd7'];
+    const moves = line.map((san, idx) => {
+      const fromFen = c.fen();
+      c.move(san);
+      return { fromFen, toFen: c.fen(), san, sortOrder: idx };
+    });
+
+    subrequests = 0;
+    const saved = await recordMoves(countingDb, 'alice', 'r1', moves);
+    assert.equal(saved.length, 20);
+    assert.ok(subrequests <= 5, `expected <= 5 D1 subrequests for 20 moves, got ${subrequests}`);
+
+    subrequests = 0;
+    const graph = await getGraph(countingDb, 'alice', 'r1');
+    assert.equal(graph.edges.length, 20);
+    assert.equal(subrequests, 1, `expected getGraph to execute in 1 batched D1 subrequest, got ${subrequests}`);
+  });
 });
