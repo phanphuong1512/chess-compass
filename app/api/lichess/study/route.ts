@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
         Accept: 'application/x-chess-pgn, text/plain',
         'User-Agent': 'ChessCompass/1.0',
       },
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (res.status === 404 || res.status === 403) {

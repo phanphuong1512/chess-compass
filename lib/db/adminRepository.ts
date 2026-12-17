@@ -23,13 +23,9 @@ const USER_TOTAL_TABLES: ReadonlyArray<readonly [table: string, field: keyof Use
   ['study_deviations', 'deviations'],
 ];
 
-async function countByKey(
-  db: D1DatabaseLike,
-  sql: string
-): Promise<Record<string, number>> {
-  const { results } = await db.prepare(sql).bind(LEGACY_OWNER).all<Record<string, unknown>>();
+function rowsToCountMap(rows: Record<string, unknown>[] | undefined): Record<string, number> {
   const map: Record<string, number> = {};
-  for (const row of results || []) {
+  for (const row of rows || []) {
     const key = String(row.k ?? '');
     if (key) map[key] = Number(row.n ?? 0);
   }
@@ -102,14 +98,20 @@ export async function loadAdminRawData(
     count: Number(row.n ?? 0),
   }));
 
-  const perUser: Record<string, UserTotals> = {};
-  for (const [table, field] of USER_TOTAL_TABLES) {
-    const { results } = await db
-      .prepare(`SELECT user_id, COUNT(*) AS n FROM ${table} WHERE user_id != ? GROUP BY user_id`)
-      .bind(LEGACY_OWNER)
-      .all<Record<string, unknown>>();
+  // Batch all 5 per-user total scans + 3 breakdown scans into 1 D1 roundtrip (1 subrequest instead of 8).
+  const aggStmts = [
+    ...USER_TOTAL_TABLES.map(([table]) =>
+      db.prepare(`SELECT user_id, COUNT(*) AS n FROM ${table} WHERE user_id != ? GROUP BY user_id`).bind(LEGACY_OWNER)
+    ),
+    db.prepare('SELECT color AS k, COUNT(*) AS n FROM study_repertoires WHERE user_id != ? GROUP BY color').bind(LEGACY_OWNER),
+    db.prepare('SELECT state AS k, COUNT(*) AS n FROM study_cards WHERE user_id != ? GROUP BY state').bind(LEGACY_OWNER),
+    db.prepare('SELECT platform AS k, COUNT(*) AS n FROM study_deviations WHERE user_id != ? GROUP BY platform').bind(LEGACY_OWNER),
+  ];
+  const aggResults = (await db.batch(aggStmts)) as Array<{ results?: Record<string, unknown>[] }>;
 
-    for (const row of results || []) {
+  const perUser: Record<string, UserTotals> = {};
+  USER_TOTAL_TABLES.forEach(([, field], idx) => {
+    for (const row of aggResults[idx]?.results || []) {
       const uid = String(row.user_id ?? '');
       if (!uid) continue;
       if (!perUser[uid]) {
@@ -123,22 +125,11 @@ export async function loadAdminRawData(
       }
       perUser[uid][field] = Number(row.n ?? 0);
     }
-  }
+  });
 
-  const [repertoireColors, cardStates, deviationPlatforms] = await Promise.all([
-    countByKey(
-      db,
-      'SELECT color AS k, COUNT(*) AS n FROM study_repertoires WHERE user_id != ? GROUP BY color'
-    ),
-    countByKey(
-      db,
-      'SELECT state AS k, COUNT(*) AS n FROM study_cards WHERE user_id != ? GROUP BY state'
-    ),
-    countByKey(
-      db,
-      'SELECT platform AS k, COUNT(*) AS n FROM study_deviations WHERE user_id != ? GROUP BY platform'
-    ),
-  ]);
+  const repertoireColors = rowsToCountMap(aggResults[USER_TOTAL_TABLES.length]?.results);
+  const cardStates = rowsToCountMap(aggResults[USER_TOTAL_TABLES.length + 1]?.results);
+  const deviationPlatforms = rowsToCountMap(aggResults[USER_TOTAL_TABLES.length + 2]?.results);
 
   return {
     users,

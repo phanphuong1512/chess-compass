@@ -30,9 +30,15 @@ export async function GET(request: NextRequest) {
   return withStudyUser('leaderboard GET', async ({ db, userId }) => {
     if (request.nextUrl.searchParams.get('me')) {
       const [identity, { me }] = await Promise.all([getMyIdentity(db, userId), getLeaderboard(db, userId, Date.now(), 'week', cachedBoard)]);
-      return NextResponse.json({ success: true, data: { ...me, ...(identity ?? {}) } });
+      return NextResponse.json(
+        { success: true, data: { ...me, ...(identity ?? {}) } },
+        { headers: { 'Cache-Control': 'private, max-age=60' } }
+      );
     }
-    return NextResponse.json({ success: true, data: await getLeaderboard(db, userId, Date.now(), parseLeaderboardPeriod(request.nextUrl.searchParams.get('period')), cachedBoard) });
+    return NextResponse.json(
+      { success: true, data: await getLeaderboard(db, userId, Date.now(), parseLeaderboardPeriod(request.nextUrl.searchParams.get('period')), cachedBoard) },
+      { headers: { 'Cache-Control': 'private, max-age=30' } }
+    );
   });
 }
 

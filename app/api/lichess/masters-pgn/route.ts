@@ -9,6 +9,7 @@ export async function GET(request: NextRequest) {
   try {
     const res = await fetch(`https://explorer.lichess.ovh/masters/pgn/${id}`, {
       headers: { Accept: 'application/x-chess-pgn', 'User-Agent': 'ChessCompass/1.0 (chess-compass)' },
+      signal: AbortSignal.timeout(8_000),
     });
     if (res.status === 404) return NextResponse.json({ error: 'Game not found' }, { status: 404 });
     if (!res.ok) return NextResponse.json({ error: 'Lichess did not return the game' }, { status: 502 });

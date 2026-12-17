@@ -48,7 +48,11 @@ export async function GET(request: NextRequest) {
 
   try {
     // No shared server cache: responses may be fetched with a user's own token.
-    const upstreamRes = await fetch(targetUrl, { headers, cache: 'no-store' });
+    const upstreamRes = await fetch(targetUrl, {
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8_000),
+    });
 
     if (upstreamRes.status === 401) {
       return NextResponse.json(

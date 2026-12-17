@@ -8,6 +8,7 @@ export async function fetchLichessPuzzle(url: string): Promise<NextResponse> {
     const res = await fetch(url, {
       headers: { Accept: 'application/json', 'User-Agent': 'ChessCompass/1.0' },
       cache: 'no-store',
+      signal: AbortSignal.timeout(8_000),
     });
     if (res.status === 429) {
       return NextResponse.json({ error: tk('Lichess is rate-limiting puzzle requests. Try again in a minute.') }, { status: 503 });
