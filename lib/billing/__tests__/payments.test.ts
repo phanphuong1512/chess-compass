@@ -77,10 +77,10 @@ async function count(db: D1DatabaseLike, sql: string): Promise<number> {
 test('1. price comes from the server; a bad plan is refused', { skip }, async () => {
   const db = await freshDb();
   const order = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW);
-  assert.equal(order.amount, 29_000);
+  assert.equal(order.amount, 9_000);
   assert.match(order.orderCode, /^CO[A-HJ-NP-Z2-9]{8}$/);
   assert.ok(order.qrUrl.startsWith('https://qr.sepay.vn/img?'));
-  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=29000'));
+  assert.ok(order.qrUrl.includes(`des=${order.orderCode}`) && order.qrUrl.includes('amount=9000'));
   assert.equal(order.bankInfo.content, order.orderCode);
   await assert.rejects(() => createOrder(db, 'alice', 'premium_free_forever', CONFIG, NOW), InvalidPlanError);
   await assert.rejects(() => createOrder(db, 'alice', { plan: 'premium_1m', amount: 1 }, CONFIG, NOW), InvalidPlanError);
@@ -117,7 +117,7 @@ test('3. webhook key: wrong or missing → 401, not configured → 503', { skip 
 test('4–6. paid in full grants Premium once, however often SePay calls', { skip }, async () => {
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
-  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 29_000, 1), NOW + 60_000);
+  const r = await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 9_000, 1), NOW + 60_000);
   assert.deepEqual([r.status, r.body], [200, { success: true }]);
   assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'paid');
   const plan = await getUserPlan(db, 'alice', NOW + 60_000);
@@ -125,9 +125,9 @@ test('4–6. paid in full grants Premium once, however often SePay calls', { ski
   assert.equal(plan.premiumExpiresAt, NOW + 60_000 + 30 * DAY);
 
   // 5. the same webhook again
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 29_000, 1), NOW + 120_000);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 9_000, 1), NOW + 120_000);
   // 6. another transaction id for the same order
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 29_000, 2), NOW + 180_000);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 9_000, 2), NOW + 180_000);
   assert.equal((await getUserPlan(db, 'alice', NOW)).premiumExpiresAt, NOW + 60_000 + 30 * DAY);
   // the second payment is kept for a refund
   assert.equal(await count(db, "SELECT COUNT(*) AS n FROM payment_unmatched WHERE reason = 'already_paid'"), 1);
@@ -136,7 +136,7 @@ test('4–6. paid in full grants Premium once, however often SePay calls', { ski
 test('7. underpaid: no Premium', { skip }, async () => {
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_6m', CONFIG, NOW, fixedCode);
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 98_000, 7), NOW);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 38_000, 7), NOW);
   assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'underpaid');
   assert.equal((await getUserPlan(db, 'alice', NOW)).isPremium, false);
 });
@@ -156,7 +156,7 @@ test("8–9. another project's transfer and outgoing money are ignored and not s
 test('10. code inside bank text or in lower case still matches', { skip }, async () => {
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, () => 'CO7K3QF9XA');
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(`MBVCB.123456.${o.orderCode.toLowerCase()}.CT tu 0123 NGUYEN VAN A`, 29_000, 11), NOW);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(`MBVCB.123456.${o.orderCode.toLowerCase()}.CT tu 0123 NGUYEN VAN A`, 9_000, 11), NOW);
   assert.equal((await getOrderStatus(db, 'alice', o.orderCode, NOW))?.status, 'paid');
 });
 
@@ -164,7 +164,7 @@ test('11. 10 days left + 30-day plan = 40 days', { skip }, async () => {
   const db = await freshDb();
   await db.prepare("UPDATE users SET plan = 'premium_1m', premium_expires_at = ? WHERE id = 'alice'").bind(NOW + 10 * DAY).run();
   const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 29_000, 12), NOW);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 9_000, 12), NOW);
   assert.equal((await getUserPlan(db, 'alice', NOW)).premiumExpiresAt, NOW + 40 * DAY);
 });
 
@@ -172,7 +172,7 @@ test('late payment in full is honoured; unknown code is logged', { skip }, async
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_lifetime', CONFIG, NOW, fixedCode);
   await getOrderStatus(db, 'alice', o.orderCode, NOW + 3600_000); // expires
-  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 599_000, 13), NOW + 3600_000);
+  await handleSepayWebhook(db, CONFIG, AUTH, hook(o.orderCode, 179_000, 13), NOW + 3600_000);
   const plan = await getUserPlan(db, 'alice', NOW);
   assert.ok(plan.isLifetime && plan.premiumExpiresAt === LIFETIME_EXPIRES_AT);
   await handleSepayWebhook(db, CONFIG, AUTH, hook('COZZZZZZZZ', 29_000, 14), NOW);
@@ -234,7 +234,7 @@ test('12. importing is never capped: a free account stores every line', { skip }
 test('13. SePay HMAC-SHA256 signature verification (valid, tampered, expired)', { skip }, async () => {
   const db = await freshDb();
   const o = await createOrder(db, 'alice', 'premium_1m', CONFIG, NOW, fixedCode);
-  const bodyObj = hook(o.orderCode, 29_000, 999100);
+  const bodyObj = hook(o.orderCode, 9_000, 999100);
   const rawBody = JSON.stringify(bodyObj);
   const ts = String(Math.floor(NOW / 1000));
   const sigHex = await hmacSha256Hex(KEY, `${ts}.${rawBody}`);
@@ -243,7 +243,7 @@ test('13. SePay HMAC-SHA256 signature verification (valid, tampered, expired)', 
   const tampered = await handleSepayWebhook(db, CONFIG, null, bodyObj, NOW, {
     signature: `sha256=${sigHex}`,
     timestamp: ts,
-    rawBody: rawBody.replace('29000', '99999'),
+    rawBody: rawBody.replace('9000', '99999'),
   });
   assert.equal(tampered.status, 401);
 

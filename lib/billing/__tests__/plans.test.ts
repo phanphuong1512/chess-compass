@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEATURES, FREE_LIMITS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, launchDiscountPercent, perMonth, priceFor, savingPercent } from '../plans';
+import { FEATURES, OFFER_PERCENT, FREE_LIMITS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, launchDiscountPercent, perMonth, priceFor, savingPercent } from '../plans';
 import { MAX_ACCOUNTS } from '../../chess/playerAccounts';
 
-test('owner pricing: launch 29k / 79k / 129k / 229k / 599k, list 49k / 129k / 199k / 349k / 899k', () => {
-  assert.equal(PLANS.premium_1m.amount, 29_000);
-  assert.equal(PLANS.premium_3m.amount, 79_000);
+test('owner pricing: launch 9k / 24k / 39k / 69k / 179k (70% off 29k / 79k / 129k / 229k / 599k), list 49k / 129k / 199k / 349k / 899k', () => {
+  assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].amount), [9_000, 24_000, 39_000, 69_000, 179_000]);
+  assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].wasAmount), [29_000, 79_000, 129_000, 229_000, 599_000]);
+  for (const id of PLAN_IDS) {
+    const p = PLANS[id];
+    // 30% of the old price, rounded to a whole 1k (lifetime 179.7k → 179k, a price ending in 9 like the rest)
+    assert.ok(Math.abs(p.amount - (p.wasAmount * (100 - OFFER_PERCENT)) / 100) < 1000, id);
+  }
   assert.equal(PLANS.premium_3m.durationDays, 90);
-  assert.equal(PLANS.premium_6m.amount, 129_000);
-  assert.equal(PLANS.premium_12m.amount, 229_000);
   assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].listAmount), [49_000, 129_000, 199_000, 349_000, 899_000]);
   assert.equal(freeMonths(PLANS.premium_6m), 1);
   assert.equal(freeMonths(PLANS.premium_12m), 4);
@@ -19,15 +22,15 @@ test('owner pricing: launch 29k / 79k / 129k / 229k / 599k, list 49k / 129k / 19
 test('the 3-month plan sits between 1 and 6 months per month', () => {
   const pm = (id: keyof typeof PLANS) => perMonth(PLANS[id])!;
   assert.ok(pm('premium_1m') > pm('premium_3m') && pm('premium_3m') > pm('premium_6m'));
-  assert.equal(savingPercent(PLANS.premium_3m), 9);
+  assert.equal(savingPercent(PLANS.premium_3m), 11);
   assert.ok(isPlanId('premium_3m'));
 });
 
 test('saving and per-month price are computed, not stated', () => {
   assert.equal(savingPercent(PLANS.premium_1m), 0);
-  assert.equal(savingPercent(PLANS.premium_6m), 25);
-  assert.equal(savingPercent(PLANS.premium_12m), 34);
-  assert.equal(perMonth(PLANS.premium_12m), 19_100);
+  assert.equal(savingPercent(PLANS.premium_6m), 27);
+  assert.equal(savingPercent(PLANS.premium_12m), 36);
+  assert.equal(perMonth(PLANS.premium_12m), 5_800);
   assert.equal(savingPercent({ amount: 999_999, months: 6 }), 0);
 });
 
@@ -53,9 +56,9 @@ test('extending adds to time left, never resets it', () => {
   assert.equal(extendPremium(null, PLANS.premium_12m, now), now + 365 * DAY);
 });
 
-test('lifetime is 599k, never expires, and stays lifetime', () => {
+test('lifetime is 179k, never expires, and stays lifetime', () => {
   const now = 1_800_000_000_000;
-  assert.equal(PLANS.premium_lifetime.amount, 599_000);
+  assert.equal(PLANS.premium_lifetime.amount, 179_000);
   assert.equal(extendPremium(now + DAY, PLANS.premium_lifetime, now), LIFETIME_EXPIRES_AT);
   assert.equal(extendPremium(LIFETIME_EXPIRES_AT, PLANS.premium_1m, now), LIFETIME_EXPIRES_AT);
   assert.equal(savingPercent(PLANS.premium_lifetime), 0);
@@ -74,5 +77,5 @@ test('list prices sit above launch prices; the struck price is the charged one a
     assert.equal(priceFor(p, 1), p.amount);
     assert.equal(priceFor(p, 0), p.listAmount);
   }
-  assert.equal(launchDiscountPercent(PLANS.premium_1m), 40);
+  assert.equal(launchDiscountPercent(PLANS.premium_1m), 81);
 });

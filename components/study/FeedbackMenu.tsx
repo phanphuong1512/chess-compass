@@ -7,6 +7,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { FEEDBACK_MAX_LENGTH, FEEDBACK_MIN_LENGTH, type FeedbackCategory } from '@/lib/feedback/validate';
 import { tk } from '@/lib/i18n';
+import { FEEDBACK_SENT_EVENT } from '@/lib/feedback/prompt';
 
 const OPEN_FEEDBACK_EVENT = 'cc:open-feedback';
 
@@ -91,6 +92,7 @@ export default function FeedbackMenu() {
       }
       setMessage('');
       setSent(true);
+      window.dispatchEvent(new Event(FEEDBACK_SENT_EVENT));
     } catch {
       setError(t('Could not send feedback.'));
     } finally {

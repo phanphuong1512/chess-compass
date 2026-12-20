@@ -85,6 +85,8 @@ import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import StreakCard from '@/components/study/StreakCard';
 import MobileBottomNav from '@/components/study/MobileBottomNav';
 import FeedbackMenu from '@/components/study/FeedbackMenu';
+import FeedbackPrompt from '@/components/study/FeedbackPrompt';
+import OfferDialog from '@/components/study/OfferDialog';
 import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
 import { markOnboardingDone, syncConnectedAccounts } from '@/lib/chess/connectedAccounts';
@@ -1866,6 +1868,7 @@ export default function StudyWorkspace() {
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* Feedback: a round button fixed in the bottom-right corner of every page (signed-in users) */}
       <FeedbackMenu />
+      <FeedbackPrompt />
       <StreakCard />
       <AchievementUnlocked userId={authUser?.id ?? null} onViewAll={() => navigateToTab('achievements')} />
 
@@ -2746,6 +2749,7 @@ export default function StudyWorkspace() {
 
       <ActionToast toast={actionToast} onClose={closeActionToast} />
       <PremiumDialog />
+      <OfferDialog />
 
       <SignInDialog
         open={signInPromptOpen}

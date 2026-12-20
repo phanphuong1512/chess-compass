@@ -1,0 +1,25 @@
+## 1. Prices
+
+- [x] 1.1 `lib/billing/plans.ts`: new launch prices, `wasAmount`, `OFFER_PERCENT`, `MONTHLY_PRICE` 9k
+- [x] 1.2 Plan and payment tests updated to the new amounts
+
+## 2. Offer popup
+
+- [x] 2.1 `lib/billing/offer.ts` rule + tests
+- [x] 2.2 `components/study/OfferDialog.tsx`, mounted in the workspace; en + vi copy
+
+## 3. Feedback prompt
+
+- [x] 3.1 `lib/feedback/prompt.ts` rule + tests
+- [x] 3.2 `components/study/FeedbackPrompt.tsx`; `LessonSession` reports a finished session;
+      `FeedbackMenu` reports a sent message
+
+## 4. Verify
+
+- [x] 4.1 Browser at desktop and mobile width: no offer on first visit, offer on return visit, rests
+      after; prompt from the second session, opens the feedback dialog
+- [ ] 4.2 Owner deploys (prices change for real buyers only after deploy)
+
+## Notes
+
+- 2026-12-20 claude: done except 4.2; next: owner deploy; open: should the 70% cut also apply after the 50 launch slots are used (today the list price 49k returns then)?

@@ -10,6 +10,7 @@ import { Chess } from 'chess.js';
 import { Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
 import ChessBoard from './ChessBoard';
 import { tk, type Locale, type Translator } from '@/lib/i18n';
+import { notifySessionComplete } from '@/lib/feedback/prompt';
 import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
 import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from '@/lib/chess/dag';
@@ -256,7 +257,10 @@ export default function LessonSession({
     setStats((s) => ({ ...s, linesDone: s.linesDone + 1 }));
     const last = lineIdx + 1 >= lines.length;
     push({ kind: 'done', label: t('Line complete'), text: last ? t('That was the last line of this session.') : autoNext ? t('Next line in a moment…') : undefined });
-    if (last) later(() => setPhase('sessionDone'), 1400);
+    if (last) later(() => {
+      setPhase('sessionDone');
+      notifySessionComplete();
+    }, 1400);
     else if (autoNext) later(() => setLineIdx((i) => i + 1), 1300);
   }
 
