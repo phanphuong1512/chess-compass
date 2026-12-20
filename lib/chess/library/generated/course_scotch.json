@@ -20,32 +20,28 @@
   "ideas": 5,
   "chapters": [
     {
-      "name": "Scotch Game: Mieses Variation",
-      "lines": 29
-    },
-    {
-      "name": "Italian Game: Scotch Gambit",
-      "lines": 13
-    },
-    {
-      "name": "Scotch Game: Classical Variation",
-      "lines": 23
+      "name": "Scotch Game: Classical & Mieses",
+      "lines": 26
     },
     {
       "name": "Scotch Game: Scotch Gambit",
-      "lines": 13
+      "lines": 26
     },
     {
-      "name": "Italian Game: Classical Variation",
-      "lines": 10
+      "name": "Scotch Game: Schmidt Variation",
+      "lines": 21
     },
     {
       "name": "Scotch Game: Malaniuk Variation",
       "lines": 5
     },
     {
+      "name": "Scotch Game: Haxo Gambit",
+      "lines": 12
+    },
+    {
       "name": "Other lines",
-      "lines": 11
+      "lines": 14
     }
   ],
   "systems": [

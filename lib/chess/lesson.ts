@@ -2,7 +2,7 @@ import { englishT, plural, tk, type Translator } from '@/lib/i18n';
 import type { FSRSCard, MoveAnnotation, NAGSymbol } from '@/types/chess';
 import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from './dag';
-import { lookupOpeningByFen } from './openings';
+import { trackOpenings, transpositionNotes } from './openingPath';
 import type { LineMove, RepertoireLine } from './repertoireTree';
 
 /*
@@ -25,6 +25,8 @@ export interface LessonStep {
   note: string | null;
   /** Opening name, when this move enters a newly named opening. */
   opening: string | null;
+  /** Another opening whose position this move reaches by transposition; the line keeps its own name. */
+  transposition: string | null;
   nag: NAGSymbol | null;
 }
 
@@ -51,9 +53,11 @@ export function buildLessonSteps(
 ): LessonStep[] {
   // Announce each opening name once, when the line first enters it.
   const seen = new Set<string>();
-  return line.moves.map((move) => {
+  const tracked = trackOpenings(line.moves);
+  const transposes = transpositionNotes(line.moves);
+  return line.moves.map((move, i) => {
     const ann = annotationFor(move.fromFen, move.san);
-    const o = lookupOpeningByFen(move.toFen);
+    const o = tracked[i];
     const opening = o && !seen.has(o.name) ? o.name : null;
     if (o) seen.add(o.name);
     const nag = (ann?.nag as NAGSymbol | undefined) ?? null;
@@ -62,6 +66,7 @@ export function buildLessonSteps(
       ours: move.isWhite === (color === 'white'),
       note: ann?.comment?.trim() || null,
       opening,
+      transposition: transposes[i],
       nag,
     };
   });
@@ -122,6 +127,31 @@ export function ratingFor(
  */
 export function gradingMode(mode: LessonMode): LessonMode {
   return mode === 'learn' ? 'review' : mode;
+}
+
+export function lineKey(line: RepertoireLine): string {
+  return line.moves.map((m) => m.san).join(' ');
+}
+
+/**
+ * Restricts `base` to the requested lines. Prefer `lineKeys` (exact move sequences) over
+ * `nodeIds` because transposing lines in a DAG can share a `leafNodeId` across chapters.
+ */
+export function filterLessonLines(
+  base: RepertoireLine[],
+  opts: { lineKeys?: string[] | null; nodeIds?: string[] | null }
+): RepertoireLine[] {
+  if (opts.lineKeys?.length) {
+    const keys = new Set(opts.lineKeys);
+    return base.filter((l) => keys.has(lineKey(l)));
+  }
+  if (opts.nodeIds?.length) {
+    const set = new Set(opts.nodeIds);
+    const leaves = base.filter((l) => set.has(l.leafNodeId));
+    const through = leaves.length ? leaves : base.filter((l) => l.nodeIds.some((id) => set.has(id)));
+    if (through.length) return through;
+  }
+  return base;
 }
 
 /** Lines for a session, most relevant first. Empty when nothing fits the mode. */

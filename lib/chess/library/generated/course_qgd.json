@@ -19,16 +19,8 @@
   "ideas": 4,
   "chapters": [
     {
-      "name": "Queen's Gambit Declined: Three Knights Variation",
-      "lines": 4
-    },
-    {
       "name": "Queen's Gambit Declined: Exchange Variation",
-      "lines": 15
-    },
-    {
-      "name": "Catalan Opening: Open Defense",
-      "lines": 10
+      "lines": 17
     },
     {
       "name": "Queen's Gambit Declined: Modern Variation",
@@ -40,7 +32,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 14
+      "lines": 26
     }
   ],
   "systems": []

@@ -17,36 +17,44 @@
   "ideas": 6,
   "chapters": [
     {
-      "name": "French Defense: Tarrasch Variation",
-      "lines": 16
+      "name": "French Defense: Tarrasch 3...c5",
+      "lines": 8
     },
     {
-      "name": "French Defense: Steinitz Variation",
-      "lines": 9
+      "name": "French Defense: Tarrasch Variation",
+      "lines": 8
     },
     {
       "name": "French Defense: Classical Variation",
       "lines": 14
     },
     {
-      "name": "French Defense: Advance Variation",
-      "lines": 8
-    },
-    {
-      "name": "French Defense: Alekhine-Chatard Attack",
-      "lines": 6
+      "name": "French Defense: Steinitz Variation",
+      "lines": 9
     },
     {
       "name": "French Defense: King's Indian Attack",
       "lines": 6
     },
     {
+      "name": "French Defense",
+      "lines": 6
+    },
+    {
+      "name": "French Defense: Advance Variation",
+      "lines": 8
+    },
+    {
       "name": "French Defense: Exchange Variation",
       "lines": 4
     },
     {
-      "name": "Other lines",
-      "lines": 7
+      "name": "French Defense: Alekhine-Chatard Attack",
+      "lines": 6
+    },
+    {
+      "name": "Van Geet Opening",
+      "lines": 1
     }
   ],
   "systems": []

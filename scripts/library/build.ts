@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { masters, cloudEval, pvScore, stopEngine, type MastersResult, type CloudEval } from './sources';
 import type { CourseSpec } from './types';
+import { chapterize, leavesOf, type ChapterNodeLike } from './chapters';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const OUT_DIR = join(ROOT, 'lib', 'chess', 'library', 'generated');
@@ -23,7 +24,6 @@ const TOLERANCE_CP = 35;
 /** A spec choice this much worse than the engine's best stops the build. */
 const SPEC_BLUNDER_CP = 120;
 const MIN_ENGINE_DEPTH = 15;
-const OTHER_LINES = 'Other lines';
 
 interface TreeNode {
   ply: number; // half-moves played before this move
@@ -323,79 +323,6 @@ async function buildTree(spec: CourseSpec, report: Report) {
   return { top, rootGames, coverage: 1 - uncovered, systems: [...systems.keys()] };
 }
 
-function leavesOf(n: TreeNode, out: TreeNode[] = []): TreeNode[] {
-  if (n.children.length === 0) out.push(n);
-  for (const c of n.children) leavesOf(c, out);
-  return out;
-}
-
-function pathOf(n: TreeNode): TreeNode[] {
-  const out: TreeNode[] = [];
-  for (let x: TreeNode | null = n; x && x.ply >= 0; x = x.parent) out.unshift(x);
-  return out;
-}
-
-function parentName(name: string): string | null {
-  if (name.includes(',')) return name.slice(0, name.lastIndexOf(',')).trim();
-  if (name.includes(':')) return name.slice(0, name.indexOf(':')).trim();
-  return null;
-}
-
-/** "Sicilian Defense: Najdorf Variation, English Attack" → "Sicilian Defense: Najdorf Variation". */
-function chapterLevel(name: string): string {
-  return name.includes(':') && name.includes(',') ? name.slice(0, name.indexOf(',')).trim() : name;
-}
-
-function formatMove(n: TreeNode, force: boolean): string {
-  const num = Math.floor(n.ply / 2) + 1;
-  const white = n.ply % 2 === 0;
-  const san = n.san + (n.nag ?? '');
-  if (white) return `${num}. ${san}`;
-  return force ? `${num}... ${san}` : san;
-}
-
-function pgnText(start: TreeNode, include: Set<TreeNode>): string {
-  const out: string[] = [];
-  const kidsOf = (n: TreeNode) => n.children.filter((c) => include.has(c)).sort((a, b) => b.reach - a.reach);
-  const ann = (n: TreeNode) => {
-    if (n.comment) out.push(`{ ${n.comment.replace(/[{}]/g, '')} }`);
-  };
-  const emitLine = (n: TreeNode, force: boolean) => {
-    out.push(formatMove(n, force));
-    ann(n);
-    const kids = kidsOf(n);
-    if (kids.length) emitFrom(kids, !!n.comment);
-  };
-  const emitFrom = (kids: TreeNode[], force: boolean) => {
-    const [main, ...alts] = kids;
-    out.push(formatMove(main, force));
-    ann(main);
-    for (const a of alts) {
-      out.push('(');
-      emitLine(a, true);
-      out.push(')');
-    }
-    const next = kidsOf(main);
-    if (next.length) emitFrom(next, alts.length > 0 || !!main.comment);
-  };
-  emitFrom(kidsOf(start), false);
-  return out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')');
-}
-
-function wrap(text: string, width = 100): string {
-  const words = text.split(' ');
-  const lines: string[] = [];
-  let line = '';
-  for (const w of words) {
-    if (line && line.length + w.length + 1 > width) {
-      lines.push(line);
-      line = w;
-    } else line = line ? `${line} ${w}` : w;
-  }
-  if (line) lines.push(line);
-  return lines.join('\n');
-}
-
 export interface CatalogEntry {
   id: string;
   title: string;
@@ -446,61 +373,7 @@ async function buildCourse(spec: CourseSpec): Promise<CatalogEntry> {
   }
 
   const leaves = leavesOf(top);
-  // Chapters.
-  const nameOf = new Map<TreeNode, string>();
-  for (const leaf of leaves) {
-    // The deepest opening name within chapterPly; a line named only later starts from its first name.
-    const path = pathOf(leaf);
-    let name = path.find((n) => n.opening)?.opening ?? spec.title;
-    for (const n of path) if (n.opening && n.ply < spec.params.chapterPly) name = n.opening;
-    nameOf.set(leaf, chapterLevel(name));
-  }
-  // Merge small chapters into their parent name, most specific names first.
-  const specificity = (n: string) => (n.match(/[,:]/g) ?? []).length;
-  for (let guard = 0; guard < 50; guard++) {
-    const counts = new Map<string, number>();
-    for (const v of nameOf.values()) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const small = [...counts.keys()].filter((n) => counts.get(n)! < spec.params.minChapterLines && parentName(n));
-    if (small.length === 0) break;
-    const depth = Math.max(...small.map(specificity));
-    const merge = new Set(small.filter((n) => specificity(n) === depth));
-    for (const [leaf, name] of nameOf) if (merge.has(name)) nameOf.set(leaf, parentName(name)!);
-  }
-  // A bare family name ("Sicilian Defense" beside "Sicilian Defense: Najdorf Variation") or the course
-  // title says nothing about the lines in it: those lines go to "Other lines", as long as real chapters remain.
-  {
-    const names = new Set(nameOf.values());
-    const generic = new Set(
-      [...names].filter((n) => n === spec.title || (!n.includes(':') && [...names].some((m) => m.startsWith(`${n}:`))))
-    );
-    if (generic.size > 0 && generic.size < names.size) {
-      for (const [leaf, name] of nameOf) if (generic.has(name)) nameOf.set(leaf, OTHER_LINES);
-    }
-  }
-  // Small chapters with no parent name (a transposition into another opening) share one chapter,
-  // as long as real chapters remain.
-  {
-    const counts = new Map<string, number>();
-    for (const v of nameOf.values()) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const small = new Set([...counts.keys()].filter((n) => n !== OTHER_LINES && counts.get(n)! < spec.params.minChapterLines));
-    const hasOther = counts.has(OTHER_LINES);
-    if ((small.size >= 2 || (hasOther && small.size >= 1)) && small.size + Number(hasOther) < counts.size) {
-      for (const [leaf, name] of nameOf) if (small.has(name)) nameOf.set(leaf, OTHER_LINES);
-    }
-  }
-  const groups = new Map<string, TreeNode[]>();
-  for (const leaf of leaves) groups.set(nameOf.get(leaf)!, [...(groups.get(nameOf.get(leaf)!) ?? []), leaf]);
-  const chapters = [...groups.entries()]
-    .map(([name, ls]) => ({ name, leaves: ls, reach: ls.reduce((s, l) => s + l.reach, 0) }))
-    .sort((a, b) => Number(a.name === OTHER_LINES) - Number(b.name === OTHER_LINES) || b.reach - a.reach);
-
-  const pgnParts: string[] = [];
-  for (const ch of chapters) {
-    const include = new Set<TreeNode>();
-    for (const l of ch.leaves) for (const n of pathOf(l)) include.add(n);
-    pgnParts.push(`[Event "${ch.name.replace(/"/g, "'")}"]\n[Annotator "Chess Compass library"]\n\n${wrap(pgnText(top, include))} *`);
-  }
-  const pgn = pgnParts.join('\n\n') + '\n';
+  const { pgn, chapters } = chapterize(top, leaves, spec.title, spec.params);
 
   const ourPositions = new Set(all.filter((n) => n.ours && n.ply >= spec.root.length).map((n) => posKey(n.fenBefore)));
   const maxDepth = Math.max(...leaves.map((l) => Math.floor(l.ply / 2) + 1));

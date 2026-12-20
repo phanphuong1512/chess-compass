@@ -6,6 +6,7 @@ import { ChevronRight, Crown, Folder, FolderOpen, GraduationCap, GripVertical, M
 import type { RepertoireEdge } from '@/types/chess';
 import { fenToNodeId } from '@/lib/chess/dag';
 import type { RepertoireLine } from '@/lib/chess/repertoireTree';
+import { lineKey } from '@/lib/chess/lesson';
 import { sidebarBranches, type SidebarBranch } from '@/lib/chess/sidebarBranches';
 import {
   ROOT_KEY,
@@ -34,7 +35,7 @@ interface Props {
   renameFolderId?: string | null;
   onRenameFolderDone?: () => void;
   onSelectLine: (line: RepertoireLine) => void;
-  onTrain: (nodeIds: string[], side: Side, title: string) => void;
+  onTrain: (lineKeys: string[], side: Side, title: string) => void;
   onDeleteEdge?: (edge: RepertoireEdge) => void;
 }
 
@@ -88,12 +89,6 @@ export default function ChapterTreeRows({
     if (!m) return null;
     const from = fenToNodeId(m.fromFen);
     return allEdges.find((e) => e.repertoireId === repertoireId && e.fromNodeId === from && e.san === m.san) ?? null;
-  };
-
-  const nodeIdsOf = (ls: RepertoireLine[]) => {
-    const ids = new Set<string>();
-    for (const l of ls) for (const m of l.moves) ids.add(fenToNodeId(m.toFen));
-    return [...ids];
   };
 
   const roots = useMemo(() => sidebarBranches(lines), [lines]);
@@ -195,7 +190,7 @@ export default function ChapterTreeRows({
             else sides[key] = s;
             onPrefs({ ...prefs, side: sides });
           }}
-          onTrain={() => onTrain(nodeIdsOf(branch.lines), side, label)}
+          onTrain={() => onTrain(branch.lines.map(lineKey), side, label)}
           onRemove={edge && onDeleteEdge ? () => onDeleteEdge(edge) : undefined}
         />
         {!single && isOpen && (

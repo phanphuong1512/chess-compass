@@ -1,4 +1,6 @@
 import { tk } from '@/lib/i18n';
+import { lichessRequestHeaders } from '@/lib/api/lichess';
+import { lichessStudyPgnUrl, parseLichessStudyUrl } from '@/lib/api/lichessStudy';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -9,35 +11,38 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: tk('Missing Lichess study URL') }, { status: 400 });
   }
 
-  // Extract studyId (and optional chapterId) from URLs like:
-  // https://lichess.org/study/abcdefgh or https://lichess.org/study/abcdefgh/ijklmnop or bare 8-char ID
-  const match = rawUrl.match(/^(?:https?:\/\/)?(?:(?:www\.)?lichess\.org\/study\/)?([A-Za-z0-9]{8})(?:\/([A-Za-z0-9]{8}))?\/?(?:[?#].*)?$/);
-  if (!match) {
+  const ref = parseLichessStudyUrl(rawUrl);
+  if (!ref) {
     return NextResponse.json(
       { error: tk('Invalid Lichess study URL format. Expected https://lichess.org/study/XXXXXXXX') },
       { status: 400 }
     );
   }
 
-  const studyId = match[1];
-  const chapterId = match[2];
-  const apiUrl = chapterId
-    ? `https://lichess.org/api/study/${studyId}/${chapterId}.pgn`
-    : `https://lichess.org/api/study/${studyId}.pgn`;
+  const apiUrl = lichessStudyPgnUrl(ref);
+  const clientToken = request.headers.get('x-lichess-token')?.trim() || '';
+  const headers = lichessRequestHeaders({
+    Accept: 'application/x-chess-pgn, text/plain',
+    ...(clientToken ? { Authorization: `Bearer ${clientToken}` } : {}),
+  });
 
   try {
     const res = await fetch(apiUrl, {
-      headers: {
-        Accept: 'application/x-chess-pgn, text/plain',
-        'User-Agent': 'ChessCompass/1.0',
-      },
-      signal: AbortSignal.timeout(10_000),
+      headers,
+      signal: AbortSignal.timeout(20_000),
     });
 
-    if (res.status === 404 || res.status === 403) {
+    if (res.status === 404 || res.status === 403 || res.status === 401) {
       return NextResponse.json(
         { error: tk('Study not found or is private. Make sure the Lichess study is Public or Unlisted.') },
         { status: res.status }
+      );
+    }
+
+    if (res.status === 429) {
+      return NextResponse.json(
+        { error: tk('Lichess is rate-limiting requests right now. Wait a moment and try again.') },
+        { status: 429 }
       );
     }
 
@@ -49,7 +54,14 @@ export async function GET(request: NextRequest) {
     }
 
     const pgn = await res.text();
-    return NextResponse.json({ success: true, pgn, studyId, chapterId });
+    if (!pgn.trim()) {
+      return NextResponse.json(
+        { error: tk('This Lichess study has no moves or chapters to import.') },
+        { status: 422 }
+      );
+    }
+
+    return NextResponse.json({ success: true, pgn, studyId: ref.studyId, chapterId: ref.chapterId });
   } catch (err) {
     console.error('Lichess study fetch error:', err);
     return NextResponse.json(

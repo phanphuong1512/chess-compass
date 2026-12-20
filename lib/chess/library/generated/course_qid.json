@@ -30,7 +30,7 @@
     },
     {
       "name": "Queen's Indian Defense: Kasparov Variation",
-      "lines": 8
+      "lines": 11
     },
     {
       "name": "Queen's Indian Defense: Spassky System",
@@ -38,7 +38,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 7
+      "lines": 4
     }
   ],
   "systems": []

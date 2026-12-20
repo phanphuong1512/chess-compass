@@ -17,24 +17,32 @@
   "ideas": 10,
   "chapters": [
     {
-      "name": "Ruy Lopez: Closed",
-      "lines": 11
-    },
-    {
-      "name": "Italian Game: Classical Variation",
-      "lines": 10
-    },
-    {
-      "name": "Scotch Game",
-      "lines": 7
-    },
-    {
-      "name": "Ruy Lopez: Morphy Defense",
+      "name": "Ruy Lopez: Closed Morphy Defense",
       "lines": 6
     },
     {
+      "name": "Italian Game: Classical Variation",
+      "lines": 9
+    },
+    {
+      "name": "Ruy Lopez: Closed",
+      "lines": 6
+    },
+    {
+      "name": "Ruy Lopez: Morphy Defense",
+      "lines": 5
+    },
+    {
+      "name": "Scotch Game: Classical & Mieses",
+      "lines": 5
+    },
+    {
+      "name": "Italian Game",
+      "lines": 8
+    },
+    {
       "name": "Other lines",
-      "lines": 21
+      "lines": 16
     }
   ],
   "systems": [

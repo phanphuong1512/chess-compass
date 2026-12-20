@@ -36,7 +36,7 @@ interface StudyChaptersSidebarProps {
   moveHistory: RepertoireEdge[];
   onSelectLine: (line: RepertoireLine) => void;
   onJumpToPath: (path: GapPathStep[], targetFen: string) => void;
-  onStartTraining: (filterNodeIds?: string[], side?: 'white' | 'black', title?: string) => void;
+  onStartTraining: (filterLineKeys?: string[], side?: 'white' | 'black', title?: string) => void;
   onDeleteMove?: (edge: RepertoireEdge) => void;
   onCollapse?: () => void;
 }

@@ -1,5 +1,5 @@
 import { formatMoves } from './chapterTree';
-import { lookupOpeningByFen } from './openings';
+import { trackOpenings } from './openingPath';
 import type { RepertoireLine } from './repertoireTree';
 
 /** One main branch of a sidebar section: the lines that share the section's first split move. */
@@ -40,8 +40,9 @@ function relativeName(full: string | null, parent: string | null): string | null
 function nameOver(lines: RepertoireLine[], from: number): string | null {
   const to = Math.max(from + 1, sharedPlies(lines));
   let name: string | null = null;
-  for (const m of lines[0].moves.slice(from, to)) {
-    const o = lookupOpeningByFen(m.toFen);
+  const tracked = trackOpenings(lines[0].moves);
+  for (let i = from; i < Math.min(to, tracked.length); i++) {
+    const o = tracked[i];
     if (o) name = o.name;
   }
   return name;

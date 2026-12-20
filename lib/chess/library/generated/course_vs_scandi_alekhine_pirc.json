@@ -16,32 +16,40 @@
   "ideas": 6,
   "chapters": [
     {
-      "name": "Modern Defense: Standard Defense",
-      "lines": 5
+      "name": "Pirc Defense",
+      "lines": 16
+    },
+    {
+      "name": "Modern Defense: Standard",
+      "lines": 4
     },
     {
       "name": "Alekhine Defense: Modern Variation",
       "lines": 16
     },
     {
-      "name": "Philidor Defense: Lion Variation",
-      "lines": 10
-    },
-    {
-      "name": "Pirc Defense: 150 Attack",
-      "lines": 7
-    },
-    {
-      "name": "Scandinavian Defense: Main Line",
+      "name": "Modern Defense",
       "lines": 6
+    },
+    {
+      "name": "Scandinavian Defense",
+      "lines": 11
     },
     {
       "name": "Modern Defense: Standard Line",
       "lines": 4
     },
     {
+      "name": "Scandinavian Defense: 3...Qa5",
+      "lines": 5
+    },
+    {
+      "name": "Pirc Defense: 150 Attack",
+      "lines": 7
+    },
+    {
       "name": "Other lines",
-      "lines": 26
+      "lines": 5
     }
   ],
   "systems": []

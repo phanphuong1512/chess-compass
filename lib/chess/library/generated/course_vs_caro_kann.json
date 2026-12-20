@@ -17,20 +17,16 @@
   "ideas": 7,
   "chapters": [
     {
-      "name": "Caro-Kann Defense: Advance Variation",
-      "lines": 142
+      "name": "Caro-Kann Defense: Advance Variation (3...Bf5)",
+      "lines": 92
+    },
+    {
+      "name": "Caro-Kann Defense: Advance Tal/Botvinnik 3...c5",
+      "lines": 48
     },
     {
       "name": "Caro-Kann Defense: Classical Variation",
       "lines": 46
-    },
-    {
-      "name": "Caro-Kann Defense: Karpov Variation",
-      "lines": 18
-    },
-    {
-      "name": "Caro-Kann Defense: Main Line",
-      "lines": 19
     },
     {
       "name": "Caro-Kann Defense: Gurgenidze System",
@@ -41,8 +37,20 @@
       "lines": 43
     },
     {
-      "name": "Other lines",
-      "lines": 6
+      "name": "Caro-Kann Defense: Main Line",
+      "lines": 17
+    },
+    {
+      "name": "Caro-Kann Defense",
+      "lines": 9
+    },
+    {
+      "name": "Caro-Kann Defense: Alien Gambit",
+      "lines": 18
+    },
+    {
+      "name": "Modern Defense",
+      "lines": 1
     }
   ],
   "systems": [

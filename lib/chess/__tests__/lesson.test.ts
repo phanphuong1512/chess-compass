@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '../dag';
 import { extractRepertoireLines } from '../repertoireTree';
-import { buildLessonSteps, cardNeeds, gradingMode, introMessage, moveLabel, pickLessonLines, ratingFor } from '../lesson';
+import { buildLessonSteps, cardNeeds, filterLessonLines, gradingMode, introMessage, lineKey, moveLabel, pickLessonLines, ratingFor } from '../lesson';
 import { createCard } from '../../fsrs/scheduler';
 import type { FSRSCard } from '@/types/chess';
 
@@ -87,4 +87,20 @@ test('learn recall is graded like a review of the new moves', () => {
   assert.equal(r({ wrong: false, hinted: true }), 2);
   assert.equal(r({ wrong: true, hinted: false }), 1);
   assert.equal(gradingMode('overstudy'), 'overstudy');
+});
+
+test('filterLessonLines by lineKeys keeps only the selected move order when lines transpose to the same leaf', () => {
+  // Two move orders reaching the exact same leaf position (transposition):
+  // 1) 1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Nf3 dxc4
+  // 2) 1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.Nc3 e6
+  const qgdOrder = 'd4 d5 c4 e6 Nc3 Nf6 Nf3 dxc4';
+  const qgaOrder = 'd4 d5 c4 dxc4 Nf3 Nf6 Nc3 e6';
+  const lines = rep([qgdOrder, qgaOrder]);
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].leafNodeId, lines[1].leafNodeId);
+
+  const qgaLine = lines.find((l) => l.moves[3].san === 'dxc4')!;
+  const filtered = filterLessonLines(lines, { lineKeys: [lineKey(qgaLine)] });
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].moves[3].san, 'dxc4');
 });

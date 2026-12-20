@@ -17,14 +17,22 @@
   "chapters": [
     {
       "name": "Rapport-Jobava System",
-      "lines": 48
+      "lines": 40
+    },
+    {
+      "name": "London System: Main Line",
+      "lines": 24
     },
     {
       "name": "Indian Defense: Accelerated London System",
-      "lines": 41
+      "lines": 15
     },
     {
-      "name": "Queen's Pawn Game: Accelerated London System",
+      "name": "Indian Defense: London System vs 1...Nf6",
+      "lines": 8
+    },
+    {
+      "name": "Rapport-Jobava System: Main Line",
       "lines": 8
     },
     {
@@ -32,8 +40,20 @@
       "lines": 4
     },
     {
+      "name": "Queen's Pawn Game: Accelerated London System",
+      "lines": 5
+    },
+    {
+      "name": "Queen's Pawn Game",
+      "lines": 4
+    },
+    {
+      "name": "Pirc Defense",
+      "lines": 4
+    },
+    {
       "name": "Other lines",
-      "lines": 31
+      "lines": 20
     }
   ],
   "systems": [

@@ -20,24 +20,20 @@
   "ideas": 8,
   "chapters": [
     {
+      "name": "Catalan Opening: Closed Variation",
+      "lines": 18
+    },
+    {
       "name": "Catalan Opening: Open Defense",
-      "lines": 44
+      "lines": 22
     },
     {
-      "name": "Bogo-Indian Defense: Retreat Variation",
-      "lines": 13
-    },
-    {
-      "name": "Benoni Defense: Fianchetto Variation",
-      "lines": 15
-    },
-    {
-      "name": "Catalan Opening: Closed",
-      "lines": 5
+      "name": "Catalan Opening: Open Variation",
+      "lines": 6
     },
     {
       "name": "Other lines",
-      "lines": 24
+      "lines": 55
     }
   ],
   "systems": []

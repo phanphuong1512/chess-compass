@@ -16,20 +16,20 @@
   "ideas": 3,
   "chapters": [
     {
-      "name": "Nimzo-Larsen Attack: Modern Variation",
-      "lines": 24
-    },
-    {
       "name": "Nimzo-Larsen Attack: Classical Variation",
       "lines": 18
     },
     {
+      "name": "Nimzo-Larsen Attack: Modern Variation",
+      "lines": 8
+    },
+    {
       "name": "Nimzo-Larsen Attack: Indian Variation",
-      "lines": 10
+      "lines": 11
     },
     {
       "name": "Other lines",
-      "lines": 8
+      "lines": 23
     }
   ],
   "systems": []

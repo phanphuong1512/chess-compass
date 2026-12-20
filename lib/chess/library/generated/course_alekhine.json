@@ -18,15 +18,15 @@
   "chapters": [
     {
       "name": "Alekhine Defense: Modern Variation",
-      "lines": 26
+      "lines": 25
+    },
+    {
+      "name": "Alekhine Defense: Scandinavian Variation",
+      "lines": 11
     },
     {
       "name": "Alekhine Defense: Exchange Variation",
       "lines": 10
-    },
-    {
-      "name": "Alekhine Defense: Scandinavian Variation",
-      "lines": 9
     },
     {
       "name": "Alekhine Defense: Sämisch Attack",
@@ -34,7 +34,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 17
+      "lines": 16
     }
   ],
   "systems": []

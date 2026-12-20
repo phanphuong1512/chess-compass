@@ -20,39 +20,43 @@
   "chapters": [
     {
       "name": "Slav Defense: Czech Variation",
-      "lines": 19
+      "lines": 12
     },
     {
       "name": "Slav Defense: Quiet Variation",
-      "lines": 18
+      "lines": 19
     },
     {
-      "name": "Slav Defense: Exchange Variation",
-      "lines": 5
+      "name": "Slav Defense: Main Line 4...a6",
+      "lines": 7
     },
     {
       "name": "Semi-Slav Defense: Anti-Moscow Gambit",
       "lines": 5
     },
     {
-      "name": "Semi-Slav Defense: Stoltz Variation",
+      "name": "Slav Defense: Exchange Variation",
       "lines": 7
     },
     {
-      "name": "Semi-Slav Defense: Main Line",
-      "lines": 4
-    },
-    {
-      "name": "Queen's Gambit Accepted: Mannheim Variation",
-      "lines": 4
+      "name": "Semi-Slav Defense: Stoltz Variation",
+      "lines": 7
     },
     {
       "name": "Semi-Slav Defense: Moscow Variation",
       "lines": 5
     },
     {
+      "name": "Slav Defense: Modern Line",
+      "lines": 4
+    },
+    {
+      "name": "Semi-Slav Defense: Meran & Anti-Meran",
+      "lines": 5
+    },
+    {
       "name": "Other lines",
-      "lines": 24
+      "lines": 20
     }
   ],
   "systems": [

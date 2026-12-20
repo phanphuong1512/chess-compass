@@ -15,27 +15,31 @@
   "chapters": [
     {
       "name": "English Opening: King's English Variation",
-      "lines": 24
+      "lines": 17
     },
     {
-      "name": "English Opening: Agincourt Defense",
+      "name": "Hungarian Opening",
       "lines": 7
     },
     {
-      "name": "King's Indian Attack: Keres Variation",
-      "lines": 8
+      "name": "Hungarian Opening: Slav Formation",
+      "lines": 17
     },
     {
-      "name": "Queen's Gambit Declined: Ragozin Defense",
+      "name": "King's Indian Attack",
+      "lines": 4
+    },
+    {
+      "name": "Réti Opening",
       "lines": 5
     },
     {
-      "name": "Queen's Pawn Game",
+      "name": "Queen's Gambit Declined: Ragozin Defense",
       "lines": 4
     },
     {
       "name": "Other lines",
-      "lines": 22
+      "lines": 16
     }
   ],
   "systems": []

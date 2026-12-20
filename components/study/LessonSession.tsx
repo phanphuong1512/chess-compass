@@ -22,6 +22,7 @@ import { RepertoireDAG } from '@/lib/chess/dag';
 import {
   buildLessonSteps,
   cardNeeds,
+  filterLessonLines,
   introMessage,
   moveLabel,
   nagNote,
@@ -44,7 +45,9 @@ interface Props {
   /** Chapter or variation being trained, for the header and the intro. */
   chapterTitle?: string;
   lines?: RepertoireLine[];
-  /** Leaf node ids: train only the lines that end there. */
+  /** Exact move-sequence keys (`lineKey(line)`): train only these lines. */
+  filterLineKeys?: string[] | null;
+  /** Leaf node ids: fallback filter when `filterLineKeys` is not provided. */
   filterNodeIds?: string[] | null;
   mode?: LessonMode;
   /** Learn only: how many new lines the plan still allows (free-plan learning cap). */
@@ -75,7 +78,12 @@ const MODE_META: Record<LessonMode, { title: string; Icon: typeof GraduationCap 
 
 function stepText(step: LessonStep, t: Translator, locale: Locale): string | undefined {
   const note = localizeComment(step.note, locale);
-  const parts = [note, nagNote(step.nag, t), step.opening && !note ? t('This is the {opening}.', { opening: step.opening }) : null].filter(Boolean);
+  const parts = [
+    note,
+    nagNote(step.nag, t),
+    step.opening && !note ? t('This is the {opening}.', { opening: step.opening }) : null,
+    step.transposition ? t('The position now matches the {opening}.', { opening: step.transposition }) : null,
+  ].filter(Boolean);
   return parts.length ? parts.join(' ') : undefined;
 }
 
@@ -90,6 +98,7 @@ export default function LessonSession({
   repertoireName,
   chapterTitle,
   lines: providedLines,
+  filterLineKeys,
   filterNodeIds,
   mode = 'learn',
   newLineAllowance,
@@ -111,13 +120,7 @@ export default function LessonSession({
     let base = providedLines?.length
       ? providedLines
       : extractRepertoireLines(new RepertoireDAG([...nodes.values()], [...edges.values()].flat()), repertoireId ?? '');
-    if (filterNodeIds?.length) {
-      // Leaf ids pick exact lines; other node ids (a chapter's nodes) pick every line through them.
-      const set = new Set(filterNodeIds);
-      const leaves = base.filter((l) => set.has(l.leafNodeId));
-      const through = leaves.length ? leaves : base.filter((l) => l.nodeIds.some((id) => set.has(id)));
-      if (through.length) base = through;
-    }
+    base = filterLessonLines(base, { lineKeys: filterLineKeys, nodeIds: filterNodeIds });
     const picked = pickLessonLines(base, mode, color, cardMap.current);
     return mode === 'learn' ? capLearnLines(picked, newLineAllowance) : picked;
   });

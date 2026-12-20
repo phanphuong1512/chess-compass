@@ -21,27 +21,27 @@
     },
     {
       "name": "English Opening: Symmetrical Variation",
-      "lines": 15
+      "lines": 19
     },
     {
       "name": "English Opening: Anglo-Indian Defense",
-      "lines": 10
+      "lines": 11
     },
     {
-      "name": "Réti Opening: Anglo-Slav Variation",
-      "lines": 6
+      "name": "English Opening: Agincourt Defense",
+      "lines": 9
+    },
+    {
+      "name": "English Opening: Caro-Kann Defensive System",
+      "lines": 7
+    },
+    {
+      "name": "English Opening: Anglo-Indian",
+      "lines": 7
     },
     {
       "name": "Queen's Gambit Declined: Exchange Variation",
       "lines": 6
-    },
-    {
-      "name": "King's Indian Defense: Orthodox Variation",
-      "lines": 5
-    },
-    {
-      "name": "English Opening: Agincourt Defense",
-      "lines": 7
     },
     {
       "name": "Semi-Slav Defense",
@@ -49,7 +49,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 36
+      "lines": 26
     }
   ],
   "systems": []

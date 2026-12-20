@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronDown, ChevronRight, GraduationCap, RotateCcw, Brain, 
 import MiniBoard from './MiniBoard';
 import type { ChapterNode, Progress, VariationNode } from '@/lib/chess/chapterTree';
 import { countVariations, OTHER_LINES } from '@/lib/chess/chapterTree';
+import { lineKey } from '@/lib/chess/lesson';
 import { tk, type Translator } from '@/lib/i18n';
 
 const chapterTitle = (title: string, t: Translator) => (title === OTHER_LINES ? t(title) : title);
@@ -15,8 +16,8 @@ export type TrainMode = 'learn' | 'review' | 'overstudy';
 interface Props {
   chapters: ChapterNode[];
   color: 'white' | 'black';
-  /** Start training on exactly these lines (leaf node ids). */
-  onTrain: (mode: TrainMode, leafIds: string[], title: string) => void;
+  /** Start training on exactly these lines (`lineKey` values). */
+  onTrain: (mode: TrainMode, lineKeys: string[], title: string) => void;
   /** Cards shown after the chapters in the same grid (master games, tactics). */
   extras?: React.ReactNode;
 }
@@ -186,7 +187,7 @@ function VariationCard({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <ActionButton p={v.progress} onClick={(mode) => onTrain(mode, v.leafIds, v.name ? `${v.label} (${v.name})` : v.label)} />
+            <ActionButton p={v.progress} onClick={(mode) => onTrain(mode, v.lines.map(lineKey), v.name ? `${v.label} (${v.name})` : v.label)} />
           </div>
         </div>
       </article>
@@ -245,7 +246,7 @@ function ChapterView({ chapter, color, onBack, onTrain }: { chapter: ChapterNode
         </div>
         <div className="flex items-center gap-4">
           <ProgressRing percent={chapter.progress.percent} size={52} />
-          <ActionButton p={chapter.progress} onClick={(mode) => onTrain(mode, chapter.leafIds, chapterTitle(chapter.title, t))} />
+          <ActionButton p={chapter.progress} onClick={(mode) => onTrain(mode, chapter.lines.map(lineKey), chapterTitle(chapter.title, t))} />
         </div>
       </header>
 
@@ -318,7 +319,7 @@ export default function ChapterBrowser({ chapters, color, onTrain, extras }: Pro
               </div>
               <div className="flex items-center justify-between">
                 {/* The free-plan learning cap is checked where every session starts (StudyWorkspace). */}
-                <ActionButton p={ch.progress} onClick={(mode) => onTrain(mode, ch.leafIds, chapterTitle(ch.title, t))} />
+                <ActionButton p={ch.progress} onClick={(mode) => onTrain(mode, ch.lines.map(lineKey), chapterTitle(ch.title, t))} />
                 <button
                   type="button"
                   onClick={(e) => {

@@ -16,36 +16,36 @@
   "ideas": 3,
   "chapters": [
     {
-      "name": "Zukertort Opening",
-      "lines": 12
+      "name": "King's Indian Attack",
+      "lines": 13
     },
     {
-      "name": "English Opening: Agincourt Defense",
-      "lines": 6
-    },
-    {
-      "name": "King's Indian Attack: Symmetrical Defense",
-      "lines": 10
-    },
-    {
-      "name": "English Opening: Symmetrical Variation",
+      "name": "Hungarian Opening: Indian Defense",
       "lines": 8
     },
     {
-      "name": "Réti Opening: Anglo-Slav Variation",
+      "name": "King's Indian Attack: Yugoslav Variation",
+      "lines": 8
+    },
+    {
+      "name": "King's Indian Attack: Symmetrical Defense",
+      "lines": 16
+    },
+    {
+      "name": "King's Indian Attack, with e6",
       "lines": 5
+    },
+    {
+      "name": "Zukertort Opening: Sicilian Invitation",
+      "lines": 8
     },
     {
       "name": "Réti Opening: Advance Variation",
       "lines": 5
     },
     {
-      "name": "Neo-Grünfeld Defense: Classical Variation",
-      "lines": 5
-    },
-    {
       "name": "Other lines",
-      "lines": 27
+      "lines": 15
     }
   ],
   "systems": []

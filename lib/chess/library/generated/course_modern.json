@@ -17,24 +17,32 @@
   "ideas": 3,
   "chapters": [
     {
+      "name": "Modern Defense: Standard",
+      "lines": 20
+    },
+    {
+      "name": "Modern Defense",
+      "lines": 22
+    },
+    {
       "name": "Modern Defense: Standard Defense",
-      "lines": 30
+      "lines": 12
     },
     {
-      "name": "Pirc Defense: Austrian Attack",
-      "lines": 14
-    },
-    {
-      "name": "Pirc Defense: Classical Variation",
-      "lines": 7
-    },
-    {
-      "name": "King's Indian Defense",
+      "name": "Modern Defense: Averbakh System",
       "lines": 6
     },
     {
-      "name": "Other lines",
-      "lines": 26
+      "name": "Modern Defense: Pseudo-Austrian Attack",
+      "lines": 16
+    },
+    {
+      "name": "Van Geet Opening",
+      "lines": 2
+    },
+    {
+      "name": "Modern Defense: Two Knights Variation",
+      "lines": 5
     }
   ],
   "systems": []

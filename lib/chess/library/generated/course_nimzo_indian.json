@@ -22,23 +22,27 @@
   "chapters": [
     {
       "name": "Nimzo-Indian Defense: Classical Variation",
-      "lines": 30
+      "lines": 20
     },
     {
       "name": "Nimzo-Indian Defense: Normal Variation",
       "lines": 35
     },
     {
+      "name": "Nimzo-Indian Defense: Classical 4.Qc2",
+      "lines": 10
+    },
+    {
       "name": "Nimzo-Indian Defense: Sämisch Variation",
       "lines": 9
     },
     {
-      "name": "Nimzo-Indian Defense: Reshevsky Variation",
-      "lines": 7
-    },
-    {
       "name": "Nimzo-Indian Defense: Three Knights Variation",
       "lines": 8
+    },
+    {
+      "name": "Nimzo-Indian Defense: Reshevsky Variation",
+      "lines": 7
     },
     {
       "name": "Other lines",

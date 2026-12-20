@@ -22,24 +22,28 @@
       "lines": 7
     },
     {
-      "name": "King's Gambit Accepted: Fischer Defense",
-      "lines": 6
+      "name": "King's Gambit Accepted",
+      "lines": 12
     },
     {
       "name": "King's Gambit Declined: Classical Variation",
       "lines": 6
     },
     {
-      "name": "King's Gambit Accepted: Abbazia Defense",
+      "name": "King's Gambit Accepted: Fischer Defense",
       "lines": 6
     },
     {
       "name": "King's Gambit Declined: Falkbeer Countergambit",
-      "lines": 8
+      "lines": 9
+    },
+    {
+      "name": "King's Gambit Accepted: Abbazia Defense",
+      "lines": 6
     },
     {
       "name": "Other lines",
-      "lines": 17
+      "lines": 4
     }
   ],
   "systems": []

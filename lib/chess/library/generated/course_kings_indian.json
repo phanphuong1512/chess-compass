@@ -19,20 +19,28 @@
   "ideas": 11,
   "chapters": [
     {
-      "name": "King's Indian Defense: Orthodox Variation",
-      "lines": 26
+      "name": "King's Indian Defense: Mar del Plata Attack",
+      "lines": 19
     },
     {
-      "name": "King's Indian Defense: Fianchetto Variation",
-      "lines": 5
+      "name": "King's Indian Defense",
+      "lines": 21
+    },
+    {
+      "name": "King's Indian Defense: Orthodox Variation",
+      "lines": 7
+    },
+    {
+      "name": "King's Indian Defense: Normal Variation",
+      "lines": 10
     },
     {
       "name": "King's Indian Defense: Sämisch Variation",
       "lines": 13
     },
     {
-      "name": "King's Indian Defense: Normal Variation",
-      "lines": 8
+      "name": "King's Indian Defense: Fianchetto Variation",
+      "lines": 5
     },
     {
       "name": "King's Indian Defense: Averbakh Variation",
@@ -43,8 +51,8 @@
       "lines": 6
     },
     {
-      "name": "Other lines",
-      "lines": 25
+      "name": "Indian Defense",
+      "lines": 2
     }
   ],
   "systems": []

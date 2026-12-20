@@ -19,35 +19,47 @@
   "chapters": [
     {
       "name": "Queen's Gambit Declined",
-      "lines": 25
+      "lines": 22
     },
     {
-      "name": "Semi-Slav Defense: Anti-Moscow Gambit",
-      "lines": 5
+      "name": "Semi-Slav Defense",
+      "lines": 12
     },
     {
       "name": "Slav Defense: Czech Variation",
-      "lines": 12
+      "lines": 11
+    },
+    {
+      "name": "Slav Defense: Modern Line",
+      "lines": 6
     },
     {
       "name": "Slav Defense: Chebanenko Variation",
       "lines": 10
     },
     {
+      "name": "Semi-Slav Defense: Anti-Moscow Gambit",
+      "lines": 5
+    },
+    {
+      "name": "Slav Defense",
+      "lines": 6
+    },
+    {
       "name": "Queen's Gambit Accepted: Classical Defense",
       "lines": 7
+    },
+    {
+      "name": "Queen's Gambit Accepted",
+      "lines": 9
     },
     {
       "name": "Semi-Slav Defense: Chigorin Defense",
       "lines": 5
     },
     {
-      "name": "Slav Defense: Modern Line",
-      "lines": 5
-    },
-    {
-      "name": "Other lines",
-      "lines": 28
+      "name": "Tarrasch Defense",
+      "lines": 4
     }
   ],
   "systems": []

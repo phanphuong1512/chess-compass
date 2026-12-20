@@ -23,44 +23,40 @@
       "lines": 39
     },
     {
+      "name": "Petrov's Defense: Steinitz Attack",
+      "lines": 37
+    },
+    {
       "name": "Petrov's Defense: Classical Attack",
       "lines": 15
     },
     {
-      "name": "Petrov's Defense: Modern Attack",
-      "lines": 37
-    },
-    {
-      "name": "Petrov's Defense: Nimzowitsch Attack",
-      "lines": 10
+      "name": "Petrov's Defense",
+      "lines": 19
     },
     {
       "name": "Four Knights Game",
       "lines": 8
     },
     {
-      "name": "Petrov's Defense: Cozio Attack",
-      "lines": 4
-    },
-    {
-      "name": "Petrov's Defense: Millennium Attack",
+      "name": "Petrov's Defense: Nimzowitsch Attack",
       "lines": 10
-    },
-    {
-      "name": "Petrov's Defense: Kaufmann Attack",
-      "lines": 8
     },
     {
       "name": "Petrov's Defense: Karklins-Martinovsky Variation",
       "lines": 5
     },
     {
-      "name": "King's Pawn Game: Tayler Opening",
-      "lines": 14
+      "name": "Petrov's Defense: Millennium Attack",
+      "lines": 10
     },
     {
-      "name": "Other lines",
-      "lines": 5
+      "name": "Petrov's Defense: Cozio Attack",
+      "lines": 4
+    },
+    {
+      "name": "Petrov's Defense: Kaufmann Attack",
+      "lines": 8
     }
   ],
   "systems": [

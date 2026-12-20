@@ -18,44 +18,12 @@
   "ideas": 2,
   "chapters": [
     {
-      "name": "Blackmar-Diemer Gambit Accepted: Bogoljubow Defense",
-      "lines": 4
-    },
-    {
-      "name": "Blackmar-Diemer Gambit Accepted: Teichmann Defense",
-      "lines": 5
-    },
-    {
       "name": "Blackmar-Diemer Gambit: Lemberger Countergambit",
       "lines": 25
     },
     {
-      "name": "Blackmar-Diemer Gambit Accepted: Euwe Defense",
-      "lines": 11
-    },
-    {
-      "name": "Caro-Kann Defense: Advance Variation",
-      "lines": 9
-    },
-    {
-      "name": "Blackmar-Diemer Gambit Accepted: Ziegler Defense",
-      "lines": 5
-    },
-    {
-      "name": "French Defense: Winawer Variation",
-      "lines": 8
-    },
-    {
-      "name": "Blackmar-Diemer Gambit Accepted: Gunderam Defense",
-      "lines": 3
-    },
-    {
-      "name": "French Defense: Steinitz Variation",
-      "lines": 6
-    },
-    {
-      "name": "Blackmar-Diemer Gambit Declined: Vienna Defense",
-      "lines": 3
+      "name": "Blackmar-Diemer Gambit Accepted: Bogoljubow Defense",
+      "lines": 4
     },
     {
       "name": "Blackmar-Diemer Gambit: Zeller Defense",
@@ -66,8 +34,44 @@
       "lines": 13
     },
     {
-      "name": "Other lines",
+      "name": "Blackmar-Diemer Gambit Accepted: Euwe Defense",
+      "lines": 11
+    },
+    {
+      "name": "French Defense: Winawer Variation",
+      "lines": 8
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Teichmann Defense",
+      "lines": 5
+    },
+    {
+      "name": "Caro-Kann Defense: Advance Short Variation",
+      "lines": 5
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Declined: Vienna Defense",
       "lines": 3
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Ziegler Defense",
+      "lines": 5
+    },
+    {
+      "name": "Caro-Kann Defense: Advance Tal/Botvinnik 3...c5",
+      "lines": 3
+    },
+    {
+      "name": "French Defense: Steinitz Variation",
+      "lines": 6
+    },
+    {
+      "name": "Blackmar-Diemer Gambit Accepted: Gunderam Defense",
+      "lines": 3
+    },
+    {
+      "name": "Other lines",
+      "lines": 4
     }
   ],
   "systems": []

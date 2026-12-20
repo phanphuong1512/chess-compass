@@ -18,35 +18,43 @@
   "chapters": [
     {
       "name": "Sicilian Defense: Accelerated Dragon",
-      "lines": 105
+      "lines": 104
     },
     {
       "name": "Sicilian Defense: Dragon Variation",
-      "lines": 114
-    },
-    {
-      "name": "Sicilian Defense: Najdorf Variation",
-      "lines": 146
+      "lines": 110
     },
     {
       "name": "Sicilian Defense: Taimanov Variation",
       "lines": 129
     },
     {
-      "name": "Sicilian Defense: Hyperaccelerated Dragon",
-      "lines": 34
+      "name": "Sicilian Defense: Closed",
+      "lines": 44
+    },
+    {
+      "name": "Sicilian Defense: Najdorf Variation",
+      "lines": 142
+    },
+    {
+      "name": "Sicilian Defense",
+      "lines": 38
     },
     {
       "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
-      "lines": 54
+      "lines": 33
+    },
+    {
+      "name": "Sicilian Defense: Rossolimo Attack",
+      "lines": 21
+    },
+    {
+      "name": "Sicilian Defense: Hyperaccelerated Dragon",
+      "lines": 33
     },
     {
       "name": "Sicilian Defense: Alapin Variation",
-      "lines": 26
-    },
-    {
-      "name": "Sicilian Defense: Closed",
-      "lines": 36
+      "lines": 28
     },
     {
       "name": "Sicilian Defense: Moscow Variation",
@@ -54,39 +62,31 @@
     },
     {
       "name": "Sicilian Defense: French Variation",
-      "lines": 40
-    },
-    {
-      "name": "Sicilian Defense: Delayed Alapin Variation",
-      "lines": 28
-    },
-    {
-      "name": "Sicilian Defense: Modern Variations",
-      "lines": 8
-    },
-    {
-      "name": "Sicilian Defense: Old Sicilian",
-      "lines": 8
-    },
-    {
-      "name": "Sicilian Defense: Sozin Attack",
-      "lines": 9
-    },
-    {
-      "name": "Sicilian Defense: Kan Variation",
-      "lines": 10
+      "lines": 35
     },
     {
       "name": "Sicilian Defense: Chekhover Variation",
       "lines": 7
     },
     {
+      "name": "Sicilian Defense: Delayed Alapin Variation",
+      "lines": 28
+    },
+    {
+      "name": "Mieses Opening",
+      "lines": 2
+    },
+    {
+      "name": "Sicilian Defense: Kan Variation",
+      "lines": 10
+    },
+    {
       "name": "Sicilian Defense: Kramnik Variation",
       "lines": 6
     },
     {
-      "name": "Other lines",
-      "lines": 23
+      "name": "Sicilian Defense: Sozin Attack",
+      "lines": 13
     }
   ],
   "systems": [

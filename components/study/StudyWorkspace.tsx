@@ -8,6 +8,7 @@ import { useOpeningBook } from '@/components/study/useOpeningBook';
 import { Chess } from 'chess.js';
 import ActionToast, { type ActionToastData } from '@/components/study/ActionToast';
 import { buildRepertoireSearch, parseRepertoireSearch, replayUciLine } from '@/lib/chess/repertoireUrl';
+import { lineKey } from '@/lib/chess/lesson';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
@@ -252,7 +253,7 @@ export default function StudyWorkspace() {
   const [screenMode, setScreenMode] = useState<'dashboard' | 'repertoire'>('dashboard');
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
   const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'info'>('builder');
-  const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
+  const [trainingFilterLineKeys, setTrainingFilterLineKeys] = useState<string[] | null>(null);
   const [trainingNewLineAllowance, setTrainingNewLineAllowance] = useState<number | null>(null);
   const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
   // Draggable panel sizes of the repertoire screen, kept in this browser.
@@ -925,7 +926,7 @@ export default function StudyWorkspace() {
   );
 
   const handleTrainLine = useCallback((line: RepertoireLine) => {
-    setTrainingFilterNodeIds(line.nodeIds);
+    setTrainingFilterLineKeys([lineKey(line)]);
     setIsTraining(true);
   }, []);
 
@@ -1420,7 +1421,7 @@ export default function StudyWorkspace() {
   }, [authUser, initialLoadDone, learnedLinesNow]);
 
   const handleStartTrainingWithMode = useCallback(
-    (mode: 'review' | 'learn' | 'overstudy', filterNodeIds?: string[], title?: string, side?: 'white' | 'black') => {
+    (mode: 'review' | 'learn' | 'overstudy', filterLineKeys?: string[], title?: string, side?: 'white' | 'black') => {
       let allowance: number | null = null;
       if (mode === 'learn' && lineLimit !== null) {
         const { learned } = learnedLinesNow();
@@ -1434,7 +1435,7 @@ export default function StudyWorkspace() {
       setTrainingMode(mode);
       setTrainingSide(side ?? null);
       setTrainingTitle(title ?? null);
-      setTrainingFilterNodeIds(filterNodeIds && filterNodeIds.length > 0 ? filterNodeIds : null);
+      setTrainingFilterLineKeys(filterLineKeys && filterLineKeys.length > 0 ? filterLineKeys : null);
       setIsTraining(true);
     },
     [lineLimit, learnedLinesNow]
@@ -2093,7 +2094,7 @@ export default function StudyWorkspace() {
           {/* Active Training Session */}
           {isTraining && authUser ? (
             <LessonSession
-              key={`${trainingMode}|${trainingSide ?? ''}|${trainingFilterNodeIds?.join(',') ?? 'all'}`}
+              key={`${trainingMode}|${trainingSide ?? ''}|${trainingFilterLineKeys?.join(',') ?? 'all'}`}
               cards={repertoireCards}
               nodes={nodesMap}
               edges={edgesMap}
@@ -2104,7 +2105,7 @@ export default function StudyWorkspace() {
               repertoireName={activeRepertoire?.name}
               chapterTitle={trainingTitle ?? undefined}
               lines={repertoireLines}
-              filterNodeIds={trainingFilterNodeIds}
+              filterLineKeys={trainingFilterLineKeys}
               mode={trainingMode}
               newLineAllowance={trainingNewLineAllowance}
               onOpenSrsSettings={() => setShowSrsSettingsModal(true)}
@@ -2140,12 +2141,12 @@ export default function StudyWorkspace() {
                   if (sel) setOrientation(sel.color);
                 }
                 setTrainingMode('review');
-                setTrainingFilterNodeIds(null);
+                setTrainingFilterLineKeys(null);
                 setIsTraining(true);
               }}
               onDrillMistakes={() => {
                 setTrainingMode('review');
-                setTrainingFilterNodeIds(null);
+                setTrainingFilterLineKeys(null);
                 setIsTraining(true);
               }}
               onNavigate={(tab) => navigateToTab(tab)}
@@ -2196,12 +2197,12 @@ export default function StudyWorkspace() {
                     if (sel) setOrientation(sel.color);
                   }
                   setTrainingMode('review');
-                  setTrainingFilterNodeIds(null);
+                  setTrainingFilterLineKeys(null);
                   setIsTraining(true);
                 }}
                 onDrillMistakes={() => {
                   setTrainingMode('review');
-                  setTrainingFilterNodeIds(null);
+                  setTrainingFilterLineKeys(null);
                   setIsTraining(true);
                 }}
                 onMergeRepertoires={handleMergeRepertoires}

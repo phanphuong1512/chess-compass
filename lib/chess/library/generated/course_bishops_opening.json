@@ -22,20 +22,16 @@
       "lines": 24
     },
     {
-      "name": "Italian Game: Classical Variation",
-      "lines": 17
-    },
-    {
-      "name": "Italian Game: Two Knights Defense",
-      "lines": 12
-    },
-    {
       "name": "Bishop's Opening: Berlin Defense",
-      "lines": 6
+      "lines": 33
+    },
+    {
+      "name": "Italian Game",
+      "lines": 5
     },
     {
       "name": "Other lines",
-      "lines": 5
+      "lines": 2
     }
   ],
   "systems": []

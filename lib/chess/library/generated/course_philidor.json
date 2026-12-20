@@ -19,8 +19,12 @@
   "ideas": 3,
   "chapters": [
     {
+      "name": "Philidor Defense: Hanham Variation",
+      "lines": 28
+    },
+    {
       "name": "Philidor Defense: Lion Variation",
-      "lines": 40
+      "lines": 12
     },
     {
       "name": "Philidor Defense: Nimzowitsch Variation",

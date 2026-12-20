@@ -21,6 +21,7 @@ import type { Repertoire } from '@/types/chess';
 import { LichessLogoIcon } from '@/components/icons/PlatformIcons';
 import type { RepertoireDAG } from '@/lib/chess/dag';
 import { previewPgnImport } from '@/lib/chess/pgnParser';
+import { getSavedLichessToken } from '@/lib/api/lichess';
 
 interface PgnImportExportModalProps {
   isOpen: boolean;
@@ -82,22 +83,26 @@ export default function PgnImportExportModal({
 
   if (!isOpen || !repertoire) return null;
 
-  const fetchLichessStudy = async () => {
-    if (!studyUrl.trim()) return;
+  const fetchLichessStudy = async (): Promise<string | null> => {
+    if (!studyUrl.trim()) return null;
     setFetchingStudy(true);
     setStudyError(null);
     try {
+      const token = getSavedLichessToken();
       const res = await fetch(
-        `/api/lichess/study?url=${encodeURIComponent(studyUrl.trim())}`
+        `/api/lichess/study?url=${encodeURIComponent(studyUrl.trim())}`,
+        { headers: token ? { 'x-lichess-token': token } : undefined }
       );
       const json = await res.json();
       if (!res.ok || !json.pgn) {
         setStudyError(t(json.error || 'Could not load the Lichess study.'));
-      } else {
-        setPgnText(json.pgn);
+        return null;
       }
+      setPgnText(json.pgn);
+      return json.pgn;
     } catch (err) {
       setStudyError(t('Could not load the Lichess study.'));
+      return null;
     } finally {
       setFetchingStudy(false);
     }
@@ -116,12 +121,19 @@ export default function PgnImportExportModal({
   };
 
   const handleRunImport = async () => {
-    if (!pgnText.trim() || !repertoire) return;
+    if (!repertoire) return;
+    let pgnToImport = pgnText;
+    if (!pgnToImport.trim() && importSource === 'lichess' && studyUrl.trim()) {
+      const fetched = await fetchLichessStudy();
+      if (!fetched) return;
+      pgnToImport = fetched;
+    }
+    if (!pgnToImport.trim()) return;
     setIsImporting(true);
     setImportError(null);
     setImportResult(null);
     try {
-      const result = await onImportPgn(pgnText, repertoire.id);
+      const result = await onImportPgn(pgnToImport, repertoire.id);
       setImportResult(result);
     } catch (err) {
       setImportError(errorText(err, t, 'Could not import the PGN.'));
@@ -289,6 +301,7 @@ export default function PgnImportExportModal({
                       onChange={(e) => {
                         setStudyUrl(e.target.value);
                         setStudyError(null);
+                        if (pgnText) setPgnText('');
                       }}
                       placeholder="https://lichess.org/study/xxxxxxxx"
                       className="flex-1 min-w-0 rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80"
@@ -392,7 +405,11 @@ export default function PgnImportExportModal({
                 </button>
                 <button
                   type="button"
-                  disabled={importPreview.totalMoves === 0 || isImporting}
+                  disabled={
+                    isImporting ||
+                    fetchingStudy ||
+                    (importPreview.totalMoves === 0 && !(importSource === 'lichess' && studyUrl.trim()))
+                  }
                   onClick={handleRunImport}
                   className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold bg-ink text-on-ink transition hover:bg-ink-strong active:scale-[0.98] disabled:opacity-40 cursor-pointer"
                 >

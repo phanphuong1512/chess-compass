@@ -44,7 +44,7 @@ interface RepertoireDetailProps {
   allNodes: RepertoireNode[];
   allEdges: RepertoireEdge[];
   allCards: FSRSCard[];
-  onStartTraining: (mode: 'learn' | 'review' | 'overstudy', filterNodeIds?: string[], title?: string) => void;
+  onStartTraining: (mode: 'learn' | 'review' | 'overstudy', filterLineKeys?: string[], title?: string) => void;
   onOpenGraph: () => void;
   onSelectChapter: (chapterLineMoves: string[]) => void;
   onEditRepertoire?: () => void;
@@ -378,7 +378,7 @@ export default function RepertoireDetail({
       <ChapterBrowser
         chapters={chapters}
         color={repertoire.color}
-        onTrain={(mode, leafIds, title) => onStartTraining(mode, leafIds, title)}
+        onTrain={(mode, lineKeys, title) => onStartTraining(mode, lineKeys, title)}
         extras={
           <RepertoireExtraCards
             repertoireId={repertoire.id}

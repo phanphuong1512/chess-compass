@@ -21,11 +21,15 @@
   "chapters": [
     {
       "name": "Italian Game: Classical Variation",
-      "lines": 41
+      "lines": 35
     },
     {
       "name": "Italian Game: Two Knights Defense",
       "lines": 23
+    },
+    {
+      "name": "Italian Game: Giuoco Piano",
+      "lines": 6
     },
     {
       "name": "Other lines",

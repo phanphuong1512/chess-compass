@@ -17,12 +17,12 @@
   "ideas": 3,
   "chapters": [
     {
-      "name": "Dutch Defense: Semi-Leningrad Variation",
-      "lines": 31
+      "name": "Dutch Defense: Leningrad Variation",
+      "lines": 21
     },
     {
-      "name": "Dutch Defense: Leningrad Variation",
-      "lines": 4
+      "name": "Dutch Defense: Semi-Leningrad Variation",
+      "lines": 15
     },
     {
       "name": "Dutch Defense: Hopton Attack",
@@ -38,7 +38,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 15
+      "lines": 14
     }
   ],
   "systems": []

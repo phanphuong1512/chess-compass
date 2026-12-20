@@ -1,7 +1,10 @@
 import type { FSRSCard } from '@/types/chess';
 import { isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from './dag';
-import { lookupOpeningByFen } from './openings';
+import { trackOpenings, openingFamily } from './openingPath';
+import { nameChapters, parentName } from './chapterNaming';
+
+export { chapterLevel } from './chapterNaming';
 import type { LineMove, RepertoireLine } from './repertoireTree';
 import { tk } from '@/lib/i18n';
 
@@ -61,7 +64,7 @@ export interface ChapterNode {
 }
 
 const CHAPTER_PLY = 16;
-const MIN_CHAPTER_LINES = 3;
+const MIN_CHAPTER_LINES = 5;
 
 /** Full-move number from the position before the move (reliable even when FENs lack counters). */
 function moveNo(m: LineMove, ply?: number): number {
@@ -82,11 +85,6 @@ export function formatMoves(moves: LineMove[], startPly?: number): string {
   return out.join(' ');
 }
 
-/** Chapters are systems: "Sicilian Defense: Najdorf Variation, English Attack" → "…: Najdorf Variation". */
-export function chapterLevel(name: string): string {
-  return name.includes(':') && name.includes(',') ? name.slice(0, name.indexOf(',')).trim() : name;
-}
-
 /** The part of `full` below `parent`: ("…Najdorf Variation, English Attack", "…Najdorf Variation") → "English Attack". */
 function subName(full: string, parent: string | null): string {
   if (parent && full.startsWith(parent)) {
@@ -94,12 +92,6 @@ function subName(full: string, parent: string | null): string {
     if (rest) return rest;
   }
   return full.includes(':') ? full.slice(full.indexOf(':') + 1).trim() : full;
-}
-
-function parentName(name: string): string | null {
-  if (name.includes(',')) return name.slice(0, name.lastIndexOf(',')).trim();
-  if (name.includes(':')) return name.slice(0, name.indexOf(':')).trim();
-  return null;
 }
 
 function progressOf(
@@ -149,8 +141,8 @@ function sharedNameAhead(group: RepertoireLine[], from: number, parentOpening: s
   let shared: string | null = null;
   for (const l of group) {
     let hit: string | null = null;
-    for (const m of l.moves.slice(from, from + plies)) {
-      const o = lookupOpeningByFen(m.toFen);
+    const tracked = trackOpenings(l.moves);
+    for (const o of tracked.slice(from, from + plies)) {
       // Only a name more specific than the parent's, so a transposition never renames the branch.
       if (o && o.name !== parentOpening && (!parentOpening || o.name.startsWith(parentOpening))) {
         hit = o.name;
@@ -193,8 +185,9 @@ function variationsAt(
     const startMoves = group[0].moves.slice(0, depth);
     const ownMoves = group[0].moves.slice(depth, end);
     let opening: string | null = null;
-    for (const m of ownMoves) {
-      const o = lookupOpeningByFen(m.toFen);
+    const trackedGroup = trackOpenings(group[0].moves);
+    for (let i = depth; i < end; i++) {
+      const o = trackedGroup[i];
       if (o) opening = o.name;
     }
     let named = opening && opening !== parentOpening ? opening : null;
@@ -227,38 +220,21 @@ export function buildChapterTree(
   const cardMap = new Map<string, FSRSCard>();
   for (const c of cards) cardMap.set(c.nodeId, c);
 
-  // Name every line by the deepest known opening on it within the first moves.
+  // Name every line by the openings its own move order enters (lib/chess/chapterNaming.ts).
+  const tracked = lines.map((l) =>
+    trackOpenings(l.moves).flatMap((o, ply) => (o ? [{ ply, name: o.name, eco: o.eco }] : []))
+  );
+  const chapterNames = nameChapters(tracked, {
+    fallback: OTHER_LINES,
+    other: OTHER_LINES,
+    minLines: MIN_CHAPTER_LINES,
+    chapterPly: CHAPTER_PLY,
+  });
   const named = new Map<RepertoireLine, { name: string; eco: string }>();
-  for (const l of lines) {
-    let hit: { name: string; eco: string } = { name: OTHER_LINES, eco: '' };
-    l.moves.slice(0, CHAPTER_PLY).forEach((m) => {
-      const o = lookupOpeningByFen(m.toFen);
-      if (o) hit = { name: chapterLevel(o.name), eco: o.eco };
-    });
-    named.set(l, hit);
-  }
-  // Small groups merge into their parent opening name, most specific names first, so
-  // "Alapin, Smith-Morra Declined" joins "Alapin" before "Alapin" is judged on its size.
-  const specificity = (n: string) => (n.match(/[,:]/g) ?? []).length;
-  for (let guard = 0; guard < 50; guard++) {
-    const counts = new Map<string, number>();
-    for (const v of named.values()) counts.set(v.name, (counts.get(v.name) ?? 0) + 1);
-    const small = [...counts.keys()].filter((n) => counts.get(n)! < MIN_CHAPTER_LINES && parentName(n));
-    if (small.length === 0) break;
-    const depth = Math.max(...small.map(specificity));
-    const merge = new Set(small.filter((n) => specificity(n) === depth));
-    for (const [l, v] of named) if (merge.has(v.name)) named.set(l, { name: parentName(v.name)!, eco: v.eco });
-  }
-  // Small chapters with no parent name (transpositions into other openings) share one chapter,
-  // as long as real chapters remain.
-  {
-    const counts = new Map<string, number>();
-    for (const v of named.values()) counts.set(v.name, (counts.get(v.name) ?? 0) + 1);
-    const small = new Set([...counts.keys()].filter((n) => counts.get(n)! < MIN_CHAPTER_LINES));
-    if (small.size >= 2 && small.size < counts.size) {
-      for (const [l, v] of named) if (small.has(v.name)) named.set(l, { name: OTHER_LINES, eco: '' });
-    }
-  }
+  lines.forEach((l, i) => {
+    const within = tracked[i].filter((p) => p.ply < CHAPTER_PLY);
+    named.set(l, { name: chapterNames[i], eco: (within[within.length - 1] ?? tracked[i][0])?.eco ?? '' });
+  });
   const groups = new Map<string, RepertoireLine[]>();
   for (const l of lines) {
     const k = named.get(l)!.name;
@@ -286,9 +262,22 @@ export function buildChapterTree(
       variations: group.length > 1 ? variationsAt(group, shared, color, cardMap, now, name) : [],
     });
   }
-  // Biggest chapters first, keeping the main line families on top.
+  // Chapters of one opening family sit together, the biggest family first, so a course that
+  // teaches the Slav beside the Declined never interleaves them.
+  const fam = (c: ChapterNode) => (c.title === OTHER_LINES ? '' : openingFamily(c.subtitle.replace(/^[A-E]\d\d /, '')));
+  const famLines = new Map<string, number>();
+  for (const c of chapters) famLines.set(fam(c), (famLines.get(fam(c)) ?? 0) + c.lines.length);
+  const families = [...famLines.keys()].filter(Boolean);
+  if (families.length > 1) {
+    // Several families: the short title ("Czech Variation") would not say which opening it belongs to.
+    for (const c of chapters) if (c.title !== OTHER_LINES) c.title = c.subtitle.replace(/^[A-E]\d\d /, '');
+  }
   return chapters.sort(
-    (a, b) => Number(a.title === OTHER_LINES) - Number(b.title === OTHER_LINES) || b.lines.length - a.lines.length
+    (a, b) =>
+      Number(a.title === OTHER_LINES) - Number(b.title === OTHER_LINES) ||
+      famLines.get(fam(b))! - famLines.get(fam(a))! ||
+      fam(a).localeCompare(fam(b)) ||
+      b.lines.length - a.lines.length
   );
 }
 

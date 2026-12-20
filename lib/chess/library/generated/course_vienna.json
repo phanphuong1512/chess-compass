@@ -22,12 +22,16 @@
       "lines": 14
     },
     {
-      "name": "Bishop's Opening: Vienna Hybrid",
-      "lines": 20
+      "name": "Vienna Game: Stanley Variation",
+      "lines": 15
+    },
+    {
+      "name": "Vienna Game: Max Lange Defense",
+      "lines": 8
     },
     {
       "name": "Other lines",
-      "lines": 9
+      "lines": 6
     }
   ],
   "systems": []

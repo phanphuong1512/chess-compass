@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import type { RepertoireEdge } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
-import { lookupOpeningByFen } from './openings';
+import { pathOpening } from './openingPath';
 import { formatMoves } from './chapterTree';
 
 export interface LineMove {
@@ -39,11 +39,7 @@ function moveLabel(m: LineMove): string {
 
 /** The deepest named opening the line passes through. */
 function deepestOpening(moves: LineMove[]): { eco: string; name: string } | null {
-  for (let i = moves.length - 1; i >= 0; i--) {
-    const hit = lookupOpeningByFen(moves[i].toFen);
-    if (hit) return hit;
-  }
-  return null;
+  return pathOpening(moves);
 }
 
 /**

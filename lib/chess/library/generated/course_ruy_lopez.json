@@ -20,20 +20,20 @@
   "ideas": 5,
   "chapters": [
     {
-      "name": "Ruy Lopez: Closed",
-      "lines": 8
+      "name": "Ruy Lopez: Morphy Defense",
+      "lines": 9
+    },
+    {
+      "name": "Ruy Lopez: Closed Morphy Defense",
+      "lines": 5
     },
     {
       "name": "Ruy Lopez: Berlin Defense",
       "lines": 5
     },
     {
-      "name": "Ruy Lopez: Morphy Defense",
-      "lines": 11
-    },
-    {
       "name": "Other lines",
-      "lines": 8
+      "lines": 13
     }
   ],
   "systems": []

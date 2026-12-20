@@ -18,83 +18,91 @@
   "chapters": [
     {
       "name": "Sicilian Defense: Alapin Variation",
-      "lines": 120
-    },
-    {
-      "name": "Sicilian Defense: Smith-Morra Gambit Accepted",
-      "lines": 33
+      "lines": 124
     },
     {
       "name": "Sicilian Defense: Grand Prix Attack",
-      "lines": 43
+      "lines": 24
     },
     {
       "name": "Sicilian Defense: Najdorf Variation",
-      "lines": 34
+      "lines": 35
+    },
+    {
+      "name": "Sicilian Defense: Smith-Morra Gambit Accepted",
+      "lines": 29
     },
     {
       "name": "Sicilian Defense: Closed",
-      "lines": 28
+      "lines": 47
+    },
+    {
+      "name": "Sicilian Defense: Rossolimo Attack",
+      "lines": 25
+    },
+    {
+      "name": "Sicilian Defense: Delayed Alapin Variation",
+      "lines": 19
     },
     {
       "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
-      "lines": 57
-    },
-    {
-      "name": "Sicilian Defense: Taimanov Variation",
-      "lines": 8
-    },
-    {
-      "name": "Sicilian Defense: Smith-Morra Gambit Declined",
-      "lines": 6
+      "lines": 32
     },
     {
       "name": "Sicilian Defense: Kan Variation",
       "lines": 41
     },
     {
-      "name": "Sicilian Defense: Delayed Alapin Variation",
-      "lines": 18
+      "name": "Sicilian Defense: Smith-Morra Gambit Declined",
+      "lines": 5
     },
     {
-      "name": "Sicilian Defense: Lasker-Pelikan Variation",
-      "lines": 7
+      "name": "Sicilian Defense: Taimanov Variation",
+      "lines": 9
     },
     {
       "name": "Sicilian Defense: Scheveningen Variation",
       "lines": 7
     },
     {
-      "name": "Sicilian Defense: O'Kelly Variation",
-      "lines": 9
+      "name": "Sicilian Defense",
+      "lines": 13
     },
     {
-      "name": "Sicilian Defense: Dragon Variation",
-      "lines": 7
-    },
-    {
-      "name": "Sicilian Defense: Accelerated Dragon",
-      "lines": 10
+      "name": "Sicilian Defense: Smith-Morra Gambit",
+      "lines": 5
     },
     {
       "name": "Sicilian Defense: Richter-Rauzer Variation",
       "lines": 14
     },
     {
+      "name": "Sicilian Defense: Dragon Yugoslav Attack",
+      "lines": 7
+    },
+    {
+      "name": "Sicilian Defense: O'Kelly Variation",
+      "lines": 8
+    },
+    {
+      "name": "Sicilian Defense: Accelerated Dragon",
+      "lines": 10
+    },
+    {
+      "name": "Sicilian Defense: Sveshnikov Variation",
+      "lines": 8
+    },
+    {
+      "name": "Modern Defense",
+      "lines": 2
+    },
+    {
       "name": "Sicilian Defense: Kalashnikov Variation",
       "lines": 7
     },
     {
-      "name": "Caro-Kann Defense: Panov Attack",
-      "lines": 4
-    },
-    {
       "name": "Sicilian Defense: Godiva Variation",
       "lines": 4
-    },
-    {
-      "name": "Other lines",
-      "lines": 18
     }
   ],
   "systems": [

@@ -26,6 +26,7 @@ import {
 import { LichessLogoIcon } from '@/components/icons/PlatformIcons';
 import type { ChessColor } from '@/types/chess';
 import { previewPgnImport } from '@/lib/chess/pgnParser';
+import { getSavedLichessToken } from '@/lib/api/lichess';
 
 interface NewRepertoireModalProps {
   isOpen: boolean;
@@ -94,7 +95,10 @@ export default function NewRepertoireModal({
     setFetchingStudy(true);
     setStudyError(null);
     try {
-      const res = await fetch(`/api/lichess/study?url=${encodeURIComponent(urlToFetch.trim())}`);
+      const token = getSavedLichessToken();
+      const res = await fetch(`/api/lichess/study?url=${encodeURIComponent(urlToFetch.trim())}`, {
+        headers: token ? { 'x-lichess-token': token } : undefined,
+      });
       const json = await res.json();
       if (!res.ok || !json.pgn) {
         setStudyError(t(json.error || 'Could not load the Lichess study.'));
@@ -115,7 +119,8 @@ export default function NewRepertoireModal({
     let finalPgn = createMode === 'pgn' ? pgnText.trim() : '';
     if (createMode === 'pgn' && pgnSource === 'lichess' && studyUrl.trim() && !finalPgn) {
       const fetched = await fetchLichessStudyPgn(studyUrl);
-      if (fetched) finalPgn = fetched.trim();
+      if (!fetched) return;
+      finalPgn = fetched.trim();
     }
 
     const fallbackTitle = finalPgn ? previewPgnImport(finalPgn).primaryTitle : undefined;
@@ -426,6 +431,7 @@ export default function NewRepertoireModal({
                           onChange={(e) => {
                             setStudyUrl(e.target.value);
                             setStudyError(null);
+                            if (pgnText) setPgnText('');
                           }}
                           placeholder="https://lichess.org/study/xxxxxxxx"
                           className="flex-1 min-w-0 rounded-xl border border-fg/10 bg-sunken px-3.5 py-2.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/80"

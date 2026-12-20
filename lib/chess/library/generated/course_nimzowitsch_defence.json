@@ -25,8 +25,12 @@
       "lines": 15
     },
     {
+      "name": "Vienna Game",
+      "lines": 6
+    },
+    {
       "name": "Other lines",
-      "lines": 11
+      "lines": 5
     }
   ],
   "systems": []
