@@ -7,6 +7,7 @@ import type { D1DatabaseLike } from './d1';
  */
 export const USER_TABLES = [
   'study_review_logs',
+  'study_xp_days',
   'study_deviations',
   'study_cards',
   'study_edges',

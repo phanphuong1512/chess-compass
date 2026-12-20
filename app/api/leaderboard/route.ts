@@ -10,20 +10,19 @@ import {
   setAvatarChoice,
   setLeaderboardName,
 } from '@/lib/db/leaderboardRepository';
-import { parseLeaderboardPeriod, periodStart } from '@/lib/progress/xp';
+import { parseLeaderboardPeriod } from '@/lib/progress/xp';
 import { cached } from '@/lib/server/sharedCache';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * The shared part of the board scans every player's review logs; it is rebuilt at most every
- * ten minutes per colo. Each caller's own row is still read fresh (getLeaderboard).
+ * The shared part of the board (every player's daily XP rows) serves all three periods; it is
+ * rebuilt at most every ten minutes per colo. Each caller's own row is still read fresh
+ * (getLeaderboard).
  */
 const BOARD_TTL_MS = 10 * 60_000;
 const cachedBoard: BoardLoader = (db, now, period) =>
-  cached(`leaderboard:v1:${period}:${periodStart(period, now)}:${Math.floor(now / BOARD_TTL_MS)}`, BOARD_TTL_MS, () =>
-    loadBoard(db, now, period)
-  );
+  cached(`leaderboard:v2:${Math.floor(now / BOARD_TTL_MS)}`, BOARD_TTL_MS, () => loadBoard(db, now, period));
 
 /** ?period=week|month|all picks the ranking window (default week). ?me=1 returns only the caller's own row: name, avatar, XP, level, streak and weekly rank (account card, profile, settings). */
 export async function GET(request: NextRequest) {

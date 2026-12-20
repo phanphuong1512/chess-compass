@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
-import { deleteRepertoire, listRepertoires, upsertRepertoire } from '@/lib/db/studyRepository';
+import { deleteRepertoire, listRepertoires, upsertRepertoire, type RevOut } from '@/lib/db/studyRepository';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,8 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   return withStudyUser('study repertoires DELETE', async ({ db, userId }) => {
     const id = request.nextUrl.searchParams.get('id');
-    const deletedId = await deleteRepertoire(db, userId, id);
-    return NextResponse.json({ success: true, deletedId });
+    const rev: RevOut = {};
+    const deletedId = await deleteRepertoire(db, userId, id, rev);
+    return NextResponse.json({ success: true, deletedId, rev: rev.value });
   });
 }

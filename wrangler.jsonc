@@ -7,6 +7,12 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
+  // Per-request logs with CPU time and path (Workers Logs: 200,000 events a day on the Free plan),
+  // so the next Error 1102 can be traced to its route. Change harden-free-tier-limits.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

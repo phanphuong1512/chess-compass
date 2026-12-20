@@ -22,7 +22,7 @@ import { db } from '@/lib/db';
 import { createCard } from '@/lib/fsrs/scheduler';
 import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
 import { parseAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
-import { notifyLinesChanged } from '@/lib/billing/premiumEvents';
+import { batchRecordMovesInD1 } from '@/lib/db/client';
 
 export interface DetectedOpening {
   key: string;
@@ -466,16 +466,8 @@ export default function BuildFromGamesModal({
 
         // 4. Batch Save moves & cards to Cloudflare D1
         if (allBatchMoves.length > 0) {
-          await fetch('/api/study/moves', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              moves: allBatchMoves,
-              repertoireId: repId,
-              initialLearned: alreadyKnow,
-            }),
-          });
-          notifyLinesChanged();
+          // Chunked like every other import, so no single Worker request validates thousands of moves.
+          await batchRecordMovesInD1(allBatchMoves, repId, { initialLearned: alreadyKnow });
         }
 
         return repId;

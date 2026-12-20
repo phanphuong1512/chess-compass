@@ -1,11 +1,11 @@
 import { tk } from '@/lib/i18n';
 import type { D1DatabaseLike } from './d1';
 import {
-  MAX_COUNTED_PER_CARD_DAY,
   levelFor,
   periodStart,
   type LeaderboardPeriod,
   streakFor,
+  utcDay,
   weekStart,
   xpFor,
 } from '@/lib/progress/xp';
@@ -127,102 +127,95 @@ const DAY_MS = 86_400_000;
 const MAX_ENTRIES = 1000;
 /** Logs dated in the future (a wrong client clock) do not count. */
 const CLOCK_SLACK_MS = 5 * 60_000;
+/** Days of history read for the streak. */
+const STREAK_DAYS = 400;
 
-const PLAYERS = `SELECT id FROM users WHERE id != '__legacy__' AND ? IS NOT NULL`;
+type XpDay = [day: number, counted: number];
 
-async function countedByUser(db: D1DatabaseLike, me: string, from: number, to: number): Promise<Map<string, number>> {
-  const { results } = await db
-    .prepare(
-      `SELECT user_id, SUM(MIN(n, ${MAX_COUNTED_PER_CARD_DAY})) AS counted FROM (
-         SELECT user_id, card_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
-         FROM study_review_logs
-         WHERE user_id IN (${PLAYERS}) AND reviewed_at >= ? AND reviewed_at <= ?
-         GROUP BY user_id, card_id, day
-       ) GROUP BY user_id`
-    )
-    .bind(me, from, to)
-    .all<{ user_id: string; counted: number }>();
-  return new Map(results.map((r) => [r.user_id, Number(r.counted) || 0]));
+/** Per-user sums over study_xp_days rows (capped review counts per UTC day, see migration 0010). */
+interface XpSums {
+  weekly: number;
+  month: number;
+  allTime: number;
+  days: number[];
 }
 
-/** Capped XP per user per week (weeks from weekOfDay), for the league replay. */
-async function weeklyXpByUser(db: D1DatabaseLike, me: string, to: number): Promise<Map<number, Map<string, number>>> {
-  const { results } = await db
-    .prepare(
-      `SELECT user_id, CAST((day + 3) / 7 AS INTEGER) AS week, SUM(MIN(n, ${MAX_COUNTED_PER_CARD_DAY})) AS counted FROM (
-         SELECT user_id, card_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
-         FROM study_review_logs
-         WHERE user_id IN (${PLAYERS}) AND reviewed_at >= 0 AND reviewed_at <= ?
-         GROUP BY user_id, card_id, day
-       ) GROUP BY user_id, week`
-    )
-    .bind(me, to)
-    .all<{ user_id: string; week: number; counted: number }>();
-  const out = new Map<number, Map<string, number>>();
-  for (const r of results) {
-    const w = Number(r.week);
-    if (!out.has(w)) out.set(w, new Map());
-    out.get(w)!.set(r.user_id, xpFor(Number(r.counted) || 0));
+function sumXpDays(rows: Iterable<XpDay>, now: number): XpSums {
+  const weekDay = utcDay(weekStart(now));
+  const monthDay = utcDay(periodStart('month', now));
+  const streakFrom = utcDay(now - STREAK_DAYS * DAY_MS);
+  const out: XpSums = { weekly: 0, month: 0, allTime: 0, days: [] };
+  for (const [day, counted] of rows) {
+    out.allTime += counted;
+    if (day >= weekDay) out.weekly += counted;
+    if (day >= monthDay) out.month += counted;
+    if (day >= streakFrom) out.days.push(day);
   }
   return out;
 }
 
 /**
- * Everything on the board that is the same for every viewer. These queries scan every player's
- * review logs, so the route serves them from a short cache (lib/server/sharedCache); the caller's
- * own numbers are read fresh on top (getLeaderboard). Plain arrays so the value survives JSON.
+ * Everything on the board that is the same for every viewer, built from study_xp_days (one row
+ * per user per active day) and cached by the route (lib/server/sharedCache) for every period at
+ * once; the caller's own numbers are read fresh on top (getLeaderboard). Plain arrays so the
+ * value survives JSON.
  */
 export interface BoardData {
   users: Array<{ id: string } & IdentityRow>;
   pastWeeks: Array<[week: number, xp: Array<[userId: string, xp: number]>]>;
   weekly: Array<[string, number]>;
+  month: Array<[string, number]>;
   allTime: Array<[string, number]>;
-  inPeriod: Array<[string, number]> | null;
   days: Array<[string, number[]]>;
 }
 
 export type BoardLoader = (db: D1DatabaseLike, now: number, period: LeaderboardPeriod) => Promise<BoardData>;
 
-export const loadBoard: BoardLoader = async (db, now, period) => {
-  const start = weekStart(now);
-  const from = periodStart(period, now);
-  const to = now + CLOCK_SLACK_MS;
-  // PLAYERS binds a non-null placeholder; any string works.
-  const any = '-';
-  const { results: users } = await db
-    .prepare(`SELECT id, name, picture, leaderboard_name, avatar FROM users WHERE id IN (${PLAYERS})`)
-    .bind(any)
-    .all<{ id: string } & IdentityRow>();
-  const [pastWeeks, weekly, allTime, inPeriod] = await Promise.all([
-    weeklyXpByUser(db, any, start - 1),
-    countedByUser(db, any, start, to),
-    countedByUser(db, any, 0, to),
-    period === 'week' || period === 'all' ? null : countedByUser(db, any, from, to),
-  ]);
-  const { results: dayRows } = await db
-    .prepare(
-      `SELECT DISTINCT user_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day
-       FROM study_review_logs
-       WHERE user_id IN (${PLAYERS}) AND reviewed_at >= ? AND reviewed_at <= ?`
-    )
-    .bind(any, now - 400 * DAY_MS, to)
-    .all<{ user_id: string; day: number }>();
-  const days = new Map<string, number[]>();
-  for (const r of dayRows) {
-    let list = days.get(r.user_id);
-    if (!list) {
-      list = [];
-      days.set(r.user_id, list);
+export const loadBoard: BoardLoader = async (db, now) => {
+  const toDay = utcDay(now + CLOCK_SLACK_MS);
+  const currentWeek = weekOfDay(utcDay(weekStart(now)));
+  const [usersRes, xpRes] = (await db.batch([
+    db.prepare(`SELECT id, name, picture, leaderboard_name, avatar FROM users WHERE id != '__legacy__'`),
+    db.prepare('SELECT user_id, day, counted FROM study_xp_days WHERE day <= ?').bind(toDay),
+  ])) as [{ results?: Array<{ id: string } & IdentityRow> }, { results?: Array<{ user_id: string; day: number; counted: number }> }];
+  const users = usersRes.results ?? [];
+  const known = new Set(users.map((u) => u.id));
+
+  const byUser = new Map<string, XpDay[]>();
+  const pastWeeks = new Map<number, Map<string, number>>();
+  for (const r of xpRes.results ?? []) {
+    if (!known.has(r.user_id)) continue;
+    const day = Number(r.day);
+    const counted = Number(r.counted) || 0;
+    let list = byUser.get(r.user_id);
+    if (!list) byUser.set(r.user_id, (list = []));
+    list.push([day, counted]);
+    const week = weekOfDay(day);
+    if (week < currentWeek) {
+      let m = pastWeeks.get(week);
+      if (!m) pastWeeks.set(week, (m = new Map()));
+      m.set(r.user_id, (m.get(r.user_id) ?? 0) + counted);
     }
-    list.push(Number(r.day));
+  }
+
+  const weekly: Array<[string, number]> = [];
+  const month: Array<[string, number]> = [];
+  const allTime: Array<[string, number]> = [];
+  const days: Array<[string, number[]]> = [];
+  for (const [id, rows] of byUser) {
+    const s = sumXpDays(rows, now);
+    weekly.push([id, s.weekly]);
+    month.push([id, s.month]);
+    allTime.push([id, s.allTime]);
+    days.push([id, s.days]);
   }
   return {
     users,
-    pastWeeks: [...pastWeeks].map(([w, m]) => [w, [...m]]),
-    weekly: [...weekly],
-    allTime: [...allTime],
-    inPeriod: inPeriod ? [...inPeriod] : null,
-    days: [...days],
+    pastWeeks: [...pastWeeks].map(([w, m]) => [w, [...m].map(([id, counted]) => [id, xpFor(counted)] as [string, number])]),
+    weekly,
+    month,
+    allTime,
+    days,
   };
 };
 
@@ -238,64 +231,36 @@ export async function getLeaderboard(
   const to = now + CLOCK_SLACK_MS;
 
   const board = await loader(db, now, period);
-  // The caller's own row is always fresh, so a review shows up at once for them.
-  // Batched into 1 D1 roundtrip to minimize subrequests and latency.
-  const countedStmt = (windowFrom: number) =>
-    db
-      .prepare(
-        `SELECT SUM(MIN(n, ${MAX_COUNTED_PER_CARD_DAY})) AS counted FROM (
-           SELECT card_id, CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day, COUNT(*) AS n
-           FROM study_review_logs
-           WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at <= ?
-           GROUP BY card_id, day
-         )`
-      )
-      .bind(userId, windowFrom, to);
-
-  const stmts = [
+  // The caller's own row is always fresh, so a review shows up at once for them (1 D1 roundtrip).
+  const [meRes, myXpRes] = (await db.batch([
     db
       .prepare(`SELECT id, name, picture, leaderboard_name, avatar FROM users WHERE id = ? AND id != '__legacy__'`)
       .bind(userId),
-    countedStmt(start),
-    countedStmt(0),
     db
-      .prepare(
-        `SELECT DISTINCT CAST(reviewed_at / ${DAY_MS} AS INTEGER) AS day FROM study_review_logs
-         WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at <= ?`
-      )
-      .bind(userId, now - 400 * DAY_MS, to),
-  ];
-  const needCustomPeriod = period !== 'week' && period !== 'all';
-  if (needCustomPeriod) stmts.push(countedStmt(from));
-
-  const batchRes = (await db.batch(stmts)) as Array<{ results?: Array<Record<string, unknown>> }>;
-  const meRow = (batchRes[0]?.results?.[0] as ({ id: string } & IdentityRow) | undefined) ?? null;
-  const myWeekly = Number(batchRes[1]?.results?.[0]?.counted) || 0;
-  const myAllTime = Number(batchRes[2]?.results?.[0]?.counted) || 0;
-  const myDays = { results: (batchRes[3]?.results ?? []) as Array<{ day: number }> };
-  const myPeriod = needCustomPeriod ? Number(batchRes[4]?.results?.[0]?.counted) || 0 : 0;
+      .prepare('SELECT day, counted FROM study_xp_days WHERE user_id = ? AND day <= ?')
+      .bind(userId, utcDay(to)),
+  ])) as [{ results?: Array<{ id: string } & IdentityRow> }, { results?: Array<{ day: number; counted: number }> }];
+  const meRow = meRes.results?.[0] ?? null;
+  const mine = sumXpDays((myXpRes.results ?? []).map((r) => [Number(r.day), Number(r.counted) || 0] as XpDay), now);
 
   const users = board.users.filter((u) => u.id !== userId);
   if (meRow) users.push(meRow);
   const weekly = new Map(board.weekly);
+  const month = new Map(board.month);
   const allTime = new Map(board.allTime);
   const days = new Map(board.days);
   if (meRow) {
-    weekly.set(userId, myWeekly);
-    allTime.set(userId, myAllTime);
-    days.set(userId, myDays.results.map((r) => Number(r.day)));
-  }
-  let inPeriod: Map<string, number> | null = null;
-  if (board.inPeriod) {
-    inPeriod = new Map(board.inPeriod);
-    if (meRow) inPeriod.set(userId, myPeriod);
+    weekly.set(userId, mine.weekly);
+    month.set(userId, mine.month);
+    allTime.set(userId, mine.allTime);
+    days.set(userId, mine.days);
   }
 
   const currentWeek = weekOfDay(Math.floor(now / DAY_MS));
   const pastWeeks = new Map(board.pastWeeks.map(([w, xp]) => [w, new Map(xp)]));
   const leagues = replayLeagues(users.map((u) => u.id), pastWeeks, currentWeek);
   const myLeague = leagues.get(userId) ?? 0;
-  const periodCounts = period === 'week' ? weekly : period === 'all' ? allTime : inPeriod!;
+  const periodCounts = period === 'week' ? weekly : period === 'all' ? allTime : month;
 
   const rows = users.map((u) => {
     const totalXp = xpFor(allTime.get(u.id) ?? 0);
@@ -330,7 +295,7 @@ export async function getLeaderboard(
     isMe: r.id === userId,
   }));
 
-  const mine = rows.find((r) => r.id === userId);
+  const myRow = rows.find((r) => r.id === userId);
   const myIndex = ranked.findIndex((r) => r.id === userId);
   return {
     period,
@@ -341,14 +306,14 @@ export async function getLeaderboard(
     promoteCount: PROMOTE_COUNT,
     weekEndsAt: start + 7 * DAY_MS,
     me: {
-      name: mine?.name ?? 'Player',
-      avatar: mine?.avatar ?? { kind: 'initial' },
+      name: myRow?.name ?? 'Player',
+      avatar: myRow?.avatar ?? { kind: 'initial' },
       league: myLeague,
-      xp: mine?.xp ?? 0,
-      weeklyXp: mine?.weeklyXp ?? 0,
-      totalXp: mine?.totalXp ?? 0,
-      level: mine?.level ?? 1,
-      streak: mine?.streak ?? 0,
+      xp: myRow?.xp ?? 0,
+      weeklyXp: myRow?.weeklyXp ?? 0,
+      totalXp: myRow?.totalXp ?? 0,
+      level: myRow?.level ?? 1,
+      streak: myRow?.streak ?? 0,
       rank: myIndex >= 0 ? myIndex + 1 : null,
     },
   };

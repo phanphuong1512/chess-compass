@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
-import { listCards, upsertCards } from '@/lib/db/studyRepository';
+import { listCards, upsertCards, type RevOut } from '@/lib/db/studyRepository';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,10 +16,11 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) ?? {};
     // `{cards: [{card, log}]}` is a batch from the client's write queue;
     // `{card, log}` is the single-card form older clients still send.
+    const rev: RevOut = {};
     if (Array.isArray(body.cards)) {
-      return NextResponse.json({ success: true, data: await upsertCards(db, userId, body.cards) });
+      return NextResponse.json({ success: true, data: await upsertCards(db, userId, body.cards, rev), rev: rev.value });
     }
-    const [data] = await upsertCards(db, userId, [{ card: body.card, log: body.log }]);
-    return NextResponse.json({ success: true, data });
+    const [data] = await upsertCards(db, userId, [{ card: body.card, log: body.log }], rev);
+    return NextResponse.json({ success: true, data, rev: rev.value });
   });
 }

@@ -8,7 +8,10 @@ import {
   deleteEdges,
   deleteRepertoire,
   getGraph,
+  getStudyRev,
   insertDeviations,
+  listCardsPage,
+  listEdgesPage,
   listDeviations,
   listRepertoires,
   recordMoves,
@@ -19,6 +22,7 @@ import {
   upsertCard,
   upsertCards,
   upsertRepertoire,
+  type RevOut,
 } from '../studyRepository';
 import { STARTING_FEN } from '../../chess/dag';
 
@@ -231,6 +235,79 @@ describe('study repository (D1 schema from migrations/)', { skip: !DatabaseSync 
     subrequests = 0;
     const graph = await getGraph(countingDb, 'alice', 'r1');
     assert.equal(graph.edges.length, 20);
-    assert.equal(subrequests, 1, `expected getGraph to execute in 1 batched D1 subrequest, got ${subrequests}`);
+    assert.ok(subrequests <= 2, `expected getGraph in at most 2 batched D1 subrequests, got ${subrequests}`);
+  });
+
+  test('graph pages, revision bumps and card clean-up after deleting a move', async () => {
+    const db = freshDb();
+    await db
+      .prepare('INSERT INTO users (id, email, name, picture, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind('alice', 'a@example.com', 'A', '', 1, 1)
+      .run();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Sicilian', color: 'black' });
+    assert.equal(await getStudyRev(db, 'alice'), 0);
+
+    const { Chess } = await import('chess.js');
+    const c = new Chess();
+    const moves = ['e4', 'c5', 'Nf3', 'd6', 'd4'].map((san, idx) => {
+      const fromFen = c.fen();
+      c.move(san);
+      return { fromFen, toFen: c.fen(), san, sortOrder: idx };
+    });
+    const rev: RevOut = {};
+    const count = await recordMoves(db, 'alice', 'r1', moves, { returnEdges: false, rev });
+    assert.equal(count.length, 5);
+    assert.equal(rev.value, 1);
+    assert.equal(await getStudyRev(db, 'alice'), 1);
+
+    // Pages of 2 cover all 5 moves in id order, each with the positions it touches.
+    const seen: number[] = [];
+    let after: number | null = 0;
+    let pages = 0;
+    while (after !== null) {
+      const page = await listEdgesPage(db, 'alice', 'r1', after, 2);
+      for (const e of page.edges) {
+        seen.push(Number(e.id));
+        assert.ok(page.nodes.some((n) => n.id === e.toNodeId));
+        assert.ok(page.nodes.some((n) => n.id === e.fromNodeId));
+      }
+      after = page.next;
+      pages++;
+    }
+    assert.equal(seen.length, 5);
+    assert.deepEqual(seen, [...seen].sort((a, b) => a - b));
+    assert.equal(pages, 3);
+    const cards = await listCardsPage(db, 'alice', '', 3);
+    assert.equal(cards.cards.length, 3);
+    const rest = await listCardsPage(db, 'alice', cards.next, 3);
+    assert.equal(rest.cards.length, 2);
+    assert.equal(rest.next, null);
+
+    // Deleting the last move removes its card; the others stay.
+    const graph = await getGraph(db, 'alice', 'r1');
+    const last = graph.edges.find((e) => e.san === 'd4')!;
+    const delRev: RevOut = {};
+    await deleteEdges(db, 'alice', 'r1', [last], delRev);
+    assert.equal(delRev.value, 2);
+    const after2 = await getGraph(db, 'alice', 'r1');
+    assert.equal(after2.edges.length, 4);
+    assert.equal(after2.cards.some((card) => card.nodeId === last.toNodeId), false);
+    assert.equal(after2.cards.length, 4);
+  });
+
+  test('XP already earned stays when the reviewed lines are deleted', async () => {
+    const db = freshDb();
+    await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Sicilian', color: 'black' });
+    const now = Date.now();
+    await upsertCards(db, 'alice', [
+      {
+        card: { id: 'card_x_r1', nodeId: 'x', repertoireId: 'r1', state: 'review', stability: 1, difficulty: 5, reps: 1, lapses: 0, dueDate: now },
+        log: { rating: 3, reviewedAt: now },
+      },
+    ]);
+    const xp = () => db.prepare('SELECT SUM(counted) AS n FROM study_xp_days WHERE user_id = ?').bind('alice').first<{ n: number }>();
+    assert.equal(Number((await xp())?.n), 1);
+    await deleteRepertoire(db, 'alice', 'r1');
+    assert.equal(Number((await xp())?.n), 1);
   });
 });

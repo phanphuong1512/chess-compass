@@ -1,5 +1,3 @@
-import { checkLineLimit } from '@/lib/billing/lines';
-import { PremiumRequiredError } from '@/lib/billing/errors';
 import type { D1DatabaseLike, D1PreparedStatement } from './d1';
 import type {
   DeviationReport,
@@ -35,10 +33,38 @@ const FSRS_STATES = new Set(['new', 'learning', 'review', 'relearning']);
 const D1_STMT_CHUNK = 180;
 const D1_IN_PARAM_CHUNK = 80;
 
-async function runBatched(db: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<void> {
+async function runBatched(db: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<unknown[]> {
+  const results: unknown[] = [];
   for (let i = 0; i < statements.length; i += D1_STMT_CHUNK) {
-    await db.batch(statements.slice(i, i + D1_STMT_CHUNK));
+    results.push(...(await db.batch(statements.slice(i, i + D1_STMT_CHUNK))));
   }
+  return results;
+}
+
+/**
+ * Graph revision (users.study_rev, migration 0010): bumped in the same batch as every write to
+ * the user's moves or cards, so the app can skip downloading a graph it already holds.
+ * `RevOut.value` receives the new number when the users row exists.
+ */
+export interface RevOut {
+  value?: number;
+}
+
+function bumpRevStatement(db: D1DatabaseLike, userId: string): D1PreparedStatement {
+  return db.prepare('UPDATE users SET study_rev = study_rev + 1 WHERE id = ? RETURNING study_rev').bind(userId);
+}
+
+function readRev(result: unknown, out?: RevOut): void {
+  if (!out) return;
+  const row = (result as { results?: Array<{ study_rev?: unknown }> } | undefined)?.results?.[0];
+  const n = Number(row?.study_rev);
+  if (Number.isFinite(n)) out.value = n;
+}
+
+/** The user's graph revision; 0 when the users row is missing. */
+export async function getStudyRev(db: D1DatabaseLike, userId: string): Promise<number> {
+  const row = await db.prepare('SELECT study_rev FROM users WHERE id = ?').bind(userId).first<{ study_rev: number }>();
+  return Number(row?.study_rev ?? 0) || 0;
 }
 
 function str(value: unknown, field: string, max = 200): string {
@@ -141,10 +167,15 @@ export async function upsertRepertoire(
   return { id, name, color, description: description || undefined, createdAt, updatedAt: now };
 }
 
-export async function deleteRepertoire(db: D1DatabaseLike, userId: string, repertoireId: unknown): Promise<string> {
+export async function deleteRepertoire(
+  db: D1DatabaseLike,
+  userId: string,
+  repertoireId: unknown,
+  rev?: RevOut
+): Promise<string> {
   const id = str(repertoireId, 'id');
   // Children first in one D1 batch (1 subrequest), correct even where foreign keys are not enforced.
-  await db.batch([
+  const results = await db.batch([
     db
       .prepare(
         `DELETE FROM study_review_logs WHERE user_id = ? AND card_id IN
@@ -155,7 +186,9 @@ export async function deleteRepertoire(db: D1DatabaseLike, userId: string, reper
     db.prepare('DELETE FROM study_cards WHERE user_id = ? AND repertoire_id = ?').bind(userId, id),
     db.prepare('DELETE FROM study_edges WHERE user_id = ? AND repertoire_id = ?').bind(userId, id),
     db.prepare('DELETE FROM study_repertoires WHERE user_id = ? AND id = ?').bind(userId, id),
+    bumpRevStatement(db, userId),
   ]);
+  readRev(results[results.length - 1], rev);
   return id;
 }
 
@@ -219,36 +252,93 @@ export async function getGraph(
         .bind(userId, repertoireId)
     : db.prepare('SELECT * FROM study_cards WHERE user_id = ? ORDER BY due_date ASC').bind(userId);
 
-  // Nodes are shared positions; return only the ones this user's data references.
-  const repFilter = repertoireId ? 'AND repertoire_id = ?' : '';
-  const repArgs = repertoireId ? [repertoireId] : [];
-  const nodeStmt = db
-    .prepare(
-      `SELECT * FROM study_nodes WHERE id IN (
-         SELECT from_node_id FROM study_edges WHERE user_id = ? ${repFilter}
-         UNION SELECT to_node_id FROM study_edges WHERE user_id = ? ${repFilter}
-         UNION SELECT node_id FROM study_cards WHERE user_id = ? ${repFilter}
-       )`
-    )
-    .bind(userId, ...repArgs, userId, ...repArgs, userId, ...repArgs);
-
-  // Single D1 batch roundtrip (1 subrequest instead of 3 sequential queries).
-  const [edgeRes, cardRes, nodeRes] = (await db.batch([edgeStmt, cardStmt, nodeStmt])) as Array<{
-    results?: Record<string, unknown>[];
-  }>;
-
+  // One D1 batch roundtrip for edges and cards; nodes are then read by id (no scan of the edges).
+  const [edgeRes, cardRes] = (await db.batch([edgeStmt, cardStmt])) as Array<{ results?: Record<string, unknown>[] }>;
   const edges = (edgeRes?.results || []).map(rowToEdge);
   const cards = (cardRes?.results || []).map(rowToCard);
-  const nodes: RepertoireNode[] = (nodeRes?.results || []).map((row) => ({
+  const nodeIds = new Set<string>();
+  for (const e of edges) {
+    nodeIds.add(e.fromNodeId);
+    nodeIds.add(e.toNodeId);
+  }
+  for (const c of cards) nodeIds.add(c.nodeId);
+  const nodes = await readNodes(db, nodeIds);
+  return { nodes, edges, cards };
+}
+
+function rowToNode(row: Record<string, unknown>): RepertoireNode {
+  return {
     id: String(row.id),
     fen: String(row.fen),
     comments: String(row.comments ?? ''),
     annotations: parseJson(row.annotations, []),
     engineEval: parseJson(row.engine_eval, undefined),
     explorerStats: parseJson(row.explorer_stats, undefined),
-  }));
+  };
+}
 
-  return { nodes, edges, cards };
+/** Shared position rows by id, chunked under D1's 100 bound parameters per statement. */
+async function readNodes(db: D1DatabaseLike, ids: Iterable<string>): Promise<RepertoireNode[]> {
+  const list = [...new Set(ids)];
+  if (list.length === 0) return [];
+  const stmts: D1PreparedStatement[] = [];
+  for (let i = 0; i < list.length; i += D1_IN_PARAM_CHUNK) {
+    const slice = list.slice(i, i + D1_IN_PARAM_CHUNK);
+    stmts.push(db.prepare(`SELECT * FROM study_nodes WHERE id IN (${slice.map(() => '?').join(', ')})`).bind(...slice));
+  }
+  const results = await runBatched(db, stmts);
+  return results.flatMap((r) => ((r as { results?: Record<string, unknown>[] }).results || []).map(rowToNode));
+}
+
+/** Rows per page of the paged graph download; keeps one request's CPU and payload small. */
+export const GRAPH_PAGE_SIZE = 1500;
+
+function pageLimit(limit: unknown): number {
+  const n = Math.floor(Number(limit));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, GRAPH_PAGE_SIZE) : GRAPH_PAGE_SIZE;
+}
+
+/**
+ * One page of a repertoire's moves, in id order after `afterId`, with the positions they touch.
+ * `next` is the cursor for the following page, or null on the last one.
+ */
+export async function listEdgesPage(
+  db: D1DatabaseLike,
+  userId: string,
+  repertoireIdInput: unknown,
+  afterIdInput: unknown,
+  limitInput?: unknown
+): Promise<{ edges: RepertoireEdge[]; nodes: RepertoireNode[]; next: number | null }> {
+  const repertoireId = str(repertoireIdInput, 'repertoireId');
+  const afterId = afterIdInput === undefined || afterIdInput === null || afterIdInput === '' ? 0 : num(afterIdInput, 'after');
+  const limit = pageLimit(limitInput);
+  const { results } = await db
+    .prepare('SELECT * FROM study_edges WHERE user_id = ? AND repertoire_id = ? AND id > ? ORDER BY id ASC LIMIT ?')
+    .bind(userId, repertoireId, afterId, limit)
+    .all<Record<string, unknown>>();
+  const edges = (results || []).map(rowToEdge);
+  const nodeIds: string[] = [];
+  for (const e of edges) nodeIds.push(e.fromNodeId, e.toNodeId);
+  const nodes = await readNodes(db, nodeIds);
+  const last = edges[edges.length - 1];
+  return { edges, nodes, next: edges.length === limit && last?.id !== undefined ? Number(last.id) : null };
+}
+
+/** One page of the user's cards, in id order after `afterId` (the primary key, so no scan). */
+export async function listCardsPage(
+  db: D1DatabaseLike,
+  userId: string,
+  afterIdInput: unknown,
+  limitInput?: unknown
+): Promise<{ cards: FSRSCard[]; next: string | null }> {
+  const afterId = typeof afterIdInput === 'string' ? afterIdInput.slice(0, 300) : '';
+  const limit = pageLimit(limitInput);
+  const { results } = await db
+    .prepare('SELECT * FROM study_cards WHERE user_id = ? AND id > ? ORDER BY id ASC LIMIT ?')
+    .bind(userId, afterId, limit)
+    .all<Record<string, unknown>>();
+  const cards = (results || []).map(rowToCard);
+  return { cards, next: cards.length === limit ? cards[cards.length - 1].id : null };
 }
 
 function buildInitialCardStatement(
@@ -271,9 +361,20 @@ function buildInitialCardStatement(
   }
   return db
     .prepare(
-      `${initialLearned ? 'INSERT OR REPLACE' : 'INSERT OR IGNORE'} INTO study_cards
+      // A learned import overwrites the card in place (an upsert writes each index once, where
+      // INSERT OR REPLACE deletes and re-inserts the row).
+      `INSERT INTO study_cards
        (user_id, id, node_id, repertoire_id, state, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, last_review, due_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ${
+         initialLearned
+           ? `ON CONFLICT(user_id, id) DO UPDATE SET
+                node_id = excluded.node_id, repertoire_id = excluded.repertoire_id, state = excluded.state,
+                stability = excluded.stability, difficulty = excluded.difficulty, elapsed_days = excluded.elapsed_days,
+                scheduled_days = excluded.scheduled_days, reps = excluded.reps, lapses = excluded.lapses,
+                last_review = excluded.last_review, due_date = excluded.due_date`
+           : 'ON CONFLICT(user_id, id) DO NOTHING'
+       }`
     )
     .bind(
       userId,
@@ -300,31 +401,13 @@ export interface MoveInput {
   annotation?: unknown;
 }
 
-/** Free plan: refuses moves that would take the user's line count past `limit` (see lib/billing/lines.ts). */
-async function enforceLineLimit(
-  db: D1DatabaseLike,
-  userId: string,
-  repertoireId: string,
-  moves: Array<{ fromFen: string; toFen: string }>,
-  limit: number
-): Promise<void> {
-  const { results } = await db
-    .prepare('SELECT repertoire_id, from_node_id, to_node_id FROM study_edges WHERE user_id = ?')
-    .bind(userId)
-    .all<{ repertoire_id: string; from_node_id: string; to_node_id: string }>();
-  const existing = results.map((r) => ({ repertoireId: r.repertoire_id, fromNodeId: r.from_node_id, toNodeId: r.to_node_id }));
-  const added = moves.map((m) => ({ repertoireId, fromNodeId: fenToNodeId(m.fromFen), toNodeId: fenToNodeId(m.toFen) }));
-  const check = checkLineLimit(existing, added, limit);
-  if (!check.ok) throw new PremiumRequiredError('lines', limit, check.before);
-}
-
 /** Records moves (validated as legal) plus a card for each target position. Returns the stored edges. */
 export async function recordMoves(
   db: D1DatabaseLike,
   userId: string,
   repertoireIdInput: unknown,
   moves: MoveInput[],
-  options: { initialLearned?: boolean; lineLimit?: number | null } = {}
+  options: { initialLearned?: boolean; returnEdges?: boolean; rev?: RevOut } = {}
 ): Promise<RepertoireEdge[]> {
   if (!Array.isArray(moves) || moves.length === 0) throw new StudyValidationError('Missing moves');
   if (moves.length > MAX_BATCH) throw new StudyValidationError('Too many moves');
@@ -342,9 +425,6 @@ export async function recordMoves(
   });
 
   const repertoireId = await requireRepertoire(db, userId, repertoireIdInput);
-  if (typeof options.lineLimit === 'number') {
-    await enforceLineLimit(db, userId, repertoireId, validated, options.lineLimit);
-  }
   const now = Date.now();
   const initialLearned = Boolean(options.initialLearned);
 
@@ -425,7 +505,11 @@ export async function recordMoves(
     writeStmts.push(buildInitialCardStatement(db, userId, toNodeId, repertoireId, initialLearned, now));
   }
 
-  await runBatched(db, writeStmts);
+  writeStmts.push(bumpRevStatement(db, userId));
+  const writeResults = await runBatched(db, writeStmts);
+  readRev(writeResults[writeResults.length - 1], options.rev);
+  // A batch save (imports) only needs the count: skip reading the rows back.
+  if (options.returnEdges === false) return validated.map((m) => ({ fromNodeId: m.fromNodeId, toNodeId: m.toNodeId, san: m.san, uci: m.uci, repertoireId, sortOrder: m.sortOrder ?? 0 }));
 
   // Read back stored edges in 1 batched SELECT roundtrip by unique parent nodes.
   const allParents = Array.from(new Set(validated.map((m) => m.fromNodeId)));
@@ -462,7 +546,8 @@ export async function recordMoves(
 export async function updateEdges(
   db: D1DatabaseLike,
   userId: string,
-  updates: Array<{ fromNodeId?: unknown; san?: unknown; repertoireId?: unknown; annotation?: unknown; sortOrder?: unknown }>
+  updates: Array<{ fromNodeId?: unknown; san?: unknown; repertoireId?: unknown; annotation?: unknown; sortOrder?: unknown }>,
+  rev?: RevOut
 ): Promise<number> {
   if (!Array.isArray(updates) || updates.length > MAX_BATCH) throw new StudyValidationError('Invalid updates');
   const stmts: D1PreparedStatement[] = [];
@@ -490,15 +575,20 @@ export async function updateEdges(
         .bind(...args, userId, fromNodeId, san, repertoireId)
     );
   }
-  if (stmts.length > 0) await runBatched(db, stmts);
-  return stmts.length;
+  if (stmts.length > 0) {
+    stmts.push(bumpRevStatement(db, userId));
+    const results = await runBatched(db, stmts);
+    readRev(results[results.length - 1], rev);
+  }
+  return stmts.length - (stmts.length > 0 ? 1 : 0);
 }
 
 export async function deleteEdges(
   db: D1DatabaseLike,
   userId: string,
   repertoireIdInput: unknown,
-  edges: Array<{ fromNodeId?: unknown; toNodeId?: unknown; san?: unknown }>
+  edges: Array<{ fromNodeId?: unknown; toNodeId?: unknown; san?: unknown }>,
+  rev?: RevOut
 ): Promise<number> {
   const repertoireId = str(repertoireIdInput, 'repertoireId');
   if (!Array.isArray(edges) || edges.length === 0 || edges.length > MAX_BATCH) {
@@ -520,33 +610,49 @@ export async function deleteEdges(
         .bind(userId, fromNodeId, toNodeId, san, repertoireId)
     );
   }
-  // Clean up cards & review logs for target positions no longer reached by any edge in this repertoire.
-  for (const toNodeId of targetNodeIds) {
+  // In the same batch, after the deletes: which targets are still reached by another move.
+  // One IN list per chunk reads the repertoire's moves once per chunk, not once per target.
+  const targets = [...targetNodeIds];
+  const reachedStmtsAt = stmts.length;
+  for (let i = 0; i < targets.length; i += D1_IN_PARAM_CHUNK) {
+    const slice = targets.slice(i, i + D1_IN_PARAM_CHUNK);
     stmts.push(
       db
         .prepare(
-          `DELETE FROM study_review_logs
-           WHERE user_id = ? AND card_id IN (
-             SELECT id FROM study_cards
-             WHERE user_id = ? AND node_id = ? AND repertoire_id = ?
-               AND NOT EXISTS (
-                 SELECT 1 FROM study_edges WHERE user_id = ? AND to_node_id = ? AND repertoire_id = ?
-               )
-           )`
+          `SELECT DISTINCT to_node_id FROM study_edges
+           WHERE user_id = ? AND repertoire_id = ? AND to_node_id IN (${slice.map(() => '?').join(', ')})`
         )
-        .bind(userId, userId, toNodeId, repertoireId, userId, toNodeId, repertoireId),
-      db
-        .prepare(
-          `DELETE FROM study_cards
-           WHERE user_id = ? AND node_id = ? AND repertoire_id = ?
-             AND NOT EXISTS (
-               SELECT 1 FROM study_edges WHERE user_id = ? AND to_node_id = ? AND repertoire_id = ?
-             )`
-        )
-        .bind(userId, toNodeId, repertoireId, userId, toNodeId, repertoireId)
+        .bind(userId, repertoireId, ...slice)
     );
   }
-  await runBatched(db, stmts);
+  stmts.push(bumpRevStatement(db, userId));
+  const results = await runBatched(db, stmts);
+  readRev(results[results.length - 1], rev);
+  const reached = new Set<string>();
+  for (const r of results.slice(reachedStmtsAt, results.length - 1)) {
+    for (const row of (r as { results?: Array<{ to_node_id: string }> }).results || []) reached.add(String(row.to_node_id));
+  }
+
+  // Cards (and their review logs) of positions no move in this repertoire reaches any more.
+  const orphans = targets.filter((id) => !reached.has(id));
+  const cleanup: D1PreparedStatement[] = [];
+  for (let i = 0; i < orphans.length; i += D1_IN_PARAM_CHUNK) {
+    const slice = orphans.slice(i, i + D1_IN_PARAM_CHUNK);
+    const marks = slice.map(() => '?').join(', ');
+    cleanup.push(
+      db
+        .prepare(
+          `DELETE FROM study_review_logs WHERE user_id = ? AND card_id IN (
+             SELECT id FROM study_cards WHERE user_id = ? AND repertoire_id = ? AND node_id IN (${marks})
+           )`
+        )
+        .bind(userId, userId, repertoireId, ...slice),
+      db
+        .prepare(`DELETE FROM study_cards WHERE user_id = ? AND repertoire_id = ? AND node_id IN (${marks})`)
+        .bind(userId, repertoireId, ...slice)
+    );
+  }
+  if (cleanup.length > 0) await runBatched(db, cleanup);
   return edges.length;
 }
 
@@ -655,7 +761,12 @@ function cardStatements(db: D1DatabaseLike, userId: string, write: CardWrite, re
  * `RepertoireNotFoundError` leaves no partial writes and the client can retry
  * the whole batch after uploading that repertoire.
  */
-export async function upsertCards(db: D1DatabaseLike, userId: string, writes: CardWrite[]): Promise<FSRSCard[]> {
+export async function upsertCards(
+  db: D1DatabaseLike,
+  userId: string,
+  writes: CardWrite[],
+  rev?: RevOut
+): Promise<FSRSCard[]> {
   if (!Array.isArray(writes) || writes.length === 0) throw new StudyValidationError('Missing cards');
   if (writes.length > MAX_CARDS_PER_BATCH) throw new StudyValidationError('Too many cards');
 
@@ -670,7 +781,8 @@ export async function upsertCards(db: D1DatabaseLike, userId: string, writes: Ca
 
   const now = Date.now();
   const built = writes.map((write, i) => cardStatements(db, userId, write, repertoireIds[i], now));
-  await db.batch(built.flatMap((b) => b.statements));
+  const results = await db.batch([...built.flatMap((b) => b.statements), bumpRevStatement(db, userId)]);
+  readRev(results[results.length - 1], rev);
   return built.map((b) => b.saved);
 }
 
