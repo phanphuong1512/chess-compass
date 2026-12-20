@@ -191,6 +191,19 @@ export default function ChessbookBuilderPanel({
 
   const [eloSource, setEloSource] = useState<EloSource>(null);
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
+  const [accountRatings, setAccountRatings] = useState<AccountRating[]>([]);
+
+  const applyAccountRating = React.useCallback((rating: AccountRating) => {
+    const elo = Math.min(3200, Math.max(400, rating.rating));
+    setSelectedEloBucketId(null);
+    setUserElo(elo);
+    setEloInputDraft(String(elo));
+    setEloSource(rating);
+    try {
+      localStorage.setItem(USER_ELO_STORAGE_KEY, String(elo));
+      localStorage.setItem(ELO_SOURCE_KEY, JSON.stringify(rating));
+    } catch {}
+  }, []);
 
   /** Takes "My Elo" from the linked accounts (Settings → accounts), unless the user typed one. */
   const syncEloFromAccounts = React.useCallback(async (force: boolean) => {
@@ -202,19 +215,26 @@ export default function ChessbookBuilderPanel({
       stored = raw === 'manual' ? 'manual' : raw ? (JSON.parse(raw) as AccountRating) : null;
     } catch {}
     setEloSource(stored);
-    if (accounts.length === 0 || (stored === 'manual' && !force)) return;
+    if (accounts.length === 0) {
+      setAccountRatings([]);
+      return;
+    }
     const ratings = (await Promise.all(accounts.map((a) => fetchAccountRatings(a.platform, a.username)))).flat();
-    const best = pickMyRating(ratings);
-    if (!best) return;
-    const elo = Math.min(3200, Math.max(400, best.rating));
-    setUserElo(elo);
-    setEloInputDraft(String(elo));
-    setEloSource(best);
-    try {
-      localStorage.setItem(USER_ELO_STORAGE_KEY, String(elo));
-      localStorage.setItem(ELO_SOURCE_KEY, JSON.stringify(best));
-    } catch {}
-  }, []);
+    setAccountRatings(ratings);
+    if (stored === 'manual' && !force) return;
+    const savedMatch =
+      stored && stored !== 'manual' && !force
+        ? ratings.find(
+            (r) =>
+              r.platform === stored.platform &&
+              r.username.toLowerCase() === stored.username.toLowerCase() &&
+              r.speed === stored.speed
+          )
+        : undefined;
+    const chosen = savedMatch ?? pickMyRating(ratings);
+    if (!chosen) return;
+    applyAccountRating(chosen);
+  }, [applyAccountRating]);
 
   useEffect(() => {
     syncEloFromAccounts(false);
@@ -243,6 +263,27 @@ export default function ChessbookBuilderPanel({
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [pickerOpen]);
+
+  const groupedAccountRatings = useMemo(() => {
+    const groups = new Map<
+      string,
+      { platform: RatingPlatform; username: string; ratings: AccountRating[] }
+    >();
+    for (const r of accountRatings) {
+      if (r.speed !== 'rapid' && r.speed !== 'blitz') continue;
+      const key = `${r.platform}:${r.username.toLowerCase()}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.ratings.push(r);
+      } else {
+        groups.set(key, { platform: r.platform, username: r.username, ratings: [r] });
+      }
+    }
+    for (const g of groups.values()) {
+      g.ratings.sort((a, b) => (a.speed === 'rapid' ? -1 : 1) - (b.speed === 'rapid' ? -1 : 1));
+    }
+    return Array.from(groups.values());
+  }, [accountRatings]);
 
   const activeBucket = useMemo(() => {
     if (!selectedEloBucketId) return null;
@@ -790,7 +831,7 @@ export default function ChessbookBuilderPanel({
               </span>
               {!scoutedOpponent && !activeBucket && eloSource && eloSource !== 'manual' && (
                 <span className="block truncate text-2xs text-fg-3">
-                  {eloSource.platform === 'lichess' ? 'Lichess' : 'Chess.com'} · {eloSource.username}
+                  {eloSource.platform === 'lichess' ? 'Lichess' : 'Chess.com'} · {eloSource.username} · {t(eloSource.speed === 'blitz' ? 'Blitz' : eloSource.speed === 'rapid' ? 'Rapid' : 'Bullet')}
                 </span>
               )}
               {scoutedOpponent && (
@@ -867,6 +908,47 @@ export default function ChessbookBuilderPanel({
                     </button>
                   )}
                 </p>
+
+                {groupedAccountRatings.length > 0 && (
+                  <div className="space-y-1.5 rounded-lg border border-fg/10 bg-canvas/50 p-2">
+                    {groupedAccountRatings.map((group) => (
+                      <div
+                        key={`${group.platform}:${group.username.toLowerCase()}`}
+                        className="space-y-1"
+                      >
+                        <div className="truncate text-2xs font-semibold text-fg-2">
+                          {group.platform === 'lichess' ? 'Lichess' : 'Chess.com'} · {group.username}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1">
+                          {group.ratings.map((r) => {
+                            const isActive =
+                              !selectedEloBucketId &&
+                              eloSource !== null &&
+                              eloSource !== 'manual' &&
+                              eloSource.platform === r.platform &&
+                              eloSource.username.toLowerCase() === r.username.toLowerCase() &&
+                              eloSource.speed === r.speed;
+                            return (
+                              <button
+                                key={`${r.platform}:${r.username}:${r.speed}`}
+                                type="button"
+                                onClick={() => applyAccountRating(r)}
+                                className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 text-2xs font-bold tabular-nums transition-colors cursor-pointer ${
+                                  isActive
+                                    ? 'border-ink bg-ink/20 text-ink'
+                                    : 'border-fg/10 bg-fg/[0.04] text-fg-2 hover:bg-fg/10 hover:text-fg'
+                                }`}
+                              >
+                                <span>{t(r.speed === 'blitz' ? 'Blitz' : 'Rapid')}</span>
+                                <span>{num(r.rating)}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Rating range grid */}
