@@ -235,6 +235,26 @@ export function Coach3DIcon({ className = 'h-6 w-6' }: IconProps) {
   );
 }
 
+/** Lesson coach: a dark gunmetal compass with a red north needle, drawn without a tile behind it. */
+export function CoachDarkIcon({ className = 'h-6 w-6' }: IconProps) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+      <circle cx="18" cy="18" r="15" fill="#05070a" transform="translate(0, 1.5)" />
+      <circle cx="18" cy="18" r="15" fill="#1c2128" />
+      <circle cx="18" cy="18" r="14.25" stroke="#5b6573" strokeWidth="1.1" />
+      <circle cx="18" cy="18" r="11" fill="#0b0e12" />
+      <circle cx="18" cy="18" r="11" stroke="#2a313b" strokeWidth="0.8" />
+      <path d="M18 8.2V10.4M18 25.6V27.8M8.2 18H10.4M25.6 18H27.8" stroke="#8b95a3" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M24.5 11.5L19.8 19.8L16.2 16.2L24.5 11.5Z" fill="#ef4444" />
+      <path d="M24.5 11.5L19.8 19.8L18 18L24.5 11.5Z" fill="#b91c1c" />
+      <path d="M11.5 24.5L16.2 16.2L19.8 19.8L11.5 24.5Z" fill="#cbd5e1" />
+      <path d="M11.5 24.5L16.2 16.2L18 18L11.5 24.5Z" fill="#94a3b8" />
+      <circle cx="18" cy="18" r="2" fill="#e2e8f0" />
+      <circle cx="18" cy="18" r="0.9" fill="#1c2128" />
+    </svg>
+  );
+}
+
 export function Premium3DIcon({ className = 'h-5 w-5' }: IconProps) {
   return (
     <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
