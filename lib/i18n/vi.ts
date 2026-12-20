@@ -1092,7 +1092,7 @@ export const vi: Record<string, string> = {
   "Form, newest first: {list}": "Phong độ, mới nhất trước: {list}",
   "vs": "gặp",
   "Nemesis": "Khắc tinh",
-  "Favourite prey": "Con mồi quen",
+  "Favourite prey": "Con mồi",
   "Nobody has a winning record (3+ games).": "Không ai có thành tích thắng áp đảo (từ 3 ván).",
   "Nobody is beaten consistently (3+ games).": "Không ai bị thắng liên tục (từ 3 ván).",
   "Form · newest first": "Phong độ · mới nhất trước",
