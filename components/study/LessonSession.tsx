@@ -23,6 +23,7 @@ import {
   buildLessonSteps,
   cardNeeds,
   filterLessonLines,
+  graduateAfterRetry,
   introMessage,
   moveLabel,
   nagNote,
@@ -357,7 +358,17 @@ export default function LessonSession({
         setPly((p) => p + 1);
         setPhase('opponent');
       } else {
-        // Retry pass.
+        // Retry pass: once the missed move is fixed, graduate it out of immediate-due learning/relearning.
+        if (mode !== 'overstudy') {
+          const nodeId = fenToNodeId(activeStep.move.toFen);
+          const existing = cardMap.current.get(nodeId);
+          const graduated = existing ? graduateAfterRetry(existing, srs) : null;
+          if (graduated) {
+            cardMap.current.set(nodeId, graduated.card);
+            onUpdateCard(graduated.card, graduated.log);
+            setSrsNote(t('Next review in {time}', { time: formatInterval(graduated.card.scheduledDays, t) }));
+          }
+        }
         push({ kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: t('Fixed.') });
         setWrongOnStep(0);
         setHinted(false);

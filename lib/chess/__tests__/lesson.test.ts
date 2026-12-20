@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RepertoireDAG, STARTING_FEN, fenToNodeId } from '../dag';
 import { extractRepertoireLines } from '../repertoireTree';
-import { buildLessonSteps, cardNeeds, filterLessonLines, gradingMode, introMessage, lineKey, moveLabel, pickLessonLines, ratingFor } from '../lesson';
-import { createCard } from '../../fsrs/scheduler';
+import { buildLessonSteps, cardNeeds, filterLessonLines, graduateAfterRetry, gradingMode, introMessage, lineKey, moveLabel, pickLessonLines, ratingFor } from '../lesson';
+import { createCard, DEFAULT_SRS_SETTINGS, isCardDueForReview, scheduleReview } from '../../fsrs/scheduler';
 import type { FSRSCard } from '@/types/chess';
 
 function rep(lines: string[]) {
@@ -103,4 +103,22 @@ test('filterLessonLines by lineKeys keeps only the selected move order when line
   const filtered = filterLessonLines(lines, { lineKeys: [lineKey(qgaLine)] });
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].moves[3].san, 'dxc4');
+});
+
+test('graduateAfterRetry schedules a missed card for 1 day instead of leaving it immediately due', () => {
+  const now = Date.UTC(2026, 11, 20, 10, 0, 0);
+  const fresh = createCard('n1', 'r');
+  const missed = scheduleReview(fresh, 1, DEFAULT_SRS_SETTINGS, now).card;
+  assert.equal(missed.state, 'learning');
+  assert.equal(isCardDueForReview(missed, now), true);
+
+  const graduated = graduateAfterRetry(missed, DEFAULT_SRS_SETTINGS, now);
+  assert.ok(graduated);
+  assert.equal(graduated.card.state, 'review');
+  assert.equal(graduated.card.scheduledDays, 1);
+  assert.equal(graduated.card.lapses, 1);
+  assert.equal(isCardDueForReview(graduated.card, now), false);
+
+  // Already-graduated review cards are left untouched.
+  assert.equal(graduateAfterRetry(graduated.card, DEFAULT_SRS_SETTINGS, now), null);
 });
