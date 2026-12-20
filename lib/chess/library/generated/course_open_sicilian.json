@@ -30,7 +30,7 @@
     },
     {
       "name": "Sicilian Defense: Closed",
-      "lines": 47
+      "lines": 49
     },
     {
       "name": "Sicilian Defense: Kan Variation",
@@ -39,6 +39,10 @@
     {
       "name": "Sicilian Defense: Smith-Morra Gambit Accepted",
       "lines": 29
+    },
+    {
+      "name": "Sicilian Defense: Richter-Rauzer Variation",
+      "lines": 14
     },
     {
       "name": "Sicilian Defense: Rossolimo Attack",
@@ -53,16 +57,12 @@
       "lines": 32
     },
     {
-      "name": "Sicilian Defense: Richter-Rauzer Variation",
-      "lines": 14
+      "name": "Sicilian Defense: Smith-Morra Gambit Declined",
+      "lines": 5
     },
     {
       "name": "Sicilian Defense: Scheveningen Variation",
       "lines": 7
-    },
-    {
-      "name": "Sicilian Defense: Smith-Morra Gambit Declined",
-      "lines": 5
     },
     {
       "name": "Sicilian Defense: O'Kelly Variation",
@@ -98,7 +98,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 15
+      "lines": 13
     }
   ],
   "systems": [

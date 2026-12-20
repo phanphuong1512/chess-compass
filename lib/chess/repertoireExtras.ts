@@ -1,4 +1,4 @@
-import { lookupOpeningByFen } from './openings';
+import { pathOpening } from './openingPath';
 import { openingFamily, PUZZLE_OPENING_KEY, puzzleOpeningKey } from './puzzleOpeningKey';
 import type { RepertoireLine } from './repertoireTree';
 
@@ -31,21 +31,14 @@ function sharedPlies(lines: RepertoireLine[]): number {
  */
 export function repertoireFamily(lines: RepertoireLine[]): string | null {
   if (lines.length === 0) return null;
+  // Names follow each line's move order (lib/chess/openingPath.ts), never the position it ends in.
   const shared = sharedPlies(lines);
-  let trunk: string | null = null;
-  for (const m of lines[0].moves.slice(0, shared)) {
-    const o = lookupOpeningByFen(m.toFen);
-    if (o) trunk = o.name;
-  }
-  if (trunk) return openingFamily(trunk);
+  const trunk = shared > 0 ? pathOpening(lines[0].moves.slice(0, shared)) : null;
+  if (trunk) return openingFamily(trunk.name);
   const counts = new Map<string, number>();
   for (const l of lines) {
-    let hit: string | null = null;
-    for (const m of l.moves.slice(0, 16)) {
-      const o = lookupOpeningByFen(m.toFen);
-      if (o) hit = o.name;
-    }
-    if (hit) counts.set(openingFamily(hit), (counts.get(openingFamily(hit)) ?? 0) + 1);
+    const hit = pathOpening(l.moves.slice(0, 16));
+    if (hit) counts.set(openingFamily(hit.name), (counts.get(openingFamily(hit.name)) ?? 0) + 1);
   }
   let best: string | null = null;
   for (const [k, v] of counts) if (!best || v > counts.get(best)!) best = k;

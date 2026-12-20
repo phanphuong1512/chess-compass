@@ -29,12 +29,12 @@
       "lines": 11
     },
     {
-      "name": "Caro-Kann Defense: Two Knights Attack",
-      "lines": 7
+      "name": "Caro-Kann Defense: Panov Attack",
+      "lines": 13
     },
     {
-      "name": "Caro-Kann Defense: Panov Attack",
-      "lines": 12
+      "name": "Caro-Kann Defense: Two Knights Attack",
+      "lines": 7
     },
     {
       "name": "Caro-Kann Defense: Classical Main Line",
@@ -50,7 +50,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 16
+      "lines": 15
     }
   ],
   "systems": []

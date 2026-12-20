@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import type { RepertoireNode, RepertoireEdge, NAGSymbol, MoveAnnotation } from '@/types/chess';
 import { RepertoireDAG, fenToNodeId, STARTING_FEN } from './dag';
-import { lookupOpeningByFen } from './openings';
+import { pathOpening } from './openingPath';
 
 export interface PgnToken {
   type: 'openParen' | 'closeParen' | 'comment' | 'nag' | 'moveNumber' | 'move' | 'result';
@@ -323,23 +323,22 @@ export function previewPgnImport(pgnText: string): PgnImportPreview {
       }
     }
 
-    // Scan backwards from deepest nodes to recognize the chapter's specific ECO opening(s)
-    let chapterFoundOpening: { eco: string; name: string } | null = null;
-    for (let j = parsed.allNodes.length - 1; j >= 0; j--) {
-      const hit = lookupOpeningByFen(parsed.allNodes[j].fenAfter);
-      if (hit) {
-        if (!chapterFoundOpening) chapterFoundOpening = hit;
-        // Also collect leaf branch openings where a node has no children
-        if (parsed.allNodes[j].children.length === 0) {
-          seenOpenings.set(`${hit.eco}:${hit.name}`, hit);
-        }
-      }
-    }
-    if (chapterFoundOpening) {
-      seenOpenings.set(
-        `${chapterFoundOpening.eco}:${chapterFoundOpening.name}`,
-        chapterFoundOpening
-      );
+    // Name each branch by its own move order (lib/chess/openingPath.ts): the chapter takes its
+    // main line's name, and every leaf adds the name its line ends with.
+    const byId = new Map(parsed.allNodes.map((n) => [n.id, n]));
+    const lineTo = (leaf: ParsedMoveNode) => {
+      const out: ParsedMoveNode[] = [];
+      for (let n: ParsedMoveNode | undefined = leaf; n; n = n.parentId ? byId.get(n.parentId) : undefined) out.unshift(n);
+      return out.map((n) => ({ toFen: n.fenAfter, san: n.san }));
+    };
+    let main = parsed.rootNodes[0];
+    while (main?.children.length) main = main.children[0];
+    const chapterOpening = main ? pathOpening(lineTo(main)) : null;
+    if (chapterOpening) seenOpenings.set(`${chapterOpening.eco}:${chapterOpening.name}`, chapterOpening);
+    for (const node of parsed.allNodes) {
+      if (node.children.length > 0) continue;
+      const hit = pathOpening(lineTo(node));
+      if (hit) seenOpenings.set(`${hit.eco}:${hit.name}`, hit);
     }
   }
 

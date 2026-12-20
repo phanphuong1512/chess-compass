@@ -59,11 +59,44 @@ function sameFamily(a: string, b: string): boolean {
 }
 
 /**
- * "English Opening: ..." names a lot of positions that 1.Nf3 and 1.d4 lines reach by transposition
- * (Agincourt Defense, Anglo-Indian ...). They name a line only when it began with 1.c4.
+ * Openings defined by one first move. The ECO book also gives their names to positions other move
+ * orders reach ("English Opening: Agincourt Defense" after 1.Nf3 d5 2.c4 e6, "Van Geet Opening"
+ * after 1.e4 e6 2.Nc3 d5, "Scandinavian Defense" after 1.e4 c6 2.c4 d5 3.exd5). They name a line
+ * only when it began with that move: White's first move, or Black's reply to 1.e4.
  */
-function isForeignEnglish(name: string, firstSan: string | undefined): boolean {
-  return !!firstSan && firstSan !== 'c4' && openingFamily(name) === 'english opening';
+const FIRST_MOVE_FAMILIES: Record<string, { ply: number; san: string }> = {
+  'english opening': { ply: 0, san: 'c4' },
+  'van geet opening': { ply: 0, san: 'Nc3' },
+  'mieses opening': { ply: 0, san: 'd3' },
+  'hungarian opening': { ply: 0, san: 'g3' },
+  'nimzo-larsen attack': { ply: 0, san: 'b3' },
+  'bird opening': { ply: 0, san: 'f4' },
+  'polish opening': { ply: 0, san: 'b4' },
+  'grob opening': { ply: 0, san: 'g4' },
+  'scandinavian defense': { ply: 1, san: 'd5' },
+  'nimzowitsch defense': { ply: 1, san: 'Nc6' },
+  'caro-kann defense': { ply: 1, san: 'c6' },
+  'french defense': { ply: 1, san: 'e6' },
+  'sicilian defense': { ply: 1, san: 'c5' },
+  'alekhine defense': { ply: 1, san: 'Nf6' },
+};
+
+/** Defenses whose first move settles the line for good: once played, no other family names it. */
+const SETTLED_BY_FIRST_MOVE = new Set([
+  'sicilian defense',
+  'french defense',
+  'caro-kann defense',
+  'scandinavian defense',
+  'alekhine defense',
+]);
+
+function isForeignFirstMove(name: string, moves: ReadonlyArray<PathMove>): boolean {
+  const owner = FIRST_MOVE_FAMILIES[openingFamily(name)];
+  if (!owner || !moves[0]?.san) return false;
+  // Defenses are only told apart after 1.e4: 1.d4 d5 2.e4 e6 is a French by any name.
+  if (owner.ply === 1 && moves[0].san !== 'e4') return false;
+  const played = moves[owner.ply]?.san;
+  return played !== undefined && played !== owner.san;
 }
 
 /**
@@ -79,10 +112,13 @@ export function trackOpenings(moves: ReadonlyArray<PathMove>): Array<PathOpening
   moves.forEach((m, i) => {
     const hit = lookupOpeningByFen(m.toFen);
     let accepted: PathOpening | null = null;
-    if (hit && hit.name !== current?.name && !isForeignEnglish(hit.name, moves[0]?.san)) {
+    if (hit && hit.name !== current?.name && !isForeignFirstMove(hit.name, moves)) {
       if (!current || isGenericOpening(current.name)) {
         accepted = hit;
-      } else if (!isGenericOpening(hit.name) && (sameFamily(current.name, hit.name) || i < 6)) {
+      } else if (
+        !isGenericOpening(hit.name) &&
+        (sameFamily(current.name, hit.name) || (i < 6 && !SETTLED_BY_FIRST_MOVE.has(openingFamily(current.name))))
+      ) {
         accepted = hit;
       }
     }
@@ -96,6 +132,12 @@ export function trackOpenings(moves: ReadonlyArray<PathMove>): Array<PathOpening
 }
 
 const trackCache = new WeakMap<ReadonlyArray<PathMove>, Array<PathOpening | null>>();
+
+/** The opening `next` enters when played after `path`, or null when it enters none of its own. */
+export function openingAfterMove(path: ReadonlyArray<PathMove>, next: PathMove): PathOpening | null {
+  const tracked = trackOpenings([...path, next]);
+  return tracked[tracked.length - 1];
+}
 
 /** The line's name: the last opening it entered, or null when it entered none. */
 export function pathOpening(moves: ReadonlyArray<PathMove>): PathOpening | null {
@@ -122,7 +164,7 @@ export function transpositionNotes(moves: ReadonlyArray<PathMove>): Array<string
       hit &&
       !isGenericOpening(current.name) &&
       !isGenericOpening(hit.name) &&
-      !isForeignEnglish(hit.name, moves[0]?.san) &&
+      !isForeignFirstMove(hit.name, moves) &&
       !sameFamily(current.name, hit.name) &&
       hit.name !== noted
     ) {

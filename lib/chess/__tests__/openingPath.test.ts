@@ -53,3 +53,27 @@ test('setup moves before ply 6 and prefix families progress normally', () => {
   assert.match(pathOpening(moves('d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5'))?.name ?? '', /Grünfeld/);
   assert.match(pathOpening(moves('e4 e5 f4 exf4 Nf3 g5'))?.name ?? '', /King's Gambit Accepted/);
 });
+
+test('a defense settled by its first move keeps its name', () => {
+  // Each position below also carries another family's ECO name.
+  assert.match(pathOpening(moves('e4 c6 c4 d5 exd5'))?.name ?? '', /Caro-Kann/);
+  assert.match(pathOpening(moves('e4 e6 Nc3 d5'))?.name ?? '', /French/);
+  assert.match(pathOpening(moves('e4 e6 b3 d5'))?.name ?? '', /French/);
+  assert.match(pathOpening(moves('e4 d5 exd5 Qxd5 d4 Nc6'))?.name ?? '', /Scandinavian/);
+  assert.match(pathOpening(moves('e4 d5 Nc3'))?.name ?? '', /Scandinavian/);
+  assert.match(pathOpening(moves('e4 c5 Nc3 g6 d4 Bg7'))?.name ?? '', /Sicilian/);
+  assert.match(pathOpening(moves('e4 c5 d4 e6'))?.name ?? '', /Sicilian/);
+  assert.match(pathOpening(moves('e4 Nf6 Nc3'))?.name ?? '', /Alekhine/);
+});
+
+test('first-move openings name only lines that began with that move', () => {
+  assert.doesNotMatch(pathOpening(moves('d4 Nf6 Nc3'))?.name ?? '', /Van Geet/);
+  assert.match(pathOpening(moves('Nc3 d5'))?.name ?? '', /Van Geet/);
+  assert.doesNotMatch(pathOpening(moves('Nf3 d5 g3 c6 Bg2'))?.name ?? '', /Hungarian/);
+  assert.match(pathOpening(moves('c4 e5'))?.name ?? '', /English/);
+});
+
+test('a defense chosen early still names a line from another first move', () => {
+  assert.match(pathOpening(moves('d4 d5 e4 e6'))?.name ?? '', /French/);
+  assert.match(pathOpening(moves('d4 d5 c4 e6 Nc3 c5'))?.name ?? '', /Tarrasch/);
+});

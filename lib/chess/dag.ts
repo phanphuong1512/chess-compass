@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import type { Repertoire, RepertoireNode, RepertoireEdge, MoveAnnotation, NAGSymbol } from '@/types/chess';
-import { lookupOpeningByFen } from './openings';
+import { pathOpening } from './openingPath';
 
 // Normalize FEN by stripping half-move clock and full-move number
 // This ensures transpositions converge to the same node
@@ -443,19 +443,14 @@ export class RepertoireDAG {
     expandedNodes.add(rootId);
     const body = formatBranch(rootId, 0, true, rootVisited);
 
-    // Detect deepest ECO opening along mainline
-    let detectedEco: { eco: string; name: string } | null = null;
+    // The main line's opening, named by its move order (a Slav stays a Slav).
     const mainline = this.getMainLine(STARTING_FEN, 40, repertoire.id);
-    for (let i = mainline.length - 1; i >= 0; i--) {
-      const node = this.nodes.get(mainline[i].toNodeId);
-      if (node) {
-        const hit = lookupOpeningByFen(node.fen);
-        if (hit) {
-          detectedEco = hit;
-          break;
-        }
-      }
-    }
+    const detectedEco = pathOpening(
+      mainline.flatMap((e) => {
+        const node = this.nodes.get(e.toNodeId);
+        return node ? [{ toFen: node.fen, san: e.san }] : [];
+      })
+    );
 
     const headers = [
       `[Event "${repertoire.name.replace(/"/g, "'")}"]`,

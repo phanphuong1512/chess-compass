@@ -15,19 +15,19 @@
   "chapters": [
     {
       "name": "English Opening: King's English Variation",
-      "lines": 17
-    },
-    {
-      "name": "Hungarian Opening: Slav Formation",
-      "lines": 17
-    },
-    {
-      "name": "Hungarian Opening",
-      "lines": 7
+      "lines": 24
     },
     {
       "name": "King's Indian Attack",
+      "lines": 20
+    },
+    {
+      "name": "Queen's Pawn Game",
       "lines": 4
+    },
+    {
+      "name": "Zukertort Opening",
+      "lines": 5
     },
     {
       "name": "Réti Opening",
@@ -39,7 +39,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 16
+      "lines": 8
     }
   ],
   "systems": []

@@ -122,6 +122,7 @@ import { RepertoireDAG, STARTING_FEN, fenToNodeId, dedupeEdges } from '@/lib/che
 import { importPgnToRepertoireDAG, previewPgnImport } from '@/lib/chess/pgnParser';
 import { lookupOpeningAfterMove, lookupOpeningByFen, lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { openingAfterMove, pathOpening } from '@/lib/chess/openingPath';
 import {
   shouldShowOnboarding,
   getOnboardingStorageKey,
@@ -519,6 +520,18 @@ export default function StudyWorkspace() {
   // Dynamic suggested arrows:
   // - Engine OFF: focused repertoire moves (opening name + share of your lines on your turn; top 3 opponent replies with % on theirs).
   // - Engine ON: also overlays community database Most Popular / Highest Win% and Engine best moves.
+  // The moves that led to the board position, for naming by move order (null when off the line).
+  const boardPathMoves = useMemo(() => {
+    if (moveHistory.length === 0 || currentMoveIndex < 0) return null;
+    const out: Array<{ toFen: string; san: string }> = [];
+    for (const edge of moveHistory.slice(0, currentMoveIndex + 1)) {
+      const fen = nodesMap.get(edge.toNodeId)?.fen;
+      if (!fen) return null;
+      out.push({ toFen: fen, san: edge.san });
+    }
+    return fenToNodeId(out[out.length - 1].toFen) === fenToNodeId(currentFen) ? out : null;
+  }, [moveHistory, currentMoveIndex, nodesMap, currentFen]);
+
   const boardArrows = useMemo(() => {
     const arrows: BoardArrow[] = [];
     const engineOn = liveEngineActive && liveEngine.settings.enabled;
@@ -540,8 +553,19 @@ export default function StudyWorkspace() {
         candidates: dockCandidateMoves,
         sideToMove,
         repertoireColor: activeRepertoire.color,
-        openingNameForMove: (uci) => lookupOpeningAfterMove(currentFen, uci)?.name,
-        currentOpeningName: lookupOpeningByFen(currentFen)?.name ?? null,
+        // Only a name the line itself would take: a transposition is never announced as a new opening.
+        openingNameForMove: (uci) => {
+          const hit = lookupOpeningAfterMove(currentFen, uci);
+          if (!hit || !boardPathMoves) return hit?.name;
+          try {
+            const c = new Chess(currentFen);
+            const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+            return openingAfterMove(boardPathMoves, { toFen: c.fen(), san: m.san })?.name;
+          } catch {
+            return null;
+          }
+        },
+        currentOpeningName: (boardPathMoves ? pathOpening(boardPathMoves)?.name : null) ?? lookupOpeningByFen(currentFen)?.name ?? null,
       });
       for (const rArrow of repArrows) {
         if (!arrows.some((a) => a.from === rArrow.from && a.to === rArrow.to)) {
@@ -586,6 +610,7 @@ export default function StudyWorkspace() {
     activeRepertoire,
     currentFen,
     linesThroughNode,
+    boardPathMoves,
     liveEngineActive,
     liveEngine.settings.enabled,
     liveEngine.settings.showArrows,
@@ -618,10 +643,13 @@ export default function StudyWorkspace() {
     return fens;
   }, [moveHistory, currentMoveIndex, nodesMap, currentFen]);
 
-  const liveOpening = useMemo(
-    () => lookupOpeningByMoveHistory(boardPathFens),
-    [boardPathFens]
-  );
+  const liveOpening = useMemo(() => {
+    const book = lookupOpeningByMoveHistory(boardPathFens);
+    // Name by the line's move order, like chapters and lessons: a Slav that reaches an Orthodox
+    // position is still a Slav (lib/chess/openingPath.ts).
+    const named = book && boardPathMoves ? pathOpening(boardPathMoves) : null;
+    return named ? { ...book!, eco: named.eco, name: named.name } : book;
+  }, [boardPathFens, boardPathMoves]);
 
   // Engine score labels on the board (only computed when heatmapEnabled === true)
   const boardHeatmapTags = useMemo(() => {

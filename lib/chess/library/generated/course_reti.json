@@ -24,8 +24,8 @@
       "lines": 8
     },
     {
-      "name": "Hungarian Opening: Indian Defense",
-      "lines": 8
+      "name": "Zukertort Opening",
+      "lines": 10
     },
     {
       "name": "Zukertort Opening: Sicilian Invitation",
@@ -45,7 +45,7 @@
     },
     {
       "name": "Other lines",
-      "lines": 15
+      "lines": 13
     }
   ],
   "systems": []
