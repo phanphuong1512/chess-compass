@@ -14,8 +14,6 @@
       "Bash(git push origin HEAD:main)"
     ],
     "deny": [
-      "Bash(npm run deploy:*)",
-      "Bash(npx wrangler deploy:*)",
       "Read(./.dev.vars)",
       "Read(./.env*)",
       "Bash(git push --force:*)",
