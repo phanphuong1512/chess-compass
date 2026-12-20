@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { BookOpen, Download, GraduationCap, GripVertical, Layers, MoreVertical, Upload } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { BookOpen, Download, GraduationCap, GripVertical, Layers, MoreVertical, Trash2, Upload } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import MiniBoard from './MiniBoard';
 import { usePopover } from './usePopover';
@@ -82,6 +83,7 @@ export default function RepertoireCard({
   dropTarget,
   onOpen,
   onOpenPgnModal,
+  onDelete,
   onMove,
   dragHandlers,
 }: {
@@ -92,13 +94,25 @@ export default function RepertoireCard({
   dropTarget: boolean;
   onOpen: () => void;
   onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
+  onDelete?: (repertoireId: string) => Promise<void> | void;
   /** Keyboard reorder from the grip: -1 earlier, +1 later. */
   onMove: (delta: -1 | 1) => void;
   dragHandlers: Pick<React.HTMLAttributes<HTMLElement>, 'onDragStart' | 'onDragEnd' | 'onDragOver' | 'onDrop'>;
 }) {
   const { t, num } = useI18n();
   const menu = usePopover();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const toLearn = Math.max(0, stats.totalLines - stats.learnedCount);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deleting) setConfirmDelete(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmDelete, deleting]);
 
   return (
     <article
@@ -210,9 +224,81 @@ export default function RepertoireCard({
                     </button>
                   </>
                 )}
+                {onDelete && (
+                  <>
+                    <div className="my-1 border-t border-line" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        menu.setOpen(false);
+                        setConfirmDelete(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-loss hover:bg-loss/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {t('Delete repertoire')}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
+          {confirmDelete &&
+            onDelete &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`delete-rep-title-${rep.id}`}
+                onClick={() => {
+                  if (!deleting) setConfirmDelete(false);
+                }}
+              >
+                <div
+                  className="w-full max-w-sm rounded-2xl border border-line bg-raised p-5 shadow-xl space-y-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="space-y-1.5">
+                    <h2 id={`delete-rep-title-${rep.id}`} className="text-base font-bold text-fg">
+                      {t('Delete repertoire?')}
+                    </h2>
+                    <p className="text-xs leading-relaxed text-fg-2">
+                      {t('This will permanently delete "{name}" along with all its moves and review progress.', { name: rep.name })}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => setConfirmDelete(false)}
+                      className="rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {t('Cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={async () => {
+                        setDeleting(true);
+                        try {
+                          await onDelete(rep.id);
+                          setConfirmDelete(false);
+                        } finally {
+                          setDeleting(false);
+                        }
+                      }}
+                      className="rounded-xl bg-loss px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                    >
+                      {deleting ? t('Deleting…') : t('Delete')}
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
           <button
             type="button"
             onKeyDown={(e) => {

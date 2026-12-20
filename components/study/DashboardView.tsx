@@ -134,6 +134,7 @@ interface DashboardViewProps {
   onOpenCreateModal: () => void;
   onOpenLibrary: () => void;
   onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
+  onDeleteRepertoire?: (repertoireId: string) => Promise<void> | void;
   onStartReview: (repertoireId?: string) => void;
   onDrillMistakes: () => void;
   onNavigate: (tab: StudyNavTab) => void;
@@ -147,6 +148,7 @@ export default function DashboardView({
   onOpenCreateModal,
   onOpenLibrary,
   onOpenPgnModal,
+  onDeleteRepertoire,
   onStartReview,
   onDrillMistakes,
   onNavigate,
@@ -1207,6 +1209,7 @@ export default function DashboardView({
                       dropTarget={overId === rep.id && dragId !== null && dragId !== rep.id}
                       onOpen={() => onSelectRepertoire(rep.id)}
                       onOpenPgnModal={onOpenPgnModal}
+                      onDelete={onDeleteRepertoire}
                       onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
                       dragHandlers={{
                         onDragStart: (e) => {

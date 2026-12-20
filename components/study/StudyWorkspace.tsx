@@ -2187,6 +2187,7 @@ export default function StudyWorkspace() {
               onOpenPgnModal={(repId, tab) =>
                 setPgnModalState({ open: true, tab, repertoireId: repId })
               }
+              onDeleteRepertoire={handleDeleteRepertoire}
               onStartReview={(repId) => {
                 if (repId) {
                   setActiveRepertoireId(repId);
@@ -2243,6 +2244,7 @@ export default function StudyWorkspace() {
                 onOpenPgnModal={(repId, tab) =>
                   setPgnModalState({ open: true, tab, repertoireId: repId })
                 }
+                onDeleteRepertoire={handleDeleteRepertoire}
                 onStartReview={(repId) => {
                   if (repId) {
                     setActiveRepertoireId(repId);

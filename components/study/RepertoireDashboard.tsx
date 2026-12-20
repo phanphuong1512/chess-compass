@@ -30,6 +30,7 @@ interface RepertoireDashboardProps {
   onOpenLibrary?: () => void;
   onOpenOnboarding?: () => void;
   onOpenPgnModal?: (repertoireId: string, tab: 'import' | 'export') => void;
+  onDeleteRepertoire?: (repertoireId: string) => Promise<void> | void;
   onStartReview?: (repertoireId?: string) => void;
   onDrillMistakes?: () => void;
   onMergeRepertoires?: (targetId: string, sourceIds: string[]) => Promise<void>;
@@ -45,6 +46,7 @@ export default function RepertoireDashboard({
   onOpenLibrary,
   onOpenOnboarding,
   onOpenPgnModal,
+  onDeleteRepertoire,
   onStartReview,
   onDrillMistakes,
   onMergeRepertoires,
@@ -199,6 +201,7 @@ export default function RepertoireDashboard({
                   dropTarget={overId === rep.id && dragId !== null && dragId !== rep.id}
                   onOpen={() => onSelectRepertoire(rep.id)}
                   onOpenPgnModal={onOpenPgnModal}
+                  onDelete={onDeleteRepertoire}
                   onMove={(delta) => reorder(moveBy(ids, rep.id, delta))}
                   dragHandlers={{
                     onDragStart: (e) => {
