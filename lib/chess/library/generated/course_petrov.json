@@ -27,12 +27,12 @@
       "lines": 37
     },
     {
-      "name": "Petrov's Defense: Classical Attack",
-      "lines": 15
-    },
-    {
       "name": "Petrov's Defense",
       "lines": 19
+    },
+    {
+      "name": "Petrov's Defense: Classical Attack",
+      "lines": 15
     },
     {
       "name": "Four Knights Game",
@@ -43,12 +43,12 @@
       "lines": 10
     },
     {
-      "name": "Petrov's Defense: Karklins-Martinovsky Variation",
-      "lines": 5
-    },
-    {
       "name": "Petrov's Defense: Millennium Attack",
       "lines": 10
+    },
+    {
+      "name": "Petrov's Defense: Karklins-Martinovsky Variation",
+      "lines": 5
     },
     {
       "name": "Petrov's Defense: Cozio Attack",

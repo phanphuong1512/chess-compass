@@ -1,4 +1,10 @@
-## ADDED Requirements
+# repertoire-lessons Specification
+
+## Purpose
+
+How a repertoire is split into named chapters and lessons, and how the opening name shown for a line follows the moves actually played (move order and transpositions), so learners see the name of the position they reached.
+
+## Requirements
 
 ### Requirement: Lines are named by their move order
 The system SHALL name a line, chapter or variation after the opening its own move order enters, and
@@ -17,10 +23,10 @@ When a lesson line reaches a position that is known as a different opening, the 
 
 #### Scenario: Slav reaches Orthodox
 - **WHEN** a Slav line reaches a Queen's Gambit Declined Orthodox position
-- **THEN** the coach feed shows "Transposes to Queen's Gambit Declined: Orthodox Defense" at that move
+- **THEN** the coach feed shows "The position now matches the Queen's Gambit Declined: Orthodox Defense." at that move, and the line keeps its Slav name
 
 ### Requirement: Chapters stay few and unambiguous
-Chapters with fewer than 5 lines SHALL merge into their parent opening name, and when a repertoire holds more than one opening family each chapter title SHALL include its family.
+Chapters with fewer than 5 lines SHALL merge into their parent opening name, or into "Other lines" when they have none, even when only one such chapter is left. When a repertoire holds more than one opening family with a chapter of its own, each chapter title SHALL include its family.
 
 #### Scenario: Mixed course
 - **WHEN** a repertoire has Slav and Queen's Gambit Declined chapters
@@ -32,3 +38,7 @@ Training a chapter, variation or branch SHALL include exactly the lines shown in
 #### Scenario: Accepted does not pull in Ragozin
 - **WHEN** the user starts Learn on the Queen's Gambit Accepted chapter
 - **THEN** no line of the Ragozin chapter is taught
+
+#### Scenario: Stray transposition in a one-family course
+- **WHEN** a Sicilian course has 2 lines that end in a Modern Defense position
+- **THEN** those lines are under "Other lines" and every other chapter keeps its short title ("Najdorf Variation")

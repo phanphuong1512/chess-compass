@@ -20,32 +20,32 @@
       "lines": 16
     },
     {
-      "name": "Modern Defense: Standard",
-      "lines": 4
-    },
-    {
       "name": "Alekhine Defense: Modern Variation",
       "lines": 16
     },
     {
-      "name": "Modern Defense",
-      "lines": 6
+      "name": "Modern Defense: Standard",
+      "lines": 4
     },
     {
       "name": "Scandinavian Defense",
       "lines": 11
     },
     {
-      "name": "Modern Defense: Standard Line",
-      "lines": 4
+      "name": "Modern Defense",
+      "lines": 6
+    },
+    {
+      "name": "Pirc Defense: 150 Attack",
+      "lines": 7
     },
     {
       "name": "Scandinavian Defense: 3...Qa5",
       "lines": 5
     },
     {
-      "name": "Pirc Defense: 150 Attack",
-      "lines": 7
+      "name": "Modern Defense: Standard Line",
+      "lines": 4
     },
     {
       "name": "Other lines",

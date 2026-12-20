@@ -45,7 +45,7 @@ export interface ChapterNamingOptions {
  * - A bare family name beside its own variations ("Sicilian Defense" next to "Sicilian Defense:
  *   Najdorf Variation") is "other lines" of a one-family course; in a course that holds several
  *   families it stays, so the lines remain under their own opening and never mix with another's.
- * - Left-over small chapters share `other`, as long as real chapters remain.
+ * - Left-over small chapters (even a single one) share `other`, as long as real chapters remain.
  */
 export function nameChapters(paths: NamedPly[][], o: ChapterNamingOptions): string[] {
   const names = paths.map((path) => {
@@ -73,7 +73,11 @@ export function nameChapters(paths: NamedPly[][], o: ChapterNamingOptions): stri
 
   {
     const all = new Set(names);
-    const families = new Set([...all].filter((n) => n !== o.other && n !== o.fallback).map(openingFamily));
+    // Only families with a chapter of their own count: a stray transposition is not a second family.
+    const sizes = counts();
+    const families = new Set(
+      [...all].filter((n) => n !== o.other && n !== o.fallback && sizes.get(n)! >= o.minLines).map(openingFamily)
+    );
     const generic = new Set(
       [...all].filter(
         (n) =>
@@ -93,7 +97,9 @@ export function nameChapters(paths: NamedPly[][], o: ChapterNamingOptions): stri
     const c = counts();
     const small = new Set([...c.keys()].filter((n) => n !== o.other && c.get(n)! < o.minLines));
     const hasOther = c.has(o.other);
-    if ((small.size >= 2 || (hasOther && small.size >= 1)) && small.size + Number(hasOther) < c.size) {
+    // Even a single small chapter goes: a 2-line transposition ("Modern Defense" in a Sicilian
+    // course) is not a chapter, and as a family of its own it would make every title long.
+    if (small.size >= 1 && small.size + Number(hasOther) < c.size) {
       names.forEach((n, i) => {
         if (small.has(n)) names[i] = o.other;
       });

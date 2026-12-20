@@ -71,6 +71,9 @@ function isForeignEnglish(name: string, firstSan: string | undefined): boolean {
  * none (or only a transposition into another family, see `transpositionNotes`).
  */
 export function trackOpenings(moves: ReadonlyArray<PathMove>): Array<PathOpening | null> {
+  // Chapter trees and lessons ask for the same line many times; a line's moves never change.
+  const cached = trackCache.get(moves);
+  if (cached) return cached;
   const out: Array<PathOpening | null> = [];
   let current: PathOpening | null = null;
   moves.forEach((m, i) => {
@@ -88,8 +91,11 @@ export function trackOpenings(moves: ReadonlyArray<PathMove>): Array<PathOpening
     }
     out.push(accepted);
   });
+  trackCache.set(moves, out);
   return out;
 }
+
+const trackCache = new WeakMap<ReadonlyArray<PathMove>, Array<PathOpening | null>>();
 
 /** The line's name: the last opening it entered, or null when it entered none. */
 export function pathOpening(moves: ReadonlyArray<PathMove>): PathOpening | null {

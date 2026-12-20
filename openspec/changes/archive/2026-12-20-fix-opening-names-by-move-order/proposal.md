@@ -19,14 +19,17 @@ they were studying something else. Separately, chapter training filtered lines b
   under 5 lines merge into their parent name (was 3), so fewer, clearer chapters.
 - Training a chapter, variation or branch is filtered by the exact move sequence of its lines
   (`lineKey`), not by leaf position.
+- Lichess study import (`lib/api/lichessStudy.ts`, `app/api/lichess/study`): more URL forms (chapter,
+  `.pgn`, `/api/study`, bare id), the shared Lichess request headers, and clear errors for private,
+  rate-limited (429) and empty studies. Shipped in the same commit; added here so it has a spec.
 - Library: the build script names and groups chapters with the same walk; the generated courses are
   re-chaptered offline from their own PGN (`scripts/library/rechapter.ts`), so the Library chapter
   list matches what the course shows after it is copied.
 
 ## Impact
 
-New: `lib/chess/openingPath.ts`, `scripts/library/rechapter.ts`. Changed: `lib/chess/openings.ts`,
-`chapterTree.ts`, `repertoireTree.ts`, `lesson.ts`, `sidebarBranches.ts`, `components/study/LessonSession.tsx`,
+New: `lib/chess/openingPath.ts`, `lib/chess/chapterNaming.ts`, `lib/api/lichessStudy.ts`, `scripts/library/chapters.ts`,
+`scripts/library/rechapter.ts`. Changed: `chapterTree.ts`, `repertoireTree.ts`, `lesson.ts`, `sidebarBranches.ts`, `components/study/LessonSession.tsx`,
 the chapter/training components, `scripts/library/build.ts`, generated library courses and catalog,
 `lib/i18n/vi.ts`. Chapter and variation names are derived at render time; no stored data, SRS card or
 schema changes. Progress percentages per chapter can change because chapters regroup.

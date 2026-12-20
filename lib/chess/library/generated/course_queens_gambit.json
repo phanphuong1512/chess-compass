@@ -26,6 +26,14 @@
       "lines": 12
     },
     {
+      "name": "Queen's Gambit Accepted: Classical Defense",
+      "lines": 7
+    },
+    {
+      "name": "Queen's Gambit Accepted",
+      "lines": 9
+    },
+    {
       "name": "Slav Defense: Czech Variation",
       "lines": 11
     },
@@ -38,27 +46,19 @@
       "lines": 10
     },
     {
-      "name": "Semi-Slav Defense: Anti-Moscow Gambit",
-      "lines": 5
-    },
-    {
       "name": "Slav Defense",
       "lines": 6
     },
     {
-      "name": "Queen's Gambit Accepted: Classical Defense",
-      "lines": 7
-    },
-    {
-      "name": "Queen's Gambit Accepted",
-      "lines": 9
+      "name": "Semi-Slav Defense: Anti-Moscow Gambit",
+      "lines": 5
     },
     {
       "name": "Semi-Slav Defense: Chigorin Defense",
       "lines": 5
     },
     {
-      "name": "Tarrasch Defense",
+      "name": "Other lines",
       "lines": 4
     }
   ],

@@ -20,11 +20,15 @@
       "lines": 13
     },
     {
+      "name": "King's Indian Attack: Yugoslav Variation",
+      "lines": 8
+    },
+    {
       "name": "Hungarian Opening: Indian Defense",
       "lines": 8
     },
     {
-      "name": "King's Indian Attack: Yugoslav Variation",
+      "name": "Zukertort Opening: Sicilian Invitation",
       "lines": 8
     },
     {
@@ -34,10 +38,6 @@
     {
       "name": "King's Indian Attack, with e6",
       "lines": 5
-    },
-    {
-      "name": "Zukertort Opening: Sicilian Invitation",
-      "lines": 8
     },
     {
       "name": "Réti Opening: Advance Variation",

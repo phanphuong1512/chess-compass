@@ -21,10 +21,6 @@
       "lines": 20
     },
     {
-      "name": "Modern Defense",
-      "lines": 22
-    },
-    {
       "name": "Modern Defense: Standard Defense",
       "lines": 12
     },
@@ -37,12 +33,12 @@
       "lines": 16
     },
     {
-      "name": "Van Geet Opening",
-      "lines": 2
-    },
-    {
       "name": "Modern Defense: Two Knights Variation",
       "lines": 5
+    },
+    {
+      "name": "Other lines",
+      "lines": 24
     }
   ],
   "systems": []

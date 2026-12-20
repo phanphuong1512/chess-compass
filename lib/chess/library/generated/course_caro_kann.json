@@ -21,32 +21,20 @@
       "lines": 18
     },
     {
-      "name": "Caro-Kann Defense: Advance Short Variation",
-      "lines": 11
-    },
-    {
       "name": "Caro-Kann Defense: Classical Variation",
       "lines": 10
     },
     {
-      "name": "Caro-Kann Defense",
-      "lines": 12
-    },
-    {
-      "name": "Caro-Kann Defense: Panov Attack",
-      "lines": 12
+      "name": "Caro-Kann Defense: Advance Short Variation",
+      "lines": 11
     },
     {
       "name": "Caro-Kann Defense: Two Knights Attack",
       "lines": 7
     },
     {
-      "name": "Caro-Kann Defense: Advance Variation",
-      "lines": 6
-    },
-    {
-      "name": "Scandinavian Defense",
-      "lines": 4
+      "name": "Caro-Kann Defense: Panov Attack",
+      "lines": 12
     },
     {
       "name": "Caro-Kann Defense: Classical Main Line",
@@ -55,6 +43,14 @@
     {
       "name": "Caro-Kann Defense: Exchange Variation",
       "lines": 7
+    },
+    {
+      "name": "Caro-Kann Defense: Advance Variation",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 16
     }
   ],
   "systems": []

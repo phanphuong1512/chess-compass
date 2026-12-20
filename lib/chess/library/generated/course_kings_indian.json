@@ -23,16 +23,12 @@
       "lines": 19
     },
     {
-      "name": "King's Indian Defense",
-      "lines": 21
+      "name": "King's Indian Defense: Normal Variation",
+      "lines": 10
     },
     {
       "name": "King's Indian Defense: Orthodox Variation",
       "lines": 7
-    },
-    {
-      "name": "King's Indian Defense: Normal Variation",
-      "lines": 10
     },
     {
       "name": "King's Indian Defense: Sämisch Variation",
@@ -43,16 +39,16 @@
       "lines": 5
     },
     {
-      "name": "King's Indian Defense: Averbakh Variation",
-      "lines": 6
-    },
-    {
       "name": "King's Indian Defense: Four Pawns Attack",
       "lines": 6
     },
     {
-      "name": "Indian Defense",
-      "lines": 2
+      "name": "King's Indian Defense: Averbakh Variation",
+      "lines": 6
+    },
+    {
+      "name": "Other lines",
+      "lines": 23
     }
   ],
   "systems": []

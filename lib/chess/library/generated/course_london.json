@@ -28,14 +28,6 @@
       "lines": 15
     },
     {
-      "name": "Indian Defense: London System vs 1...Nf6",
-      "lines": 8
-    },
-    {
-      "name": "Rapport-Jobava System: Main Line",
-      "lines": 8
-    },
-    {
       "name": "French Defense",
       "lines": 4
     },
@@ -48,8 +40,16 @@
       "lines": 4
     },
     {
+      "name": "Indian Defense: London System vs 1...Nf6",
+      "lines": 8
+    },
+    {
       "name": "Pirc Defense",
       "lines": 4
+    },
+    {
+      "name": "Rapport-Jobava System: Main Line",
+      "lines": 8
     },
     {
       "name": "Other lines",

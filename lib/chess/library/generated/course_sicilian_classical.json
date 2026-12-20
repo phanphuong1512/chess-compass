@@ -37,24 +37,16 @@
       "lines": 142
     },
     {
-      "name": "Sicilian Defense",
-      "lines": 38
-    },
-    {
-      "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
-      "lines": 33
-    },
-    {
-      "name": "Sicilian Defense: Rossolimo Attack",
-      "lines": 21
-    },
-    {
       "name": "Sicilian Defense: Hyperaccelerated Dragon",
       "lines": 33
     },
     {
       "name": "Sicilian Defense: Alapin Variation",
       "lines": 28
+    },
+    {
+      "name": "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack",
+      "lines": 33
     },
     {
       "name": "Sicilian Defense: Moscow Variation",
@@ -65,16 +57,16 @@
       "lines": 35
     },
     {
+      "name": "Sicilian Defense: Rossolimo Attack",
+      "lines": 21
+    },
+    {
       "name": "Sicilian Defense: Chekhover Variation",
       "lines": 7
     },
     {
       "name": "Sicilian Defense: Delayed Alapin Variation",
       "lines": 28
-    },
-    {
-      "name": "Mieses Opening",
-      "lines": 2
     },
     {
       "name": "Sicilian Defense: Kan Variation",
@@ -87,6 +79,10 @@
     {
       "name": "Sicilian Defense: Sozin Attack",
       "lines": 13
+    },
+    {
+      "name": "Other lines",
+      "lines": 40
     }
   ],
   "systems": [

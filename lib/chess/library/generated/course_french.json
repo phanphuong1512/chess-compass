@@ -21,28 +21,24 @@
       "lines": 8
     },
     {
-      "name": "French Defense: Tarrasch Variation",
-      "lines": 8
-    },
-    {
       "name": "French Defense: Classical Variation",
       "lines": 14
     },
     {
-      "name": "French Defense: Steinitz Variation",
-      "lines": 9
+      "name": "French Defense: Tarrasch Variation",
+      "lines": 8
     },
     {
       "name": "French Defense: King's Indian Attack",
       "lines": 6
     },
     {
-      "name": "French Defense",
-      "lines": 6
-    },
-    {
       "name": "French Defense: Advance Variation",
       "lines": 8
+    },
+    {
+      "name": "French Defense: Steinitz Variation",
+      "lines": 9
     },
     {
       "name": "French Defense: Exchange Variation",
@@ -53,8 +49,8 @@
       "lines": 6
     },
     {
-      "name": "Van Geet Opening",
-      "lines": 1
+      "name": "Other lines",
+      "lines": 7
     }
   ],
   "systems": []

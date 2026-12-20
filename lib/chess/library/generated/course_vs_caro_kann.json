@@ -33,24 +33,20 @@
       "lines": 102
     },
     {
-      "name": "Caro-Kann Defense: Gurgenidze Counterattack",
-      "lines": 43
-    },
-    {
       "name": "Caro-Kann Defense: Main Line",
       "lines": 17
     },
     {
-      "name": "Caro-Kann Defense",
-      "lines": 9
+      "name": "Caro-Kann Defense: Gurgenidze Counterattack",
+      "lines": 43
     },
     {
       "name": "Caro-Kann Defense: Alien Gambit",
       "lines": 18
     },
     {
-      "name": "Modern Defense",
-      "lines": 1
+      "name": "Other lines",
+      "lines": 10
     }
   ],
   "systems": [
