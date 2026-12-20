@@ -178,6 +178,7 @@ export async function createRepertoireInD1(repertoire: Repertoire): Promise<void
 export async function deleteRepertoireFromD1(id: string): Promise<void> {
   await dexieDb.repertoires.delete(id);
   await dexieDb.edges.where('repertoireId').equals(id).delete();
+  await dexieDb.cards.filter((c) => c.repertoireId === id).delete();
   invalidateGraphRev();
 
   try {

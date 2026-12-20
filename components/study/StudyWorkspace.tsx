@@ -1374,7 +1374,7 @@ export default function StudyWorkspace() {
 
         for (const sourceId of sourceIds) {
           await deleteRepertoireFromD1(sourceId);
-          await db.cards.where('repertoireId').equals(sourceId).delete();
+          await db.cards.filter((c) => c.repertoireId === sourceId).delete();
         }
 
         if (activeRepertoireId && sourceIds.includes(activeRepertoireId)) {
@@ -1393,7 +1393,7 @@ export default function StudyWorkspace() {
       const target = repertoires.find((r) => r.id === repId);
       try {
         await deleteRepertoireFromD1(repId);
-        await db.cards.where('repertoireId').equals(repId).delete();
+        await db.cards.filter((c) => c.repertoireId === repId).delete();
         await db.edges.where('repertoireId').equals(repId).delete();
         await db.repertoires.delete(repId);
         if (activeRepertoireId === repId) {
