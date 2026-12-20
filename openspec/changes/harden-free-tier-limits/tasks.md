@@ -27,3 +27,4 @@
 - 2026-12-20 claude: owner asked to check whether the 1102 fixes of 15–17/12 were enough and to optimise
   every Free plan limit; measured with Cloudflare analytics (proposal.md) and did 1–3. Owner asked that
   user experience stays the same: only visible change is XP kept after deleting lines. next: 4.2; open: none
+- 2026-12-20 claude: owner asked to operate production; applied 0010 remotely via the Cloudflare API (0009 recorded as applied without running: 0010 drops its two indexes, so building them would only spend write quota). Verified: trigger, study_rev, indexes gone, study_xp_days total 1,832 = capped log count. main fast-forwarded to the branch. Deploy not done: `npm run deploy` / `wrangler deploy` are denied by this session's permission rules. next: owner deploys, then compare analytics; open: none
