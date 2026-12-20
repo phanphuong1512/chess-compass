@@ -1388,6 +1388,31 @@ export default function StudyWorkspace() {
     [allNodes, allEdges, allCards, activeRepertoireId, refreshDatabase]
   );
 
+  const handleDeleteRepertoire = useCallback(
+    async (repId: string) => {
+      const target = repertoires.find((r) => r.id === repId);
+      try {
+        await deleteRepertoireFromD1(repId);
+        await db.cards.where('repertoireId').equals(repId).delete();
+        await db.edges.where('repertoireId').equals(repId).delete();
+        await db.repertoires.delete(repId);
+        if (activeRepertoireId === repId) {
+          setActiveRepertoireId(null);
+          setScreenMode('dashboard');
+          setViewMode('board');
+        }
+        await refreshDatabase();
+        if (target) {
+          setActionToast({ tone: 'success', message: t('Deleted "{name}"', { name: target.name }) });
+        }
+      } catch (err) {
+        console.error('Failed to delete repertoire:', err);
+        setActionToast({ tone: 'error', message: t('Could not delete repertoire.') });
+      }
+    },
+    [repertoires, activeRepertoireId, refreshDatabase, t]
+  );
+
   // Chapter selection from RepertoireDetail
   const handleSelectChapter = useCallback(
     (chapter: any) => {
@@ -2678,6 +2703,7 @@ export default function StudyWorkspace() {
                   setViewMode('board');
                 }}
                 onOpenSettings={() => setShowSrsSettingsModal(true)}
+                onDeleteRepertoire={() => handleDeleteRepertoire(activeRepertoire.id)}
               />
             ) : null
           ) : studyNavTab === 'games' ? (

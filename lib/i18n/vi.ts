@@ -3863,4 +3863,11 @@ export const vi: Record<string, string> = {
   "Failed to sync games for {name}.": "Đồng bộ ván đấu cho {name} thất bại.",
   "Sync {name}": "Đồng bộ {name}",
   "Syncing…": "Đang đồng bộ…",
+  "More options": "Tùy chọn khác",
+  "Delete repertoire": "Xoá kho khai cuộc",
+  "Delete repertoire?": "Xoá kho khai cuộc này?",
+  "This will permanently delete \"{name}\" along with all its moves and review progress.": "Thao tác này sẽ xoá vĩnh viễn \"{name}\" cùng toàn bộ nước đi và tiến độ ôn tập.",
+  "Deleting…": "Đang xoá…",
+  "Deleted \"{name}\"": "Đã xoá \"{name}\"",
+  "Could not delete repertoire.": "Không thể xoá kho khai cuộc.",
 };

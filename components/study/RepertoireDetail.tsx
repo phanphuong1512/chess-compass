@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/i18n/I18nProvider';
 import type { Translator } from '@/lib/i18n';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOpeningBook } from '@/components/study/useOpeningBook';
 import {
   GraduationCap,
@@ -19,6 +19,7 @@ import {
   Library,
   Swords,
   Lock,
+  Trash2,
 } from 'lucide-react';
 import Link from '@/components/ui/IntentLink';
 import SparringDialog, { type SparringSetup } from './SparringDialog';
@@ -49,6 +50,7 @@ interface RepertoireDetailProps {
   onSelectChapter: (chapterLineMoves: string[]) => void;
   onEditRepertoire?: () => void;
   onOpenSettings?: () => void;
+  onDeleteRepertoire?: () => Promise<void> | void;
 }
 
 function formatLastReviewed(ts: number, t: Translator): string {
@@ -72,11 +74,32 @@ export default function RepertoireDetail({
   onSelectChapter,
   onEditRepertoire,
   onOpenSettings,
+  onDeleteRepertoire,
 }: RepertoireDetailProps) {
   const { t } = useI18n();
   const { user } = useAuth();
   const srsSettings = useMemo(() => loadSrsSettings(repertoire.id), [repertoire.id]);
   const [sparring, setSparring] = React.useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   const [botLevel, setBotLevel] = React.useState(1500);
   React.useEffect(() => {
     const saved = Number(localStorage.getItem('cc_bot_level'));
@@ -248,12 +271,39 @@ export default function RepertoireDetail({
                 <span>{t('Edit repertoire')}</span>
               </button>
             )}
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 text-fg-2 hover:text-fg transition-colors cursor-pointer"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </button>
+            {onDeleteRepertoire && (
+              <div ref={menuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  aria-label={t('More options')}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 text-fg-2 hover:text-fg transition-colors cursor-pointer"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </button>
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-10 z-30 min-w-[180px] rounded-xl border border-line bg-raised p-1 shadow-lg"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmDelete(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-loss hover:bg-loss/10 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t('Delete repertoire')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -374,6 +424,55 @@ export default function RepertoireDetail({
       </div>
 
       {sparring && <SparringDialog setup={sparringSetup} onClose={() => setSparring(false)} />}
+
+      {confirmDelete && onDeleteRepertoire && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-rep-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deleting) setConfirmDelete(false);
+          }}
+        >
+          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xl">
+            <div className="space-y-1.5">
+              <h2 id="delete-rep-title" className="text-base font-bold text-fg">
+                {t('Delete repertoire?')}
+              </h2>
+              <p className="text-xs leading-relaxed text-fg-2">
+                {t('This will permanently delete "{name}" along with all its moves and review progress.', { name: repertoire.name })}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await onDeleteRepertoire();
+                    setConfirmDelete(false);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="rounded-xl bg-loss px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+              >
+                {deleting ? t('Deleting…') : t('Delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ChapterBrowser
         chapters={chapters}
