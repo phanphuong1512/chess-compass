@@ -18,8 +18,9 @@
 
 - [x] 4.1 Browser at desktop and mobile width: no offer on first visit, offer on return visit, rests
       after; prompt from the second session, opens the feedback dialog
-- [ ] 4.2 Owner deploys (prices change for real buyers only after deploy)
+- [x] 4.2 Owner deploys (prices change for real buyers only after deploy)
 
 ## Notes
 
 - 2026-12-20 claude: done except 4.2; next: owner deploy; open: should the 70% cut also apply after the 50 launch slots are used (today the list price 49k returns then)?
+- 2026-12-20 claude: deployed with main 53d09af (Worker version c353df48); new prices are live. open: 70% after the launch slots (unchanged question)
