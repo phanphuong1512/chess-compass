@@ -7,9 +7,6 @@ import MiniBoard from './MiniBoard';
 import type { ChapterNode, Progress, VariationNode } from '@/lib/chess/chapterTree';
 import { countVariations, OTHER_LINES } from '@/lib/chess/chapterTree';
 import { tk, type Translator } from '@/lib/i18n';
-import { useAuth } from '@/lib/auth/useAuth';
-import { FREE_LIMITS } from '@/lib/billing/plans';
-import { notifyPremiumRequired } from '@/lib/billing/premiumEvents';
 
 const chapterTitle = (title: string, t: Translator) => (title === OTHER_LINES ? t(title) : title);
 
@@ -283,8 +280,6 @@ function ChapterView({ chapter, color, onBack, onTrain }: { chapter: ChapterNode
 
 export default function ChapterBrowser({ chapters, color, onTrain, extras }: Props) {
   const { t, tp } = useI18n();
-  const { user } = useAuth();
-  const isPremium = Boolean(user?.isPremium);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = useMemo(() => chapters.find((c) => c.id === openId) ?? null, [chapters, openId]);
 
@@ -304,56 +299,39 @@ export default function ChapterBrowser({ chapters, color, onTrain, extras }: Pro
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {(() => {
-            const freeLineLimit = FREE_LIMITS.lines ?? 200;
-            let cumMoves = 0;
-            return chapters.map((ch) => {
-              const startOffset = cumMoves;
-              cumMoves += ch.progress.total;
-              const locked = !isPremium && startOffset >= freeLineLimit;
-              return (
-                <article
-                  key={ch.id}
-                  className="flex cursor-pointer flex-col gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-ink/50"
-                  onClick={() => setOpenId(ch.id)}
+          {chapters.map((ch) => (
+            <article
+              key={ch.id}
+              className="flex cursor-pointer flex-col gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-ink/50"
+              onClick={() => setOpenId(ch.id)}
+            >
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs text-fg-3 tabular-nums">{ch.keyMoves}</p>
+                  <h3 className="text-base font-bold leading-snug text-fg">{chapterTitle(ch.title, t)}</h3>
+                  <p className="mt-0.5 text-xs text-fg-2 tabular-nums">
+                    {t('{learned}/{total} moves', { learned: ch.progress.learned, total: ch.progress.total })} · {tp(ch.lines.length, '{n} line', '{n} lines')}
+                    {ch.variations.length > 0 && ` · ${tp(countVariations(ch.variations), '{n} variation', '{n} variations')}`}
+                  </p>
+                </div>
+                <ProgressRing percent={ch.progress.percent} />
+              </div>
+              <div className="flex items-center justify-between">
+                {/* The free-plan learning cap is checked where every session starts (StudyWorkspace). */}
+                <ActionButton p={ch.progress} onClick={(mode) => onTrain(mode, ch.leafIds, chapterTitle(ch.title, t))} />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenId(ch.id);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 hover:text-fg"
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs text-fg-3 tabular-nums">{ch.keyMoves}</p>
-                      <h3 className="text-base font-bold leading-snug text-fg">{chapterTitle(ch.title, t)}</h3>
-                      <p className="mt-0.5 text-xs text-fg-2 tabular-nums">
-                        {t('{learned}/{total} moves', { learned: ch.progress.learned, total: ch.progress.total })} · {tp(ch.lines.length, '{n} line', '{n} lines')}
-                        {ch.variations.length > 0 && ` · ${tp(countVariations(ch.variations), '{n} variation', '{n} variations')}`}
-                      </p>
-                    </div>
-                    <ProgressRing percent={ch.progress.percent} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <ActionButton
-                      p={ch.progress}
-                      onClick={(mode) => {
-                        if (locked) {
-                          notifyPremiumRequired({ limit: 'lines', max: freeLineLimit, used: startOffset });
-                          return;
-                        }
-                        onTrain(mode, ch.leafIds, chapterTitle(ch.title, t));
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpenId(ch.id);
-                      }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 hover:text-fg"
-                    >
-                      {t('Variations')} <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </article>
-              );
-            });
-          })()}
+                  {t('Variations')} <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </article>
+          ))}
           {extras}
         </div>
       )}

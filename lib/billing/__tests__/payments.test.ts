@@ -217,28 +217,18 @@ test('12. free limits: usage past the cap needs Premium; Premium and expiry', { 
   assert.equal((await getUserPlan(db, 'bob', NOW)).isPremium, false);
 });
 
-test('12. line cap is enforced on the server for free users', { skip }, async () => {
+test('12. importing is never capped: a free account stores every line', { skip }, async () => {
   const db = await freshDb();
   await upsertRepertoire(db, 'alice', { id: 'r1', name: 'Rep', color: 'white' });
-  const after = (fen: string, san: string) => {
-    const c = new Chess(fen);
-    c.move(san);
-    return c.fen();
-  };
   const start = new Chess().fen();
-  const e4 = after(start, 'e4');
-  const d4 = after(start, 'd4');
-  const c4 = after(start, 'c4');
-  await recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'e4', toFen: e4 }, { fromFen: start, san: 'd4', toFen: d4 }], { lineLimit: 2 });
-  await assert.rejects(
-    () => recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'c4', toFen: c4 }], { lineLimit: 2 }),
-    PremiumRequiredError
-  );
-  // extending a line at the cap is fine
-  const e4e5 = after(e4, 'e5');
-  await recordMoves(db, 'alice', 'r1', [{ fromFen: e4, san: 'e5', toFen: e4e5 }], { lineLimit: 2 });
-  // Premium (no limit)
-  await recordMoves(db, 'alice', 'r1', [{ fromFen: start, san: 'c4', toFen: c4 }], { lineLimit: null });
+  const moves = ['e4', 'd4', 'c4', 'Nf3', 'g3'].map((san) => {
+    const c = new Chess(start);
+    c.move(san);
+    return { fromFen: start, san, toFen: c.fen() };
+  });
+  // The learning cap (lib/billing/learnCap.ts) applies when lines are learned, not when saved.
+  const saved = await recordMoves(db, 'alice', 'r1', moves);
+  assert.equal(saved.length, 5);
 });
 
 test('13. SePay HMAC-SHA256 signature verification (valid, tampered, expired)', { skip }, async () => {

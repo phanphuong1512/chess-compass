@@ -56,7 +56,7 @@ import {
 import { TurnIndicatorBadge } from '@/components/icons/ChessPieceIcons';
 import Link from '@/components/ui/IntentLink';
 import dynamic from 'next/dynamic';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import StudySidebar, { type StudyNavTab } from '@/components/study/StudySidebar';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -126,6 +126,9 @@ import {
 } from '@/lib/chess/onboardingInsights';
 import { createCard, makeCardId } from '@/lib/fsrs/scheduler';
 import { useAuth } from '@/lib/auth/useAuth';
+import { FREE_LIMITS } from '@/lib/billing/plans';
+import { countLearnedLines, newLineAllowance, publishLearnedLines } from '@/lib/billing/learnCap';
+import { notifyPremiumRequired } from '@/lib/billing/premiumEvents';
 import { usePresenceHeartbeat } from './usePresenceHeartbeat';
 import { AuthRequiredCard, SignInDialog } from '@/components/study/AuthGate';
 import { evaluateFenWithStockfish, type PositionEngineEval } from '@/lib/chess/stockfish';
@@ -236,6 +239,10 @@ export default function StudyWorkspace() {
   const pathname = usePathname() || '/';
   const router = useRouter();
   const studyNavTab = useMemo(() => pathnameToStudyTab(pathname), [pathname]);
+  const searchKey = useSearchParams()?.toString() ?? '';
+  // Pages scroll inside the workspace's own container, not the window, so Next.js does not reset
+  // it on navigation: a new page, tab or screen opens at the top.
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const onboardingRoute = isOnboardingPath(pathname);
 
   const bookVersion = useOpeningBook();
@@ -244,6 +251,7 @@ export default function StudyWorkspace() {
   const [viewMode, setViewMode] = useState<'board' | 'graph' | 'list'>('board');
   const [sideTab, setSideTab] = useState<'builder' | 'opponent' | 'comments' | 'info'>('builder');
   const [trainingFilterNodeIds, setTrainingFilterNodeIds] = useState<string[] | null>(null);
+  const [trainingNewLineAllowance, setTrainingNewLineAllowance] = useState<number | null>(null);
   const [trainingTitle, setTrainingTitle] = useState<string | null>(null);
   // Draggable panel sizes of the repertoire screen, kept in this browser.
   const [boardChosenSize, setBoardChosenSize] = useState<number | null>(null);
@@ -1388,15 +1396,46 @@ export default function StudyWorkspace() {
   );
 
   // Training handlers
+  useEffect(() => {
+    scrollAreaRef.current?.scrollTo({ top: 0 });
+  }, [pathname, searchKey, screenMode, isTraining]);
+
+  // Free plan: lines may be learned up to the cap; review and practice are never capped.
+  const lineLimit = authUser?.limited ? FREE_LIMITS.lines : null;
+  const learnedLinesNow = useCallback(
+    () => countLearnedLines(repertoires, allEdges, allCards, fenToNodeId(STARTING_FEN)),
+    [repertoires, allEdges, allCards]
+  );
+
+  // Publish the count for the sidebar and Settings, a moment after the graph settles.
+  useEffect(() => {
+    if (!authUser || !initialLoadDone) {
+      publishLearnedLines(null);
+      return;
+    }
+    const timer = setTimeout(() => publishLearnedLines(learnedLinesNow()), 600);
+    return () => clearTimeout(timer);
+  }, [authUser, initialLoadDone, learnedLinesNow]);
+
   const handleStartTrainingWithMode = useCallback(
     (mode: 'review' | 'learn' | 'overstudy', filterNodeIds?: string[], title?: string, side?: 'white' | 'black') => {
+      let allowance: number | null = null;
+      if (mode === 'learn' && lineLimit !== null) {
+        const { learned } = learnedLinesNow();
+        allowance = newLineAllowance(lineLimit, learned);
+        if (allowance <= 0) {
+          notifyPremiumRequired({ limit: 'lines', max: lineLimit, used: learned });
+          return;
+        }
+      }
+      setTrainingNewLineAllowance(allowance);
       setTrainingMode(mode);
       setTrainingSide(side ?? null);
       setTrainingTitle(title ?? null);
       setTrainingFilterNodeIds(filterNodeIds && filterNodeIds.length > 0 ? filterNodeIds : null);
       setIsTraining(true);
     },
-    []
+    [lineLimit, learnedLinesNow]
   );
 
   // Cards of the active repertoire; the lesson picks its lines (chapter / variation) itself.
@@ -2045,7 +2084,7 @@ export default function StudyWorkspace() {
         {/* Scrollable View Area: only this scrolls, the sidebar never moves. Board screens fill it;
             other pages get side gutters, a max width and the footer at the end. The gutter lives here
             only, so every page lines up; views add no horizontal or top padding of their own. */}
-        <div className={`flex-1 overflow-y-auto ${fullBleed && viewMode !== 'list' ? '' : '[scrollbar-gutter:stable_both-edges]'} ${!isTraining && !(authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') ? 'pb-20 md:pb-0' : ''}`}>
+        <div ref={scrollAreaRef} className={`flex-1 overflow-y-auto ${fullBleed && viewMode !== 'list' ? '' : '[scrollbar-gutter:stable_both-edges]'} ${!isTraining && !(authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') ? 'pb-20 md:pb-0' : ''}`}>
           <div className={fullBleed ? 'h-full' : 'content-scale flex min-h-full flex-col'}>
           <div className={fullBleed ? 'h-full' : `${PAGE_GUTTER} flex-1 pt-6 lg:pt-[2rem]`}>
           {/* Active Training Session */}
@@ -2064,6 +2103,7 @@ export default function StudyWorkspace() {
               lines={repertoireLines}
               filterNodeIds={trainingFilterNodeIds}
               mode={trainingMode}
+              newLineAllowance={trainingNewLineAllowance}
               onOpenSrsSettings={() => setShowSrsSettingsModal(true)}
             />
           ) : studyNavTab === 'dashboard' ? (
@@ -2441,10 +2481,7 @@ export default function StudyWorkspace() {
                         <div className="flex justify-end">
                           <button
                             type="button"
-                            onClick={() => {
-                              setTrainingFilterNodeIds(null);
-                              setIsTraining(true);
-                            }}
+                            onClick={() => handleStartTrainingWithMode(trainingMode)}
                             className="btn-primary flex items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-xs cursor-pointer lg:hidden"
                           >
                             <GraduationCap className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -2555,10 +2592,7 @@ export default function StudyWorkspace() {
                         onPromoteMove={handlePromoteMove}
                         onAnnotateMove={handleAnnotateMove}
                         onBatchAddMoves={handleBatchAddMoves}
-                        onStartTraining={() => {
-                          setTrainingFilterNodeIds(null);
-                          setIsTraining(true);
-                        }}
+                        onStartTraining={() => handleStartTrainingWithMode(trainingMode)}
                         onOpenPgnModal={(tab) =>
                           setPgnModalState({
                             open: true,
@@ -2592,10 +2626,7 @@ export default function StudyWorkspace() {
                   allEdges={allEdges}
                   allCards={allCards}
                   onBack={() => setScreenMode('dashboard')}
-                  onStartTrainingNode={() => {
-                    setTrainingFilterNodeIds(null);
-                    setIsTraining(true);
-                  }}
+                  onStartTrainingNode={() => handleStartTrainingWithMode(trainingMode)}
                   onUpdateNode={(updatedNode) => {
                     setAllNodes((prev) => prev.map((n) => (n.id === updatedNode.id ? updatedNode : n)));
                   }}

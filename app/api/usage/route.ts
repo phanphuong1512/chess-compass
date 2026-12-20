@@ -2,20 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
 import { limitsApplyTo } from '@/lib/billing/paymentRepository';
 import { getPaymentConfig } from '@/lib/billing/config';
-import { getLineCount, getUsage, isUsageKind, normaliseSubject, recordUsage } from '@/lib/billing/usageRepository';
+import { getUsage, isUsageKind, normaliseSubject, recordUsage } from '@/lib/billing/usageRepository';
 import { limitsFor } from '@/lib/billing/plans';
 import { StudyValidationError } from '@/lib/db/studyRepository';
 
 export const dynamic = 'force-dynamic';
 
-/** This month's counted uses and limits, plus the repertoire line count against its cap. */
+/**
+ * This month's counted uses and limits, plus the learning cap on lines. Lines learned are counted
+ * in the browser from the graph it already holds (lib/billing/learnCap.ts): the server does not
+ * read every move of the user for it.
+ */
 export async function GET() {
   return withStudyUser('usage GET', async ({ db, userId }) => {
     const unlimited = !(await limitsApplyTo(db, userId, (await getPaymentConfig()).ok));
-    const [monthly, lines] = await Promise.all([getUsage(db, userId, unlimited), getLineCount(db, userId)]);
+    const monthly = await getUsage(db, userId, unlimited);
     return NextResponse.json({
       success: true,
-      data: { monthly, lines: { used: lines, limit: limitsFor(unlimited).lines } },
+      data: { monthly, lines: { limit: limitsFor(unlimited).lines } },
     });
   });
 }

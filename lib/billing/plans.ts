@@ -104,7 +104,7 @@ export function freeMonths(plan: Pick<Plan, 'amount' | 'months'>, monthly = MONT
 }
 
 export interface Limits {
-  /** Repertoire lines (leaf positions) across all repertoires; null = no limit. */
+  /** Lines the user may learn, across all repertoires (lib/billing/learnCap.ts); null = no limit. Importing and reviewing are never capped. */
   lines: number | null;
   linkedAccounts: number;
   scoutPerMonth: number | null;
@@ -128,7 +128,7 @@ export interface FeatureRow {
 }
 
 export const FEATURES: readonly FeatureRow[] = [
-  { id: 'lines', label: tk('Repertoire lines'), free: tk('200 lines'), premium: tk('Unlimited') },
+  { id: 'lines', label: tk('Lines to learn'), free: tk('200 lines'), premium: tk('Unlimited') },
   { id: 'reviews', label: tk('Spaced-repetition reviews'), free: tk('Unlimited'), premium: tk('Unlimited') },
   { id: 'accounts', label: tk('Linked game accounts'), free: tk('2 accounts'), premium: tk('10 accounts') },
   { id: 'scout', label: tk('Player scouting'), free: tk('5 players a month'), premium: tk('Unlimited') },
@@ -140,7 +140,7 @@ export const FEATURES: readonly FeatureRow[] = [
 
 /** Short list for the Settings card and the pricing page's side panel. */
 export const PREMIUM_HIGHLIGHTS: readonly string[] = [
-  tk('No cap on repertoire lines'),
+  tk('No cap on lines to learn'),
   tk('Up to 10 linked game accounts'),
   tk('Scout as many opponents as you like'),
   tk('Stockfish review for every game you play'),

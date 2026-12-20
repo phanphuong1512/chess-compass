@@ -48,11 +48,11 @@ granting Premium. A full payment after the order expired SHALL still be honoured
 - **THEN** Premium is not extended a second time
 
 ### Requirement: Free-plan limits
-Free users SHALL be limited to 500 repertoire lines, 5 scouted players and 10 Stockfish game
-reviews per calendar month (UTC), and 2 linked game accounts; Premium users SHALL have no line,
-scout or review limit and up to 10 linked accounts. Past a limit the API SHALL answer 402 with
-code `PREMIUM_REQUIRED` and the UI SHALL offer the plans. Editing or reviewing existing lines
-SHALL never be blocked.
+Free users SHALL be limited to learning 200 lines (see "Free-plan learning cap"), 5 scouted players
+and 10 Stockfish game reviews per calendar month (UTC), and 2 linked game accounts; Premium users
+SHALL have no line, scout or review limit and up to 10 linked accounts. Past the scout, review or
+linked-account limit the API SHALL answer 402 with code `PREMIUM_REQUIRED`; past any limit the UI
+SHALL offer the plans. Importing, editing or reviewing lines SHALL never be blocked.
 
 #### Scenario: Sixth player in a month
 - **WHEN** a free user scouts a sixth different player in one month

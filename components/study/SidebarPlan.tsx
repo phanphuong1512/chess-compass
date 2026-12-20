@@ -5,50 +5,20 @@ import Link from '@/components/ui/IntentLink';
 import { Crown, TreeStructure } from '@phosphor-icons/react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { Premium3DIcon } from '@/components/icons/Tactile3DIcons';
-import { LINES_CHANGED_EVENT, PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
+import { FREE_LIMITS } from '@/lib/billing/plans';
+import { useLearnedLines } from './useLearnedLines';
 import type { MeUser } from '@/lib/auth/useAuth';
 
-interface LineUsage {
-  used: number;
-  limit: number | null;
-}
-
 /**
- * Sidebar footer block for a signed-in user: repertoire lines against the plan's cap, and the way
- * to the plans page (or the billing tab for Premium). Fixed heights, so loading and plan changes
- * never move the account card under it.
+ * Sidebar footer block for a signed-in user: lines learned against the plan's learning cap, and
+ * the way to the plans page (or the billing tab for Premium). The count is computed in the browser
+ * from the graph the workspace already holds (lib/billing/learnCap.ts), so it costs no request.
+ * Fixed heights, so loading and plan changes never move the account card under it.
  */
 export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavigate?: () => void }) {
   const { t, tag } = useI18n();
-  const [lines, setLines] = React.useState<LineUsage | null>(null);
-
-  // One request when the block mounts, then only when the count can have changed: a plan change,
-  // or lines added or removed (debounced, as a build sends several saves in a row).
-  React.useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = () => {
-      fetch('/api/usage', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((body) => {
-          if (!cancelled && body?.data?.lines) setLines(body.data.lines as LineUsage);
-        })
-        .catch(() => {});
-    };
-    const loadSoon = () => {
-      clearTimeout(timer);
-      timer = setTimeout(load, 1500);
-    };
-    load();
-    window.addEventListener(PLAN_CHANGED_EVENT, load);
-    window.addEventListener(LINES_CHANGED_EVENT, loadSoon);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      window.removeEventListener(PLAN_CHANGED_EVENT, load);
-      window.removeEventListener(LINES_CHANGED_EVENT, loadSoon);
-    };
-  }, [user.id, user.isPremium]);
+  const counted = useLearnedLines();
+  const lines = counted ? { used: counted.learned, limit: user.limited ? FREE_LIMITS.lines : null } : null;
 
   const fmt = (n: number) => n.toLocaleString(tag);
   const limit = lines?.limit ?? null;
@@ -61,7 +31,7 @@ export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavi
         <div className="flex h-5 items-center justify-between text-xs">
           <span className="flex items-center gap-1.5 font-medium text-rail-fg-2">
             <TreeStructure size={14} aria-hidden="true" />
-            {t('Lines')}
+            {t('Lines learned')}
           </span>
           <span className={`inline-flex items-center tabular-nums font-semibold ${full ? 'text-loss' : 'text-rail-fg'}`}>
             {lines ? (
@@ -81,7 +51,7 @@ export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavi
         <div
           className="mt-1 h-1.5 overflow-hidden rounded-full bg-rail-fg/15"
           role="progressbar"
-          aria-label={t('Repertoire lines')}
+          aria-label={t('Lines learned')}
           aria-valuemin={0}
           aria-valuemax={limit ?? undefined}
           aria-valuenow={lines?.used ?? 0}

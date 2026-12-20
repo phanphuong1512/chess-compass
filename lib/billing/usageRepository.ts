@@ -1,7 +1,6 @@
 import type { D1DatabaseLike } from '@/lib/db/d1';
 import { PremiumRequiredError } from './errors';
 import { FREE_LIMITS } from './plans';
-import { countLines } from './lines';
 
 export type UsageKind = 'scout' | 'game_review';
 
@@ -75,13 +74,4 @@ export async function recordUsage(
     used += 1;
   }
   return { kind, used, limit: premium ? null : limit, period };
-}
-
-/** The user's repertoire lines, counted the way the free-plan cap counts them. */
-export async function getLineCount(db: D1DatabaseLike, userId: string): Promise<number> {
-  const { results } = await db
-    .prepare('SELECT repertoire_id, from_node_id, to_node_id FROM study_edges WHERE user_id = ?')
-    .bind(userId)
-    .all<{ repertoire_id: string; from_node_id: string; to_node_id: string }>();
-  return countLines(results.map((r) => ({ repertoireId: r.repertoire_id, fromNodeId: r.from_node_id, toNodeId: r.to_node_id })));
 }

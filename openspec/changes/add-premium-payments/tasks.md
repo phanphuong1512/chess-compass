@@ -35,3 +35,4 @@
 - 2026-12-12 claude: owner asked for plans as small rows on the left half and the Free vs Premium comparison on the right half of /pricing; per-plan feature lists dropped (the table holds them). open: none
 - 2026-12-12 claude: owner accepted the suggested prices: launch 29k/129k/229k/599k, list 49k/199k/349k/899k (lifetime ≈ 2.5 years of the yearly plan); MONTHLY_PRICE 29k; freeMonths rounds the paid months up so a gift month is never overstated. open: none
 - 2026-12-12 claude: owner asked to move the plan picker to the right of /pricing as radio-style cards (chosen card lights up, no tick) with one pay button for the chosen plan; Free vs Premium table on the left. open: none
+- 2026-12-20 claude: owner changed the line cap to a learning cap (change unify-free-learning-cap): import is never capped, 200 lines may be learned on the free plan; the Free-plan limits requirement above now says so (was 500 stored lines, refused by the API). open: none

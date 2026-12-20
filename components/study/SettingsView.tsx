@@ -22,6 +22,7 @@ import ChessBoard from './ChessBoard';
 import { ThemeSwitchRow } from './SettingsMenu';
 import { useBoardPrefs } from './useBoardPrefs';
 import { useMyProgress } from './useMyProgress';
+import { useLearnedLines } from './useLearnedLines';
 import PlayerAvatar, { ANIMAL_ICON } from './PlayerAvatar';
 import { ANIMAL_AVATARS, type AvatarChoice, type PublicAvatar } from '@/lib/progress/identity';
 
@@ -615,7 +616,8 @@ function ConnectionsTab() {
 
 interface UsageData {
   monthly: Array<{ kind: 'scout' | 'game_review'; used: number; limit: number | null }>;
-  lines: { used: number; limit: number | null };
+  /** Learning cap; the count of lines learned is computed in the browser (useLearnedLines). */
+  lines: { limit: number | null };
 }
 
 function Meter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
@@ -640,6 +642,7 @@ function Meter({ label, used, limit }: { label: string; used: number; limit: num
 function BillingTab() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
+  const learnedLines = useLearnedLines();
   const [usage, setUsage] = React.useState<UsageData | null>(null);
 
   React.useEffect(() => {
@@ -703,7 +706,7 @@ function BillingTab() {
         <div className="min-h-[9rem] space-y-4">
           {usage ? (
             <>
-              <Meter label={t('Repertoire lines')} used={usage.lines.used} limit={usage.lines.limit} />
+              <Meter label={t('Lines learned')} used={learnedLines?.learned ?? 0} limit={usage.lines.limit} />
               <Meter label={t('Players scouted this month')} used={monthly('scout')?.used ?? 0} limit={monthly('scout')?.limit ?? null} />
               <Meter label={t('Games reviewed this month')} used={monthly('game_review')?.used ?? 0} limit={monthly('game_review')?.limit ?? null} />
             </>

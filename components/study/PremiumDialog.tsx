@@ -31,7 +31,7 @@ export default function PremiumDialog() {
 
   const message =
     detail.limit === 'lines'
-      ? t('The free plan holds up to {n} repertoire lines. You can still review and edit them; Premium lifts the cap.', { n: detail.max })
+      ? t('The free plan learns up to {n} lines. Every line stays in your repertoire, and the ones you learned can always be reviewed; Premium lifts the cap.', { n: detail.max })
       : detail.limit === 'scout'
         ? t('The free plan scouts {n} players a month. Premium scouts as many as you like.', { n: detail.max })
         : detail.limit === 'game_review'

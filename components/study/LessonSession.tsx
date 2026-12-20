@@ -14,6 +14,7 @@ import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/type
 import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from '@/lib/chess/dag';
 import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { capLearnLines } from '@/lib/billing/learnCap';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { localizeComment } from '@/lib/chess/library/localize';
 import { RepertoireDAG } from '@/lib/chess/dag';
@@ -45,6 +46,8 @@ interface Props {
   /** Leaf node ids: train only the lines that end there. */
   filterNodeIds?: string[] | null;
   mode?: LessonMode;
+  /** Learn only: how many new lines the plan still allows (free-plan learning cap). */
+  newLineAllowance?: number | null;
   onOpenSrsSettings?: () => void;
 }
 
@@ -88,6 +91,7 @@ export default function LessonSession({
   lines: providedLines,
   filterNodeIds,
   mode = 'learn',
+  newLineAllowance,
   onOpenSrsSettings,
 }: Props) {
   const { t, tp, locale } = useI18n();
@@ -113,7 +117,8 @@ export default function LessonSession({
       const through = leaves.length ? leaves : base.filter((l) => l.nodeIds.some((id) => set.has(id)));
       if (through.length) base = through;
     }
-    return pickLessonLines(base, mode, color, cardMap.current);
+    const picked = pickLessonLines(base, mode, color, cardMap.current);
+    return mode === 'learn' ? capLearnLines(picked, newLineAllowance) : picked;
   });
 
   const annotationFor = useCallback(
