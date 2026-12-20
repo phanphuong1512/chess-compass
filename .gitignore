@@ -44,3 +44,6 @@ next-env.d.ts
 .claude/settings.local.json
 .agents/settings.local.json
 scripts/library/.cache/
+
+# graphify knowledge graph output (local, rebuildable)
+graphify-out/
