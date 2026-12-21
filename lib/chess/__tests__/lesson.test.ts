@@ -114,11 +114,11 @@ test('graduateAfterRetry schedules a missed card for 1 day instead of leaving it
 
   const graduated = graduateAfterRetry(missed, DEFAULT_SRS_SETTINGS, now);
   assert.ok(graduated);
-  assert.equal(graduated.card.state, 'review');
-  assert.equal(graduated.card.scheduledDays, 1);
-  assert.equal(graduated.card.lapses, 1);
-  assert.equal(isCardDueForReview(graduated.card, now), false);
+  assert.equal(graduated.state, 'review');
+  assert.equal(graduated.scheduledDays, 1);
+  assert.equal(graduated.lapses, 1);
+  assert.equal(isCardDueForReview(graduated, now), false);
 
   // Already-graduated review cards are left untouched.
-  assert.equal(graduateAfterRetry(graduated.card, DEFAULT_SRS_SETTINGS, now), null);
+  assert.equal(graduateAfterRetry(graduated, DEFAULT_SRS_SETTINGS, now), null);
 });

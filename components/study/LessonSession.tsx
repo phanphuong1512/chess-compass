@@ -364,9 +364,9 @@ export default function LessonSession({
           const existing = cardMap.current.get(nodeId);
           const graduated = existing ? graduateAfterRetry(existing, srs) : null;
           if (graduated) {
-            cardMap.current.set(nodeId, graduated.card);
-            onUpdateCard(graduated.card, graduated.log);
-            setSrsNote(t('Next review in {time}', { time: formatInterval(graduated.card.scheduledDays, t) }));
+            cardMap.current.set(nodeId, graduated);
+            onUpdateCard(graduated);
+            setSrsNote(t('Next review in {time}', { time: formatInterval(graduated.scheduledDays, t) }));
           }
         }
         push({ kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: t('Fixed.') });

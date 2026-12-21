@@ -175,20 +175,19 @@ export async function createRepertoireInD1(repertoire: Repertoire): Promise<void
   await dexieDb.repertoires.put(repertoire);
 }
 
+/**
+ * Deletes a repertoire on the server, then on this device. Throws when the server keeps it, so the
+ * caller can say so: deleting only the local copy would bring it back at the next sync. Signed out
+ * (401), the repertoire only lives on this device and is deleted there.
+ */
 export async function deleteRepertoireFromD1(id: string): Promise<void> {
+  const res = await fetch(`/api/study/repertoires?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!res.ok && res.status !== 401) throw new Error(`Delete repertoire failed: ${res.status}`);
   await dexieDb.repertoires.delete(id);
   await dexieDb.edges.where('repertoireId').equals(id).delete();
   await dexieDb.cards.filter((c) => c.repertoireId === id).delete();
   invalidateGraphRev();
-
-  try {
-    await fetch(`/api/study/repertoires?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    notifyLinesChanged();
-  } catch (err) {
-    console.warn('Delete repertoire from D1 deferred:', err);
-  }
+  if (res.ok) notifyLinesChanged();
 }
 
 type Graph = { nodes: RepertoireNode[]; edges: RepertoireEdge[]; cards: FSRSCard[] };

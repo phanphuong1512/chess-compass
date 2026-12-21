@@ -124,6 +124,11 @@ share no chat history. The repo and its change folders are the only channel.
    Notes are append-only. Never rewrite another machine's line.
 3. If no change is active (a small fix), put the same line in the commit body.
 
+**Claude and Antigravity (owner, 2026-12-21).** Antigravity's commits are the owner's requests: Claude
+reviews them, keeps what they ask for and standardises the rest (change, spec, tests, wording). Where
+a decision Claude made earlier and one from Antigravity disagree, Claude's stands unless the owner
+says otherwise.
+
 **Conflicts stop work.** If code and spec disagree, or a note shows another machine on the same
 task, write a note and ask the owner. Do not pick one side silently.
 

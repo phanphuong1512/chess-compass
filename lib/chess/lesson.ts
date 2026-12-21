@@ -1,7 +1,7 @@
 import { englishT, plural, tk, type Translator } from '@/lib/i18n';
 import type { FSRSCard, MoveAnnotation, NAGSymbol } from '@/types/chess';
 import { isCardDueForReview, scheduleReview } from '@/lib/fsrs/scheduler';
-import type { ReviewLog, SrsSettings } from '@/types/chess';
+import type { SrsSettings } from '@/types/chess';
 import { fenToNodeId } from './dag';
 import { trackOpenings, transpositionNotes } from './openingPath';
 import type { LineMove, RepertoireLine } from './repertoireTree';
@@ -133,25 +133,19 @@ export function gradingMode(mode: LessonMode): LessonMode {
 /**
  * Graduates a missed card once the learner replays and fixes it in the end-of-line retry pass,
  * so completing the line schedules the next review (1d on the step ladder) instead of leaving
- * the card immediately due again.
+ * the card immediately due again. Returns the card only: the miss was already logged as Again, and
+ * a second log for the same move would earn more XP for a mistake than for a correct first try.
  */
 export function graduateAfterRetry(
   card: FSRSCard,
   settings?: SrsSettings,
   nowTs?: number
-): { card: FSRSCard; log: ReviewLog } | null {
+): FSRSCard | null {
   if (card.state !== 'learning' && card.state !== 'relearning') return null;
-  const res = scheduleReview(card, 2, settings, nowTs);
-  if (res.card.scheduledDays < 1) {
-    const now = nowTs ?? Date.now();
-    res.card = {
-      ...res.card,
-      state: 'review',
-      scheduledDays: 1,
-      dueDate: Math.max(res.card.dueDate, now + 24 * 60 * 60 * 1000),
-    };
-  }
-  return res;
+  const next = scheduleReview(card, 2, settings, nowTs).card;
+  if (next.scheduledDays >= 1) return next;
+  const now = nowTs ?? Date.now();
+  return { ...next, state: 'review', scheduledDays: 1, dueDate: Math.max(next.dueDate, now + 24 * 60 * 60 * 1000) };
 }
 
 export function lineKey(line: RepertoireLine): string {
