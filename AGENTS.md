@@ -145,6 +145,8 @@ task, write a note and ask the owner. Do not pick one side silently.
 - UI follows `DESIGN.md`: dark "precision instrument" palette, Lucide icons, no emoji
   icons, no gradients, no shadows on resting cards, `tabular-nums` for numbers.
 - For substantial UI work use the `impeccable` skill.
+- The `ponytail` skill (full level) is on in every session, for all coding work: smallest complete
+  change. This file still wins over it: OpenSpec changes, tests and the definition of done are never cut.
 - Auth is Google OAuth only. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`;
   see `.dev.vars.example`) live in `.dev.vars` (local) or Cloudflare secrets. Never commit them, never
   print them, never hard-code them.
