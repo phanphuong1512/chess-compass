@@ -657,7 +657,10 @@ export default function ChessBoard({
               g === 'mistake' ||
               g === 'blunder' ||
               g === 'miss' ||
-              g === 'forced'
+              g === 'forced' ||
+              g === 'correct' ||
+              g === 'alternative' ||
+              g === 'wrong'
                 ? g
                 : null;
             if (known) {

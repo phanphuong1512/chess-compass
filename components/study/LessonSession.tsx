@@ -19,6 +19,7 @@ import { capLearnLines } from '@/lib/billing/learnCap';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { localizeComment } from '@/lib/chess/library/localize';
 import { RepertoireDAG } from '@/lib/chess/dag';
+import { classifyLineMove, type LineMoveResult } from '@/lib/chess/lineMoveFeedback';
 import {
   buildLessonSteps,
   cardNeeds,
@@ -69,6 +70,9 @@ interface FeedItem {
 type Phase = 'play' | 'opponent' | 'retry' | 'lineDone' | 'sessionDone' | 'empty';
 
 const OPP_DELAY = 550;
+/** How long a taken-back move stays on the board with its badge. */
+const TAKE_BACK_MS = 900;
+const MARK_COLOR: Record<LineMoveResult, string> = { correct: '#81B64C', alternative: '#5B8BB0', wrong: '#CA3431' };
 const AUTO_NEXT_KEY = 'cc:lesson:autoNext';
 
 const MODE_META: Record<LessonMode, { title: string; Icon: typeof GraduationCap }> = {
@@ -144,7 +148,7 @@ export default function LessonSession({
   const [wrongOnStep, setWrongOnStep] = useState(0);
   const [hinted, setHinted] = useState(false);
   const [flash, setFlash] = useState<{ fen: string; squares: [string, string] } | null>(null);
-  const [okSquares, setOkSquares] = useState<[string, string] | null>(null);
+  const [mark, setMark] = useState<{ square: string; kind: LineMoveResult } | null>(null);
   const [streak, setStreak] = useState(0);
   const [stats, setStats] = useState({ correct: 0, total: 0, linesDone: 0 });
   const [srsNote, setSrsNote] = useState<string | null>(null);
@@ -195,7 +199,7 @@ export default function LessonSession({
     setWrongOnStep(0);
     setHinted(false);
     setFlash(null);
-    setOkSquares(null);
+    setMark(null);
     setFeed([]);
     setPass('guided');
     feedId.current = 0;
@@ -225,6 +229,7 @@ export default function LessonSession({
       return;
     }
     later(() => {
+      setMark(null);
       push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t, locale) });
       setPly((p) => p + 1);
     }, replyDelay(ply === 0 ? 300 : OPP_DELAY));
@@ -306,9 +311,15 @@ export default function LessonSession({
       if (!yourTurn || !activeStep) return;
       const expected = activeStep.move;
       const uci = mv.from + mv.to + (mv.promotion ?? '');
-      const correct = mv.san === expected.san || uci === expected.uci;
+      const result = classifyLineMove({
+        played: { san: mv.san, uci },
+        expected,
+        edgeSans: (edges.get(fenToNodeId(boardFen)) ?? []).map((e) => e.san),
+      });
+      setMark({ square: mv.to, kind: result });
 
-      if (!correct) {
+      if (result !== 'correct') {
+        const alternative = result === 'alternative';
         let after = boardFen;
         try {
           const c = new Chess(boardFen);
@@ -316,7 +327,10 @@ export default function LessonSession({
           after = c.fen();
         } catch {}
         setFlash({ fen: after, squares: [mv.from, mv.to] });
-        later(() => setFlash(null), 650);
+        later(() => {
+          setFlash(null);
+          setMark(null);
+        }, TAKE_BACK_MS);
         setStreak(0);
         const tries = wrongOnStep + 1;
         setWrongOnStep(tries);
@@ -324,17 +338,16 @@ export default function LessonSession({
           if (tries === 1) {
             setStats((s) => ({ ...s, total: s.total + 1 }));
             setMissed((m) => (m.includes(activeStepIdx) ? m : [...m, activeStepIdx]));
-            grade(activeStep, { wrong: true, hinted });
+            // A move from another line is confusion between lines, not a gap: rated Hard, not Again.
+            grade(activeStep, alternative ? { wrong: false, hinted: true } : { wrong: true, hinted });
           }
         }
-        push({ kind: 'wrong', text: tries >= 2 ? t('{move} is not in your repertoire. Follow the arrow.', { move: mv.san }) : t('{move} is not the move. Try again.', { move: mv.san }) });
+        push({ kind: 'wrong', text: alternative ? t("{move} is good too, but it belongs to another line. Play this line's move.", { move: mv.san }) : tries >= 2 ? t('{move} is not in your repertoire. Follow the arrow.', { move: mv.san }) : t('{move} is not the move. Try again.', { move: mv.san }) });
         if (tries >= 2) setHinted(true);
         return;
       }
 
       // Correct.
-      setOkSquares([mv.from, mv.to]);
-      later(() => setOkSquares(null), 500);
       if (phase === 'play') {
         if (wrongOnStep === 0 && drill) {
           setStats((s) => ({ ...s, correct: s.correct + 1, total: s.total + 1 }));
@@ -377,7 +390,7 @@ export default function LessonSession({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [yourTurn, activeStep, activeStepIdx, boardFen, wrongOnStep, phase, hinted, drill, grade, retryIdx, missed, push]
+    [yourTurn, activeStep, activeStepIdx, boardFen, wrongOnStep, phase, hinted, drill, grade, retryIdx, missed, push, edges]
   );
 
   const nextLine = useCallback(() => {
@@ -461,8 +474,7 @@ export default function LessonSession({
             onMove={handleMove}
             lastMove={lastMove}
             arrows={arrows}
-            incorrectSquares={flash?.squares ?? null}
-            correctSquares={okSquares}
+            classificationBadge={mark ? { square: mark.square, classification: mark.kind, color: MARK_COLOR[mark.kind] } : null}
             resizable
           />
         </div>

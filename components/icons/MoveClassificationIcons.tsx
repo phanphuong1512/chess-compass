@@ -315,6 +315,48 @@ export function ForcedIcon({ size = 20, className = '' }: IconProps) {
   );
 }
 
+// Line training marks: same construction as the set above.
+function LineMark({ size, className, label, top, base, children }: IconProps & { label: string; top: string; base: string; children: React.ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={`shrink-0 drop-shadow-xs ${className}`} role="img" aria-label={label}>
+      <circle cx="12" cy="13.5" r="10.5" fill={base} />
+      <circle cx="12" cy="11" r="10.5" fill={top} />
+      <circle cx="12" cy="12" r="10.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" />
+      {children}
+    </svg>
+  );
+}
+
+// 12. Correct: the line's move (white check on the Best green)
+export function CorrectIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
+  return (
+    <LineMark size={size} className={className} label={t('Correct move')} top="#81B64C" base="#3E611E">
+      <path d="M7 11.5l3.3 3.3L17 8.2" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </LineMark>
+  );
+}
+
+// 13. Alternative: a known move from another line (forked path on muted blue)
+export function AlternativeIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
+  return (
+    <LineMark size={size} className={className} label={t('Move from another line')} top="#5B8BB0" base="#2C4A63">
+      <path d="M12 17.5V12M12 12L7.5 7.5M12 12l4.5-4.5M7.3 10.6V7.3h3.3M13.4 7.3h3.3v3.3" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </LineMark>
+  );
+}
+
+// 14. Wrong: not this line's move (white cross on the Blunder red)
+export function WrongIcon({ size = 20, className = '' }: IconProps) {
+  const { t } = useI18n();
+  return (
+    <LineMark size={size} className={className} label={t('Wrong move')} top="#CA3431" base="#661311">
+      <path d="M8.3 7.3l7.4 7.4M15.7 7.3l-7.4 7.4" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+    </LineMark>
+  );
+}
+
 /**
  * Universal move classification icon dispatcher.
  */
@@ -350,6 +392,12 @@ export function ClassificationIcon({
       return <MissIcon size={size} className={className} />;
     case 'blunder':
       return <BlunderIcon size={size} className={className} />;
+    case 'correct':
+      return <CorrectIcon size={size} className={className} />;
+    case 'alternative':
+      return <AlternativeIcon size={size} className={className} />;
+    case 'wrong':
+      return <WrongIcon size={size} className={className} />;
     default:
       return <GoodIcon size={size} className={className} />;
   }

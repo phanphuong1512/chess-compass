@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, GraduationCap, RotateCcw, Brain, Search, Check } from 'lucide-react';
 import MiniBoard from './MiniBoard';
 import type { ChapterNode, Progress, VariationNode } from '@/lib/chess/chapterTree';
-import { countVariations, OTHER_LINES } from '@/lib/chess/chapterTree';
+import { OTHER_LINES } from '@/lib/chess/chapterTree';
 import { lineKey } from '@/lib/chess/lesson';
 import { tk, type Translator } from '@/lib/i18n';
 
@@ -159,7 +159,7 @@ function VariationCard({
 }) {
   const { t, tp } = useI18n();
   const [open, setOpen] = useState(depth === 0);
-  const subs = countVariations(v.children);
+  const subs = v.children.length;
   const expanded = open || forceOpen;
   return (
     <li>
@@ -312,7 +312,7 @@ export default function ChapterBrowser({ chapters, color, onTrain, extras }: Pro
                   <h3 className="text-base font-bold leading-snug text-fg">{chapterTitle(ch.title, t)}</h3>
                   <p className="mt-0.5 text-xs text-fg-2 tabular-nums">
                     {t('{learned}/{total} moves', { learned: ch.progress.learned, total: ch.progress.total })} · {tp(ch.lines.length, '{n} line', '{n} lines')}
-                    {ch.variations.length > 0 && ` · ${tp(countVariations(ch.variations), '{n} variation', '{n} variations')}`}
+                    {ch.variations.length > 0 && ` · ${tp(ch.variations.length, '{n} variation', '{n} variations')}`}
                   </p>
                 </div>
                 <ProgressRing percent={ch.progress.percent} />

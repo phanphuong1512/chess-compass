@@ -664,7 +664,7 @@ function CourseDetail({
                       <p className="truncate text-sm font-semibold text-fg">
                         {ch.name === OTHER_LINES ? t(ch.name) : ch.name}
                       </p>
-                      <p className="text-xs text-fg-3 tabular-nums">{tp(ch.lines, '{n} variation', '{n} variations')}</p>
+                      <p className="text-xs text-fg-3 tabular-nums">{tp(ch.lines, '{n} line', '{n} lines')}</p>
                     </div>
                   </li>
                 );
