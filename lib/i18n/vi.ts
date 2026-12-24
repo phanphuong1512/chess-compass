@@ -3523,7 +3523,7 @@ export const vi: Record<string, string> = {
   "Repertoire lines": "Nhánh khai cuộc",
   "Lines to learn": "Nhánh được học",
   "Lines learned": "Nhánh đã học",
-  "Premium is now {n}% cheaper": "Premium giảm thêm {n}%",
+  "Premium is now {n}% cheaper": "Premium đang giảm {n}%",
   "One month now costs {price}, down from {was}. Every plan is cut by the same share.": "Gói 1 tháng giờ chỉ còn {price}, trước đây {was}. Mọi gói đều giảm cùng mức.",
   "For the first {n} members": "Dành cho {n} người đầu tiên",
   "Get the offer": "Nhận ưu đãi",
