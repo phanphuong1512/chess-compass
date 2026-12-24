@@ -29,7 +29,7 @@ const NO_ARROWS: Array<{
   badgeTone?: BoardArrowBadgeTone;
   label?: string;
 }> = [];
-const NO_CIRCLES: string[] = [];
+const NO_CIRCLES: NonNullable<ChessBoardProps['circles']> = [];
 
 export interface ClassificationBadge {
   square: string;
@@ -60,8 +60,8 @@ interface ChessBoardProps {
     badgeTone?: BoardArrowBadgeTone;
     label?: string;
   }>;
-  /** Squares circled on the board (lessons). */
-  circles?: string[];
+  /** Squares circled on the board (lessons, line plans); blue unless a colour is given. */
+  circles?: Array<string | { square: string; color: 'red' | 'blue' }>;
   showCoordinates?: boolean;
   classificationBadge?: ClassificationBadge | null;
   pieceBadges?: ClassificationBadge[] | null;
@@ -322,7 +322,7 @@ export default function ChessBoard({
         dest: a.to as Key,
         brush,
       } as DrawShape;
-    }).concat(circles.map((sq) => ({ orig: sq as Key, brush: 'blue' })));
+    }).concat(circles.map((c) => (typeof c === 'string' ? { orig: c as Key, brush: 'blue' } : { orig: c.square as Key, brush: c.color })));
   }, [arrows, circles]);
 
   const handleAfterMove = useCallback(

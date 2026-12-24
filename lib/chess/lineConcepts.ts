@@ -68,14 +68,14 @@ const STRUCTURE_CONCEPTS: Partial<Record<StructureId, StructureConceptSpec>> = {
   hedgehog: {
     note: tk('Hedgehog formation (a6-b6-d6-e6): coiled elastic shell inviting the opponent to overextend before unleashing ...b5 or ...d5 counter-breaks.'),
     withSide: {
-      attack: tk('Maintain central bind (c4+e4), restrict ...b5 and ...d5 with Qd2/Rad1/Be3, and build slowly on the kingside (f3-g4-h4 or f4-f5) without loosening your own center.'),
-      defense: tk('Never launch premature pawn advances that expose c4, e4, or b4 to a sudden counter-striking ...d5 or ...b5 breakout.'),
-      motifs: ['Restrain ...b5/...d5', 'c4 + e4 bind', 'Slow f3-g4'],
-    },
-    againstSide: {
       attack: tk('Coil rooks on c8/d8, put bishops on b7/e7, wait patiently for the opponent to over-commit, then explode with timed ...b5 or ...d5 breaks (even as a pawn sacrifice).'),
       defense: tk('Keep every pawn protected along ranks 6-7, avoid weakening dark squares around the king, and keep tension without releasing the bind unfavorably.'),
       motifs: ['...b6-Bb7', '...Qc7 / ...Rc8', '...b5! / ...d5!'],
+    },
+    againstSide: {
+      attack: tk('Maintain central bind (c4+e4), restrict ...b5 and ...d5 with Qd2/Rad1/Be3, and build slowly on the kingside (f3-g4-h4 or f4-f5) without loosening your own center.'),
+      defense: tk('Never launch premature pawn advances that expose c4, e4, or b4 to a sudden counter-striking ...d5 or ...b5 breakout.'),
+      motifs: ['Restrain ...b5/...d5', 'c4 + e4 bind', 'Slow f3-g4'],
     },
   },
   maroczy: {
@@ -159,40 +159,40 @@ const STRUCTURE_CONCEPTS: Partial<Record<StructureId, StructureConceptSpec>> = {
   'sicilian-scheveningen': {
     note: tk('Scheveningen Small Center (d6+e6): flexible central shield trading space for dynamic c-file counterplay and timed ...d5/...e5 breaks.'),
     withSide: {
-      attack: tk('Target the kingside via Be3/g4/h4 (Keres Attack) or f4-f5 / Be2-Bf3 piece pressure while clamping ...d5.'),
-      defense: tk('Guard e4 and the semi-open c-file against sudden tactical ...d5 or ...Nxe4/...d5 equalizers.'),
-      motifs: ['g4-h4 / f4-f5', 'Stop ...d5!', 'Guard c-file'],
-    },
-    againstSide: {
       attack: tk('Expand on the queenside with ...a6, ...b5, ...Bb7, place rooks on c8/d8, and strike back with ...d5 or ...e5 when pieces are coordinated.'),
       defense: tk('Keep d5/d6 protected with ...Nbd7/...Qc7/...Be7 and check kingside flank storms (...h6 when needed).'),
       motifs: ['...a6 + ...b5', '...Rc8 → c2/c4', '...d5 / ...e5'],
+    },
+    againstSide: {
+      attack: tk('Target the kingside via Be3/g4/h4 (Keres Attack) or f4-f5 / Be2-Bf3 piece pressure while clamping ...d5.'),
+      defense: tk('Guard e4 and the semi-open c-file against sudden tactical ...d5 or ...Nxe4/...d5 equalizers.'),
+      motifs: ['g4-h4 / f4-f5', 'Stop ...d5!', 'Guard c-file'],
     },
   },
   'sicilian-najdorf': {
     note: tk('Sicilian e5 Complex (d6+e5): concedes a backward d6 pawn and d5 hole in exchange for central control of d4 and active f4/c5 counterplay.'),
     withSide: {
-      attack: tk('Seize and occupy the weak d5 outpost with a knight (Nd5 / Bg5xf6), combine with f3/c4 bind or f4 kingside aggression, and pressure backward d6.'),
-      defense: tk('Prevent ...d5 at all costs; guard e4 and queenside squares from ...b5 and ...Qb6.'),
-      motifs: ['Occupy d5 hole', 'Bg5xf6 → Nd5', 'Hit backward d6'],
-    },
-    againstSide: {
       attack: tk('Contest d5 with ...Be6/...Ne7/...Nxd5 or launch ...f5 kingside play and ...b5 queenside expansion to distract White from d6.'),
       defense: tk('Cover d6 with ...Be7/...Qb6 and time the freeing ...d5 pawn break to wipe out all dark-square weaknesses at once.'),
       motifs: ['...Be6 control d5', 'Protect d6', 'Freeing ...d5!'],
+    },
+    againstSide: {
+      attack: tk('Seize and occupy the weak d5 outpost with a knight (Nd5 / Bg5xf6), combine with f3/c4 bind or f4 kingside aggression, and pressure backward d6.'),
+      defense: tk('Prevent ...d5 at all costs; guard e4 and queenside squares from ...b5 and ...Qb6.'),
+      motifs: ['Occupy d5 hole', 'Bg5xf6 → Nd5', 'Hit backward d6'],
     },
   },
   'sicilian-dragon': {
     note: tk('Sicilian Dragon (fianchetto g7 vs Yugoslav castling): sharpest mutual race down opposite flanks.'),
     withSide: {
-      attack: tk('Castle long (0-0-0) and storm with Be3, f3, Qd2, Bh6 (to trade the Dragon bishop), and h4-h5 ripping open the h-file.'),
-      defense: tk('Prevent the ...Rxc3 exchange sacrifice on c3 (Kb1, a3) and shield the b2/a2 pawns from the h8-a1 diagonal.'),
-      motifs: ['0-0-0 + h4-h5', 'Bh6 trade Bg7', 'Kb1 guard c3'],
-    },
-    againstSide: {
       attack: tk('Unleash the g7 bishop down h8-a1, push ...b5-...b4 / ...Qa5, and look for the classic ...Rxc3 exchange sacrifice to smash White’s king shelter.'),
       defense: tk('Use ...h5 to slow h4-h5 (if timed right) and generate direct threats against c3/a2 before White’s h-file attack lands.'),
       motifs: ['...Rc8 + ...Rxc3!', 'Bg7 → a1 diag', '...b5-...b4'],
+    },
+    againstSide: {
+      attack: tk('Castle long (0-0-0) and storm with Be3, f3, Qd2, Bh6 (to trade the Dragon bishop), and h4-h5 ripping open the h-file.'),
+      defense: tk('Prevent the ...Rxc3 exchange sacrifice on c3 (Kb1, a3) and shield the b2/a2 pawns from the h8-a1 diagonal.'),
+      motifs: ['0-0-0 + h4-h5', 'Bh6 trade Bg7', 'Kb1 guard c3'],
     },
   },
   'closed-e4e5': {

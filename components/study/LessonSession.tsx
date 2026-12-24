@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js';
 import { Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, GraduationCap, Brain } from 'lucide-react';
 import ChessBoard from './ChessBoard';
+import LinePlanCard, { PLAN_ARROW } from './LinePlanCard';
 import { tk, type Locale, type Translator } from '@/lib/i18n';
 import { notifySessionComplete } from '@/lib/feedback/prompt';
 import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
@@ -19,6 +20,9 @@ import { capLearnLines } from '@/lib/billing/learnCap';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { localizeComment } from '@/lib/chess/library/localize';
 import { RepertoireDAG } from '@/lib/chess/dag';
+import { analyzeLineConcepts } from '@/lib/chess/lineConcepts';
+import { buildLinePlan } from '@/lib/chess/linePlan';
+import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import { classifyLineMove, type LineMoveResult } from '@/lib/chess/lineMoveFeedback';
 import {
   buildLessonSteps,
@@ -72,6 +76,8 @@ type Phase = 'play' | 'opponent' | 'retry' | 'lineDone' | 'sessionDone' | 'empty
 const OPP_DELAY = 550;
 /** How long a taken-back move stays on the board with its badge. */
 const TAKE_BACK_MS = 900;
+/** Auto-next leaves this long to look at the plan of a finished line. */
+const PLAN_MS = 6000;
 const MARK_COLOR: Record<LineMoveResult, string> = { correct: '#81B64C', alternative: '#5B8BB0', wrong: '#CA3431' };
 const AUTO_NEXT_KEY = 'cc:lesson:autoNext';
 
@@ -160,7 +166,8 @@ export default function LessonSession({
   const drill = mode !== 'learn' || pass === 'recall';
   const graded = useRef(new Set<string>());
   const feedId = useRef(0);
-  const feedEnd = useRef<HTMLDivElement>(null);
+  const feedBox = useRef<HTMLDivElement>(null);
+  const planCard = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -176,8 +183,12 @@ export default function LessonSession({
   }, []);
 
   useEffect(() => {
-    feedEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [feed.length]);
+    const box = feedBox.current;
+    if (!box) return;
+    // The plan is taller than the feed: show its start, not its end. Only the feed scrolls, never the page.
+    const card = phase === 'lineDone' ? planCard.current : null;
+    box.scrollTo({ top: card ? card.offsetTop : box.scrollHeight, behavior: 'smooth' });
+  }, [feed.length, phase]);
 
   const side = (white: boolean) => (white ? t('White') : t('Black'));
   const title = chapterTitle || repertoireName || 'this repertoire';
@@ -189,6 +200,29 @@ export default function LessonSession({
     if (name && moves) return `${name} : ${moves}`;
     return name || moves || null;
   }, [line]);
+
+  // The plan shown once the line is finished. The engine looks at the last position while the line is
+  // played; until it answers (or without it) the structural ideas show.
+  const endFen = steps[steps.length - 1]?.move.toFen;
+  const [engineLine, setEngineLine] = useState<{ fen: string; pv: string[] } | null>(null);
+  useEffect(() => {
+    if (!endFen) return;
+    let live = true;
+    evaluateFenWithStockfish(endFen)
+      .then((e) => live && setEngineLine({ fen: endFen, pv: e.topLines?.[0]?.pvUci ?? [] }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [endFen]);
+  const plan = useMemo(
+    () => (endFen ? buildLinePlan(endFen, color, engineLine?.fen === endFen ? engineLine.pv : []) : null),
+    [endFen, color, engineLine]
+  );
+  const concepts = useMemo(
+    () => (endFen && line ? analyzeLineConcepts(endFen, lookupOpeningByMoveHistory(line.moves.map((m) => m.san))) : null),
+    [endFen, line]
+  );
 
   // Start each line: intro, then let the opponent move or prompt the learner.
   useEffect(() => {
@@ -266,11 +300,8 @@ export default function LessonSession({
     setStats((s) => ({ ...s, linesDone: s.linesDone + 1 }));
     const last = lineIdx + 1 >= lines.length;
     push({ kind: 'done', label: t('Line complete'), text: last ? t('That was the last line of this session.') : autoNext ? t('Next line in a moment…') : undefined });
-    if (last) later(() => {
-      setPhase('sessionDone');
-      notifySessionComplete();
-    }, 1400);
-    else if (autoNext) later(() => setLineIdx((i) => i + 1), 1300);
+    // The last line waits for Finish, so its plan is not swept away by the summary.
+    if (!last && autoNext) later(() => setLineIdx((i) => (i === lineIdx ? i + 1 : i)), PLAN_MS);
   }
 
   const activeStepIdx = phase === 'retry' ? missed[retryIdx] : ply;
@@ -283,9 +314,20 @@ export default function LessonSession({
       ? { from: prevMove.uci.slice(0, 2), to: prevMove.uci.slice(2, 4) }
       : null;
 
+  const planCircles = useMemo(
+    () =>
+      phase === 'lineDone' && plan
+        ? [...plan.keySquares.map((square) => ({ square, color: 'blue' as const })), ...plan.weakPawns.map((square) => ({ square, color: 'red' as const }))]
+        : undefined,
+    [phase, plan]
+  );
+
   const yourTurn = (phase === 'play' || phase === 'retry') && !!activeStep?.ours && !flash;
   const showArrow = yourTurn && (!drill && phase === 'play' ? true : hinted);
-  const arrows = showArrow && activeStep ? [{ from: activeStep.move.uci.slice(0, 2), to: activeStep.move.uci.slice(2, 4), color: 'yellow' }] : [];
+  const shownPlan = phase === 'lineDone' ? plan : null;
+  const arrows = shownPlan
+    ? shownPlan.arrows.map((a) => ({ from: a.from, to: a.to, color: PLAN_ARROW[a.kind] }))
+    : showArrow && activeStep ? [{ from: activeStep.move.uci.slice(0, 2), to: activeStep.move.uci.slice(2, 4), color: 'yellow' }] : [];
 
   const grade = useCallback(
     (step: LessonStep, result: { wrong: boolean; hinted: boolean }) => {
@@ -395,7 +437,10 @@ export default function LessonSession({
 
   const nextLine = useCallback(() => {
     if (lineIdx + 1 < lines.length) setLineIdx((i) => i + 1);
-    else setPhase('sessionDone');
+    else {
+      setPhase('sessionDone');
+      notifySessionComplete();
+    }
   }, [lineIdx, lines.length]);
 
   const showHint = useCallback(() => {
@@ -474,6 +519,7 @@ export default function LessonSession({
             onMove={handleMove}
             lastMove={lastMove}
             arrows={arrows}
+            circles={planCircles}
             classificationBadge={mark ? { square: mark.square, classification: mark.kind, color: MARK_COLOR[mark.kind] } : null}
             resizable
           />
@@ -516,7 +562,7 @@ export default function LessonSession({
             </div>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
+          <div ref={feedBox} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
             <div className="flex gap-3">
               <span className="sticky top-0 flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
                 <CoachDarkIcon className="h-10 w-10" />
@@ -545,7 +591,11 @@ export default function LessonSession({
                 })}
               </ol>
             </div>
-            <div ref={feedEnd} />
+            {shownPlan && concepts && (
+              <div ref={planCard}>
+                <LinePlanCard plan={shownPlan} ours={t(concepts[color].attack)} theirs={t(concepts[color === 'white' ? 'black' : 'white'].attack)} />
+              </div>
+            )}
           </div>
 
           <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
@@ -574,12 +624,12 @@ export default function LessonSession({
               type="button"
               onClick={nextLine}
               disabled={phase !== 'lineDone'}
-              aria-label={t('Next line')}
+              aria-label={lineIdx + 1 >= lines.length ? t('Finish') : t('Next line')}
               className={`inline-flex h-9 items-center gap-1.5 px-3.5 text-xs disabled:opacity-40 ${
                 phase === 'lineDone' ? 'btn-primary' : 'btn-tactile'
               }`}
             >
-              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> {t('Next')}
+              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> {lineIdx + 1 >= lines.length ? t('Finish') : t('Next')}
             </button>
           </footer>
           {(srsNote || onOpenSrsSettings) && mode !== 'overstudy' && (

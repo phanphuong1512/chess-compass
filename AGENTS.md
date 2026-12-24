@@ -83,8 +83,9 @@ Rules:
 ## 5. Working together (two people, two agents)
 
 - **Branches**: one branch per change, named `<owner>/<change-id>`
-  (e.g. `phuong/add-opening-explorer-cache`). Exception: the repo owner has asked agents in
-  their own sessions to commit and push straight to `main` once `npm run check` passes.
+  (e.g. `phuong/add-opening-explorer-cache`). Exception: in the owner's own sessions agents work
+  only on `main` (owner, 2026-12-24): commit and push there once `npm run check` passes, and leave
+  no session branch behind on GitHub.
   Rebase on `main` before opening a PR.
 - **Ownership**: an active change belongs to whoever created its branch. Announce it
   by pushing the proposal early (draft PR) so the other side sees it in `openspec list`.
@@ -173,7 +174,7 @@ The repo owner wants agents in their own sessions to work **fully on autopilot**
 for permission or confirmation, do not wait for an "accept". Decide, do it, then report what was done.
 This standing order covers, in owner sessions:
 
-- Committing, pushing the session branch, and fast-forwarding `main` once `npm run check` passes.
+- Committing on `main` and pushing it once `npm run check` passes; no session branches.
 - Applying D1 migrations to production (additive ones directly; for a destructive one, export the
   affected tables first), before the code that needs them reaches `main`.
 - Deploying, which is just pushing to `main`: Cloudflare Workers Builds builds and deploys every push in

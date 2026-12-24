@@ -70,3 +70,11 @@ describe('lineConcepts', () => {
     assert.equal(startRes.white.motifs.length, 0);
   });
 });
+
+describe('structure plans go to the right side', () => {
+  it('Najdorf ...e5: White plays for d5, Black contests it', () => {
+    const c = analyzeLineConcepts('rn1qk2r/1p2bppp/p2pbn2/4p3/4P3/1NN1BP2/PPP3PP/R2QKB1R w KQkq - 1 9', { eco: 'B90', name: 'Sicilian Defense: Najdorf Variation' });
+    assert.match(c.white.attack, /^Seize and occupy the weak d5 outpost/);
+    assert.match(c.black.attack, /^Contest d5/);
+  });
+});
