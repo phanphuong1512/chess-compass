@@ -37,10 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: [
         // The version makes browsers drop the old favicon they keep.
-        { url: '/favicon.ico?v=3', sizes: '16x16 32x32 48x48' },
-        { url: '/icon.svg?v=3', type: 'image/svg+xml', sizes: 'any' },
+        { url: '/favicon.ico?v=4', sizes: '16x16 32x32 48x48' },
+        { url: '/icon.svg?v=4', type: 'image/svg+xml', sizes: 'any' },
       ],
-      apple: { url: '/apple-icon.png?v=3', sizes: '180x180' },
+      apple: { url: '/apple-icon.png?v=4', sizes: '180x180' },
     },
     manifest: '/manifest.webmanifest',
   };
