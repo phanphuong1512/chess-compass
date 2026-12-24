@@ -223,15 +223,15 @@ function buildTreeFromEdges(
 const TAB_TITLES: Record<StudyNavTab, string> = {
   dashboard: tk('Dashboard'),
   repertoire: tk('My Repertoire'),
-  games: tk('Games'),
-  scout: tk('Scout'),
+  games: tk('Your games'),
+  scout: tk('Scout a player'),
   'blunder-review': tk('Mistake review'),
   statistics: tk('Statistics'),
-  explorer: tk('Opening Explorer'),
-  puzzles: tk('Tactical Puzzles'),
+  explorer: tk('Opening explorer'),
+  puzzles: tk('Puzzles'),
   middlegame: tk('Middlegame Tactics'),
   endgames: tk('Endgames'),
-  library: tk('Opening Library'),
+  library: tk('Opening library'),
   leaderboard: tk('Leaderboard'),
   achievements: tk('Achievements'),
   profile: tk('My profile'),
@@ -1930,6 +1930,8 @@ export default function StudyWorkspace() {
     );
   }
 
+  const showBottomNav = !isTraining && !(authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board');
+
   return (
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* The round feedback button would cover controls in a lesson and in the board and graph editors. */}
@@ -1984,7 +1986,7 @@ export default function StudyWorkspace() {
         {/* Top bar: only a toolbar inside a repertoire or a drill. Elsewhere it would just repeat the page
             title, so it is gone on desktop and keeps only the menu button on phones. */}
         <header
-          className={`shrink-0 h-14 border-b border-line bg-canvas px-3 sm:px-5 items-center justify-between gap-3 z-20 ${
+          className={`shrink-0 h-14 border-b border-line bg-canvas ${showBottomNav ? 'px-6' : 'px-4 sm:px-6'} items-center justify-between gap-3 z-20 ${
             isTraining || (authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire') ? 'flex' : 'flex md:hidden'
           }`}
         >
@@ -1993,7 +1995,7 @@ export default function StudyWorkspace() {
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-fg hover:bg-fg/5 transition-colors"
+              className={`${showBottomNav ? 'hidden' : 'flex md:hidden'} h-9 w-9 items-center justify-center rounded-lg text-fg hover:bg-fg/5 transition-colors`}
               aria-label={t('Open navigation')}
             >
               <Menu className="h-4 w-4" />
@@ -2025,9 +2027,8 @@ export default function StudyWorkspace() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-semibold text-fg">
-                  {t(TAB_TITLES[studyNavTab])}
-                </h1>
+                {/* The page's own h1 carries the same title for screen readers. */}
+                <p className="font-narrow text-lg font-bold text-fg">{t(TAB_TITLES[studyNavTab])}</p>
               </div>
             )}
           </div>
@@ -2050,7 +2051,7 @@ export default function StudyWorkspace() {
                     type="button"
                     onClick={() => setViewMode('list')}
                     className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
-                      viewMode === 'list' ? 'bg-ink text-on-ink font-bold' : ''
+                      viewMode === 'list' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Chapters Overview')}
                   >
@@ -2061,7 +2062,7 @@ export default function StudyWorkspace() {
                     type="button"
                     onClick={() => setViewMode('graph')}
                     className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
-                      viewMode === 'graph' ? 'bg-ink text-on-ink font-bold' : ''
+                      viewMode === 'graph' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Interactive Diagram Graph View')}
                   >
@@ -2072,7 +2073,7 @@ export default function StudyWorkspace() {
                     type="button"
                     onClick={() => setViewMode('board')}
                     className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
-                      viewMode === 'board' ? 'bg-ink text-on-ink font-bold' : ''
+                      viewMode === 'board' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Interactive Board & Moves')}
                   >
@@ -2815,8 +2816,13 @@ export default function StudyWorkspace() {
         </div>
       </div>
 
-      {!isTraining && !(authUser && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board') && (
-        <MobileBottomNav activeTab={studyNavTab} onSelectTab={navigateToTab} />
+      {showBottomNav && (
+        <MobileBottomNav
+          activeTab={studyNavTab}
+          onSelectTab={navigateToTab}
+          menuOpen={mobileSidebarOpen}
+          onOpenMenu={() => setMobileSidebarOpen(true)}
+        />
       )}
 
       <ActionToast toast={actionToast} onClose={closeActionToast} />

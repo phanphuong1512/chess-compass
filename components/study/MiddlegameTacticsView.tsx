@@ -1,5 +1,7 @@
 'use client';
 
+import NextUpButton from '@/components/study/NextUpButton';
+import PageHeader from '@/components/study/PageHeader';
 import { replyDelay } from '@/lib/board/prefs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Eye, Infinity as InfinityIcon, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
@@ -99,6 +101,9 @@ function TacticsOverview({
 }) {
   const { t } = useI18n();
   const summary = overallProgress(TACTIC_TOPICS, progress);
+  // A topic already begun comes before the next new one.
+  const open = TACTIC_TOPICS.filter((topic) => !topicProgress(topic, progress).done);
+  const next = open.find((topic) => topicProgress(topic, progress).solved > 0) ?? open[0];
   const pct =
     summary.exercisesTotal > 0
       ? Math.round((summary.exercisesSolved / summary.exercisesTotal) * 100)
@@ -107,29 +112,15 @@ function TacticsOverview({
   return (
     <div className="w-full bg-canvas">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Middlegame Tactics')}</h1>
-            <p className="mt-1 max-w-2xl text-xs text-fg-2">
-              {t('Master the 18 essential tactical motifs with interactive lessons and infinite themed drills.')}
-            </p>
-          </div>
-          <dl className="grid grid-cols-3 gap-4 text-right">
-            {[
-              [t('Topics'), summary.topicsTotal],
-              [t('Exercises solved'), summary.exercisesSolved],
-              [t('Completed'), summary.topicsDone],
-            ].map(([k, v]) => (
-              <div key={k as string}>
-                <dt className="text-2xs text-fg-3">{k}</dt>
-                <dd className="text-sm font-bold tabular-nums text-fg">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        <PageHeader title={t('Middlegame Tactics')} note={t('Master the 18 essential tactical motifs with interactive lessons and infinite themed drills.')}>
+          {next && <NextUpButton started={summary.exercisesSolved > 0} title={t(next.title)} onClick={() => onOpenTopic(next.id)} />}
+        </PageHeader>
 
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunken" role="img" aria-label={t('{done} / {total} exercises', { done: summary.exercisesSolved, total: summary.exercisesTotal })}>
-          <div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${pct}%` }} />
+        <div className="flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">{t('{done} / {total} exercises', { done: summary.exercisesSolved, total: summary.exercisesTotal })}</p>
         </div>
 
         {TACTIC_SECTIONS.map((section, sectionIndex) => {
@@ -160,7 +151,7 @@ function TacticsOverview({
                       <button
                         type="button"
                         onClick={() => onOpenTopic(topic.id)}
-                        className="group flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
+                        className="group flex h-full w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
                       >
                         {first && (
                           <div className="shrink-0 overflow-hidden rounded-md">

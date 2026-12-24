@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -110,17 +111,18 @@ export function AchievementMedal({ achievement, size = 'md' }: { achievement: Ac
   );
 }
 
-/** Milestone cards with progress; shared by the Achievements and Profile pages. */
+/** Milestone cards with progress, earned first, then the closest; shared by the Achievements and Profile pages. */
 export function AchievementGrid({ achievements }: { achievements: Achievement[] }) {
   const { t, tag, num } = useI18n();
   const ruleParams = useRuleParams();
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric' }), [tag]);
+  const ordered = [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || b.current / b.target - a.current / a.target);
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {achievements.map((a) => {
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {ordered.map((a) => {
         const pct = Math.min(100, Math.round((a.current / a.target) * 100));
         return (
-          <li key={a.id} className={`flex min-h-[9.5rem] flex-col rounded-2xl border bg-surface p-5 ${a.unlocked ? 'border-warn/40' : 'border-line'}`}>
+          <li key={a.id} className={`flex h-full flex-col rounded-2xl border bg-surface p-4 ${a.unlocked ? 'border-warn/40' : 'border-line'}`}>
             <div className="flex items-start gap-4">
               <AchievementMedal achievement={a} />
               <div className="min-w-0">
@@ -167,18 +169,9 @@ export default function AchievementsView() {
   return (
     <div className="w-full bg-canvas">
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Achievements')}</h1>
-            <p className="mt-1 text-xs text-fg-2">{t('Milestones read from your repertoires, drill reviews, games and deviations on this device.')}</p>
-          </div>
-          <div className="text-right">
-            <span className="block text-2xs text-fg-3">{t('Unlocked')}</span>
-            <span className="text-lg font-bold tabular-nums text-fg">
-              {unlocked} / {achievements.length}
-            </span>
-          </div>
-        </div>
+        <PageHeader title={t('Achievements')} note={t('Milestones read from your repertoires, drill reviews, games and deviations on this device.')}>
+          <p className="text-sm font-semibold tabular-nums text-fg">{t('{n} of {total} unlocked', { n: unlocked, total: achievements.length })}</p>
+        </PageHeader>
 
         <AchievementGrid achievements={achievements} />
       </div>

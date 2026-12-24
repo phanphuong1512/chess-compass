@@ -416,8 +416,8 @@ export default function GamesDashboard({
         <div className="flex items-center gap-3.5">
 
           <div>
-            <h2 className="font-narrow text-2xl font-bold text-fg">{t('Your games')}</h2>
-            <p className="text-xs text-fg-2 mt-0.5">
+            <h1 className="font-narrow text-3xl font-bold tracking-tight text-fg max-md:sr-only">{t('Your games')}</h1>
+            <p className="text-sm text-fg-2 md:mt-1">
               {analyzedGames.length === 0
                 ? t('No games synced yet')
                 : lastSyncTime > 0
@@ -951,10 +951,10 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
-                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-2 text-[13px] font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
+                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 btn-tactile px-3 py-2 text-[13px] cursor-pointer"
                         title={t('Review ready to view instantly')}
                       >
-                        <BarChart3 className="h-3.5 w-3.5 fill-canvas" />
+                        <BarChart3 className="h-3.5 w-3.5" />
                         <span>{t('View Review')}</span>
                       </button>
                     ) : game.repertoireMatch?.status === 'mistake' || game.repertoireMatch?.status === 'deviated' ? (
@@ -978,7 +978,7 @@ export default function GamesDashboard({
                           setActivePreviewGame(game);
                           setPreviewPly(0);
                         }}
-                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 rounded-xl bg-ink hover:bg-ink px-3 py-2 text-[13px] font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
+                        className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 btn-tactile px-3 py-2 text-[13px] cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>{t('Review Game')}</span>
@@ -1111,13 +1111,13 @@ export default function GamesDashboard({
                       }}
                       className={`flex min-h-[2.375rem] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                         isReviewed || !(m?.status === 'mistake' || m?.status === 'deviated')
-                          ? 'bg-ink text-on-ink'
+                          ? 'btn-tactile'
                           : 'border border-fg/10 bg-fg/5 text-fg'
                       }`}
                     >
                       {isReviewed ? (
                         <>
-                          <BarChart3 className="h-3.5 w-3.5 fill-canvas" />
+                          <BarChart3 className="h-3.5 w-3.5" />
                           <span>{t('View Review')}</span>
                         </>
                       ) : m?.status === 'mistake' || m?.status === 'deviated' ? (

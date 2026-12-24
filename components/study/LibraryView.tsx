@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { tk } from '@/lib/i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -209,13 +210,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-narrow text-3xl font-bold text-fg">{t('Opening library')}</h1>
-          <p className="mt-1 max-w-xl text-sm text-fg-2">
-            {t('Master-level repertoires built from the Lichess Masters database. Open a course to see its chapters, then copy it into your repertoire and train it like your own.')}
-          </p>
-        </div>
+      <PageHeader title={t('Opening library')} note={t('Repertoires built from master games. Open one, copy it, and train it as your own.')}>
         <div className="relative shrink-0 sm:w-72">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
           <input
@@ -229,7 +224,7 @@ function CourseBrowser({ onOpen, imported }: { onOpen: (id: string) => void; imp
             className="h-10 w-full rounded-full border border-line bg-surface/80 pl-10 pr-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none"
           />
         </div>
-      </div>
+      </PageHeader>
 
       {/* One row: side (used most, so always visible), then quiet level and group menus. */}
       <div className="space-y-2">
@@ -451,7 +446,7 @@ function CourseTile({ course, imported, onOpen }: { course: LibraryCourse; impor
               role="img"
             />
           )}
-          <p className="pr-6 text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">{t(GROUP_LABEL[group])}</p>
+          <p className="pr-6 text-2xs font-semibold text-white/85">{t(GROUP_LABEL[group])}</p>
           <h3
             className="mt-1 h-[2.5em] overflow-hidden pr-2 font-narrow text-[17px] font-bold leading-tight"
             title={courseTitle(course, locale)}

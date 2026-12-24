@@ -291,7 +291,7 @@ export default function AccountListInput({
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   const tileClass = (selected: boolean) =>
-    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[calc(5.5rem+clamp(0px,(100vh_-_740px)/6,2.5rem))] ${
+    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-0.5 sm:px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[calc(5.5rem+clamp(0px,(100vh_-_740px)/6,2.5rem))] ${
       selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
     }`;
   const tileName = (name: string, more: number) => (
@@ -351,7 +351,7 @@ export default function AccountListInput({
             >
               <StatusMark status={status} className="absolute right-2 top-2" />
               <PlatformLogo platform={tile} size={22} />
-              <span className="max-w-full truncate text-xs font-semibold text-fg sm:text-sm">{platformLabel(tile)}</span>
+              <span className="max-w-full truncate text-2xs font-semibold text-fg min-[400px]:text-xs sm:text-sm">{platformLabel(tile)}</span>
               {names.length > 0 ? tileName(names[0].username, names.length - 1) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
             </button>
           );

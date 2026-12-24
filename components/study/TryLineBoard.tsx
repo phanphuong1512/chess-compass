@@ -116,7 +116,7 @@ export default function TryLineBoard({ onContinue }: { onContinue: () => void })
               <RotateCcw size={16} aria-hidden="true" />
             </button>
             {done && (
-              <button type="button" onClick={onContinue} className="btn-primary inline-flex items-center whitespace-nowrap gap-1.5 px-4 text-sm">
+              <button type="button" onClick={onContinue} className="btn-primary inline-flex items-center whitespace-nowrap gap-1.5 px-3 text-sm sm:px-4">
                 {t('Learn this opening')}
                 <ArrowRight size={15} aria-hidden="true" />
               </button>

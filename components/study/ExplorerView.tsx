@@ -353,20 +353,22 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="mb-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-3">
-          <h2 className="font-narrow text-xl font-bold text-fg">{t('Opening explorer')}</h2>
-          <p className="hidden truncate text-xs text-fg-3 md:block">{t('Your repertoire, your review history and the database for any position.')}</p>
+          <h1 className="shrink-0 font-narrow text-3xl font-bold tracking-tight text-fg max-md:sr-only">{t('Opening explorer')}</h1>
+          <p className="hidden min-w-0 text-sm text-fg-2 lg:line-clamp-1">{t('Your repertoire, your review history and the database for any position.')}</p>
         </div>
-        <Segmented
-          label={t('Repertoire colour')}
-          value={side}
-          onChange={setSide}
-          options={[
-            { id: 'white', label: t('My White') },
-            { id: 'black', label: t('My Black') },
-          ]}
-        />
+        <div className="shrink-0 whitespace-nowrap max-md:mx-auto">
+          <Segmented
+            label={t('Repertoire colour')}
+            value={side}
+            onChange={setSide}
+            options={[
+              { id: 'white', label: t('My White') },
+              { id: 'black', label: t('My Black') },
+            ]}
+          />
+        </div>
       </header>
 
       {/* The board column is sized from the viewport height, so the board, its controls
@@ -595,7 +597,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                           )}
                         </div>
                       </td>
-                      <td className="w-24 py-1 text-right align-middle text-2xs leading-tight tabular-nums">
+                      <td className="w-28 whitespace-nowrap py-1 text-right align-middle text-2xs leading-tight tabular-nums">
                         <span className="block text-fg">{r.yourLines ? tp(r.yourLines, '{n} line', '{n} lines') : <span className="text-fg-3">{t('not in your lines')}</span>}</span>
                         <span className="block text-fg-3">
                           {r.share !== null ? `${r.share}%, ${compact.format(r.games)}` : db.loading ? '…' : t('no games')}

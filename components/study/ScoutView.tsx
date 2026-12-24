@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { claimUsage } from '@/lib/billing/premiumEvents';
 import React, { useEffect, useRef, useState } from 'react';
@@ -246,8 +247,7 @@ export default function ScoutView({ repertoires, sample, onSampleLoaded, onAddLi
         <div className="mx-auto max-w-3xl space-y-4 pt-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-narrow text-2xl font-bold text-fg">{t('Scout a player')}</h1>
-              <p className="text-sm text-fg-2">{t('Opponent or yourself: add every account of the player and their games are analysed together.')}</p>
+              <PageHeader title={t('Scout a player')} note={t('Opponent or yourself: add every account of the player and their games are analysed together.')} />
             </div>
             {saved.length > 0 && (
               <RecentSearches

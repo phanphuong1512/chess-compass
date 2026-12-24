@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Download, GraduationCap, GripVertical, Layers, MoreVertical, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Download, GripVertical, Layers, MoreVertical, Trash2, Upload } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import MiniBoard from './MiniBoard';
 import { usePopover } from './usePopover';
@@ -103,7 +103,6 @@ export default function RepertoireCard({
   const menu = usePopover();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const toLearn = Math.max(0, stats.totalLines - stats.learnedCount);
 
   useEffect(() => {
     if (!confirmDelete) return;
@@ -133,7 +132,7 @@ export default function RepertoireCard({
               type="button"
               onClick={onOpen}
               title={rep.name}
-              className="block w-full truncate text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none group-focus-within:underline"
+              className="line-clamp-2 w-full text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none group-focus-within:underline"
             >
               {rep.name}
             </button>
@@ -152,21 +151,10 @@ export default function RepertoireCard({
 
         <LevelProgressBar percent={stats.progressPercent} levels={stats.levels} totalLines={stats.totalLines} />
 
-        {(toLearn > 0 || stats.dueCount > 0) && (
-          // One row whatever the counts: compact chips, and the to-learn chip gives way first.
-          <div className="flex min-w-0 flex-nowrap items-center gap-1">
-            {toLearn > 0 && (
-              <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-canvas px-1.5 py-0.5 text-xs font-semibold text-fg tabular-nums">
-                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
-                <span className="truncate">{t('{n} to learn', { n: num(toLearn) })}</span>
-              </span>
-            )}
-            {stats.dueCount > 0 && (
-              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-ink/10 px-1.5 py-0.5 text-xs font-semibold text-ink tabular-nums">
-                {t('{n} due', { n: stats.dueCount })}
-              </span>
-            )}
-          </div>
+        {stats.dueCount > 0 && (
+          <span className="self-start whitespace-nowrap rounded-md bg-ink/10 px-1.5 py-0.5 text-xs font-semibold text-ink tabular-nums">
+            {t('{n} due', { n: stats.dueCount })}
+          </span>
         )}
       </div>
 

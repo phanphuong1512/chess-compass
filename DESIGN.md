@@ -9,7 +9,7 @@ colors:
   sunken: "#eae8e3"
   fg: "#262421"
   fg-2: "#57544f"
-  fg-3: "#7c7872"
+  fg-3: "#6a665f"
   line: "#dedbd4"
   line-strong: "#c5c1b8"
   ink: "#538324"
@@ -115,7 +115,12 @@ attribute.
 
 - Sidebar rail 232px on desktop, a drawer under 768px. Nav groups follow the training
   loop: Prepare, Train, Review, Community.
-- Views open with a plain `h2` title and one sentence that says what the view is for.
+- Every page opens with `PageHeader`: the title, one sentence on what the page is for, its actions. On phones the
+  top bar shows that same title, so the header keeps it for screen readers only. Menu, top bar and page use one name.
+- One green button per screen part, for the main action. A chosen tab, filter or segment is neutral
+  (`seg-tab-active` or `bg-raised`), and a button repeated on every row is `btn-tactile`.
+- A lesson list names the next lesson in a `NextUpButton`.
+- Phone bottom bar: four main sections and Menu, which is marked when the open page is one it holds.
   No icon tiles beside headings.
 - Content max width 1280px, panels on a 4px grid, 16 to 24px gutters.
 

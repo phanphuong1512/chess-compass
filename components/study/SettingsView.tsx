@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import React from 'react';
 import Link from '@/components/ui/IntentLink';
 import { ArrowRight, Check, Crown, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -746,8 +747,8 @@ export default function SettingsView() {
   return (
     <div className="w-full">
       <div className="w-full lg:w-[70%]">
-        <h1 className="font-narrow text-3xl font-bold text-fg">{t('Settings')}</h1>
-        <div role="tablist" aria-label={t('Settings')} className="mt-6 flex overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
+        <PageHeader title={t('Settings')} />
+        <div role="tablist" aria-label={t('Settings')} className="flex overflow-x-auto overflow-y-hidden border-b md:mt-6 border-line [scrollbar-width:none]">
           {TABS.map((x) => (
             <button
               key={x.id}

@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { errorText, tk } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -471,10 +472,7 @@ export default function MistakeReviewView() {
     <div className="mx-auto w-full max-w-6xl space-y-4 text-fg">
       {!sample && (
         <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
-          <header className="space-y-1">
-            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Mistake review')}</h1>
-            <p className="text-sm text-fg-2">{t('Replay the positions where your accounts lost the most and find the move you missed.')}</p>
-          </header>
+          <PageHeader title={t('Mistake review')} note={t('Replay the positions where your accounts lost the most and find the move you missed.')} />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -503,7 +501,8 @@ export default function MistakeReviewView() {
 
       {sample && (
         <>
-          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-2.5 lg:flex-row lg:items-center">
+          <PageHeader title={t('Mistake review')} note={t('Replay the positions where your accounts lost the most and find the move you missed.')} />
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-surface p-2.5 lg:flex lg:items-center">
             <button
               type="button"
               disabled={loading}
@@ -511,12 +510,12 @@ export default function MistakeReviewView() {
                 setSample(null);
                 setError(null);
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
+              className="inline-flex items-center max-lg:col-span-2 justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-sunken disabled:opacity-60"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Change accounts or filters')}
             </button>
-            <p className="min-w-0 flex-1 truncate px-1 text-xs text-fg-3">{describeFilters(filters, t, tag)}</p>
+            <p className="order-last min-w-0 flex-1 px-1 text-xs text-fg-2 max-lg:col-span-2 lg:order-none lg:truncate">{describeFilters(filters, t, tag)}</p>
             <AccountsPopover
               poolKey="mistakes"
               accounts={sampleAccounts(sample)}
@@ -558,7 +557,8 @@ export default function MistakeReviewView() {
                 {summary.worstPhase ? t('. Most come in the {phase}.', { phase: t(PHASE_LABELS[summary.worstPhase]) }) : ''}
               </p>
             </div>
-            {unanalysed.length > 0 && (
+            {/* While the first scan runs, the panel below shows its progress. */}
+            {unanalysed.length > 0 && !(scan && mistakes.length === 0) && (
               <button
                 type="button"
                 onClick={runScan}
@@ -598,7 +598,7 @@ export default function MistakeReviewView() {
                       setPhase('asking');
                     }}
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
-                      classFilter === c ? 'bg-ink text-on-ink' : 'bg-sunken text-fg-2 hover:text-fg'
+                      classFilter === c ? 'bg-raised text-fg' : 'bg-sunken text-fg-2 hover:text-fg'
                     }`}
                   >
                     {label} {n}
@@ -610,7 +610,17 @@ export default function MistakeReviewView() {
         </section>
       )}
 
-      {sample && mistakes.length === 0 && (
+      {sample && mistakes.length === 0 && scan && (
+        <div className="rounded-xl border border-line bg-surface px-4 py-10 text-center" role="status">
+          <p className="text-sm font-semibold text-fg">{t('Looking for your mistakes…')}</p>
+          <div className="mx-auto mt-4 h-2 max-w-sm overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${scan.total > 0 ? Math.round((scan.done / scan.total) * 100) : 0}%` }} />
+          </div>
+          <p className="mx-auto mt-3 max-w-md text-xs text-fg-2">{t('Stockfish is checking your recent games. The positions to replay appear here.')}</p>
+        </div>
+      )}
+
+      {sample && mistakes.length === 0 && !scan && (
         <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center">
           <p className="text-sm font-semibold text-fg">
             {summary.gamesWithEvals === 0 ? t('None of these games is analysed yet') : t('No mistakes in {n} analysed games', { n: summary.gamesWithEvals })}

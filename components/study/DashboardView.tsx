@@ -770,6 +770,7 @@ export default function DashboardView({
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
+      <h1 className="sr-only">{t('Dashboard')}</h1>
       {/* Main 2-column grid */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Left main column */}
@@ -781,7 +782,7 @@ export default function DashboardView({
           >
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <h2 id="dash-due-heading" className="text-xs font-semibold uppercase tracking-wider text-fg-2">
+                <h2 id="dash-due-heading" className="text-sm font-semibold text-fg">
                   {t('Due for review')}
                 </h2>
                 <p className="mt-1.5 font-narrow text-5xl font-bold leading-none text-fg tabular-nums">
@@ -849,7 +850,7 @@ export default function DashboardView({
                   emptyText={t('No reviews scheduled this week')}
                   data={forecast.map((d, i) => ({
                     key: String(d.day),
-                    label: i === 0 ? t('Today') : dayFmt.format(d.day),
+                    label: dayFmt.format(d.day),
                     value: d.count,
                     highlight: i === 0,
                   }))}
@@ -862,7 +863,7 @@ export default function DashboardView({
           <section aria-labelledby="dash-overview-heading" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 id="dash-overview-heading" className="font-narrow text-xl font-bold text-fg">
-                {t('Overview')}
+                {t('Your progress')}
               </h2>
               <button
                 type="button"
@@ -957,9 +958,9 @@ export default function DashboardView({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-fg">{t('Current rating')}</h3>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {/* Blitz / Rapid selector */}
-                      <div className="flex items-center rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+                      <div className="flex items-center whitespace-nowrap rounded-lg border border-line bg-surface p-0.5 text-2xs">
                         {(['blitz', 'rapid'] as const).map((tc) => (
                           <button
                             key={tc}
@@ -969,7 +970,7 @@ export default function DashboardView({
                               setHoverRatingIdx(null);
                             }}
                             className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                              ratingTc === tc ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                              ratingTc === tc ? 'bg-raised text-fg' : 'text-fg-2 hover:text-fg'
                             }`}
                           >
                             {t(tc === 'blitz' ? 'Blitz' : 'Rapid')}
@@ -978,7 +979,7 @@ export default function DashboardView({
                       </div>
                       {/* Platform / Account selector */}
                       {connectedAccounts.length > 1 && (
-                        <div className="flex items-center rounded-lg border border-line bg-surface p-0.5 text-[11px]">
+                        <div className="flex items-center whitespace-nowrap rounded-lg border border-line bg-surface p-0.5 text-2xs">
                           {connectedAccounts.map((acc, idx) => {
                             const active =
                               playerStats.primaryAccount?.username === acc.username &&
@@ -992,7 +993,7 @@ export default function DashboardView({
                                   setHoverRatingIdx(null);
                                 }}
                                 className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                                  active ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                                  active ? 'bg-raised text-fg' : 'text-fg-2 hover:text-fg'
                                 }`}
                               >
                                 {acc.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
@@ -1295,7 +1296,7 @@ export default function DashboardView({
               <div className="flex items-center gap-3">
                 <Flame3DIcon className="h-20 w-20 shrink-0" />
                 <div>
-                  <p id="dash-streak-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
+                  <p id="dash-streak-heading" className="text-sm font-semibold text-fg-2">
                     {t('Streak')}
                   </p>
                   <p className="font-narrow text-3xl font-bold leading-none tabular-nums text-fg">
@@ -1407,40 +1408,20 @@ export default function DashboardView({
               </div>
 
               <ol className="mt-3 space-y-1">
-                {steps.map((step) => {
+                {steps.filter((s) => !s.done).map((step) => {
                   const Icon = step.Icon;
                   return (
                     <li key={step.label}>
                       <button
                         type="button"
                         onClick={step.action}
-                        disabled={step.done}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
-                          step.done
-                            ? 'cursor-default text-fg-3'
-                            : 'hover:bg-sunken text-fg'
-                        }`}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-fg transition-colors hover:bg-sunken"
                       >
-                        <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                            step.done ? 'bg-win text-surface' : step.tint
-                          }`}
-                        >
-                          {step.done ? (
-                            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-                          ) : (
-                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${step.tint}`}>
+                          <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <span className={`min-w-0 flex-1 truncate font-medium ${step.done ? 'line-through' : ''}`}>
-                          {step.label}
-                        </span>
-                        {!step.done && (
-                          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-ink">
-                            {step.cta}
-                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                          </span>
-                        )}
+                        <span className="min-w-0 flex-1 font-semibold">{step.cta}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-fg-3" aria-hidden="true" />
                       </button>
                     </li>
                   );
@@ -1463,7 +1444,7 @@ export default function DashboardView({
                 <Blunder3DIcon className="h-9 w-9" />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-fg-3">
+                <p className="text-xs font-semibold text-fg-2">
                   {t('Drill mistakes')}
                 </p>
                 <p className="truncate text-sm font-bold text-fg tabular-nums">
@@ -1485,7 +1466,7 @@ export default function DashboardView({
             >
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-bold text-fg">{t('Puzzles')}</p>
-                <p className="font-mono text-xs font-bold tabular-nums text-warn">
+                <p className="text-xs font-semibold tabular-nums text-fg-2">
                   {dailyPuzzleElo ? `${num(dailyPuzzleElo)} Elo` : t('Daily tactics')}
                 </p>
               </div>

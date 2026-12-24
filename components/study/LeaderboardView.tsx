@@ -1,11 +1,12 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { GoogleSignInButton } from '@/components/study/AuthGate';
 import PlayerAvatar from './PlayerAvatar';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowUp, ChevronLeft, ChevronRight, Loader2, Trophy } from 'lucide-react';
-import { Flame3DIcon, Trophy3DIcon } from '@/components/icons/Tactile3DIcons';
+import { Flame3DIcon } from '@/components/icons/Tactile3DIcons';
 import LeagueStrip from './LeagueStrip';
 import { TOP_LEAGUE } from '@/lib/progress/leagues';
 import { useAuth } from '@/lib/auth/useAuth';
@@ -92,7 +93,7 @@ function LevelRing({ totalXp, level }: { totalXp: number; level: number }) {
         <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-warn" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none" aria-hidden="true">
-        <span className="text-[9px] font-bold uppercase tracking-wider text-fg-3">{t('Level')}</span>
+        <span className="text-2xs font-semibold text-fg-2">{t('Level')}</span>
         <span className="mt-0.5 font-narrow text-2xl font-bold tabular-nums text-fg">{level}</span>
       </span>
     </div>
@@ -231,11 +232,8 @@ export default function LeaderboardView() {
   return shell(
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="flex items-center gap-3 font-narrow text-3xl font-bold text-fg">
-          <Trophy3DIcon className="h-8 w-8" />
-          {t('Leaderboard')}
-        </h1>
-        <div role="radiogroup" aria-label={t('Period')} className="inline-flex rounded-xl border border-line bg-sunken p-1">
+        <PageHeader title={t('Leaderboard')} />
+        <div role="radiogroup" aria-label={t('Period')} className="inline-flex rounded-xl max-md:flex max-md:w-full max-md:[&>button]:flex-1 border border-line bg-sunken p-1">
           {PERIODS.map((p) => (
             <button
               key={p.id}
@@ -319,7 +317,7 @@ export default function LeaderboardView() {
         <div className="space-y-5">
         {me && (
           <aside className="rounded-2xl border border-warn/40 bg-surface p-5">
-            <p className="text-2xs font-bold uppercase tracking-widest text-fg-3">{t(periodInfo.rankLabel)}</p>
+            <p className="text-sm font-bold text-fg">{t(periodInfo.rankLabel)}</p>
             <div className="mt-3 flex items-center justify-between gap-3">
               <p className="font-narrow text-xl font-bold leading-tight text-fg xl:text-2xl">{me.xp > 0 && me.rank ? `#${num(me.rank)}` : t('Not ranked yet')}</p>
               <LevelRing totalXp={me.totalXp} level={me.level} />

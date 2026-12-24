@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Menu } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import type { StudyNavTab } from '@/lib/navigation/routes';
 import {
@@ -8,12 +9,13 @@ import {
   Book3DIcon,
   Blunder3DIcon,
   Games3DIcon,
-  Search3DIcon,
 } from '@/components/icons/Tactile3DIcons';
 
 interface MobileBottomNavProps {
   activeTab: StudyNavTab;
   onSelectTab: (tab: StudyNavTab) => void;
+  menuOpen: boolean;
+  onOpenMenu: () => void;
 }
 
 const ITEMS: Array<{
@@ -31,15 +33,15 @@ const ITEMS: Array<{
     Icon: Blunder3DIcon,
   },
   { id: 'games', match: ['games'], label: 'Games', Icon: Games3DIcon },
-  { id: 'scout', match: ['scout'], label: 'Players', Icon: Search3DIcon },
 ];
 
 /**
  * Fixed bottom tab bar on phone viewports (< 768px) giving one-tap thumb access
- * to the 5 primary workspace sections, mirroring native chess apps.
+ * to the 4 primary sections; Menu opens the rest and is marked when one of those is open.
  */
-export default function MobileBottomNav({ activeTab, onSelectTab }: MobileBottomNavProps) {
+export default function MobileBottomNav({ activeTab, onSelectTab, menuOpen, onOpenMenu }: MobileBottomNavProps) {
   const { t } = useI18n();
+  const inMenu = !ITEMS.some((i) => i.match.includes(activeTab));
 
   return (
     <nav
@@ -56,7 +58,7 @@ export default function MobileBottomNav({ activeTab, onSelectTab }: MobileBottom
               onClick={() => onSelectTab(id)}
               aria-current={active ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
-                active ? 'text-ink font-bold' : 'text-fg-3 hover:text-fg-2'
+                active ? 'text-ink font-bold' : 'text-fg-2 hover:text-fg'
               }`}
             >
               {active && (
@@ -66,12 +68,25 @@ export default function MobileBottomNav({ activeTab, onSelectTab }: MobileBottom
                 />
               )}
               <Icon className={`h-5 w-5 shrink-0 transition-transform ${active ? 'scale-105' : 'opacity-85'}`} />
-              <span className="max-w-full truncate text-[10px] leading-tight">
+              <span className="max-w-full truncate text-2xs leading-tight">
                 {t(label)}
               </span>
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+            inMenu ? 'font-bold text-ink' : 'text-fg-2 hover:text-fg'
+          }`}
+        >
+          {inMenu && <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full bg-ink" />}
+          <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="max-w-full truncate text-2xs leading-tight">{t('Menu')}</span>
+        </button>
       </div>
     </nav>
   );

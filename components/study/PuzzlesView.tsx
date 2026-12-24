@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { replyDelay } from '@/lib/board/prefs';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -233,10 +234,13 @@ export default function PuzzlesView({ source, onSolved }: { source?: PuzzleSourc
   return (
     <div className="w-full bg-canvas">
       <div className="mx-auto w-fit max-w-full">
-        <header className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="font-narrow text-xl font-bold text-fg">{source ? source.title : t('Puzzles')}</h1>
-          <p className="text-xs text-fg-3">{source ? source.subtitle : t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}</p>
-        </header>
+        <div className="mb-4">
+          <PageHeader
+            title={source ? source.title : t('Puzzles')}
+            note={source ? source.subtitle : t('Real puzzles from the Lichess puzzle database. Find every move of the line.')}
+            alwaysShow={!!source}
+          />
+        </div>
 
         {error && (
           <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/30 bg-loss/8 px-3 py-2 text-sm text-loss">

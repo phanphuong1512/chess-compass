@@ -192,10 +192,10 @@ export default function PricingView() {
 
       {launchOn && (
         <div className="mx-auto mt-5 flex max-w-xl flex-col items-center gap-2" role="note">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
+          <p className="flex flex-wrap items-center justify-center gap-x-2 text-center text-sm font-semibold text-fg">
             <Rocket size={15} className="text-ink" aria-hidden="true" />
             {t('{percent}% off for the first {n} members', { percent: OFFER_PERCENT, n: launch.total })}
-            <span className="tabular-nums text-fg-2">· {t('{left}/{total} spots left', { left: launch.left, total: launch.total })}</span>
+            <span className="tabular-nums text-fg-2">{t('{left}/{total} spots left', { left: launch.left, total: launch.total })}</span>
           </p>
           <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-fg/[0.08]" aria-hidden="true">
             <div className="h-full rounded-full bg-ink" style={{ width: `${(launch.used / launch.total) * 100}%` }} />
@@ -210,7 +210,7 @@ export default function PricingView() {
           <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
             <thead>
               <tr>
-                <th scope="col" className="w-[42%] border-b border-line pb-4 text-left align-bottom text-xs font-semibold uppercase tracking-wide text-fg-3">{t('Feature')}</th>
+                <th scope="col" className="w-[42%] border-b border-line pb-4 text-left align-bottom text-xs font-semibold text-fg-3">{t('Feature')}</th>
                 <th scope="col" className="border-b border-line px-2 pb-4 pt-3 text-center align-bottom">
                   <span className="block text-sm font-bold text-fg">{t('Free')}</span>
                   <span className="mt-0.5 block text-xs font-medium text-fg-3 tabular-nums">{formatVnd(locale, 0)}</span>

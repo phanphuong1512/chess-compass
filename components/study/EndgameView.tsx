@@ -1,5 +1,7 @@
 'use client';
 
+import NextUpButton from '@/components/study/NextUpButton';
+import PageHeader from '@/components/study/PageHeader';
 import { replyDelay } from '@/lib/board/prefs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
@@ -138,6 +140,7 @@ export default function EndgameView() {
     });
   }, []);
 
+  const [chapter, setChapter] = useState<FamilyId | 'all' | null>(null);
   const position = openId ? positionById(openId) : undefined;
   if (position) {
     const idx = POSITIONS.indexOf(position);
@@ -154,15 +157,27 @@ export default function EndgameView() {
       />
     );
   }
-  return <Catalog progress={progress} onOpen={open} />;
+  return <Catalog progress={progress} onOpen={open} chosen={chapter} onChoose={setChapter} />;
 }
 
-function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: string) => void }) {
+function Catalog({
+  progress,
+  onOpen,
+  chosen,
+  onChoose,
+}: {
+  progress: ProgressMap;
+  onOpen: (id: string) => void;
+  chosen: FamilyId | 'all' | null;
+  onChoose: (c: FamilyId | 'all') => void;
+}) {
   const { t, tp } = useI18n();
   const [now, setNow] = useState<number | null>(null);
-  const [chapter, setChapter] = useState<FamilyId | 'all'>('all');
   useEffect(() => setNow(Date.now()), []);
 
+  const next = POSITIONS.find((p) => (progress[p.id]?.stage ?? 0) === 0);
+  // Until a chapter is chosen, the list shows the one the learner is in, not all 88 positions.
+  const chapter = chosen ?? next?.family ?? 'all';
   const solved = POSITIONS.filter((p) => (progress[p.id]?.stage ?? 0) >= 1).length;
   const mastered = POSITIONS.filter((p) => progress[p.id]?.stage === 3).length;
   const revisit = POSITIONS.filter((p) => progress[p.id]?.revisit || progress[p.id]?.marked);
@@ -179,25 +194,18 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
   return (
     <div className="w-full bg-canvas">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-narrow text-2xl font-bold text-fg">{t('Endgames')}</h1>
-            <p className="mt-1 max-w-2xl text-xs text-fg-2">
-              {t('Learn each endgame from a short lesson, then play it out against a defender that never makes a mistake: the tablebase judges every move and explains your errors.')}
-            </p>
+        <PageHeader title={t('Endgames')} note={t('A short lesson, then you play it out against perfect defence. Every mistake is explained.')}>
+          {next && <NextUpButton started={solved > 0} title={t(next.title)} onClick={() => onOpen(next.id)} />}
+        </PageHeader>
+
+        <div className="flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.round((solved / POSITIONS.length) * 100)}%` }} />
           </div>
-          <dl className="grid grid-cols-3 gap-4 text-right">
-            {[
-              [t('Positions'), POSITIONS.length],
-              [t('Solved'), solved],
-              [t('Mastered'), mastered],
-            ].map(([k, v]) => (
-              <div key={k as string}>
-                <dt className="text-2xs text-fg-3">{k}</dt>
-                <dd className="text-sm font-bold tabular-nums text-fg">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <p className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
+            {t('{done} of {total} solved', { done: solved, total: POSITIONS.length })}
+            {mastered > 0 && `, ${t('{n} mastered', { n: mastered })}`}
+          </p>
         </div>
 
         {(due.length > 0 || revisit.length > 0) && (
@@ -221,13 +229,13 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
           </div>
         )}
 
-        <nav aria-label={t('Chapters')} className="sticky top-0 z-10 -mx-1 flex gap-1.5 overflow-x-auto bg-canvas px-1 py-2">
+        <nav aria-label={t('Chapters')} className="sticky top-0 z-10 -mx-1 flex gap-1.5 overflow-x-auto bg-canvas px-1 py-2 [scrollbar-width:none] md:flex-wrap">
           {[{ id: 'all' as const, title: 'All chapters', count: POSITIONS.length }, ...FAMILIES.map((f) => ({ id: f.id, title: f.title, count: POSITIONS.filter((p) => p.family === f.id).length }))].map((c) => (
             <button
               key={c.id}
               type="button"
               aria-pressed={chapter === c.id}
-              onClick={() => setChapter(c.id)}
+              onClick={() => onChoose(c.id)}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
                 chapter === c.id ? 'border-ink bg-ink/12 text-fg' : 'border-line text-fg-2 hover:border-line-strong hover:text-fg'
               }`}
@@ -264,7 +272,7 @@ function Catalog({ progress, onOpen }: { progress: ProgressMap; onOpen: (id: str
                       <button
                         type="button"
                         onClick={() => onOpen(p.id)}
-                        className="group flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
+                        className="group flex h-full w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
                       >
                         <div className="shrink-0 overflow-hidden rounded-md">
                           <MiniBoard

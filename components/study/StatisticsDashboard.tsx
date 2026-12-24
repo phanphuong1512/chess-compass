@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import { tk } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -397,14 +398,7 @@ export default function StatisticsDashboard({
     <div className="mx-auto w-full max-w-[1280px] space-y-6 text-fg">
       {/* 1. Header with Penguin Mascot */}
       <div className="flex flex-col gap-4">
-        <div>
-          <div>
-            <h2 className="font-narrow text-2xl font-bold text-fg">{t('Your openings')}</h2>
-            <p className="text-sm text-fg-2 mt-0.5">
-              {t('What your games say about your repertoire.')}
-            </p>
-          </div>
-        </div>
+        <PageHeader title={t('Statistics')} note={t('What your games say about your repertoire.')} />
 
         {accounts.length === 0 && (
           <ConnectAccountsPrompt
@@ -413,7 +407,7 @@ export default function StatisticsDashboard({
         )}
 
         {/* Filter Bar Dropdowns */}
-        <div className="flex flex-wrap items-center gap-2 pt-2">
+        <div className="flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] md:flex-wrap md:pt-2">
           {/* Account Filter */}
           <div className="relative">
             <select
@@ -506,7 +500,7 @@ export default function StatisticsDashboard({
       {/* 2. Top KPIs and "What leaving it costs you" Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: 4 Metric Cards (2x2 Grid) */}
-        <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4">
           {/* Card 1: Played outside your repertoire */}
           <div className="rounded-2xl border border-fg/[0.07] bg-surface p-5 hover:border-fg/15 transition-colors">
             <div className="flex items-center gap-2 mb-3">

@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/study/PageHeader';
 import type { Translator } from '@/lib/i18n';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo } from 'react';
@@ -246,23 +247,13 @@ export default function RepertoireDashboard({
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-6">
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-narrow text-3xl font-bold tracking-tight text-fg">
-              {t('My Repertoire')}
-            </h1>
-            {lastReview && (
-              <p className="mt-0.5 text-xs text-fg-3">
-                {t('Last review {when}', { when: relativeDay(lastReview, t) })}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <PageHeader title={t('My Repertoire')} note={lastReview ? t('Last review {when}', { when: relativeDay(lastReview, t) }) : undefined}>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             {onOpenLibrary && (
               <button
                 type="button"
                 onClick={onOpenLibrary}
-                className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
               >
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('Browse Library')}
@@ -272,7 +263,7 @@ export default function RepertoireDashboard({
               <button
                 type="button"
                 onClick={onOpenBuildFromGames}
-                className="btn-tactile inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('Build from games')}
@@ -281,13 +272,13 @@ export default function RepertoireDashboard({
             <button
               type="button"
               onClick={onOpenCreateModal}
-              className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold"
+              className="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold max-sm:order-first max-sm:col-span-2"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               {t('New repertoire')}
             </button>
           </div>
-        </div>
+        </PageHeader>
 
         {repertoires.length > 0 && (() => {
           const all = levelMix(cards, repertoires.reduce((s, r) => s + getRepTelemetry(r).totalLines, 0));
@@ -301,7 +292,7 @@ export default function RepertoireDashboard({
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-fg-2">
+                    <span className="text-sm font-semibold text-fg">
                       {t('Repertoire learned')}
                     </span>
                     <InfoTip
