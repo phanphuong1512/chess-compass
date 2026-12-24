@@ -152,8 +152,9 @@ any percentage; fade buckets with too few games instead of hiding them.
 
 ## Logo
 
-`BrandMark`: a solid white knight with a compass needle on a green tile with the buttons' bottom lip. It keeps
-its colours in both themes. No outline version: thin lines blur at tab size. Home-screen icons fill the square.
+`BrandMark`: a knight whose neck and mane run into the point of a compass needle. It has no background; the
+head takes the text colour and the mane is green. The favicon follows the browser's light or dark theme.
+Only home-screen icons get a filled square, in charcoal.
 
 ## Board
 
