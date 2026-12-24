@@ -3873,5 +3873,6 @@ export const vi: Record<string, string> = {
   "This will permanently delete \"{name}\" along with all its moves and review progress.": "Thao tác này sẽ xoá vĩnh viễn \"{name}\" cùng toàn bộ nước đi và tiến độ ôn tập.",
   "Deleting…": "Đang xoá…",
   "Deleted \"{name}\"": "Đã xoá \"{name}\"",
+  "Could not finish merging. No moves were lost; try again.": "Chưa gộp xong. Không mất nước đi nào, hãy thử lại.",
   "Could not delete repertoire.": "Không thể xoá kho khai cuộc.",
 };

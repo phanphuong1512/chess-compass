@@ -9,6 +9,7 @@ import { Chess } from 'chess.js';
 import ActionToast, { type ActionToastData } from '@/components/study/ActionToast';
 import { buildRepertoireSearch, parseRepertoireSearch, replayUciLine } from '@/lib/chess/repertoireUrl';
 import { lineKey } from '@/lib/chess/lesson';
+import { edgesForColor } from '@/lib/chess/lineMoveFeedback';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
@@ -85,6 +86,7 @@ import InlineStudyDock from '@/components/study/InlineStudyDock';
 import OpponentScoutPanel from '@/components/study/OpponentScoutPanel';
 import StreakCard from '@/components/study/StreakCard';
 import MobileBottomNav from '@/components/study/MobileBottomNav';
+import { CornerNoticeStack } from '@/components/study/CornerNotice';
 import FeedbackMenu from '@/components/study/FeedbackMenu';
 import FeedbackPrompt from '@/components/study/FeedbackPrompt';
 import OfferDialog from '@/components/study/OfferDialog';
@@ -430,15 +432,8 @@ export default function StudyWorkspace() {
     return map;
   }, [allNodes]);
 
-  const edgesMap = useMemo(() => {
-    const map = new Map<string, RepertoireEdge[]>();
-    for (const e of allEdges) {
-      const existing = map.get(e.fromNodeId) ?? [];
-      existing.push(e);
-      map.set(e.fromNodeId, existing);
-    }
-    return map;
-  }, [allEdges]);
+  const trainingColor = trainingSide || activeRepertoire?.color || orientation;
+  const edgesMap = useMemo(() => edgesForColor(allEdges, repertoires, trainingColor), [allEdges, repertoires, trainingColor]);
 
   // Last move for board highlighting
   const lastMove = useMemo(() => {
@@ -1333,6 +1328,8 @@ export default function StudyWorkspace() {
           sortOrder: number;
           annotation?: MoveAnnotation;
         }> = [];
+        const localEdges: RepertoireEdge[] = [];
+        const localCards: FSRSCard[] = [];
         let nextSort = targetEdges.length;
 
         const sourceEdges = allEdges.filter((e) => sourceIds.includes(e.repertoireId));
@@ -1346,12 +1343,12 @@ export default function StudyWorkspace() {
             repertoireId: targetId,
             sortOrder: nextSort++,
           };
-          await db.edges.put(mergedEdge);
+          localEdges.push(mergedEdge);
 
           const cardId = makeCardId(e.toNodeId, targetId);
           if (!existingCardIds.has(cardId)) {
             existingCardIds.add(cardId);
-            await db.cards.put(createCard(e.toNodeId, targetId));
+            localCards.push(createCard(e.toNodeId, targetId));
           }
 
           const nb = nodesById.get(e.fromNodeId);
@@ -1368,9 +1365,12 @@ export default function StudyWorkspace() {
           }
         }
 
-        if (movesToSave.length > 0) {
-          await batchRecordMovesInD1(movesToSave, targetId);
-        }
+        // The sources are deleted below, so stop here unless the server holds their moves.
+        // Signed out, the device copy is the only one.
+        const saved = await batchRecordMovesInD1(movesToSave, targetId);
+        if (!saved && authUser) throw new Error('Merged moves were not saved');
+        await db.edges.bulkPut(localEdges);
+        await db.cards.bulkPut(localCards);
 
         for (const sourceId of sourceIds) {
           await deleteRepertoireFromD1(sourceId);
@@ -1383,9 +1383,11 @@ export default function StudyWorkspace() {
         await refreshDatabase();
       } catch (err) {
         console.error('Failed to merge repertoires:', err);
+        setActionToast({ tone: 'error', message: t('Could not finish merging. No moves were lost; try again.') });
+        await refreshDatabase();
       }
     },
-    [allNodes, allEdges, allCards, activeRepertoireId, refreshDatabase]
+    [allNodes, allEdges, allCards, activeRepertoireId, authUser, refreshDatabase, t]
   );
 
   const handleDeleteRepertoire = useCallback(
@@ -1922,6 +1924,7 @@ export default function StudyWorkspace() {
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* Feedback: a round button fixed in the bottom-right corner of every page (signed-in users) */}
       <FeedbackMenu />
+      <CornerNoticeStack />
       <FeedbackPrompt />
       <StreakCard />
       <AchievementUnlocked userId={authUser?.id ?? null} onViewAll={() => navigateToTab('achievements')} />
@@ -2153,7 +2156,7 @@ export default function StudyWorkspace() {
               edges={edgesMap}
               onUpdateCard={handleUpdateCard}
               onComplete={() => setIsTraining(false)}
-              orientation={trainingSide || activeRepertoire?.color || orientation}
+              orientation={trainingColor}
               repertoireId={activeRepertoire?.id}
               repertoireName={activeRepertoire?.name}
               chapterTitle={trainingTitle ?? undefined}

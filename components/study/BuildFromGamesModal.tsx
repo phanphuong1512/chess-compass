@@ -20,6 +20,7 @@ import { fetchChessComGames } from '@/lib/api/chesscom';
 import { fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { db } from '@/lib/db';
 import { createCard } from '@/lib/fsrs/scheduler';
+import CornerNotice from '@/components/study/CornerNotice';
 import AccountListInput, { useAccountList } from '@/components/study/AccountListInput';
 import { parseAccounts, type PlayerAccount } from '@/lib/chess/playerAccounts';
 import { batchRecordMovesInD1 } from '@/lib/db/client';
@@ -504,26 +505,13 @@ export default function BuildFromGamesModal({
 
   if (isSaving && (minimized || !isOpen)) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="fixed bottom-20 right-4 z-[110] flex items-center gap-3 rounded-2xl border border-ink/40 bg-raised px-4 py-3 text-xs text-fg shadow-2xl sm:bottom-6 sm:right-6"
-      >
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink" />
-        <div className="min-w-0">
-          <p className="font-bold text-fg">{t('Saving repertoire…')}</p>
-          <p className="text-2xs text-fg-2">{t('Feel free to explore other features.')}</p>
-        </div>
-        {isOpen && (
-          <button
-            type="button"
-            onClick={() => setMinimized(false)}
-            className="rounded-lg border border-line bg-surface px-2.5 py-1 text-2xs font-semibold text-fg hover:bg-sunken cursor-pointer"
-          >
-            {t('View')}
-          </button>
-        )}
-      </div>
+      <CornerNotice
+        icon={Loader2}
+        iconClassName="animate-spin"
+        title={t('Saving repertoire…')}
+        body={t('Feel free to explore other features.')}
+        action={isOpen ? { label: t('View'), onClick: () => setMinimized(false) } : undefined}
+      />
     );
   }
 

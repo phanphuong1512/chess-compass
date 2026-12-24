@@ -143,6 +143,8 @@ any percentage; fade buckets with too few games instead of hiding them.
 - Radius: 8px on controls, 12px on panels, full only for pills and dots.
 - Resting cards have no shadow. Only overlays (menus, dialogs, popovers) get
   `shadow-2xl` over a `scrim`.
+- Bottom-right notices all use `components/study/CornerNotice.tsx` (icon tile, title, one line of
+  text, optional actions, close). They stack in one column; never position a notice by hand.
 - No gradients, glow or glass. The one gradient in the system is the `.mark-move`
   highlighter stroke.
 - Motion is for state change only: 150ms colour and opacity transitions. Never animate
