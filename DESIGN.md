@@ -150,6 +150,11 @@ any percentage; fade buckets with too few games instead of hiding them.
 - Motion is for state change only: 150ms colour and opacity transitions. Never animate
   width or height in lists. `prefers-reduced-motion` turns animation off.
 
+## Logo
+
+`BrandMark`: a solid white knight with a compass needle on a green tile with the buttons' bottom lip. It keeps
+its colours in both themes. No outline version: thin lines blur at tab size. Home-screen icons fill the square.
+
 ## Board
 
 Chessground with the cburnett pieces on a blue-grey board (`board-light` /

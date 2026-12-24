@@ -36,10 +36,11 @@ export async function generateMetadata(): Promise<Metadata> {
     // Static files in public/: served as assets, so they never start the worker.
     icons: {
       icon: [
-        { url: '/favicon.ico', sizes: 'any' },
-        { url: '/icon.png', type: 'image/png', sizes: '512x512' },
+        // The version makes browsers drop the old favicon they keep.
+        { url: '/favicon.ico?v=2', sizes: '16x16 32x32 48x48' },
+        { url: '/icon-192.png?v=2', type: 'image/png', sizes: '192x192' },
       ],
-      apple: { url: '/apple-icon.png', sizes: '180x180' },
+      apple: { url: '/apple-icon.png?v=2', sizes: '180x180' },
     },
     manifest: '/manifest.webmanifest',
   };
