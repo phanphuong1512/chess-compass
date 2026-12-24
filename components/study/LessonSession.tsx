@@ -22,7 +22,7 @@ import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { localizeComment } from '@/lib/chess/library/localize';
 import { RepertoireDAG } from '@/lib/chess/dag';
 import { analyzeLineConcepts } from '@/lib/chess/lineConcepts';
-import { buildLinePlan } from '@/lib/chess/linePlan';
+import { buildLinePlan, needsOwnPlan, ownTurnFen } from '@/lib/chess/linePlan';
 import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import { classifyLineMove, type LineMoveResult } from '@/lib/chess/lineMoveFeedback';
 import {
@@ -209,20 +209,27 @@ export default function LessonSession({
   // The plan shown once the line is finished. The engine looks at the last position while the line is
   // played; until it answers (or without it) the structural ideas show.
   const endFen = steps[steps.length - 1]?.move.toFen;
-  const [engineLine, setEngineLine] = useState<{ fen: string; pv: string[] } | null>(null);
+  const [engineLine, setEngineLine] = useState<{ fen: string; pvs: string[][]; ownPv?: string[] } | null>(null);
   useEffect(() => {
     if (!endFen) return;
     let live = true;
     // Phones search less deep: this is the one position they may analyse by themselves (spec mobile-lite).
-    evaluateFenWithStockfish(endFen, window.matchMedia('(min-width: 768px)').matches ? 16 : 12)
-      .then((e) => live && setEngineLine({ fen: endFen, pv: e.topLines?.[0]?.pvUci ?? [] }))
-      .catch(() => {});
+    const depth = window.matchMedia('(min-width: 768px)').matches ? 16 : 12;
+    (async () => {
+      const pvs = (await evaluateFenWithStockfish(endFen, depth)).topLines?.map((l) => l.pvUci ?? []) ?? [];
+      if (!live) return;
+      setEngineLine({ fen: endFen, pvs });
+      const own = needsOwnPlan(buildLinePlan(endFen, color, pvs)) ? ownTurnFen(endFen, color) : null;
+      if (!own) return;
+      const ownPv = (await evaluateFenWithStockfish(own, depth)).topLines?.[0]?.pvUci;
+      if (live && ownPv) setEngineLine({ fen: endFen, pvs, ownPv });
+    })().catch(() => {});
     return () => {
       live = false;
     };
-  }, [endFen]);
+  }, [endFen, color]);
   const plan = useMemo(
-    () => (endFen ? buildLinePlan(endFen, color, engineLine?.fen === endFen ? engineLine.pv : []) : null),
+    () => (endFen ? (engineLine?.fen === endFen ? buildLinePlan(endFen, color, engineLine.pvs, engineLine.ownPv) : buildLinePlan(endFen, color)) : null),
     [endFen, color, engineLine]
   );
   const concepts = useMemo(

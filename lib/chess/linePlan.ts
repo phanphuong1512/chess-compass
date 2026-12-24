@@ -27,15 +27,16 @@ export interface PlanRoute {
 export interface LinePlan {
   routes: PlanRoute[];
   arrows: PlanArrow[];
-  /** Squares the learner wants a piece on. */
+  /** Squares the learner wants a piece on; without an outpost, holes in reach or the most disputed central square. */
   keySquares: string[];
   /** Enemy pawns no pawn can defend, on a file the learner can use. */
   weakPawns: string[];
 }
 
 const FILES = 'abcdefgh';
-const MAX_PV_PLIES = 12;
-const MAX_PLAN_MOVES = 5;
+/** Three moves a side: the plan grows out of the position just reached, not one ten moves later. */
+const MAX_PV_PLIES = 6;
+const MAX_PLAN_MOVES = 3;
 const MAX_THREAT_MOVES = 3;
 
 const at = (file: number, rank: number): Square | null =>
@@ -44,12 +45,39 @@ const fileOf = (sq: string) => FILES.indexOf(sq[0]);
 const rankOf = (sq: string) => Number(sq[1]);
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 
-/** Each side's next moves in the engine line, joined into one route per piece. */
+/** `fen` with `side` to move. */
+function turnTo(fen: string, side: Color): Chess {
+  const parts = fen.split(' ');
+  if (parts[1] !== side) {
+    parts[1] = side;
+    parts[3] = '-';
+  }
+  return new Chess(parts.join(' '));
+}
+
+/** Plays the move for its side as if the other side only waited; null when the pieces shown do not allow it. */
+function playAlone(fen: string, side: Color, move: { from: string; to: string; promotion?: string }): string | null {
+  try {
+    const chess = turnTo(fen, side);
+    chess.move(move);
+    return chess.fen();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Each side's next moves in the engine line, joined into one route per piece. Only moves the learner can
+ * follow on the position shown: a move that needs an exchange or a reply first (a queen that took back on
+ * d4 and goes on from there) would look like an illegal move of the piece standing there now.
+ */
 export function engineRoutes(fen: string, pvUci: string[], color: ChessColor): PlanRoute[] {
   const chess = new Chess(fen);
   const us: Color = color === 'white' ? 'w' : 'b';
   const routes: Array<PlanRoute & { side: Color; alive: boolean }> = [];
   const count: Record<Color, number> = { w: 0, b: 0 };
+  const alone: Record<Color, string> = { w: fen, b: fen };
+  const shown = new Chess(fen);
   let capturedOn: string | null = null;
   for (const uci of pvUci.slice(0, MAX_PV_PLIES)) {
     const side = chess.turn();
@@ -69,8 +97,16 @@ export function engineRoutes(fen: string, pvUci: string[], color: ChessColor): P
     // Taking back is a reply, not a plan.
     const recapture = !!move.captured && capturedOn === to;
     capturedOn = move.captured ? to : null;
+    if (!running && (recapture || count[side] >= (side === us ? MAX_PLAN_MOVES : MAX_THREAT_MOVES))) continue;
+    const stands = shown.get(from);
+    const next = running || (stands?.color === side && stands.type === move.piece) ? playAlone(alone[side], side, { from, to, promotion: uci[4] }) : null;
+    if (!next) {
+      if (running) running.alive = false; // the rest of its journey cannot be followed either
+      continue;
+    }
+    alone[side] = next;
     if (running) running.squares.push(to);
-    else if (!recapture && count[side] < (side === us ? MAX_PLAN_MOVES : MAX_THREAT_MOVES)) {
+    else {
       count[side]++;
       routes.push({ piece: move.piece.toUpperCase(), squares: [from, to], kind: side === us ? 'plan' : 'threat', side, alive: true });
     }
@@ -136,13 +172,35 @@ export function structuralPlan(fen: string, color: ChessColor): { routes: PlanRo
   weakPawns.sort(central);
   keySquares.sort(central);
   const keys = keySquares.slice(0, 3);
+  const circled = keys.length ? keys : fallbackSquares(chess, us, enemy, rel);
 
   const routes = breaks.slice(0, 2);
   const knight = knightRoute(chess, us, keys, (sq) => hitByPawn(sq, enemy, -up));
   if (knight) routes.push(knight);
   const rook = rookToFile(chess, us, own, enemy);
   if (rook) routes.push(rook);
-  return { routes, keySquares: keys, weakPawns: weakPawns.slice(0, 2) };
+  const legal = routes.filter((r) => playAlone(fen, us, { from: r.squares[0], to: r.squares[1] }));
+  return { routes: legal, keySquares: circled, weakPawns: weakPawns.slice(0, 2) };
+}
+
+/**
+ * Squares to circle when there is no outpost: holes in the enemy camp that our pieces already reach, else
+ * the central square both sides fight over most.
+ */
+function fallbackSquares(chess: Chess, us: Color, enemy: Set<string>, rel: (rank: number) => number): string[] {
+  const holes: Array<{ sq: string; reach: number }> = [];
+  for (let f = 1; f < 7; f++)
+    for (const r of [5, 6]) {
+      const sq = at(f, rel(r));
+      if (!sq || enemy.has(sq) || [...enemy].some((p) => Math.abs(fileOf(p) - f) === 1 && rel(rankOf(p)) > r)) continue;
+      const reach = chess.attackers(sq, us).length;
+      if (reach) holes.push({ sq, reach });
+    }
+  if (holes.length) return holes.sort((a, b) => b.reach - a.reach || Math.abs(fileOf(a.sq) - 3.5) - Math.abs(fileOf(b.sq) - 3.5)).slice(0, 2).map((h) => h.sq);
+  const fought = (['d4', 'e4', 'd5', 'e5'] as Square[])
+    .map((sq) => ({ sq, ours: chess.attackers(sq, us).length, theirs: chess.attackers(sq, other(us)).length }))
+    .sort((a, b) => Math.min(b.ours, b.theirs) - Math.min(a.ours, a.theirs) || b.ours + b.theirs - a.ours - a.theirs);
+  return [fought[0].sq];
 }
 
 /** The shortest knight route (up to 3 jumps) to a key square, avoiding squares enemy pawns hit. */
@@ -188,10 +246,31 @@ function rookToFile(chess: Chess, us: Color, own: Set<string>, enemy: Set<string
   return best?.route ?? null;
 }
 
+/**
+ * The position with the learner to move, for asking the engine what they would like to play when the
+ * opponent's replies hide it. Null when it already is their move or the opponent is in check.
+ */
+export function ownTurnFen(fen: string, color: ChessColor): string | null {
+  const us: Color = color === 'white' ? 'w' : 'b';
+  const chess = new Chess(fen);
+  return chess.turn() === us || chess.inCheck() ? null : turnTo(fen, us).fen();
+}
+
+/** Whether the engine lines leave the learner's side without a plan to draw. */
+export const needsOwnPlan = (plan: LinePlan) => plan.routes.filter((r) => r.kind === 'plan').length < 2;
+
 /** The whole plan. Without an engine line (offline) the structural ideas still show. */
-export function buildLinePlan(fen: string, color: ChessColor, pvUci: string[] = []): LinePlan {
+export function buildLinePlan(fen: string, color: ChessColor, pvs: string[][] = [], ownPv: string[] = []): LinePlan {
   const structure = structuralPlan(fen, color);
-  const engine = engineRoutes(fen, pvUci, color);
+  // An engine line that is all exchanges leaves little to draw: then the engine's next line with a plan is used.
+  const plans = (routes: PlanRoute[]) => routes.filter((r) => r.kind === 'plan').length;
+  const lines = pvs.map((pv) => engineRoutes(fen, pv, color));
+  let engine = lines.find((l) => plans(l) >= 2) ?? lines.reduce<PlanRoute[]>((best, l) => (plans(l) > plans(best) || !best.length ? l : best), []);
+  const own = ownPv.length ? ownTurnFen(fen, color) : null;
+  if (own && plans(engine) < 2) {
+    const used = new Set(engine.map((r) => r.squares[0]));
+    engine = [...engine, ...engineRoutes(own, ownPv, color).filter((r) => r.kind === 'plan' && !used.has(r.squares[0]))];
+  }
   const planned = new Set(engine.filter((r) => r.kind === 'plan').map((r) => r.squares[0]));
   // The engine's move for a piece wins over the general idea for the same piece.
   const routes = [...engine, ...structure.routes.filter((r) => !planned.has(r.squares[0]))];
