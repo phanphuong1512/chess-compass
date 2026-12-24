@@ -152,9 +152,9 @@ any percentage; fade buckets with too few games instead of hiding them.
 
 ## Logo
 
-`BrandMark`: a compass rose whose left half is a knight. It has no background; the knight takes the text
-colour and the other points are green. The favicon follows the browser's light or dark theme. Only
-home-screen icons get a filled square, in charcoal.
+`BrandMark`: a king whose cross is a four-point compass star. It has no background; the king takes the text
+colour and the star is green. The favicon follows the browser's light or dark theme. Only home-screen
+icons get a filled square, in charcoal.
 
 ## Board
 
