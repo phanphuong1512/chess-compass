@@ -92,6 +92,7 @@ import FeedbackPrompt from '@/components/study/FeedbackPrompt';
 import OfferDialog from '@/components/study/OfferDialog';
 import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
+import WorkspaceSkeleton from '@/components/study/WorkspaceSkeleton';
 import { markOnboardingDone, syncConnectedAccounts } from '@/lib/chess/connectedAccounts';
 
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
@@ -730,8 +731,18 @@ export default function StudyWorkspace() {
         setAccountOnboarded(null);
       }
 
-      if (!cancelled) {
+      if (cancelled) return;
+      if (authUser) {
         await refreshDatabase();
+      } else {
+        // A visitor has no saved study data: show the page without asking the server for it.
+        setRepertoires([]);
+        setActiveRepertoireId(null);
+        setAllNodes([]);
+        setAllEdges([]);
+        setAllCards([]);
+        setDeviations([]);
+        setInitialLoadDone(true);
       }
     };
 
@@ -1880,14 +1891,15 @@ export default function StudyWorkspace() {
   }, [needsOnboarding, onboardingRoute, pathname, router]);
 
   if (authLoading || !initialLoadDone) {
-    return <div className="min-h-screen bg-canvas" />;
+    return <WorkspaceSkeleton />;
   }
 
   if (onboardingRoute || (needsOnboarding && (pathname === '/' || pathname === '/dashboard' || pathname === '/repertoire' || pathname === '/study'))) {
     return (
       <OnboardingView
         user={authUser}
-        onLogin={loginWithGoogle}
+        // Members land on their dashboard; a new account is sent back here to finish.
+        onLogin={() => loginWithGoogle('/dashboard')}
         onSkip={() => {
           dismissOnboarding();
           setScreenMode('dashboard');
@@ -1899,22 +1911,20 @@ export default function StudyWorkspace() {
           if (authUser) {
             setNewRepertoireInitialMode('pgn');
             setShowNewRepertoireModal(true);
+          } else {
+            setSignInPromptOpen(true);
           }
           router.push('/repertoire');
         }}
-        onOpenLibrary={() => {
+        onOpenLibrary={(courseId) => {
           dismissOnboarding();
-          router.push('/library');
+          router.push(courseId ? `/library?course=${encodeURIComponent(courseId)}` : '/library');
         }}
         onOpenBuildFromGames={() => {
           dismissOnboarding();
           setScreenMode('dashboard');
           setShowBuildFromGamesModal(true);
           router.push('/repertoire');
-        }}
-        onOpenScout={() => {
-          dismissOnboarding();
-          router.push('/scout');
         }}
       />
     );

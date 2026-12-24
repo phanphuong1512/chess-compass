@@ -149,7 +149,7 @@ export function summarizeOpeningInsights(
           eco = detected.eco;
           name = openingFamilyName(detected.name);
         }
-        sampleMoves = history.slice(0, 6).join(' ');
+        sampleMoves = history.slice(0, 12).join(' ');
       } catch {
         // Fallback to unclassified if PGN fails to parse
       }
@@ -196,9 +196,11 @@ export function summarizeOpeningInsights(
   const meaningful = allBuckets.filter((b) => b.games >= minSample);
   const pool = meaningful.length > 0 ? meaningful : allBuckets;
 
+  // An opening costs points only below an even score; the ones that cost the most come first.
+  const pointsLost = (b: OpeningInsightBucket) => b.losses + b.draws * 0.5;
   const weakestOpenings = [...pool]
-    .filter((b) => b.losses > 0)
-    .sort((a, b) => a.scorePct - b.scorePct || b.losses - a.losses || b.games - a.games)
+    .filter((b) => b.scorePct < 50)
+    .sort((a, b) => pointsLost(b) - pointsLost(a) || a.scorePct - b.scorePct)
     .slice(0, 5);
 
   const strongestOpenings = [...pool]

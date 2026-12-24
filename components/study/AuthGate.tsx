@@ -24,8 +24,11 @@ export function GoogleSignInButton({
   disabled,
   text = 'signin_with',
   compact,
+  returnTo,
 }: {
   onClick: () => void;
+  /** Page to open after "Continue as"; the current page when left out. */
+  returnTo?: string;
   /** 36px tall, for a toolbar: one line, no account links under it, no reserved height. */
   compact?: boolean;
   /** Google's two label options: "Sign in with Google" or the short "Sign in" for tight spots. */
@@ -45,7 +48,7 @@ export function GoogleSignInButton({
     const display = last.name || last.email;
     const continueAs = () => {
       window.location.href = googleSignInUrl({
-        returnTo: `${window.location.pathname}${window.location.search}`,
+        returnTo: returnTo ?? `${window.location.pathname}${window.location.search}`,
         loginHint: last.email,
       });
     };

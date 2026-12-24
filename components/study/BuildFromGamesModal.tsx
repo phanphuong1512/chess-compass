@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Chess } from 'chess.js';
+import { readConnectedAccounts, toPlayerAccounts } from '@/lib/chess/connectedAccounts';
 import type { Repertoire, RepertoireNode, RepertoireEdge } from '@/types/chess';
 import { fetchLichessGames } from '@/lib/api/lichess';
 import { fetchChessComGames } from '@/lib/api/chesscom';
@@ -45,8 +46,10 @@ interface BuildFromGamesModalProps {
 
 const ACCOUNTS_KEY = 'cc_build_accounts';
 
-/** Names saved by earlier versions, which had one Chess.com and one Lichess field. */
-function legacyAccounts(): PlayerAccount[] {
+/** The user's own linked accounts, then names saved by earlier versions (one field per site). */
+function knownAccounts(): PlayerAccount[] {
+  const linked = toPlayerAccounts(readConnectedAccounts());
+  if (linked.length > 0) return linked;
   return parseAccounts([
     { platform: 'chesscom', username: localStorage.getItem('cc_chesscom_username') || localStorage.getItem('gma_chesscom_username') || '' },
     { platform: 'lichess', username: localStorage.getItem('cc_lichess_username') || localStorage.getItem('gma_lichess_username') || '' },
@@ -64,7 +67,7 @@ export default function BuildFromGamesModal({
   const [step, setStep] = useState<'input' | 'analyzing' | 'select'>('input');
 
   // Input states
-  const accountList = useAccountList(ACCOUNTS_KEY, legacyAccounts);
+  const accountList = useAccountList(ACCOUNTS_KEY, knownAccounts);
 
   // Scanning & Detection states
   const [isAnalyzing, setIsAnalyzing] = useState(false);

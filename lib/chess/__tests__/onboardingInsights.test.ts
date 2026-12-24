@@ -81,4 +81,17 @@ describe('onboardingInsights', () => {
     assert.equal(summary.strongestOpenings[0].name, 'Vienna Game');
     assert.equal(summary.strongestOpenings[0].scorePct, 100);
   });
+
+  it('ranks by points lost and leaves out openings with an even score', () => {
+    const sicilian = '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6';
+    const french = '1. e4 e6 2. d4 d5 3. Nc3 Nf6';
+    const caro = '1. e4 c6 2. d4 d5 3. e5 Bf5';
+    const games = [
+      ...['1-0', '1-0', '1-0', '1-0', '0-1'].map((r, i) => makeGame(`s${i}`, 'black', r as '1-0', sicilian)),
+      ...['1-0', '1-0'].map((r, i) => makeGame(`f${i}`, 'black', r as '1-0', french)),
+      ...['1-0', '0-1'].map((r, i) => makeGame(`c${i}`, 'black', r as '1-0', caro)),
+    ];
+    const names = summarizeOpeningInsights(games, ['hero']).weakestOpenings.map((o) => o.name);
+    assert.deepEqual(names, ['Sicilian Defense', 'French Defense']);
+  });
 });
