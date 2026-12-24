@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Check, ChevronLeft, Play, RotateCcw } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronLeft, Lightbulb, Play, RotateCcw } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { replyDelay } from '@/lib/board/prefs';
 import { lessonDrawing } from '@/lib/lessons/drawings';
@@ -12,7 +12,8 @@ import ChessBoard from './ChessBoard';
 /**
  * A lesson the user plays through: each step says what the move is for, the user plays it on the
  * board, reads what it did, sees the reply, and the next step opens by itself. Ends with the one
- * thing to remember and the button to the exercises.
+ * thing to remember and the button to the exercises. With `quiz` the move itself stays hidden: only its
+ * goal is shown, and a hint reveals it.
  */
 export default function GuidedPlay({
   lesson,
@@ -21,6 +22,8 @@ export default function GuidedPlay({
   finishLabel,
   skipLabel,
   onFinish,
+  onDone,
+  quiz = false,
   children,
 }: {
   lesson: GuidedLesson;
@@ -30,6 +33,9 @@ export default function GuidedPlay({
   finishLabel: string;
   skipLabel: string;
   onFinish: () => void;
+  /** The last move has been played (not called when the user skips). */
+  onDone?: () => void;
+  quiz?: boolean;
   /** More actions under the main button. */
   children?: React.ReactNode;
 }) {
@@ -40,6 +46,7 @@ export default function GuidedPlay({
   /** 'play': the user's move; 'reply': the answer is coming; 'pause': the next step is another position. */
   const [phase, setPhase] = useState<'play' | 'reply' | 'pause'>('play');
   const [wrong, setWrong] = useState(false);
+  const [hinted, setHinted] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
 
@@ -52,6 +59,7 @@ export default function GuidedPlay({
     setIndex(i);
     setPhase('play');
     setWrong(false);
+    setHinted(false);
   };
 
   const onMove = (m: { from: string; to: string; promotion?: string }) => {
@@ -66,6 +74,7 @@ export default function GuidedPlay({
       () => {
         if (steps[index + 1]?.scene) setPhase('pause');
         else goTo(index + 1);
+        if (index + 1 === steps.length) onDone?.();
       },
       step.reply ? replyDelay(700) : 0
     );
@@ -85,21 +94,37 @@ export default function GuidedPlay({
   const moved = phase === 'play' && step?.scene ? undefined : previous;
   const drawing = useMemo(() => {
     const next = phase === 'play' ? index : index + 1;
-    const ahead = phase !== 'play' && steps[next]?.scene ? [] : steps.slice(next);
+    const ahead = quiz
+      ? steps.slice(next, hinted && phase === 'play' ? next + 1 : next)
+      : phase !== 'play' && steps[next]?.scene
+        ? []
+        : steps.slice(next);
     return lessonDrawing(shown.fen, moved?.to ?? null, ahead);
-  }, [steps, index, phase, moved, shown.fen]);
+  }, [steps, index, phase, moved, shown.fen, quiz, hinted]);
 
   // Above the board on phones, where the panel under it is off screen; in the panel from lg up.
   const goalCard = step && (
     <div className="rounded-lg bg-sunken p-3">
       <p className="text-sm font-semibold text-fg">{tx(step.goal)}</p>
       <p className="mt-1.5 text-sm text-fg-2">
-        {t('Play {move} on the board.', { move: step.san })}
+        {quiz && !hinted ? t('Find the move on the board.') : t('Play {move} on the board.', { move: step.san })}
       </p>
       {wrong && (
         <p className="mt-1.5 text-xs font-semibold text-loss" role="alert">
-          {t('The lesson plays {move} here. Follow the green arrow.', { move: step.san })}
+          {quiz && !hinted
+            ? t('The game went another way. Look for the move that does what is written above.')
+            : t('The lesson plays {move} here. Follow the green arrow.', { move: step.san })}
         </p>
+      )}
+      {quiz && !hinted && (
+        <button
+          type="button"
+          onClick={() => setHinted(true)}
+          className="btn-tactile mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+        >
+          <Lightbulb className="h-4 w-4" aria-hidden="true" />
+          {t('Show the move')}
+        </button>
       )}
     </div>
   );
@@ -107,7 +132,7 @@ export default function GuidedPlay({
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
       <div className="lg:col-span-7">
-        {goalCard && <div className="mb-3 min-h-24 lg:hidden">{goalCard}</div>}
+        {goalCard && <div className={`mb-3 lg:hidden ${quiz ? 'min-h-34' : 'min-h-24'}`}>{goalCard}</div>}
         <div className="mx-auto max-w-[520px]">
           <ChessBoard
             fitViewport={44}
@@ -126,7 +151,7 @@ export default function GuidedPlay({
         <div className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
           <span className="flex items-center gap-2">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
-            {t('Lesson')}
+            {quiz ? t('Practice') : t('Lesson')}
           </span>
           <span className="tabular-nums">{t('Step {n} of {total}', { n: Math.min(index + 1, steps.length), total: steps.length })}</span>
         </div>
@@ -185,7 +210,7 @@ export default function GuidedPlay({
               className="btn-tactile inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {t('Play the lesson again')}
+              {quiz ? t('Play again') : t('Play the lesson again')}
             </button>
           )}
           {phase === 'pause' ? (

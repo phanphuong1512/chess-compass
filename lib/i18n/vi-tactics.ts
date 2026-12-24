@@ -6,8 +6,8 @@ export const viTactics: Record<string, string> = {
   '{done} of {total} completed': 'Xong {done}/{total} chủ đề',
   'Topic {n} of {total}': 'Chủ đề {n}/{total}',
   'Middlegame Tactics': 'Chiến thuật trung cuộc',
-  'Practice all 18 chess tactical motifs from Lichess Practice: pins, skewers, forks, zugzwang, Greek gift, interference, and more.':
-    'Luyện tập trọn bộ 18 đòn chiến thuật trung cuộc kinh điển từ Lichess Practice: đòn giằng, đòn xiên, bắt đôi, chiếu kép, Zugzwang, Greek Gift và nhiều hơn nữa.',
+  'Chess tactics and pawn structures: 18 tactical motifs with played lessons and exercises, and 22 pawn structures with plans and master games.':
+    'Chiến thuật và cấu trúc tốt: 18 đòn có bài học tự đi quân kèm bài tập, và 22 cấu trúc tốt với kế hoạch và ván của kiện tướng.',
   'Master the 18 essential tactical motifs with interactive lessons and infinite themed drills.':
     'Làm chủ 18 đòn chiến thuật thiết yếu với bài học tương tác và kho bài tập vô hạn theo từng chủ đề.',
   '{done} / {total} exercises': '{done} / {total} bài',

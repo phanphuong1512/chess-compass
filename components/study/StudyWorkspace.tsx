@@ -98,7 +98,7 @@ import { markOnboardingDone, syncConnectedAccounts } from '@/lib/chess/connected
 const GamesDashboard = dynamic(() => import('@/components/study/GamesDashboard'));
 const StatisticsDashboard = dynamic(() => import('@/components/study/StatisticsDashboard'));
 const PuzzlesView = dynamic(() => import('@/components/study/PuzzlesView'));
-const MiddlegameTacticsView = dynamic(() => import('@/components/study/MiddlegameTacticsView'));
+const MiddlegameView = dynamic(() => import('@/components/study/MiddlegameView'));
 const EndgameView = dynamic(() => import('@/components/study/EndgameView'));
 const LibraryView = dynamic(() => import('@/components/study/LibraryView'));
 const LeaderboardView = dynamic(() => import('@/components/study/LeaderboardView'));
@@ -229,7 +229,7 @@ const TAB_TITLES: Record<StudyNavTab, string> = {
   statistics: tk('Statistics'),
   explorer: tk('Opening explorer'),
   puzzles: tk('Puzzles'),
-  middlegame: tk('Middlegame Tactics'),
+  middlegame: tk('Middlegame'),
   endgames: tk('Endgames'),
   library: tk('Opening library'),
   leaderboard: tk('Leaderboard'),
@@ -2766,7 +2766,7 @@ export default function StudyWorkspace() {
           ) : studyNavTab === 'puzzles' ? (
             <PuzzlesView />
           ) : studyNavTab === 'middlegame' ? (
-            <MiddlegameTacticsView />
+            <MiddlegameView />
           ) : studyNavTab === 'endgames' ? (
             <EndgameView />
           ) : studyNavTab === 'library' ? (

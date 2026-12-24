@@ -42,7 +42,7 @@ function saveProgress(map: TacticsProgressMap) {
   }
 }
 
-export default function MiddlegameTacticsView() {
+export default function MiddlegameTacticsView({ tabs }: { tabs?: React.ReactNode }) {
   const [progress, setProgress] = useState<TacticsProgressMap>({});
   const [activeTopicId, setActiveTopicId] = useState<TacticId | null>(null);
 
@@ -93,13 +93,15 @@ export default function MiddlegameTacticsView() {
     );
   }
 
-  return <TacticsOverview progress={progress} onOpenTopic={openTopic} />;
+  return <TacticsOverview tabs={tabs} progress={progress} onOpenTopic={openTopic} />;
 }
 
 function TacticsOverview({
+  tabs,
   progress,
   onOpenTopic,
 }: {
+  tabs?: React.ReactNode;
   progress: TacticsProgressMap;
   onOpenTopic: (id: TacticId) => void;
 }) {
@@ -116,6 +118,7 @@ function TacticsOverview({
   return (
     <div className="w-full bg-canvas">
       <div className="mx-auto max-w-5xl space-y-6">
+        {tabs}
         <PageHeader title={t('Middlegame Tactics')} note={t('Master the 18 essential tactical motifs with interactive lessons and infinite themed drills.')}>
           {next && <NextUpButton started={summary.exercisesSolved > 0} title={t(next.title)} onClick={() => onOpenTopic(next.id)} />}
         </PageHeader>
