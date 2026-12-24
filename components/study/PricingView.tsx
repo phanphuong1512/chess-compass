@@ -295,8 +295,8 @@ export default function PricingView() {
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-lg font-bold leading-6 text-fg tabular-nums">{formatVnd(locale, price)}</span>
-                    {launchOn && plan.listAmount > price && (
-                      <span className="block text-xs text-fg-3 line-through tabular-nums">{formatVnd(locale, plan.listAmount)}</span>
+                    {launchOn && plan.wasAmount > price && (
+                      <span className="block text-xs text-fg-3 line-through tabular-nums">{formatVnd(locale, plan.wasAmount)}</span>
                     )}
                   </span>
                 </button>

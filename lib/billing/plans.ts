@@ -13,12 +13,12 @@ export interface Plan {
   name: string;
   /** Whole VND for the whole plan: the launch price, charged while launch slots are left. */
   amount: number;
-  /** Launch price before the owner's extra 70% cut (2026-12-20); struck through in the offer popup. */
+  /** Launch price before the owner's extra 70% cut (2026-12-20); struck through in the offer popup and on /pricing. */
   wasAmount: number;
   /**
    * Whole VND list price. 1 month: 59k, set by the owner. The others follow the market (Chessbook
    * Pro, the closest repertoire trainer: $79.99 a year at about 26,000 VND per USD).
-   * Shown struck through during the launch and charged once LAUNCH_SLOTS buyers have paid.
+   * Charged once LAUNCH_SLOTS buyers have paid.
    */
   listAmount: number;
   /** Days of Premium added per purchase; null = lifetime (never expires). */

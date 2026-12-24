@@ -24,3 +24,4 @@
 
 - 2026-12-20 claude: done except 4.2; next: owner deploy; open: should the 70% cut also apply after the 50 launch slots are used (today the list price 49k returns then)?
 - 2026-12-20 claude: deployed with main 53d09af (Worker version c353df48); new prices are live. open: 70% after the launch slots (unchanged question)
+- 2026-12-24 claude: owner asked for the same struck-through price in both places; /pricing now strikes the price before the 70% cut (29k for 1 month) like the offer dialog, since 9k is 70% off 29k, not off 49k. Prices charged are unchanged. open: none

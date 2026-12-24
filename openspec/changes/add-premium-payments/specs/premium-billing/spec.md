@@ -16,8 +16,8 @@ order SHALL be priced from that table only; any amount sent by the client SHALL 
 ### Requirement: Launch price for the first 50 buyers
 Those prices SHALL be launch prices, charged while fewer than 50 distinct users have a paid order and
 to anyone who has already paid. Other orders SHALL be priced at the list prices 49.000đ, 199.000đ,
-349.000đ and 899.000đ. During the launch the pricing page SHALL show each list price struck
-through and the launch spots left.
+349.000đ and 899.000đ. During the launch the pricing page SHALL show the launch spots left and,
+struck through, each plan's launch price before the 70% cut, the same amounts as the offer dialog.
 
 #### Scenario: Launch spots used up
 - **WHEN** 50 distinct users have a paid order and a user who never paid creates a `premium_1m` order
