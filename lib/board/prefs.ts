@@ -1,7 +1,7 @@
 import { tk } from '@/lib/i18n';
 /**
  * Board look preferences, kept on this device only (localStorage). Pure data and parsing;
- * components apply them. "default" keeps the app's own blue-grey squares for each colour theme.
+ * components apply them. "default" keeps the app's own green squares (globals.css) for each colour theme.
  */
 export interface BoardTheme {
   id: string;
@@ -12,7 +12,7 @@ export interface BoardTheme {
 }
 
 export const BOARD_THEMES: BoardTheme[] = [
-  { id: 'default', label: tk('Default'), light: '#e6ebf2', dark: '#8da2bf' },
+  { id: 'default', label: tk('Default'), light: '#eeeed2', dark: '#769656' },
   { id: 'brown', label: tk('Brown'), light: '#f0d9b5', dark: '#b58863' },
   { id: 'green', label: tk('Green'), light: '#eeeed2', dark: '#769656' },
   { id: 'blue', label: tk('Blue'), light: '#dee3e6', dark: '#8ca2ad' },

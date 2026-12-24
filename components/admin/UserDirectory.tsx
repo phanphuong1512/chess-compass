@@ -523,7 +523,7 @@ function EditPlanModal({
           <button
             type="submit"
             disabled={saving}
-            className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-canvas hover:opacity-90 disabled:opacity-50"
+            className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-on-ink hover:opacity-90 disabled:opacity-50"
           >
             {saving ? t('Saving…') : t('Save plan')}
           </button>

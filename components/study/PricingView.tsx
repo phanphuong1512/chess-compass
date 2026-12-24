@@ -79,7 +79,7 @@ type Tone = { tile: string; eyebrow: string; price: string; button: string };
 const FREE_TONE: Tone = { tile: 'bg-fg/[0.06] text-fg-2', eyebrow: 'text-fg-3', price: 'text-fg', button: '' };
 const PREMIUM_TONE: Tone = { tile: 'bg-ink/15 text-ink', eyebrow: 'text-ink', price: 'text-ink', button: 'border border-ink/60 text-ink hover:bg-ink/10' };
 const FEATURED_TONE: Tone = { tile: 'bg-ink text-on-ink', eyebrow: 'text-ink', price: 'text-ink', button: 'bg-ink text-on-ink hover:bg-ink-strong' };
-const LIFETIME_TONE: Tone = { tile: 'bg-warn/15 text-warn', eyebrow: 'text-warn', price: 'text-warn', button: 'bg-warn text-canvas hover:opacity-90' };
+const LIFETIME_TONE: Tone = { tile: 'bg-warn/15 text-warn', eyebrow: 'text-warn', price: 'text-warn', button: 'bg-warn text-on-mark hover:opacity-90' };
 
 const ROWS: Array<{ id: PlanId | 'free'; Icon: LucideIcon; title: string; eyebrow: string; tone: Tone; featured?: boolean }> = [
   { id: 'free', Icon: Rocket, title: tk('Free'), eyebrow: tk('Basic'), tone: FREE_TONE },

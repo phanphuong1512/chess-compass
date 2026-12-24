@@ -97,6 +97,7 @@ attribute.
 - **ink**: tactile green interactive colour (primary push-buttons, active highlights, focus ring, current nav).
 - **mark**: canary highlighter. Only for the move or value that matters on a sheet (`.mark-move`), and text selection. Never a button colour.
 - **win / draw / loss**: results, always in that order and always from the side of the player whose games are shown: their wins are green, their losses red, in Scout as everywhere else. Words, not colour, say what a figure means for the reader.
+  Their chips use the matching `--win-lip` / `--draw-lip` / `--loss-lip`. Move grades have one colour each, `CLASSIFICATION_META.dotColor`, the same as the grade's icon.
 - **warn**: time trouble, streak flames, low-sample warnings.
 - **rail**: the sidebar, a warm dark band (`#1e1c1a` / `#22201e`) framing the workspace in both themes.
 - **side-w / side-b**: the colour of White and Black pieces in eval bars and White/draw/Black bars.

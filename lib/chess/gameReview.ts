@@ -137,8 +137,7 @@ export const GRADE_ORDER: readonly MoveClassification[] = [
 export interface ClassificationMeta {
   label: string;
   short: string;
-  badgeBg: string;
-  textColor: string;
+  /** The same colour as the grade's icon (MoveClassificationIcons). */
   dotColor: string;
 }
 
@@ -146,79 +145,57 @@ export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta>
   brilliant: {
     label: tk('Brilliant'),
     short: '!!',
-    badgeBg: 'bg-cyan-500/20 border-cyan-500/40',
-    textColor: 'text-cyan-400',
-    dotColor: '#06B6D4',
+    dotColor: '#1BACA6',
   },
   great: {
     label: tk('Great'),
     short: '!',
-    badgeBg: 'bg-blue-500/20 border-blue-500/40',
-    textColor: 'text-blue-400',
-    dotColor: '#3B82F6',
+    dotColor: '#5C8BB4',
   },
   book: {
     label: tk('Book'),
     short: 'Book',
-    badgeBg: 'bg-amber-700/20 border-amber-600/40',
-    textColor: 'text-amber-500',
     dotColor: '#A88B5E',
   },
   best: {
     label: tk('Best'),
     short: '★',
-    badgeBg: 'bg-emerald-500/20 border-emerald-500/40',
-    textColor: 'text-emerald-400',
     dotColor: '#81B64C',
   },
   forced: {
     label: tk('Forced'),
     short: '▪',
-    badgeBg: 'bg-emerald-500/20 border-emerald-500/40',
-    textColor: 'text-emerald-400',
     dotColor: '#81B64C',
   },
   excellent: {
     label: tk('Excellent'),
     short: '▲',
-    badgeBg: 'bg-lime-500/20 border-lime-500/40',
-    textColor: 'text-lime-400',
     dotColor: '#96BC4B',
   },
   good: {
     label: tk('Good'),
     short: '✓',
-    badgeBg: 'bg-teal-500/20 border-teal-500/40',
-    textColor: 'text-teal-400',
-    dotColor: '#14B8A6',
+    dotColor: '#98BC8A',
   },
   inaccuracy: {
     label: tk('Inaccuracy'),
     short: '?!',
-    badgeBg: 'bg-yellow-500/20 border-yellow-500/40',
-    textColor: 'text-yellow-400',
-    dotColor: '#EAB308',
+    dotColor: '#E6A318',
   },
   mistake: {
     label: tk('Mistake'),
     short: '?',
-    badgeBg: 'bg-orange-500/20 border-orange-500/40',
-    textColor: 'text-orange-400',
-    dotColor: '#F97316',
+    dotColor: '#E58F2A',
   },
   miss: {
     label: tk('Miss'),
     short: '✕',
-    badgeBg: 'bg-red-500/20 border-red-500/40',
-    textColor: 'text-red-400',
-    dotColor: '#EF4444',
+    dotColor: '#CA3431',
   },
   blunder: {
     label: tk('Blunder'),
     short: '??',
-    badgeBg: 'bg-rose-600/25 border-rose-600/50',
-    textColor: 'text-rose-400',
-    dotColor: '#E11D48',
+    dotColor: '#CA3431',
   },
 };
 

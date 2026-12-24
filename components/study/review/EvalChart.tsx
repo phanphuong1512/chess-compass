@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import type { MoveClassification, MoveReviewItem } from '@/lib/chess/gameReview';
+import { CLASSIFICATION_META, type MoveClassification, type MoveReviewItem } from '@/lib/chess/gameReview';
 
 const VIEW_W = 800;
 const PAD_X = 12;
@@ -7,13 +7,8 @@ const PAD_Y = 10;
 /** Scores beyond ±8 pawns are drawn at the edge. */
 const CAP_CP = 800;
 
-const MARKER_META: Partial<Record<MoveClassification, { color: string; badge: string }>> = {
-  brilliant: { color: '#06B6D4', badge: '!!' },
-  great: { color: '#3B82F6', badge: '!' },
-  blunder: { color: '#E11D48', badge: '??' },
-  mistake: { color: '#F97316', badge: '?' },
-  miss: { color: '#EF4444', badge: '?' },
-};
+/** Grades worth a dot on the curve. */
+const MARKED = new Set<MoveClassification>(['brilliant', 'great', 'blunder', 'mistake', 'miss']);
 
 /** Evaluation curve with phase dividers (Opening / Middlegame / Endgame) and error/highlight markers. */
 export default function EvalChart({
@@ -96,15 +91,14 @@ export default function EvalChart({
         <path d={line} fill="none" stroke="var(--warn)" strokeWidth="2.25" strokeLinejoin="round" />
 
         {pts.map((p) => {
-          const meta = MARKER_META[p.grade];
-          if (!meta) return null;
+          if (!MARKED.has(p.grade)) return null;
           return (
             <circle
               key={p.ply}
               cx={p.x}
               cy={p.y}
               r={p.grade === 'blunder' || p.grade === 'brilliant' ? 4.5 : 3.75}
-              fill={meta.color}
+              fill={CLASSIFICATION_META[p.grade].dotColor}
               stroke="var(--surface)"
               strokeWidth="1.5"
             />

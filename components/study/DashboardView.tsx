@@ -1756,17 +1756,17 @@ function RecentGameRow({
       : outcome === 'loss'
       ? 'bg-loss'
       : outcome === 'draw'
-      ? 'bg-fg-3'
+      ? 'bg-draw'
       : 'bg-line-strong';
 
   const whiteScore = game.result === '1-0' ? '1' : game.result === '0-1' ? '0' : '½';
   const blackScore = game.result === '0-1' ? '1' : game.result === '1-0' ? '0' : '½';
   const outcomeBadge =
     outcome === 'win'
-      ? { label: '+', cls: 'bg-win text-canvas shadow-[0_2.5px_0_#3E611E]' }
+      ? { label: '+', cls: 'bg-win text-canvas shadow-[0_2.5px_0_var(--win-lip)]' }
       : outcome === 'loss'
-      ? { label: '−', cls: 'bg-loss text-canvas shadow-[0_2.5px_0_#661311]' }
-      : { label: '=', cls: 'bg-fg-3 text-canvas shadow-[0_2.5px_0_#334155]' };
+      ? { label: '−', cls: 'bg-loss text-canvas shadow-[0_2.5px_0_var(--loss-lip)]' }
+      : { label: '=', cls: 'bg-draw text-canvas shadow-[0_2.5px_0_var(--draw-lip)]' };
 
   return (
     <button

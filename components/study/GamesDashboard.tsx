@@ -835,10 +835,10 @@ export default function GamesDashboard({
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                         isWin
-                          ? 'bg-win text-canvas shadow-[0_2.5px_0_#3E611E]'
+                          ? 'bg-win text-canvas shadow-[0_2.5px_0_var(--win-lip)]'
                           : isDraw
-                          ? 'bg-draw text-canvas shadow-[0_2.5px_0_#334155]'
-                          : 'bg-loss text-canvas shadow-[0_2.5px_0_#661311]'
+                          ? 'bg-draw text-canvas shadow-[0_2.5px_0_var(--draw-lip)]'
+                          : 'bg-loss text-canvas shadow-[0_2.5px_0_var(--loss-lip)]'
                       }`}
                       role="img"
                       aria-label={isWin ? t('Win') : isDraw ? t('Draw') : t('Loss')}
@@ -1056,10 +1056,10 @@ export default function GamesDashboard({
                       <span
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                           isWin
-                            ? 'bg-win text-canvas shadow-[0_2.5px_0_#3E611E]'
+                            ? 'bg-win text-canvas shadow-[0_2.5px_0_var(--win-lip)]'
                             : isDraw
-                            ? 'bg-draw text-canvas shadow-[0_2.5px_0_#334155]'
-                            : 'bg-loss text-canvas shadow-[0_2.5px_0_#661311]'
+                            ? 'bg-draw text-canvas shadow-[0_2.5px_0_var(--draw-lip)]'
+                            : 'bg-loss text-canvas shadow-[0_2.5px_0_var(--loss-lip)]'
                         }`}
                       >
                         {isWin ? <Plus className="h-3.5 w-3.5" strokeWidth={3} /> : isDraw ? <Equal className="h-3.5 w-3.5" strokeWidth={3} /> : <Minus className="h-3.5 w-3.5" strokeWidth={3} />}

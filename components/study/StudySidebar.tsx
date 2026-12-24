@@ -184,17 +184,17 @@ export default function StudySidebar({
   return (
     <aside className={`w-[232px] shrink-0 bg-rail text-rail-fg flex flex-col justify-between h-full select-none ${className}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between pl-5 pr-4 pt-4 pb-2">
+        <div className="flex items-center justify-between pl-6 pr-4 pt-4 pb-2">
           <Link
             href="/dashboard"
             onClick={() => {
               onSelectTab('dashboard');
               onCloseMobile?.();
             }}
-            className="flex items-center gap-2.5 rounded-lg"
+            className="flex items-center gap-2 rounded-lg"
           >
             <BrandMark size={32} />
-            <span className="font-narrow text-base font-bold tracking-tight">Chess Compass</span>
+            <span className="whitespace-nowrap font-narrow text-base font-bold tracking-tight">Chess Compass</span>
           </Link>
           {onCloseMobile && (
             <button

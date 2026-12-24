@@ -15,7 +15,7 @@ function WorkspaceSkeleton() {
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden bg-canvas text-fg select-none" aria-busy="true">
       <aside className="hidden h-full w-[232px] shrink-0 flex-col justify-between bg-rail text-rail-fg md:flex">
-        <div className="flex items-center gap-2.5 pl-5 pr-4 pt-4 pb-2">
+        <div className="flex items-center gap-2 pl-6 pr-4 pt-4 pb-2">
           <BrandMark size={32} />
           <span className="font-narrow text-base font-bold tracking-tight">Chess Compass</span>
         </div>

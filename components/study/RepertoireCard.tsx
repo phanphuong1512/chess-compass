@@ -10,8 +10,8 @@ import type { Repertoire } from '@/types/chess';
 
 /** Lv1 to Lv5: distinct color per mastery level, from initial recall to mastered. */
 export const LEVEL_COLORS = [
-  'bg-[#F43F5E]',
-  'bg-[#F59E0B]',
+  'bg-loss',
+  'bg-warn',
   'bg-[#3B82F6]',
   'bg-[#A855F7]',
   'bg-win',

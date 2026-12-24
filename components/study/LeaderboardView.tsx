@@ -21,7 +21,7 @@ const PERIODS: Array<{ id: LeaderboardPeriod; label: string; rankLabel: string }
 
 const PAGE_SIZE = 30;
 const MEDAL: Record<number, string> = {
-  1: 'bg-warn text-canvas',
+  1: 'bg-warn text-on-mark',
   2: 'bg-fg/30 text-fg',
   3: 'bg-warn/45 text-fg',
 };
@@ -46,7 +46,7 @@ function Streak({ n }: { n: number }) {
 }
 
 const PODIUM_STYLE: Record<number, { block: string; height: string; avatar: number }> = {
-  1: { block: 'bg-warn text-canvas', height: 'h-24', avatar: 76 },
+  1: { block: 'bg-warn text-on-mark', height: 'h-24', avatar: 76 },
   2: { block: 'bg-fg/30 text-fg', height: 'h-16', avatar: 56 },
   3: { block: 'bg-warn/45 text-fg', height: 'h-12', avatar: 56 },
 };

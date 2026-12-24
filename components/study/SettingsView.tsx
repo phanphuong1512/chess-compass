@@ -259,7 +259,7 @@ function DangerZone({ email }: { email: string }) {
   return (
     <Section title={t('Delete account')} danger>
       <p className="text-sm text-fg-2">{t('Permanently deletes your account and all your data: repertoires, drill history, games and feedback.')}</p>
-      <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-canvas transition-opacity hover:opacity-90">
+      <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90">
         {t('Delete permanently')}
       </button>
 
@@ -292,7 +292,7 @@ function DangerZone({ email }: { email: string }) {
                 type="button"
                 disabled={!matches || busy}
                 onClick={remove}
-                className="inline-flex items-center gap-2 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-2 rounded-xl bg-loss px-4 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {t('Delete permanently')}
@@ -402,7 +402,7 @@ function AppearanceTab() {
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-12 w-12 items-center justify-center rounded-lg border-2 bg-[var(--board-light,#e6ebf2)] transition-colors ${
+                      className={`flex h-12 w-12 items-center justify-center rounded-lg border-2 bg-[var(--board-light)] transition-colors ${
                         active ? 'border-ink' : 'border-transparent group-hover:border-line-strong'
                       }`}
                     >

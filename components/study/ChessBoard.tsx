@@ -700,8 +700,8 @@ export default function ChessBoard({
         const isClock = b.icon === 'clock';
         const isDraw = b.glyph === '½';
         const turnSide = fen.split(' ')[1] === 'w' ? 'w' : 'b';
-        const bg = isWin ? '#81B64C' : isDraw ? '#64748B' : '#CA3431';
-        const lip = isWin ? '#3E611E' : isDraw ? '#334155' : '#661311';
+        const bg = isWin ? 'var(--win)' : isDraw ? 'var(--draw)' : 'var(--loss)';
+        const lip = isWin ? 'var(--win-lip)' : isDraw ? 'var(--draw-lip)' : 'var(--loss-lip)';
         return (
           <React.Fragment key={`piece-badge-${b.square}-${idx}`}>
             {(isWin || isMate || isFlag || isClock || (isDraw && showEndBanner)) && (
@@ -802,7 +802,7 @@ export default function ChessBoard({
       {arrowBadges.map(({ a, x, y, name, short }, idx) => {
         const toneClass =
           a.badgeTone === 'popular'
-            ? 'bg-warn text-stone-950 border-stone-950/25'
+            ? 'bg-warn text-on-mark border-black/25'
             : a.badgeTone === 'win' || a.badgeTone === 'both'
             ? 'bg-[#A855F7] text-white border-black/25'
             : a.badgeTone === 'repertoire'

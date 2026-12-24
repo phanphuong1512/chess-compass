@@ -44,6 +44,10 @@
   --board-dark: #769656;
   /* Move pills in the line graphs: a white move is a light pill, a black move a dark one,
      in both themes, like the pieces themselves. */
+  /* Bottom lip of result chips and badges, a darker shade of the same result colour. */
+  --win-lip: color-mix(in srgb, var(--win) 50%, black);
+  --draw-lip: color-mix(in srgb, var(--draw) 50%, black);
+  --loss-lip: color-mix(in srgb, var(--loss) 50%, black);
   --move-w: #f8f7f4;
   --move-w-fg: #262421;
   --move-b: #383633;
@@ -121,8 +125,8 @@
   --color-rail-active: var(--rail-active);
   --color-scrim: var(--scrim);
   /* piece colours are content, identical in both themes */
-  --color-side-w: #f3f4f7;
-  --color-side-b: #262a34;
+  --color-side-w: #f3f2ef;
+  --color-side-b: #1a1816;
 }
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

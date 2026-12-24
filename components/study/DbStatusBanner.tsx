@@ -94,9 +94,9 @@ export default function DbStatusBanner() {
   const when = sameDay ? t('until {time} today', { time }) : t('until {time} tomorrow', { time });
 
   return (
-    <div role="status" className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-fg">
+    <div role="status" className="border-b border-warn/30 bg-warn/10 px-4 py-2.5 text-sm text-fg">
       <div className="mx-auto flex max-w-6xl items-start gap-3">
-        <Wrench className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+        <Wrench className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p>
             <span className="font-semibold">{t('Saving and syncing are under maintenance {when}.', { when })}</span>{' '}
