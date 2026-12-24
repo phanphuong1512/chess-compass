@@ -1,0 +1,4 @@
+# Vendored skills and built assets are not this app's code
+.agents/
+.claude/
+public/

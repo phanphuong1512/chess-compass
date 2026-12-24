@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && git pull --rebase --autostash origin main 2>&1 || true; exit 0",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && git pull --rebase --autostash origin main 2>&1 || true; (sh scripts/graphify-refresh.sh >/dev/null 2>&1 &); exit 0",
             "timeout": 30
           },
           {
@@ -74,6 +74,45 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/agent-status.mjs 2>/dev/null || echo 'agent-status unavailable'; exit 0",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && echo '## Ponytail is ON at level full (from SessionStart hook; no need to load the skill)' && awk 'n>1;/^---$/{n++}' .agents/skills/ponytail/SKILL.md; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "export PATH=\"$PATH:$HOME/.local/bin\"; cd \"$CLAUDE_PROJECT_DIR\"; command -v graphify >/dev/null 2>&1 || exit 0; graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "export PATH=\"$PATH:$HOME/.local/bin\"; cd \"$CLAUDE_PROJECT_DIR\"; command -v graphify >/dev/null 2>&1 || exit 0; graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/graphify-refresh.sh\" >/dev/null 2>&1; exit 0",
+            "async": true,
+            "timeout": 120
           }
         ]
       }

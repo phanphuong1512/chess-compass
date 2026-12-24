@@ -147,6 +147,14 @@ task, write a note and ask the owner. Do not pick one side silently.
 - For substantial UI work use the `impeccable` skill.
 - The `ponytail` skill (full level) is on in every session, for all coding work: smallest complete
   change. This file still wins over it: OpenSpec changes, tests and the definition of done are never cut.
+- The `graphify` code graph (`graphify-out/`, local) is the first stop for a structural question, before
+  grep or reading whole files: `graphify callers|callees|def NAME`, `graphify importers|outline FILE`,
+  `graphify query "<question>"` for how a feature spans files. Then read only the lines it points to. Do not
+  use `graphify tests`: it misses `node:test` files (grep, or the graph-miss list of `callers`). Text, copy
+  and spec searches stay with grep.
+- Claude Code loads ponytail, builds the graph at session start and refreshes it after each turn (hooks in
+  `.claude/settings.json`). Other agents: read `.agents/skills/ponytail/SKILL.md` and run
+  `sh scripts/graphify-refresh.sh` at session start and after changing code (needs `uv`).
 - Auth is Google OAuth only. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`;
   see `.dev.vars.example`) live in `.dev.vars` (local) or Cloudflare secrets. Never commit them, never
   print them, never hard-code them.
