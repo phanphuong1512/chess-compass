@@ -324,6 +324,10 @@ cg-board square.last-move {
 cg-board square.controlled {
   background-color: rgba(59, 130, 246, 0.24);
 }
+/* The squares a lesson's plan is about. */
+cg-board square.key-square {
+  background-color: rgba(245, 158, 11, 0.62);
+}
 cg-board square.selected {
   background-color: rgba(20, 85, 30, 0.5);
 }

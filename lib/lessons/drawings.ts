@@ -67,3 +67,20 @@ export function threatenedSquares(fen: string, square: string): string[] {
     return VALUE[target.type] > VALUE[piece.type] || board.attackers(s as Square, target.color).length === 0;
   });
 }
+
+export interface LessonDrawing extends PlanDrawing {
+  keySquares: string[];
+  tinted: string[];
+}
+
+/** Everything drawn on one position: the plan from here, and what the piece just moved controls and threatens. */
+export function lessonDrawing(fen: string, movedTo: string | null, ahead: readonly PlanMove[]): LessonDrawing {
+  const plan = ahead.length ? planDrawing(ahead, 0) : { arrows: [], circles: [] };
+  const threats = movedTo ? threatenedSquares(fen, movedTo).map((to) => ({ from: movedTo, to, color: 'red' })) : [];
+  return {
+    arrows: [...threats, ...plan.arrows],
+    circles: plan.circles,
+    keySquares: plan.circles.map((c) => c.square),
+    tinted: movedTo ? controlledSquares(fen, movedTo) : [],
+  };
+}

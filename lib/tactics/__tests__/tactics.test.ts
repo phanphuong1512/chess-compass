@@ -16,6 +16,8 @@ import {
   resetTopicProgress,
   topicProgress,
 } from '../progress';
+import { tacticGuide } from '../guides';
+import type { TacticExercise } from '../types';
 import { vi } from '@/lib/i18n/vi';
 
 test('catalog defines 2 sections, 18 topics, and 5 unique exercises per topic', () => {
@@ -62,7 +64,9 @@ test('every exercise FEN is valid, non-terminal, and every solution line is lega
         `${ex.id}: opponent is already in check on side-to-move's turn`
       );
 
-      assert.ok(ex.solution.length > 0 && ex.solution.length % 2 === 1, `${ex.id}: odd ply expected`);
+      // One lucky move must not pass an exercise: the learner plays at least two.
+      assert.ok(ex.solution.length >= 3 && ex.solution.length % 2 === 1, `${ex.id}: odd ply >= 3 expected`);
+      for (const text of [ex.look.en, ex.look.vi, ex.why.en, ex.why.vi]) assert.ok(text.trim(), `${ex.id}: empty text`);
 
       const san = solutionToSan(ex.fen, ex.solution);
       assert.equal(san.length, ex.solution.length);
@@ -82,12 +86,34 @@ test('every exercise FEN is valid, non-terminal, and every solution line is lega
   }
 });
 
+test('the exercises of a topic get harder one by one', () => {
+  for (const topic of TACTIC_TOPICS) {
+    topic.exercises.reduce((prev, ex) => {
+      assert.ok(ex.rating > prev, `${ex.id}: ${ex.rating} is not above ${prev}`);
+      return ex.rating;
+    }, 0);
+  }
+});
+
+test('every topic has a lesson of legal moves with a goal and a reason in both languages', () => {
+  for (const topic of TACTIC_TOPICS) {
+    const { steps } = tacticGuide(topic.id);
+    assert.ok(steps.length >= 2, `${topic.id}: the learner should play at least two moves`);
+    for (const s of steps) {
+      for (const text of [s.goal.en, s.goal.vi, s.why.en, s.why.vi]) assert.ok(text.trim(), `${topic.id} ${s.san}`);
+    }
+  }
+});
+
 test('motif invariants hold for counter-check, double-check, and under-promotion', () => {
   for (const ex of topicById('counter-check')!.exercises) {
-    const before = new Chess(ex.fen);
-    assert.ok(before.inCheck(), `${ex.id}: player should start in check`);
-    const after = new Chess(playUci(ex.fen, ex.solution[0]).fen);
-    assert.ok(after.inCheck(), `${ex.id}: counter-check should deliver check`);
+    let fen = ex.fen;
+    const answered = ex.solution.some((uci, i) => {
+      const wasInCheck = new Chess(fen).inCheck();
+      fen = playUci(fen, uci).fen;
+      return i % 2 === 0 && wasInCheck && new Chess(fen).inCheck();
+    });
+    assert.ok(answered, `${ex.id}: a check should be answered with a check`);
   }
 
   for (const ex of topicById('double-check')!.exercises) {
@@ -103,32 +129,32 @@ test('motif invariants hold for counter-check, double-check, and under-promotion
   }
 
   for (const ex of topicById('under-promotion')!.exercises) {
-    const prom = ex.solution[0][4];
+    const yours = ex.solution.filter((_, i) => i % 2 === 0);
     assert.ok(
-      prom === 'n' || prom === 'r' || prom === 'b',
-      `${ex.id}: expected underpromotion piece n/r/b, got ${prom ?? 'none'}`
+      yours.some((uci) => /[nrb]$/.test(uci.slice(4))),
+      `${ex.id}: expected a promotion to n/r/b`
     );
   }
 });
 
-test('checkTacticMove handles multi-step replies, single-move solves, wrong moves, and mate alternatives', () => {
-  const fork2 = topicById('fork')!.exercises[1]; // g5f7 -> h8g8 -> f7d6
-  assert.deepEqual(checkTacticMove(fork2, fork2.fen, 0, 'g5f6'), { kind: 'wrong' });
-  const step1 = checkTacticMove(fork2, fork2.fen, 0, 'g5f7');
-  assert.deepEqual(step1, { kind: 'continue', reply: 'h8g8', next: 2 });
+test('checkTacticMove handles replies, the last move, wrong moves, alternatives and other mates', () => {
+  const ex: TacticExercise = {
+    ...topicById('fork')!.exercises[0],
+    fen: '6k1/5ppp/8/8/8/8/5PPP/RR4K1 w - - 0 1',
+    solution: ['a1a8'],
+    altFirstMoves: ['b1c1'],
+  };
+  assert.deepEqual(checkTacticMove(ex, ex.fen, 0, 'invalid'), { kind: 'wrong' });
+  assert.deepEqual(checkTacticMove(ex, ex.fen, 0, 'a1a7'), { kind: 'wrong' });
+  assert.deepEqual(checkTacticMove(ex, ex.fen, 0, 'a1a8'), { kind: 'solved' });
+  assert.deepEqual(checkTacticMove(ex, ex.fen, 0, 'b1c1'), { kind: 'solved' });
+  assert.deepEqual(checkTacticMove(ex, ex.fen, 0, 'b1b8'), { kind: 'solved' }); // another mate
 
-  const after1 = playUci(playUci(fork2.fen, 'g5f7').fen, 'h8g8').fen;
-  assert.deepEqual(checkTacticMove(fork2, after1, 2, 'f7d6'), { kind: 'solved' });
-
-  // Underpromotion 1-move Saavedra rejects queen promotion and accepts rook promotion
-  const saavedra = topicById('under-promotion')!.exercises[1];
-  assert.deepEqual(checkTacticMove(saavedra, saavedra.fen, 0, 'c7c8q'), { kind: 'wrong' });
-  assert.deepEqual(checkTacticMove(saavedra, saavedra.fen, 0, 'c7c8r'), { kind: 'solved' });
-
-  // Mate-in-1 alternative is accepted on final move
-  const pin1 = topicById('pin')!.exercises[0];
-  assert.deepEqual(checkTacticMove(pin1, pin1.fen, 0, 'invalid'), { kind: 'wrong' });
-  assert.deepEqual(checkTacticMove(pin1, pin1.fen, 0, 'c2a4'), { kind: 'solved' });
+  const fork = topicById('fork')!.exercises[0];
+  const [first, reply, last] = fork.solution;
+  assert.deepEqual(checkTacticMove(fork, fork.fen, 0, first), { kind: 'continue', reply, next: 2 });
+  const later = playUci(playUci(fork.fen, first).fen, reply).fen;
+  assert.deepEqual(checkTacticMove(fork, later, 2, last), { kind: 'solved' });
 });
 
 test('progress helpers parse safely, track solved exercises, and compute totals', () => {
@@ -161,6 +187,7 @@ test('progress helpers parse safely, track solved exercises, and compute totals'
 });
 
 test('every catalog string has a Vietnamese translation in vi', () => {
+  for (const topic of TACTIC_TOPICS) assert.match(vi[topic.title], / \(.+\)$/, `${topic.id}: Vietnamese name (original name)`);
   const missing = tacticsCatalogTexts().filter((key) => !(key in vi));
   assert.deepEqual(missing, []);
 });

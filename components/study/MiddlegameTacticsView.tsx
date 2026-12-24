@@ -7,10 +7,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Eye, Infinity as InfinityIcon, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import ChessBoard from './ChessBoard';
+import BoardLegend from './BoardLegend';
+import GuidedPlay from './GuidedPlay';
 import MiniBoard from './MiniBoard';
 import PuzzlesView from './PuzzlesView';
 import { TACTIC_SECTIONS, TACTIC_TOPICS, nextTopic, topicById } from '@/lib/tactics/catalog';
-import { checkTacticMove, playUci, solutionToSan } from '@/lib/tactics/session';
+import { TACTIC_GUIDES, tacticGuide } from '@/lib/tactics/guides';
+import { lessonDrawing } from '@/lib/lessons/drawings';
+import { checkTacticMove, playUci } from '@/lib/tactics/session';
 import {
   TACTICS_PROGRESS_KEY,
   markExerciseSolved,
@@ -144,7 +148,7 @@ function TacticsOverview({
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((topic) => {
                   const stats = topicProgress(topic, progress);
-                  const first = topic.exercises[0];
+                  const fen = TACTIC_GUIDES[topic.id].fen;
                   const fillPct = stats.total > 0 ? Math.round((stats.solved / stats.total) * 100) : 0;
                   return (
                     <li key={topic.id}>
@@ -153,16 +157,9 @@ function TacticsOverview({
                         onClick={() => onOpenTopic(topic.id)}
                         className="group flex h-full w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-raised"
                       >
-                        {first && (
-                          <div className="shrink-0 overflow-hidden rounded-md">
-                            <MiniBoard
-                              fen={first.fen}
-                              orientation={first.fen.split(' ')[1] === 'b' ? 'black' : 'white'}
-                              size={80}
-                              label={t(topic.title)}
-                            />
-                          </div>
-                        )}
+                        <div className="shrink-0 overflow-hidden rounded-md">
+                          <MiniBoard fen={fen} orientation="white" size={80} label={t(topic.title)} />
+                        </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-fg">
                             <span className="mr-1.5 tabular-nums text-fg-3">{TACTIC_TOPICS.indexOf(topic) + 1}</span>
@@ -200,6 +197,9 @@ function TacticsOverview({
   );
 }
 
+/** The five exercises go up in difficulty in this order. */
+const LEVELS = ['Warm-up', 'Easy', 'Medium', 'Hard', 'Very hard'] as const;
+
 type LessonStatus = 'solving' | 'wrong' | 'solved' | 'revealed';
 
 function TopicPractice({
@@ -217,10 +217,12 @@ function TopicPractice({
   onMarkSolved: (exerciseId: string) => void;
   onResetTopic: () => void;
 }) {
-  const { t } = useI18n();
-  const [mode, setMode] = useState<'lessons' | 'drills'>('lessons');
+  const { t, locale } = useI18n();
   const stats = topicProgress(topic, progress);
   const solvedIds = new Set(progress[topic.id] ?? []);
+  const [mode, setMode] = useState<'lesson' | 'exercises' | 'drills'>(stats.solved > 0 ? 'exercises' : 'lesson');
+  const guide = TACTIC_GUIDES[topic.id];
+  const lang = locale === 'vi' ? 1 : 0;
 
   // Pick the first unsolved exercise initially, or index 0 if all solved
   const initialIndex = useMemo(() => {
@@ -240,6 +242,8 @@ function TopicPractice({
   const [lastMove, setLastMove] = useState<{ from: string; to: string } | undefined>(
     exercise.setupMove
   );
+  /** After the exercise is over: which position of the line is on the board. */
+  const [view, setView] = useState<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadExercise = useCallback(
@@ -253,6 +257,7 @@ function TopicPractice({
       setStatus('solving');
       setHintStage(0);
       setBusy(false);
+      setView(null);
       setLastMove(nextEx.setupMove);
     },
     [topic.exercises]
@@ -269,21 +274,33 @@ function TopicPractice({
     [exercise.fen]
   );
 
-  const solutionSan = useMemo(
-    () => solutionToSan(exercise.fen, exercise.solution),
-    [exercise.fen, exercise.solution]
-  );
-
-  const sheetMoves = useMemo(() => {
-    const count = status === 'solved' || status === 'revealed' ? solutionSan.length : at;
-    const blackFirst = exercise.fen.split(' ')[1] === 'b';
-    return solutionSan.slice(0, count).map((san, idx) => {
-      const ply = idx + (blackFirst ? 1 : 0);
-      const moveNum = 1 + Math.floor(ply / 2);
-      const label = ply % 2 === 0 ? `${moveNum}.` : idx === 0 ? `${moveNum}...` : '';
-      return { san, label, mine: idx % 2 === 0 };
+  const line = useMemo(() => {
+    let current = exercise.fen;
+    return exercise.solution.map((uci) => {
+      const played = playUci(current, uci);
+      current = played.fen;
+      return played;
     });
-  }, [solutionSan, status, at, exercise.fen]);
+  }, [exercise]);
+
+  const over = status === 'solved' || status === 'revealed';
+  const sheetMoves = line.slice(0, over ? line.length : at).map((m, idx) => {
+    const ply = idx + (orientation === 'black' ? 1 : 0);
+    const moveNum = 1 + Math.floor(ply / 2);
+    return { san: m.san, label: ply % 2 === 0 ? `${moveNum}.` : idx === 0 ? `${moveNum}...` : '', mine: idx % 2 === 0 };
+  });
+
+  // Once it is over the board explains the line: the plan from the position shown and what the last move did.
+  const ply = view ?? line.length;
+  const shownFen = over && view !== null ? (line[view - 1]?.fen ?? exercise.fen) : fen;
+  const shownLast = over && view !== null ? (line[view - 1] ?? exercise.setupMove) : lastMove;
+  const drawing = useMemo(() => {
+    if (!over) return null;
+    const mine = line.filter((_, i) => i % 2 === 0);
+    const played = Math.ceil(ply / 2);
+    const moved = view === null ? (lastMove?.to ?? null) : (mine[played - 1]?.to ?? null);
+    return lessonDrawing(shownFen, moved, mine.slice(played));
+  }, [over, line, ply, view, lastMove, shownFen]);
 
   const handleMove = useCallback(
     (move: { from: string; to: string; san: string; promotion?: string }) => {
@@ -327,15 +344,7 @@ function TopicPractice({
     if (timerRef.current) clearTimeout(timerRef.current);
     setBusy(false);
     setHintStage(0);
-    let curFen = exercise.fen;
-    let last: { from: string; to: string } | undefined = exercise.setupMove;
-    for (const uci of exercise.solution) {
-      const played = playUci(curFen, uci);
-      curFen = played.fen;
-      last = { from: played.from, to: played.to };
-    }
-    setFen(curFen);
-    setLastMove(last);
+    setView(0);
     setAt(exercise.solution.length);
     setStatus('revealed');
   }, [exercise]);
@@ -353,7 +362,7 @@ function TopicPractice({
     [hintStage, expectedUci]
   );
 
-    const followingTopic = nextTopic(topic.id);
+  const followingTopic = nextTopic(topic.id);
   const hasNextExercise = exIndex < topic.exercises.length - 1;
 
   const feedback =
@@ -362,14 +371,14 @@ function TopicPractice({
           tone: 'bg-win/12 text-win',
           Icon: CheckCircle2,
           title: t('Solved'),
-          body: t(exercise.explanation),
+          body: exercise.why[locale],
         }
       : status === 'revealed'
         ? {
             tone: 'bg-sunken text-fg',
             Icon: Eye,
             title: t('Solution shown'),
-            body: t(exercise.explanation),
+            body: exercise.why[locale],
           }
         : status === 'wrong'
           ? {
@@ -389,7 +398,7 @@ function TopicPractice({
                 tone: 'bg-sunken text-fg',
                 Icon: null,
                 title: orientation === 'black' ? t('Black to move') : t('White to move'),
-                body: t(exercise.prompt),
+                body: exercise.look[locale],
               };
 
   return (
@@ -416,30 +425,34 @@ function TopicPractice({
             </p>
           </div>
 
-          <div className="seg-track" role="tablist" aria-label={t('Middlegame Tactics')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="seg-track" role="tablist" aria-label={t(topic.title)}>
+              {(
+                [
+                  ['lesson', t('Lesson')],
+                  ['exercises', t('5 exercises')],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === id}
+                  onClick={() => setMode(id)}
+                  className={`seg-tab px-3 py-1.5 text-xs ${mode === id ? 'seg-tab-active' : ''}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === 'lessons'}
-              onClick={() => setMode('lessons')}
-              className={`seg-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs ${
-                mode === 'lessons' ? 'seg-tab-active' : ''
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('Guided lessons')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'drills'}
+              aria-pressed={mode === 'drills'}
               onClick={() => setMode('drills')}
-              className={`seg-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs ${
-                mode === 'drills' ? 'seg-tab-active' : ''
-              }`}
+              className={`btn-tactile inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs ${mode === 'drills' ? 'bg-raised text-fg' : ''}`}
             >
-              <InfinityIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('Infinite drills')}
+              <InfinityIcon className="h-4 w-4" aria-hidden="true" />
+              {t('Unlimited practice')}
             </button>
           </div>
         </div>
@@ -452,29 +465,50 @@ function TopicPractice({
               subtitle: t(topic.subtitle),
             }}
           />
+        ) : mode === 'lesson' ? (
+          <GuidedPlay
+            lesson={tacticGuide(topic.id)}
+            intro={t(topic.concept)}
+            finishLabel={t('Go to the 5 exercises')}
+            skipLabel={t('Skip to the exercises')}
+            onFinish={() => setMode('exercises')}
+          >
+            <div className="space-y-2.5 border-t border-line pt-3 text-sm text-fg-2">
+              <p>
+                <strong className="block font-semibold text-fg">{t('How to spot it')}</strong>
+                {guide.spot[lang]}
+              </p>
+              <p>
+                <strong className="block font-semibold text-fg">{t('Common mistake')}</strong>
+                {guide.mistake[lang]}
+              </p>
+            </div>
+          </GuidedPlay>
         ) : (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,min(44rem,calc(100dvh-10rem)))_21.5rem]">
             <div className="min-w-0">
               <ChessBoard
                 fitViewport={20}
                 maxSize={704}
-                fen={fen}
+                fen={shownFen}
                 orientation={orientation}
-                lastMove={lastMove}
+                lastMove={shownLast}
                 onMove={handleMove}
                 interactive={!busy && (status === 'solving' || status === 'wrong')}
                 circles={hintCircles}
                 arrows={hintArrows}
+                {...drawing}
               />
+              {drawing && <BoardLegend drawing={drawing} />}
             </div>
 
             <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
               <div className="border-b border-line px-4 py-3">
                 <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  {t('Concept')}
+                  {t('How to spot it')}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2">{t(topic.concept)}</p>
+                <p className="mt-1 text-xs leading-relaxed text-fg-2">{guide.spot[lang]}</p>
               </div>
 
               <div className="border-b border-line px-4 py-3">
@@ -527,9 +561,10 @@ function TopicPractice({
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-4">
-                <div>
-                  <h2 className="text-sm font-bold text-fg">{t(exercise.title)}</h2>
-                </div>
+                <h2 className="flex items-baseline justify-between gap-2 text-sm font-bold text-fg">
+                  {t(LEVELS[exIndex])}
+                  <span className="text-xs font-semibold tabular-nums text-fg-2">{t('Rating {n}', { n: exercise.rating })}</span>
+                </h2>
 
                 <div className={`rounded-lg px-3 py-2.5 ${feedback.tone}`} role="status" aria-live="polite">
                   <p className="flex items-center gap-2 text-sm font-bold">
@@ -549,9 +584,14 @@ function TopicPractice({
                 </div>
 
                 <div>
-                  <p className="mb-1 text-xs font-semibold text-fg-2">
+                  <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
                     {t('Moves')}
-                  </p>
+                    {over && (
+                      <button type="button" onClick={() => setView(0)} className="hover:text-fg">
+                        {t('Back to the start')}
+                      </button>
+                    )}
+                  </div>
                   <ol
                     className="flex min-h-[2rem] flex-wrap items-baseline gap-x-1.5 gap-y-1 text-sm tabular-nums"
                     aria-label={t('Moves')}
@@ -566,13 +606,17 @@ function TopicPractice({
                           {m.label && (
                             <span className="mr-0.5 text-2xs text-fg-3">{m.label}</span>
                           )}
-                          <span
-                            className={`rounded px-1 ${
-                              m.mine ? 'font-bold text-fg' : 'text-fg-2'
+                          <button
+                            type="button"
+                            disabled={!over}
+                            aria-pressed={over && ply === i + 1}
+                            onClick={() => setView(i + 1)}
+                            className={`rounded px-1 ${m.mine ? 'font-bold text-fg' : 'text-fg-2'} ${over ? 'hover:bg-raised' : ''} ${
+                              over && ply === i + 1 ? 'bg-raised' : ''
                             }`}
                           >
                             {m.san}
-                          </span>
+                          </button>
                         </li>
                       ))
                     )}
@@ -619,26 +663,40 @@ function TopicPractice({
                     </button>
                   )}
 
-                  {hasNextExercise ? (
+                  {hasNextExercise && (
                     <button
                       type="button"
                       onClick={() => loadExercise(exIndex + 1)}
-                      className="btn-primary inline-flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-sm"
+                      className={`${stats.done ? 'btn-tactile' : 'btn-primary'} inline-flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-sm`}
                     >
                       {t('Next exercise')}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
-                  ) : (
-                    followingTopic && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenTopic(followingTopic.id)}
-                        className="btn-primary inline-flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-sm"
-                      >
-                        {t('Next topic')}: {t(followingTopic.title)}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )
+                  )}
+                  {(stats.done || !hasNextExercise) && (
+                    <div className="flex flex-wrap gap-2">
+                      {stats.done && (
+                        <button
+                          type="button"
+                          onClick={() => setMode('drills')}
+                          className="btn-tactile inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-sm"
+                        >
+                          <InfinityIcon className="h-4 w-4" aria-hidden="true" />
+                          {t('Unlimited practice')}
+                        </button>
+                      )}
+                      {followingTopic && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenTopic(followingTopic.id)}
+                          title={t(followingTopic.title)}
+                          className="btn-primary inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-sm"
+                        >
+                          {t('Next topic')}
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

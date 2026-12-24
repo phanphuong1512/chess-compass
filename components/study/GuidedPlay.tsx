@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, ChevronLeft, Play, RotateCcw } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { replyDelay } from '@/lib/board/prefs';
-import { controlledSquares, planDrawing, threatenedSquares } from '@/lib/lessons/drawings';
+import { lessonDrawing } from '@/lib/lessons/drawings';
+import BoardLegend from './BoardLegend';
 import { moveNumber, type GuidedLesson, type Text } from '@/lib/lessons/guided';
 import ChessBoard from './ChessBoard';
 
@@ -24,7 +25,8 @@ export default function GuidedPlay({
 }: {
   lesson: GuidedLesson;
   intro: React.ReactNode;
-  orientation: 'white' | 'black';
+  /** Defaults to the side that moves in the step, for lessons that change sides. */
+  orientation?: 'white' | 'black';
   finishLabel: string;
   skipLabel: string;
   onFinish: () => void;
@@ -83,22 +85,9 @@ export default function GuidedPlay({
   const moved = phase === 'play' && step?.scene ? undefined : previous;
   const drawing = useMemo(() => {
     const next = phase === 'play' ? index : index + 1;
-    const plan = next < steps.length && !(phase !== 'play' && steps[next].scene) ? planDrawing(steps, next) : null;
-    return {
-      arrows: [
-        ...(moved ? threatenedSquares(shown.fen, moved.to).map((to) => ({ from: moved.to, to, color: 'red' })) : []),
-        ...(plan?.arrows ?? []),
-      ],
-      circles: plan?.circles ?? [],
-      tinted: moved ? controlledSquares(shown.fen, moved.to) : [],
-    };
+    const ahead = phase !== 'play' && steps[next]?.scene ? [] : steps.slice(next);
+    return lessonDrawing(shown.fen, moved?.to ?? null, ahead);
   }, [steps, index, phase, moved, shown.fen]);
-  const legend = [
-    drawing.arrows.some((a) => a.color === 'green') && { swatch: 'bg-[#15781b]', label: t('Move now') },
-    drawing.arrows.some((a) => a.color === 'blue') && { swatch: 'bg-[#003088]', label: t('Next idea') },
-    drawing.arrows.some((a) => a.color === 'red') && { swatch: 'bg-[#882020]', label: t('Threat') },
-    drawing.tinted.length > 0 && { swatch: 'bg-[#3b82f6]/40', label: t('Squares you control') },
-  ].filter((x) => !!x);
 
   // Above the board on phones, where the panel under it is off screen; in the panel from lg up.
   const goalCard = step && (
@@ -123,22 +112,13 @@ export default function GuidedPlay({
           <ChessBoard
             fitViewport={44}
             fen={shown.fen}
-            orientation={orientation}
+            orientation={orientation ?? ((step ?? steps[steps.length - 1]).fen.split(' ')[1] === 'b' ? 'black' : 'white')}
             lastMove={shown.last ? { from: shown.last.from, to: shown.last.to } : null}
             onMove={onMove}
             interactive={phase === 'play' && !done}
-            arrows={drawing.arrows}
-            circles={drawing.circles}
-            tinted={drawing.tinted}
+            {...drawing}
           />
-          <ul className="mt-2 flex min-h-4 flex-wrap gap-x-4 gap-y-1 text-xs text-fg-2">
-            {legend.map((l) => (
-              <li key={l.label} className="flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-sm ${l.swatch}`} aria-hidden="true" />
-                {l.label}
-              </li>
-            ))}
-          </ul>
+          <BoardLegend drawing={drawing} />
         </div>
       </div>
 

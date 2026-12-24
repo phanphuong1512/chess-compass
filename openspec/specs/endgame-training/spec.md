@@ -57,9 +57,9 @@ can also be reached at any time. Every lesson move SHALL keep the stated result 
 
 ### Requirement: Lessons draw the plan on the board
 In a lesson the board SHALL draw the road ahead from the position shown: the piece that moves now in green, pieces
-that join later in blue, and a circle where each is heading; long plans show their next four moves. After a move the
-drawing SHALL advance to the next stage, tint the squares the moved piece controls and point red arrows at what it
-threatens. A legend SHALL name the colours in use.
+that join later in blue, and each square they are heading for filled in amber; long plans show their next four moves.
+After a move the drawing SHALL advance to the next stage, tint the squares the moved piece controls and point red arrows
+at what it threatens. A legend SHALL name the colours in use.
 
 #### Scenario: Opening the Lucena lesson
 - **WHEN** the lesson opens

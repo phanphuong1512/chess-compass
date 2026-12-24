@@ -35,9 +35,6 @@ export function tacticsCatalogTexts(): string[] {
   }
   for (const topic of TACTIC_TOPICS) {
     keys.push(topic.title, topic.subtitle, topic.concept);
-    for (const ex of topic.exercises) {
-      keys.push(ex.title, ex.prompt, ex.explanation);
-    }
   }
   return keys;
 }

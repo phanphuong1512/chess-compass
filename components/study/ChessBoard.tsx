@@ -65,6 +65,8 @@ interface ChessBoardProps {
   circles?: Array<string | { square: string; color: 'red' | 'blue' | 'green' }>;
   /** Squares softly tinted: the space a piece controls in a lesson. */
   tinted?: string[];
+  /** Squares filled strongly: what the plan is about. */
+  keySquares?: string[];
   showCoordinates?: boolean;
   classificationBadge?: ClassificationBadge | null;
   pieceBadges?: ClassificationBadge[] | null;
@@ -105,6 +107,7 @@ export default function ChessBoard({
   arrows = NO_ARROWS,
   circles = NO_CIRCLES,
   tinted = NO_TINT,
+  keySquares = NO_TINT,
   showCoordinates = true,
   classificationBadge = null,
   pieceBadges = null,
@@ -428,7 +431,7 @@ export default function ChessBoard({
       },
       selectable: { enabled: true },
       draggable: { enabled: true, showGhost: true },
-      highlight: { lastMove: true, check: true, custom: new Map(tinted.map((s) => [s as Key, 'controlled'])) },
+      highlight: { lastMove: true, check: true, custom: new Map([...tinted.map((s) => [s as Key, 'controlled'] as const), ...keySquares.map((s) => [s as Key, 'key-square'] as const)]) },
       movable: {
         free: false,
         color: interactive ? turnColor : undefined,
@@ -467,7 +470,7 @@ export default function ChessBoard({
       const { landed, captured } = landingOn(prevPlacement, placement, shownLast.to);
       if (landed) playLanding(containerRef.current, shownLast.to, motionStyle.effect, captured, motionStyle.durationMs);
     }
-  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, motionStyle, autoShapes, tinted, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
+  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, motionStyle, autoShapes, tinted, keySquares, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
 
   // Helper to convert algebraic square ("e4") to percentage CSS coordinates
   const getSquareStyle = useCallback(
