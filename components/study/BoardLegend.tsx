@@ -12,7 +12,7 @@ export default function BoardLegend({ drawing }: { drawing: LessonDrawing }) {
     has('blue') && { swatch: 'bg-[#003088]', label: t('Next idea') },
     has('red') && { swatch: 'bg-[#882020]', label: t('Threat') },
     drawing.keySquares.length > 0 && { swatch: 'bg-[#f59e0b]', label: t('Key square') },
-    drawing.tinted.length > 0 && { swatch: 'bg-[#2563eb]', label: t('Squares you control') },
+    drawing.tinted.length > 0 && { swatch: 'bg-[#8b5cab]', label: t('Squares you control') },
   ].filter((x) => !!x);
   return (
     <ul className="mt-2 flex min-h-4 flex-wrap gap-x-4 gap-y-1 text-xs text-fg-2">
