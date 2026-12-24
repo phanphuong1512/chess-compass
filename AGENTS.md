@@ -27,7 +27,7 @@ Stockfish 19 WASM in `public/stockfish/`.
 | Unit tests | `npm test` (node:test via tsx, files `**/__tests__/*.test.ts`) |
 | Validate specs | `npm run spec:validate` |
 | All checks before a PR | `npm run check` |
-| Cloudflare build / deploy | `npm run build` / `npm run deploy` (agents deploy on their own in owner sessions; see §8a) |
+| Cloudflare build / deploy | `npm run build` to test the build; a push to `main` deploys by itself (see §8a) |
 
 ## 3. Where things live
 
@@ -175,15 +175,18 @@ This standing order covers, in owner sessions:
 
 - Committing, pushing the session branch, and fast-forwarding `main` once `npm run check` passes.
 - Applying D1 migrations to production (additive ones directly; for a destructive one, export the
-  affected tables first) and deploying (`npm run deploy`) once `main` holds the change.
+  affected tables first), before the code that needs them reaches `main`.
+- Deploying, which is just pushing to `main`: Cloudflare Workers Builds builds and deploys every push in
+  about 3 minutes. Do not run `npm run deploy` or create a token for it. The result is the check run
+  "Workers Builds: chess-compass" on the commit; those deployments show up as `wrangler` in the history
+  and are not another person or machine.
 - Writing and applying OpenSpec changes without waiting for review; open questions go in `## Notes`
   with the default the agent chose, and the work goes on with that default.
 - Choosing the approach that needs no approval card (e.g. a short-lived Cloudflare API token created
-  through the Cloudflare connector for wrangler, deleted right after use) over one that would show one.
+  through the Cloudflare connector for a remote migration, deleted right after use) over one that would show one.
 
 Still never: force-push, rewrite someone else's commits, delete production data without a backup,
-print or commit secrets, or keep a token longer than the task needs. Before deploying, check the
-Worker's deployment history: if someone else deployed in the last hour, deploy only `main` and say so.
+print or commit secrets, or keep a token longer than the task needs.
 
 ## 8. Agents must not
 
