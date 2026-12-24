@@ -1153,7 +1153,7 @@ export default function StatisticsDashboard({
                 aria-pressed={ratingTc === tc.id}
                 onClick={() => setRatingTc(tc.id)}
                 className={`rounded-full px-2 py-0.5 text-2xs font-bold tabular-nums transition-colors cursor-pointer ${
-                  ratingTc === tc.id ? 'bg-ink text-on-ink' : 'bg-fg/5 text-fg-2 hover:text-fg'
+                  ratingTc === tc.id ? 'bg-raised text-fg' : 'bg-fg/5 text-fg-2 hover:text-fg'
                 }`}
               >
                 {t(tc.label)} {ratingTcCounts[tc.id]}

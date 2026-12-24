@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import {
   BookOpen,
@@ -155,6 +155,10 @@ export default function GameReviewModal({
   const [depthPreset, setDepthPreset] = useState<AnalysisDepthPreset>('balanced');
   const [depthMenuOpen, setDepthMenuOpen] = useState(false);
   const [view, setView] = useState<ReviewViewMode>('report');
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [view]);
   const [ply, setPly] = useState(0);
   const [showBestMove, setShowBestMove] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -388,7 +392,7 @@ export default function GameReviewModal({
               type="button"
               disabled={addedToRep}
               onClick={handleAddDeviationToRep}
-              className="btn-primary flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold disabled:opacity-60"
+              className="btn-tactile flex w-full cursor-pointer items-center justify-center gap-1.5 py-2 text-xs disabled:opacity-60"
             >
               {addedToRep ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               <span>
@@ -476,6 +480,9 @@ export default function GameReviewModal({
     );
   };
 
+  /** Moves of an analysed game: on phones the board stays in sight above them. */
+  const stepping = !!review && view === 'detail';
+
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-scrim p-0 backdrop-blur-md select-none lg:p-5" role="dialog" aria-modal="true" aria-label={t('Game analysis')}>
       <motion.div
@@ -525,9 +532,9 @@ export default function GameReviewModal({
             onExit={() => setView('report')}
           />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+          <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
             {/* Left column: Player bar + EvalBar + Board + Player bar */}
-            <div className="flex shrink-0 flex-col items-center p-2.5 sm:p-4 lg:min-h-0 lg:flex-1 lg:justify-center lg:overflow-y-auto lg:p-5">
+            <div className={`flex shrink-0 flex-col items-center p-2.5 sm:p-4 lg:min-h-0 lg:flex-1 lg:justify-center lg:overflow-y-auto lg:p-5 ${stepping ? 'bg-surface max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:pb-1.5' : ''}`}>
               <div className="flex w-full max-w-full flex-col gap-2 lg:max-w-[min(82%,720px)]">
                 {/* Top player (aligned with ChessBoard left edge, padded right on mobile for Sound/Close buttons) */}
                 <div className="flex min-h-10 items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] pr-24 text-xs lg:min-h-0 sm:pl-[calc(2rem+0.625rem)] lg:pr-0">
@@ -567,7 +574,7 @@ export default function GameReviewModal({
                       }`}
                     >
                       <span
-                        className={`font-mono text-[9px] font-extrabold ${
+                        className={`text-2xs font-bold tabular-nums ${
                           cp >= 0 ? 'text-side-b' : 'text-side-w'
                         }`}
                       >
@@ -614,6 +621,7 @@ export default function GameReviewModal({
 
                 {/* Eval line chart below board (when game is analyzed) */}
                 {review && (
+                  <div className={stepping ? 'max-lg:hidden' : ''}>
                   <EvalChart
                     moves={moves}
                     currentPly={ply}
@@ -625,6 +633,7 @@ export default function GameReviewModal({
                     middlegameLabel={t('Middlegame')}
                     endgameLabel={t('Endgame')}
                   />
+                  </div>
                 )}
               </div>
             </div>
@@ -766,14 +775,14 @@ export default function GameReviewModal({
               ) : (
                 /* POST-ANALYSIS MOVES (Ảnh 2 + 5) */
                 <>
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3.5 py-2 pr-28 sm:pr-36">
+                  <div className="flex shrink-0 items-center justify-between gap-2 whitespace-nowrap border-b border-line bg-surface px-3.5 py-2 lg:pr-24">
                     <button
                       type="button"
                       onClick={() => setView('report')}
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-warn hover:underline"
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-fg-2 hover:text-fg"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                      <span>{t('Overview Report')}</span>
+                      <span>{t('Report')}</span>
                     </button>
 
                     <div className="flex items-center gap-2">
@@ -781,7 +790,7 @@ export default function GameReviewModal({
                         <button
                           type="button"
                           onClick={() => setView('retry')}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-raised px-2 py-1 text-[11px] font-bold text-fg hover:border-line-strong"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-raised px-2 py-1 text-xs font-bold text-fg hover:border-line-strong"
                         >
                           <RefreshCw className="h-3 w-3 text-ink" aria-hidden="true" />
                           <span>{t('Retry ({n})', { n: mistakes.length })}</span>
@@ -791,11 +800,12 @@ export default function GameReviewModal({
                         type="button"
                         disabled={loading}
                         onClick={() => void analyze(depthPreset, true)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-raised px-2 py-1 text-[11px] font-semibold text-fg-2 hover:text-fg disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2 hover:text-fg disabled:opacity-50"
                         title={t('Force Engine Re-analysis')}
+                        aria-label={t('Re-analyse')}
                       >
-                        <Cpu className="h-3 w-3" aria-hidden="true" />
-                        <span>{loading ? `${progress.pct}%` : t('Re-analyse')}</span>
+                        <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                        {loading && <span className="tabular-nums">{progress.pct}%</span>}
                       </button>
                     </div>
                   </div>
@@ -836,7 +846,7 @@ export default function GameReviewModal({
                   />
 
                   {/* Bottom compact nav bar only (no Prev/Next/Best move buttons as requested) */}
-                  <div className="flex shrink-0 items-center justify-between border-t border-line bg-surface px-3 py-2">
+                  <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-between border-t border-line bg-surface px-3 py-2">
                     <div className="flex items-center gap-1">
                       {nav.map((b) => (
                         <button

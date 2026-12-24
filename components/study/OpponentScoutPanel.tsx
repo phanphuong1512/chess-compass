@@ -421,7 +421,7 @@ export default function OpponentScoutPanel({
                   aria-pressed={depth === d.id}
                   onClick={() => setDepth(d.id)}
                   className={`rounded-md px-2 py-1 text-2xs font-semibold tabular-nums transition-colors ${
-                    depth === d.id ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-fg'
+                    depth === d.id ? 'bg-raised text-fg' : 'text-fg-2 hover:text-fg'
                   }`}
                   title={platform === 'lichess' ? t('{n} games', { n: d.lichess }) : t('{n} months of games', { n: d.chesscom })}
                 >
@@ -489,7 +489,7 @@ export default function OpponentScoutPanel({
                   key={t.id}
                   type="button"
                   onClick={() => setSubTab(t.id)}
-                  className={`flex min-w-0 items-center justify-center gap-1 rounded-lg py-1.5 text-2xs font-bold transition-colors cursor-pointer ${
+                  aria-pressed={active} className={`flex min-w-0 items-center justify-center gap-1 rounded-lg py-1.5 text-2xs font-bold transition-colors cursor-pointer ${
                     active
                       ? 'bg-ink/20 text-ink border border-ink/30'
                       : 'text-fg-2 hover:text-fg'

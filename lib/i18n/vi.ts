@@ -55,6 +55,8 @@ export const vi: Record<string, string> = {
   "A short lesson, then you play it out against perfect defence. Every mistake is explained.": "Học một bài ngắn, rồi tự đánh với hàng thủ không bao giờ sai. Mọi lỗi đều được giải thích.",
   "Looking for your mistakes…": "Đang tìm lỗi sai của bạn…",
   "Stockfish is checking your recent games. The positions to replay appear here.": "Stockfish đang kiểm tra các ván gần đây. Các thế cờ cần chơi lại sẽ hiện ở đây.",
+  "Open game": "Mở ván",
+  "Go through the moves": "Xem từng nước",
   "Primary navigation": "Điều hướng chính",
   "Saving repertoire…": "Đang lưu kho khai cuộc…",
   "Feel free to explore other features.": "Bạn có thể khám phá tính năng khác trong lúc chờ.",

@@ -121,11 +121,19 @@ export default function EvalChart({
         )}
       </svg>
 
-      {/* Non-stretched phase labels */}
-      <div className="pointer-events-none absolute inset-x-2 top-1 flex justify-between text-[9px] font-semibold uppercase tracking-wider text-fg-3">
-        <span>{openingLabel}</span>
-        {mgX !== null && <span>{middlegameLabel}</span>}
-        {egX !== null && <span>{endgameLabel}</span>}
+      {/* Each phase is named under the point where it starts; a phase too short for its name goes without. */}
+      <div className="relative h-5 border-t border-line text-2xs font-semibold text-fg-2" aria-hidden="true">
+        {[
+          { x: 0, end: mgX ?? egX ?? VIEW_W, label: openingLabel },
+          { x: mgX, end: egX ?? VIEW_W, label: middlegameLabel },
+          { x: egX, end: VIEW_W, label: endgameLabel },
+        ].map(({ x, end, label }) =>
+          x === null || end - x < VIEW_W * 0.15 ? null : (
+            <span key={label} className="absolute top-0.5 truncate pl-2" style={{ left: `${(x / VIEW_W) * 100}%`, maxWidth: `${((end - x) / VIEW_W) * 100}%` }}>
+              {label}
+            </span>
+          )
+        )}
       </div>
     </div>
   );

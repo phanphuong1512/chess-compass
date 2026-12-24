@@ -196,12 +196,9 @@ export default function RepertoireDetail({
 
   return (
     <div className={`${PAGE_GUTTER} select-none pb-8 pt-6 text-fg lg:pt-[2rem]`}>
-      {/* ========================================================================= */}
-      {/* HERO HEADER CARD (MATCHING SCREENSHOT 2) */}
-      {/* ========================================================================= */}
-      <div className="mb-10 rounded-2xl border border-fg/[0.08] bg-surface/95 p-6 backdrop-blur-xl">
-        <div className="flex flex-col md:flex-row gap-6 items-start justify-between">
-          <div className="flex gap-5 items-start">
+      <div className="mb-10 rounded-2xl border border-line bg-surface p-4 sm:p-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
+          <div className="flex min-w-0 items-start gap-3 sm:gap-5">
             {/* Cover Illustration Artwork */}
             <div className="relative shrink-0 overflow-hidden rounded-2xl border border-fg/10 bg-sunken p-1.5">
               {(() => {
@@ -224,29 +221,29 @@ export default function RepertoireDetail({
                 {repertoire.color === 'white' ? t('White repertoire') : t('Black repertoire')}
               </span>
 
-              <div className="flex items-center gap-2.5 mt-0.5">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <h1 className="text-2xl font-extrabold text-fg tracking-tight">
                   {repertoire.name}
                 </h1>
                 {/* Repertoires the user made themselves are stored as "Custom …"; only library copies get the badge. */}
                 {repertoire.description && !repertoire.description.startsWith('Custom ') && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-ink/10 px-2 py-0.5 text-2xs font-semibold text-ink border border-ink/20">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-ink/10 px-2 py-0.5 text-2xs font-semibold text-ink border border-ink/20">
                     <Library className="h-3 w-3" /> {t('Library')}
                   </span>
                 )}
               </div>
 
               {/* Telemetry row with real database metrics */}
-              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-fg">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-2 sm:mt-3">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-ink" />
                   {t('{learned}/{total} positions learned', { learned: learnedCount, total: totalUserMoves })}
                 </span>
-                <span className="flex items-center gap-1.5 text-ink" title={coverageTitle(coverage, t)}>
+                <span className="flex items-center gap-1.5" title={coverageTitle(coverage, t)}>
                   <span className="h-2 w-2 rounded-full bg-ink" />
                   {t('{pct} coverage', { pct: formatCoverage(coverage) })}{coverageScope(coverage, t)}
                 </span>
-                <span className="flex items-center gap-1 text-ink font-semibold">
+                <span className="hidden items-center gap-1 sm:flex">
                   <Flame className="h-3.5 w-3.5" />
                   {srsSettings.mode === 'steps' ? t('Steps {days} days', { days: srsSettings.stepsDays.join('·') }) : 'FSRS-6'}
                 </span>
@@ -254,7 +251,7 @@ export default function RepertoireDetail({
                   <Clock className="h-3.5 w-3.5" /> {formatLastReviewed(lastReviewedTs, t)}
                 </span>
                 {accuracyPct !== null && (
-                  <span className="flex items-center gap-1 text-win font-semibold">
+                  <span className="flex items-center gap-1 ">
                     <Target className="h-3.5 w-3.5" /> {t('{pct}% retention', { pct: accuracyPct })}
                   </span>
                 )}
@@ -263,7 +260,7 @@ export default function RepertoireDetail({
           </div>
 
           {/* Top Right Actions */}
-          <div className="flex items-center gap-2 self-start">
+          <div className="flex shrink-0 items-center gap-2 max-md:w-full max-md:justify-between">
             {onEditRepertoire && (
               <button
                 type="button"
@@ -271,7 +268,7 @@ export default function RepertoireDetail({
                 className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors cursor-pointer"
               >
                 <Edit2 className="h-3.5 w-3.5" />
-                <span>{t('Edit repertoire')}</span>
+                <span className="whitespace-nowrap">{t('Edit repertoire')}</span>
               </button>
             )}
             {onDeleteRepertoire && (
@@ -311,7 +308,7 @@ export default function RepertoireDetail({
         </div>
 
         {/* Progress Bar with real % done */}
-        <div className="mt-6 flex items-center gap-4">
+        <div className="mt-4 flex items-center gap-4 sm:mt-6">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-fg/10">
             <div
               className="h-full rounded-full bg-ink transition-[width] duration-500"
@@ -324,8 +321,8 @@ export default function RepertoireDetail({
         </div>
 
         {/* Action Buttons Row */}
-        <div className="mt-6 pt-5 border-t border-fg/[0.06] flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-fg/[0.06] pt-4 sm:mt-6 sm:pt-5">
+          <div className="grid grid-cols-2 gap-2.5 max-sm:w-full sm:flex sm:flex-wrap sm:items-center [&>*]:justify-center max-sm:[&>:first-child]:col-span-2 max-sm:[&>:nth-child(4)]:col-span-2">
             {/* Learn Button */}
             <button
               type="button"

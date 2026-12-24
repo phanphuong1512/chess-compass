@@ -36,7 +36,7 @@ export default function ScoutFiltersPanel({ value, onChange, onApply, applying =
     onChange({ ...value, timeClasses: next });
   };
 
-  const label = 'mb-2 block text-2xs font-semibold uppercase tracking-wide text-fg-3';
+  const label = 'mb-2 block text-xs font-semibold text-fg-2';
 
   return (
     <div className={`rounded-xl border border-line bg-surface p-4 ${className}`} role="group" aria-label={t('Filters')}>

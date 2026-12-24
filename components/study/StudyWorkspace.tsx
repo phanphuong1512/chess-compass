@@ -1966,6 +1966,9 @@ export default function StudyWorkspace() {
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Menu')}
               className="relative z-10 w-[260px] h-full bg-rail shadow-2xl"
             >
               <StudySidebar
@@ -2050,7 +2053,7 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('list')}
-                    className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
+                    aria-pressed={viewMode === 'list'} className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
                       viewMode === 'list' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Chapters Overview')}
@@ -2061,7 +2064,7 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('graph')}
-                    className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
+                    aria-pressed={viewMode === 'graph'} className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
                       viewMode === 'graph' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Interactive Diagram Graph View')}
@@ -2072,7 +2075,7 @@ export default function StudyWorkspace() {
                   <button
                     type="button"
                     onClick={() => setViewMode('board')}
-                    className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
+                    aria-pressed={viewMode === 'board'} className={`seg-tab flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer ${
                       viewMode === 'board' ? 'seg-tab-active' : ''
                     }`}
                     title={t('Interactive Board & Moves')}
@@ -2129,23 +2132,21 @@ export default function StudyWorkspace() {
                   <span>{t('SRS')}</span>
                 </button>
 
-                {/* Chapters sidebar toggle. Always rendered so the toolbar keeps the same layout in every
-                    view; it only works on the board, where the sidebar exists. */}
-                <button
+                {/* Chapters sidebar toggle: only on the board, where the sidebar exists. */}
+                {viewMode === 'board' && <button
                   type="button"
                   onClick={() => setChaptersOpen((v) => !v)}
-                  disabled={viewMode !== 'board'}
-                  aria-pressed={viewMode === 'board' ? chaptersOpen : undefined}
-                  className={`hidden md:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40 ${
-                    viewMode === 'board' && chaptersOpen
+                  aria-pressed={chaptersOpen}
+                  className={`hidden md:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    chaptersOpen
                       ? 'btn-tactile text-ink'
                       : 'btn-tactile'
                   }`}
-                  title={viewMode === 'board' ? t('Toggle Chapters sidebar') : t('Chapters are shown on the board view')}
+                  title={t('Toggle Chapters sidebar')}
                 >
                   <PanelLeftOpen className="h-3.5 w-3.5" />
                   <span>{t('Chapters')}</span>
-                </button>
+                </button>}
 
               </div>
             ) : null}
@@ -2358,7 +2359,7 @@ export default function StudyWorkspace() {
                           </span>
                         </div>
                         {effectiveEngineScore && (
-                          <div className="flex items-center gap-1.5 rounded-md bg-fg/5 border border-fg/10 px-2 py-0.5 text-xs font-mono font-bold text-fg shrink-0">
+                          <div className="flex items-center gap-1.5 rounded-md bg-fg/5 border border-fg/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-fg shrink-0">
                             <span>{t('Eval:')}</span>
                             <span className={effectiveEngineScore.value >= 0 ? 'text-win' : 'text-loss'}>
                               {effectiveEngineScore.type === 'mate'
@@ -2380,7 +2381,7 @@ export default function StudyWorkspace() {
                           <BookOpen className="h-3.5 w-3.5 text-ink shrink-0" />
                           {liveOpening ? (
                             <span className="text-2xs font-semibold text-fg truncate">
-                              <strong className="font-mono text-ink mr-1.5">
+                              <strong className="mr-1.5 tabular-nums text-ink">
                                 {liveOpening.eco}
                               </strong>
                               {liveOpening.name}
@@ -2392,11 +2393,11 @@ export default function StudyWorkspace() {
                           )}
                         </div>
                         {liveOpening?.inBook || fenToNodeId(currentFen) === fenToNodeId(STARTING_FEN) ? (
-                          <span className="shrink-0 rounded bg-win/15 border border-win/30 px-1.5 py-0.5 text-2xs font-mono font-bold text-win">
-                            {t('BOOK')}
+                          <span className="shrink-0 rounded bg-win/15 border border-win/30 px-1.5 py-0.5 text-2xs font-semibold text-win">
+                            {t('Book move')}
                           </span>
                         ) : (
-                          <span className="shrink-0 rounded bg-fg/5 border border-fg/10 px-1.5 py-0.5 text-2xs font-mono font-semibold text-fg-2">
+                          <span className="shrink-0 rounded bg-fg/5 border border-fg/10 px-1.5 py-0.5 text-2xs font-semibold text-fg-2">
                             {t('Out of book')}
                           </span>
                         )}
@@ -2503,14 +2504,14 @@ export default function StudyWorkspace() {
                           >
                             <FlipBoardIcon className="h-4 w-4" />
                           </button>
-                          <button
+                          {sideTab !== 'builder' && <button
                             type="button"
                             onClick={() => setSideTab('builder')}
                             className="btn-tactile h-8 w-8 text-fg flex items-center justify-center cursor-pointer"
                             title={t('Open Builder Lookup')}
                           >
                             <SearchIcon className="h-4 w-4" />
-                          </button>
+                          </button>}
                         </div>
                       </div>
 
@@ -2637,7 +2638,7 @@ export default function StudyWorkspace() {
                             key={tab.id}
                             type="button"
                             onClick={() => setSideTab(tab.id)}
-                            className={`seg-tab flex flex-1 min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-xs whitespace-nowrap cursor-pointer ${
+                            aria-pressed={isActive} className={`seg-tab flex flex-1 min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-xs whitespace-nowrap cursor-pointer ${
                               isActive ? 'seg-tab-active' : ''
                             }`}
                           >

@@ -434,7 +434,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
           {/* Move list */}
           <ol className="flex min-h-[2.25rem] flex-wrap items-center gap-x-1 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm tabular-nums" aria-label={t('Moves played')}>
             <li>
-              <button type="button" onClick={() => go(0)} className={`rounded px-1.5 py-0.5 text-xs ${cursor === 0 ? 'bg-ink text-on-ink' : 'text-fg-3 hover:text-fg'}`}>
+              <button type="button" onClick={() => go(0)} aria-pressed={cursor === 0} className={`rounded px-1.5 py-0.5 text-xs ${cursor === 0 ? 'bg-ink text-on-ink' : 'text-fg-3 hover:text-fg'}`}>
                 {t('Start')}
               </button>
             </li>
@@ -448,7 +448,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                   <button
                     type="button"
                     onClick={() => go(i + 1)}
-                    className={`rounded px-1 py-0.5 ${active ? 'bg-ink text-on-ink' : i < cursor ? 'text-fg hover:bg-sunken' : 'text-fg-3 hover:bg-sunken'}`}
+                    aria-pressed={active} className={`rounded px-1 py-0.5 ${active ? 'bg-ink text-on-ink' : i < cursor ? 'text-fg hover:bg-sunken' : 'text-fg-3 hover:bg-sunken'}`}
                   >
                     {san}
                   </button>

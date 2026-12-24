@@ -208,7 +208,7 @@ export default function AboutView() {
       </header>
 
       <section aria-labelledby="about-own" className="space-y-4">
-        <h2 id="about-own" className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-3">
+        <h2 id="about-own" className="text-base font-bold text-fg">
           {t('Made for this site')}
         </h2>
         <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
@@ -224,7 +224,7 @@ export default function AboutView() {
       {SECTIONS.map((section, i) => (
         <section key={section.title} aria-labelledby={`about-s${i}`} className="space-y-3">
           <div className="space-y-1">
-            <h2 id={`about-s${i}`} className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-3">
+            <h2 id={`about-s${i}`} className="text-base font-bold text-fg">
               {t(section.title)}
             </h2>
             {section.note && <p className="text-xs leading-relaxed text-fg-3">{t(section.note)}</p>}

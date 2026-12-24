@@ -346,7 +346,7 @@ export default function InlineStudyDock({
             <button
               type="button"
               onClick={() => setDockTab('reading')}
-              className={`seg-tab flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs cursor-pointer ${
+              aria-pressed={dockTab === 'reading'} className={`seg-tab flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs cursor-pointer ${
                 dockTab === 'reading' ? 'seg-tab-active' : ''
               }`}
             >
@@ -356,7 +356,7 @@ export default function InlineStudyDock({
             <button
               type="button"
               onClick={() => setDockTab('graph')}
-              className={`seg-tab flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs cursor-pointer ${
+              aria-pressed={dockTab === 'graph'} className={`seg-tab flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs cursor-pointer ${
                 dockTab === 'graph' ? 'seg-tab-active' : ''
               }`}
             >
@@ -599,7 +599,7 @@ export default function InlineStudyDock({
                           <button
                             type="button"
                             onClick={() => onJumpToMoveIndex(row.white!.index)}
-                            className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                            aria-pressed={currentMoveIndex === row.white.index} className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
                               currentMoveIndex === row.white.index
                                 ? 'bg-ink text-on-ink font-extrabold'
                                 : 'text-fg hover:bg-fg/10'
@@ -640,7 +640,7 @@ export default function InlineStudyDock({
                           <button
                             type="button"
                             onClick={() => onJumpToMoveIndex(row.black!.index)}
-                            className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                            aria-pressed={currentMoveIndex === row.black.index} className={`flex-1 text-left px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
                               currentMoveIndex === row.black.index
                                 ? 'bg-ink text-on-ink font-extrabold'
                                 : 'text-fg hover:bg-fg/10'

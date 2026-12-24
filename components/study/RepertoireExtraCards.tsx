@@ -145,10 +145,10 @@ export default function RepertoireExtraCards({ repertoireId, color, lines, chapt
             <ProgressRing percent={pct(solvedCount, TACTICS_GOAL)} label={t('{n}% solved', { n: pct(solvedCount, TACTICS_GOAL) })} />
           </div>
           <div>
-            <button type="button" onClick={() => setOpen('tactics')} className="inline-flex items-center gap-1.5 rounded-lg border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong">
+            <button type="button" onClick={() => setOpen('tactics')} className="inline-flex items-center gap-1.5 rounded-lg border border-ink/50 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-ink/10">
               <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Train')}
-              <span className="ml-0.5 min-w-5 rounded-full bg-on-ink/20 px-1.5 text-center text-2xs font-bold leading-4 tabular-nums text-on-ink">
+              <span className="ml-0.5 min-w-5 rounded-full bg-ink/20 px-1.5 text-center text-2xs font-bold leading-4 tabular-nums text-ink">
                 {Math.max(0, TACTICS_GOAL - solvedCount)}
               </span>
             </button>

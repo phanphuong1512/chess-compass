@@ -163,7 +163,7 @@ export default function StudyChaptersSidebar({
           type="button"
           onClick={handleAddFolder}
           title={t('New chapter folder')}
-          className="flex items-center justify-center gap-1 rounded-lg bg-ink hover:bg-ink text-on-ink font-extrabold text-xs py-1.5 px-2 transition-colors cursor-pointer"
+          className="flex items-center justify-center gap-1 rounded-lg border border-fg/15 bg-fg/5 hover:bg-fg/10 text-fg font-bold text-xs py-1.5 px-2 transition-colors cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5 stroke-[2.75]" />
           <span>{t('Chapter')}</span>

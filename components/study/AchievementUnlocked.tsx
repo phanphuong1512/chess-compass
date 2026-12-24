@@ -74,7 +74,7 @@ export default function AchievementUnlocked({ userId, onViewAll }: { userId: str
         >
           <X size={18} aria-hidden="true" />
         </button>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-warn">{t('Achievement unlocked')}</p>
+        <p className="text-sm font-bold text-warn">{t('Achievement unlocked')}</p>
         <div className="mt-5 flex justify-center">
           <AchievementMedal achievement={current} size="lg" />
         </div>

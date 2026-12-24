@@ -33,7 +33,14 @@ function MoveCell({
   const { t } = useI18n();
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (active) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const row = ref.current;
+    const box = active ? row?.closest<HTMLElement>('[data-moves]') : null;
+    if (!row || !box) return;
+    // Only the list scrolls: on phones the page would carry the board away with it.
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top < b.top) box.scrollBy({ top: r.top - b.top, behavior: 'smooth' });
+    else if (r.bottom > b.bottom) box.scrollBy({ top: r.bottom - b.bottom, behavior: 'smooth' });
   }, [active]);
 
   const san = move?.san ?? rawMove?.san;
@@ -121,7 +128,7 @@ export default function ReviewMoveList({
         </div>
       )}
 
-      <div className="flex-1 divide-y divide-line/40 overflow-y-auto px-2 py-1">
+      <div data-moves className="relative flex-1 divide-y divide-line/40 overflow-y-auto px-2 py-1">
         {Array.from({ length: rows }, (_, i) => {
           const wPly = 2 * i + 1;
           const bPly = 2 * i + 2;

@@ -40,7 +40,7 @@ export default function MovePanel({
   }
   const note = moveComment(move, t);
   const better = move.bestMove && move.bestMove.san !== move.san && isErrorGrade(move.classification) ? move.bestMove.san : null;
-  const number = `${Math.ceil(move.ply / 2)}.${move.ply % 2 === 1 ? '' : '..'}`;
+  const number = `${move.moveNumber}.${move.turn === 'white' ? '' : '..'}`;
 
   return (
     <div className="flex shrink-0 flex-col gap-2.5 border-b border-fg/[0.08] bg-surface p-3.5">

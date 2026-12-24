@@ -200,10 +200,8 @@ export default function LessonSession({
   const variationTitle = useMemo(() => {
     if (!line) return null;
     const sans = line.moves.map((m) => m.san);
-    const name = line.openingName || lookupOpeningByMoveHistory(sans)?.name || line.title;
-    const moves = line.formattedMoves;
-    if (name && moves) return `${name} : ${moves}`;
-    return name || moves || null;
+    // Never the moves: in a review they are the answer.
+    return line.openingName || lookupOpeningByMoveHistory(sans)?.name || null;
   }, [line]);
 
   // The plan shown once the line is finished. The engine looks at the last position while the line is
@@ -251,7 +249,7 @@ export default function LessonSession({
     setPass('guided');
     feedId.current = 0;
     if (lineIdx === 0) push({ kind: 'coach', text: introMessage(mode, title, color, lines.length, t) });
-    else push({ kind: 'coach', label: t('Line {n} of {total}', { n: lineIdx + 1, total: lines.length }), text: line.formattedMoves.length > 90 ? undefined : line.formattedMoves });
+    else push({ kind: 'coach', label: t('Line {n} of {total}', { n: lineIdx + 1, total: lines.length }), text: mode === 'learn' && line.formattedMoves.length <= 90 ? line.formattedMoves : undefined });
     setPhase('opponent');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineIdx, line]);
@@ -567,9 +565,9 @@ export default function LessonSession({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-fg">{t(Meta.title)}</p>
-                <p className="hidden truncate text-xs text-fg-2 lg:block">{title}</p>
+                <p className="hidden truncate text-xs font-semibold text-fg lg:block">{title}</p>
                 {variationTitle && (
-                  <p className="line-clamp-1 text-[11px] font-medium text-ink lg:line-clamp-none" title={variationTitle}>
+                  <p className="line-clamp-1 text-xs text-fg-2 lg:line-clamp-2" title={variationTitle}>
                     {variationTitle}
                   </p>
                 )}

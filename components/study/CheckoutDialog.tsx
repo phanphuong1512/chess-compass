@@ -218,7 +218,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
       <div role="dialog" aria-modal="true" aria-labelledby="checkout-title" className="relative w-full max-w-[48rem] overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-2xl">
         <div className="flex items-start gap-3 border-b border-line px-5 py-4 sm:gap-4 sm:px-6">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{t('Pay by bank transfer')}</p>
+            <p className="text-sm font-semibold text-fg-2">{t('Pay by bank transfer')}</p>
             <h2 id="checkout-title" className="mt-0.5 font-narrow text-lg font-bold text-fg sm:text-xl">
               {'order' in phase ? t(phase.order.planName) : t('Premium')}
             </h2>

@@ -933,7 +933,7 @@ export default function ChessbookBuilderPanel({
                                 key={`${r.platform}:${r.username}:${r.speed}`}
                                 type="button"
                                 onClick={() => applyAccountRating(r)}
-                                className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 text-2xs font-bold tabular-nums transition-colors cursor-pointer ${
+                                aria-pressed={isActive} className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1 text-2xs font-bold tabular-nums transition-colors cursor-pointer ${
                                   isActive
                                     ? 'border-ink bg-ink/20 text-ink'
                                     : 'border-fg/10 bg-fg/[0.04] text-fg-2 hover:bg-fg/10 hover:text-fg'

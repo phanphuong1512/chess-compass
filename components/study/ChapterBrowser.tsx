@@ -87,11 +87,11 @@ function ActionButton({ p, onClick }: { p: Progress; onClick: (mode: TrainMode) 
             e.stopPropagation();
             onClick('learn');
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-ink/50 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-ink/10"
         >
           <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
           {t('Learn')}
-          <span className="ml-0.5 min-w-5 rounded-full bg-on-ink/20 px-1.5 text-center text-2xs font-bold leading-4 tabular-nums text-on-ink">
+          <span className="ml-0.5 min-w-5 rounded-full bg-ink/20 px-1.5 text-center text-2xs font-bold leading-4 tabular-nums text-ink">
             {unseen}
           </span>
         </button>
@@ -125,7 +125,7 @@ function ActionButton({ p, onClick }: { p: Progress; onClick: (mode: TrainMode) 
         a.mode === 'review'
           ? 'border-warn/50 text-fg hover:bg-warn/10'
           : a.mode === 'learn'
-            ? 'border-ink bg-ink text-on-ink hover:bg-ink-strong'
+            ? 'border-ink/50 text-fg hover:bg-ink/10'
             : 'border-line-strong text-fg hover:border-ink hover:text-ink'
       }`}
     >
@@ -134,7 +134,7 @@ function ActionButton({ p, onClick }: { p: Progress; onClick: (mode: TrainMode) 
       {a.mode !== 'overstudy' && (
         <span
           className={`ml-0.5 min-w-5 rounded-full px-1.5 text-center text-2xs font-bold leading-4 tabular-nums ${
-            a.mode === 'review' ? 'bg-warn text-on-mark' : 'bg-on-ink/20 text-on-ink'
+            a.mode === 'review' ? 'bg-warn text-on-mark' : 'bg-ink/20 text-ink'
           }`}
         >
           {a.count}

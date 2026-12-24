@@ -210,9 +210,9 @@ export default function PgnImportExportModal({
             <button
               type="button"
               onClick={() => setActiveTab('import')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
+              aria-pressed={activeTab === 'import'} className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === 'import'
-                  ? 'bg-ink text-on-ink'
+                  ? 'bg-raised text-fg'
                   : 'text-fg-2 hover:text-fg'
               }`}
             >
@@ -222,9 +222,9 @@ export default function PgnImportExportModal({
             <button
               type="button"
               onClick={() => setActiveTab('export')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
+              aria-pressed={activeTab === 'export'} className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === 'export'
-                  ? 'bg-ink text-on-ink'
+                  ? 'bg-raised text-fg'
                   : 'text-fg-2 hover:text-fg'
               }`}
             >
@@ -244,7 +244,7 @@ export default function PgnImportExportModal({
                   <button
                     type="button"
                     onClick={() => setImportSource('paste')}
-                    className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
+                    aria-pressed={importSource === 'paste'} className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
                       importSource === 'paste'
                         ? 'bg-ink/20 text-ink font-bold'
                         : 'text-fg-2 hover:text-fg'
@@ -255,7 +255,7 @@ export default function PgnImportExportModal({
                   <button
                     type="button"
                     onClick={() => setImportSource('lichess')}
-                    className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
+                    aria-pressed={importSource === 'lichess'} className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
                       importSource === 'lichess'
                         ? 'bg-ink/20 text-ink font-bold'
                         : 'text-fg-2 hover:text-fg'
@@ -266,7 +266,7 @@ export default function PgnImportExportModal({
                   <button
                     type="button"
                     onClick={() => setImportSource('file')}
-                    className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
+                    aria-pressed={importSource === 'file'} className={`flex items-center gap-1 rounded px-2.5 py-1 transition-colors cursor-pointer ${
                       importSource === 'file'
                         ? 'bg-ink/20 text-ink font-bold'
                         : 'text-fg-2 hover:text-fg'
@@ -437,7 +437,7 @@ export default function PgnImportExportModal({
                   <button
                     type="button"
                     onClick={() => setExportFormat('trim')}
-                    className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+                    aria-pressed={exportFormat === 'trim'} className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
                       exportFormat === 'trim'
                         ? 'border-ink bg-ink/15'
                         : 'border-fg/10 bg-sunken hover:border-fg/25'
@@ -460,7 +460,7 @@ export default function PgnImportExportModal({
                   <button
                     type="button"
                     onClick={() => setExportFormat('full')}
-                    className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+                    aria-pressed={exportFormat === 'full'} className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
                       exportFormat === 'full'
                         ? 'border-ink bg-ink/15'
                         : 'border-fg/10 bg-sunken hover:border-fg/25'

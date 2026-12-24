@@ -44,7 +44,7 @@ function PhaseBadgeCell({ accuracy, label }: { accuracy: number | null; label: s
       className="grid w-[5rem] grid-cols-[24px_1fr] items-center gap-1.5"
     >
       <ClassificationIcon classification={grade} size={24} />
-      <span className="text-left font-mono text-sm font-bold tabular-nums text-fg-2">
+      <span className="text-left text-sm font-bold tabular-nums text-fg-2">
         {accuracy.toFixed(0)}%
       </span>
     </span>
@@ -105,9 +105,119 @@ export default function ReviewReport({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 pr-2 sm:p-3.5">
-        {/* 1. 5-axis You vs Opponent Radar (Ảnh 3) */}
+        {/* Players, accuracy, move grades and phases */}
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-3.5">
+          <div className="flex items-center gap-3 border-b border-line pb-1.5 text-sm text-fg-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+              <PlatformLogo platform={game.platform} size={16} />
+              {platformName}
+            </span>
+            {tcLabel && (
+              <span className="inline-flex items-center gap-1 text-xs tabular-nums text-fg-3">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {tcLabel}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
+            <div className="flex flex-col items-center gap-1 min-w-0">
+              <ChessKingIcon color="white" size={22} />
+              <span className="max-w-full truncate text-sm font-bold text-fg" translate="no">
+                {game.white}
+              </span>
+              {game.whiteRating ? (
+                <span className="text-xs tabular-nums text-fg-3">{game.whiteRating}</span>
+              ) : null}
+              <span className={`mt-0.5 rounded-md px-3 py-0.5 text-sm font-extrabold tabular-nums ${precisionBadgeClass(whiteOverall)}`}>
+                {whiteOverall.toFixed(1)}
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1 text-xs font-semibold text-fg-3">
+              <span>{t('Players')}</span>
+              <span className="mt-4">{t('Precision')}</span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1 min-w-0">
+              <ChessKingIcon color="black" size={22} />
+              <span className="max-w-full truncate text-sm font-bold text-fg" translate="no">
+                {game.black}
+              </span>
+              {game.blackRating ? (
+                <span className="text-xs tabular-nums text-fg-3">{game.blackRating}</span>
+              ) : null}
+              <span className={`mt-0.5 rounded-md px-3 py-0.5 text-sm font-extrabold tabular-nums ${precisionBadgeClass(blackOverall)}`}>
+                {blackOverall.toFixed(1)}
+              </span>
+            </div>
+          </div>
+
+          {/* 4. Classification tally */}
+          <div className="space-y-1 border-t border-line pt-2.5">
+            {REPORT_GRADES.map((grade) => {
+              const meta = CLASSIFICATION_META[grade];
+              const w = review.counts.white[grade] || 0;
+              const b = review.counts.black[grade] || 0;
+              if ((grade === 'excellent' || grade === 'miss') && w === 0 && b === 0) return null;
+              return (
+                <div
+                  key={grade}
+                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md px-2 py-0.5 text-sm hover:bg-fg/[0.03]"
+                >
+                  <span className="text-center font-bold tabular-nums" style={{ color: w ? meta.dotColor : 'var(--fg-3)' }}>
+                    {w}
+                  </span>
+                  <div className="flex w-36 items-center gap-2 text-xs font-semibold text-fg-2">
+                    <ClassificationIcon classification={grade} size={20} />
+                    {t(meta.label)}
+                  </div>
+                  <span className="text-center font-bold tabular-nums" style={{ color: b ? meta.dotColor : 'var(--fg-3)' }}>
+                    {b}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* 5. Phase performance using move classification badges */}
+          <div className="space-y-1.5 border-t border-line pt-2">
+            {[
+              { label: t('Performance'), w: whiteOverall, b: blackOverall, strong: true },
+              {
+                label: t('Opening'),
+                w: insights.phases.opening?.whiteAccuracy ?? null,
+                b: insights.phases.opening?.blackAccuracy ?? null,
+              },
+              {
+                label: t('Middlegame'),
+                w: insights.phases.middlegame?.whiteAccuracy ?? null,
+                b: insights.phases.middlegame?.blackAccuracy ?? null,
+              },
+              {
+                label: t('Endgame'),
+                w: insights.phases.endgame?.whiteAccuracy ?? null,
+                b: insights.phases.endgame?.blackAccuracy ?? null,
+              },
+            ].map((row) => (
+              <div key={row.label} className="grid grid-cols-[1fr_5.75rem_1fr] items-center gap-2">
+                <div className="flex justify-center">
+                  <PhaseBadgeCell accuracy={row.w} label={`${t('White')} · ${row.label}`} />
+                </div>
+                <span className={`text-center ${row.strong ? 'text-sm font-bold text-fg' : 'text-xs font-medium text-fg-2'}`}>
+                  {row.label}
+                </span>
+                <div className="flex justify-center">
+                  <PhaseBadgeCell accuracy={row.b} label={`${t('Black')} · ${row.label}`} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* You against the opponent, after the figures people open the report for */}
         <div className="rounded-xl border border-line bg-raised p-2.5">
-          <svg viewBox="0 0 250 164" className="mx-auto w-full max-w-[215px]" role="img" aria-label={t('Performance radar')}>
+          <svg viewBox="-20 8 290 134" className="mx-auto w-full max-w-[290px]" role="img" aria-label={t('Performance radar')}>
             {[0.33, 0.66, 1].map((frac) => (
               <polygon
                 key={frac}
@@ -153,15 +263,15 @@ export default function ReviewReport({
               strokeLinejoin="round"
             />
             {radarAxes.map((a, i) => {
-              const p = pointAt(i, 1.32);
+              const p = pointAt(i, 1.2);
               return (
                 <text
                   key={a.id}
                   x={p.x.toFixed(1)}
                   y={p.y.toFixed(1)}
-                  textAnchor="middle"
+                  textAnchor={p.x > cx + 1 ? 'start' : p.x < cx - 1 ? 'end' : 'middle'}
                   dominantBaseline="middle"
-                  className="fill-fg-2 text-[9px] font-semibold"
+                  className="fill-fg-2 text-2xs font-semibold"
                 >
                   {t(a.label)}
                 </text>
@@ -179,127 +289,17 @@ export default function ReviewReport({
             </span>
           </div>
         </div>
-
-        {/* 3. Platform & Time control bar + Players & Precision (Ảnh 3 & 4) */}
-        <div className="flex flex-1 flex-col justify-between rounded-xl border border-line bg-raised p-3.5">
-          <div className="flex items-center justify-between border-b border-line pb-1.5 text-sm text-fg-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <PlatformLogo platform={game.platform} size={16} />
-              {platformName}
-            </span>
-            {tcLabel && (
-              <span className="inline-flex items-center gap-1 text-xs tabular-nums text-fg-3">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {tcLabel}
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
-            <div className="flex flex-col items-center gap-1 min-w-0">
-              <ChessKingIcon color="white" size={22} />
-              <span className="max-w-full truncate text-sm font-bold text-fg" translate="no">
-                {game.white}
-              </span>
-              {game.whiteRating ? (
-                <span className="text-xs tabular-nums text-fg-3">{game.whiteRating}</span>
-              ) : null}
-              <span className={`mt-0.5 rounded-md px-3 py-0.5 font-mono text-sm font-extrabold tabular-nums ${precisionBadgeClass(whiteOverall)}`}>
-                {whiteOverall.toFixed(1)}
-              </span>
-            </div>
-
-            <div className="flex flex-col items-center gap-1 text-xs font-semibold text-fg-3">
-              <span>{t('Players')}</span>
-              <span className="mt-4">{t('Precision')}</span>
-            </div>
-
-            <div className="flex flex-col items-center gap-1 min-w-0">
-              <ChessKingIcon color="black" size={22} />
-              <span className="max-w-full truncate text-sm font-bold text-fg" translate="no">
-                {game.black}
-              </span>
-              {game.blackRating ? (
-                <span className="text-xs tabular-nums text-fg-3">{game.blackRating}</span>
-              ) : null}
-              <span className={`mt-0.5 rounded-md px-3 py-0.5 font-mono text-sm font-extrabold tabular-nums ${precisionBadgeClass(blackOverall)}`}>
-                {blackOverall.toFixed(1)}
-              </span>
-            </div>
-          </div>
-
-          {/* 4. Classification tally */}
-          <div className="space-y-1 border-t border-line pt-2.5">
-            {REPORT_GRADES.map((grade) => {
-              const meta = CLASSIFICATION_META[grade];
-              const w = review.counts.white[grade] || 0;
-              const b = review.counts.black[grade] || 0;
-              if ((grade === 'excellent' || grade === 'miss') && w === 0 && b === 0) return null;
-              return (
-                <div
-                  key={grade}
-                  title={t(meta.label)}
-                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md px-2 py-0.5 text-sm hover:bg-fg/[0.03]"
-                >
-                  <span className="text-center font-mono font-bold tabular-nums" style={{ color: w ? meta.dotColor : 'var(--fg-3)' }}>
-                    {w}
-                  </span>
-                  <div className="flex w-10 items-center justify-center">
-                    <ClassificationIcon classification={grade} size={22} />
-                  </div>
-                  <span className="text-center font-mono font-bold tabular-nums" style={{ color: b ? meta.dotColor : 'var(--fg-3)' }}>
-                    {b}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* 5. Phase performance using move classification badges */}
-          <div className="space-y-1.5 border-t border-line pt-2">
-            {[
-              { label: t('Performance'), w: whiteOverall, b: blackOverall, strong: true },
-              {
-                label: t('Opening'),
-                w: insights.phases.opening?.whiteAccuracy ?? null,
-                b: insights.phases.opening?.blackAccuracy ?? null,
-              },
-              {
-                label: t('Middlegame'),
-                w: insights.phases.middlegame?.whiteAccuracy ?? null,
-                b: insights.phases.middlegame?.blackAccuracy ?? null,
-              },
-              {
-                label: t('Endgame'),
-                w: insights.phases.endgame?.whiteAccuracy ?? null,
-                b: insights.phases.endgame?.blackAccuracy ?? null,
-              },
-            ].map((row) => (
-              <div key={row.label} className="grid grid-cols-[1fr_5.75rem_1fr] items-center gap-2">
-                <div className="flex justify-center">
-                  <PhaseBadgeCell accuracy={row.w} label={`${t('White')} · ${row.label}`} />
-                </div>
-                <span className={`text-center ${row.strong ? 'text-sm font-bold text-fg' : 'text-xs font-medium text-fg-2'}`}>
-                  {row.label}
-                </span>
-                <div className="flex justify-center">
-                  <PhaseBadgeCell accuracy={row.b} label={`${t('Black')} · ${row.label}`} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
-      {/* Bottom sticky Start + Retry row (2 buttons side-by-side to save vertical height) */}
+      {/* Bottom sticky Start + Retry row */}
       <div className={`shrink-0 border-t border-line bg-surface p-3 ${retryCount > 0 ? 'grid grid-cols-2 gap-2' : ''}`}>
         <button
           type="button"
           onClick={() => onOpenPly(1)}
-          className="btn-primary flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-extrabold"
+          className="btn-primary flex w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2.5 text-xs font-bold"
         >
           <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-          <span>{t('Start')}</span>
+          <span>{t('Go through the moves')}</span>
         </button>
         {retryCount > 0 && (
           <button

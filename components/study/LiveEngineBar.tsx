@@ -461,7 +461,7 @@ export default function LiveEngineBar({
     { length: settings.multiPv },
     (_, i) => lines[i] ?? null
   );
-  const scoreText = settings.enabled ? formatScoreLabel(topLine) : '-';
+  const scoreText = settings.enabled ? formatScoreLabel(topLine) : null;
   const isCloud = source === 'cloud-94mb';
 
   return (
@@ -478,20 +478,16 @@ export default function LiveEngineBar({
           />
         )}
 
-        <span
-          className={`text-base sm:text-lg font-extrabold tabular-nums min-w-[2.6rem] shrink-0 ${
-            settings.enabled ? getScoreTone(topLine) : 'text-fg-3'
-          }`}
-        >
-          {scoreText}
-        </span>
+        {scoreText && (
+          <span className={`min-w-[2.6rem] shrink-0 text-base font-extrabold tabular-nums sm:text-lg ${getScoreTone(topLine)}`}>{scoreText}</span>
+        )}
 
         {/* Identity & Live Depth Telemetry (min-w-0 overflow-hidden guarantees zero overlap with right icons) */}
         <div className="flex items-center gap-1 text-xs text-fg-2 flex-1 min-w-0 overflow-hidden">
           {isCloud && settings.enabled ? (
             <span className="font-bold text-fg whitespace-nowrap shrink-0">Lichess</span>
           ) : (
-            <span className="font-bold text-fg whitespace-nowrap shrink-0">SF 19</span>
+            <span className="font-bold text-fg whitespace-nowrap shrink-0">Stockfish 19</span>
           )}
 
           {settings.enabled && isAnalyzing && (
@@ -527,7 +523,7 @@ export default function LiveEngineBar({
                 e.stopPropagation();
                 goInfinite();
               }}
-              className="h-6 w-6 flex items-center justify-center rounded-md hover:bg-fg/10 text-fg-2 hover:text-fg transition-colors shrink-0 cursor-pointer"
+              className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-fg/10 text-fg-2 hover:text-fg transition-colors shrink-0 cursor-pointer"
               title={t('Extend analysis to infinite depth')}
               aria-label={t('Go infinite')}
             >
@@ -541,7 +537,7 @@ export default function LiveEngineBar({
               ref={settingsBtnRef}
               type="button"
               onClick={() => setSettingsOpen((o) => !o)}
-              className={`h-6 w-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+              className={`h-8 w-8 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
                 settingsOpen
                   ? 'bg-fg/15 text-ink'
                   : 'text-fg-2 hover:text-fg hover:bg-fg/10'
@@ -558,7 +554,7 @@ export default function LiveEngineBar({
                 className="absolute right-0 top-full mt-2 w-72 p-4 rounded-xl border border-fg/15 bg-raised shadow-2xl z-50 space-y-4"
               >
                 <p className="text-2xs font-bold text-fg-2">
-                  {t('Engine settings').toUpperCase()}
+                  {t('Engine settings')}
                 </p>
 
                 {/* Depth */}

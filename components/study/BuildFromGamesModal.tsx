@@ -699,7 +699,7 @@ export default function BuildFromGamesModal({
                           {opening.scorePercent}%
                         </span>
                         <span className="block text-2xs font-bold text-fg-2">
-                          {t('Score').toUpperCase()}
+                          {t('Score')}
                         </span>
                       </div>
                     </div>

@@ -969,7 +969,7 @@ export default function DashboardView({
                               setRatingTc(tc);
                               setHoverRatingIdx(null);
                             }}
-                            className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                            aria-pressed={ratingTc === tc} className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
                               ratingTc === tc ? 'bg-raised text-fg' : 'text-fg-2 hover:text-fg'
                             }`}
                           >
@@ -992,7 +992,7 @@ export default function DashboardView({
                                   setRatingAccountIdx(idx);
                                   setHoverRatingIdx(null);
                                 }}
-                                className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                                aria-pressed={active} className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
                                   active ? 'bg-raised text-fg' : 'text-fg-2 hover:text-fg'
                                 }`}
                               >

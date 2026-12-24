@@ -379,7 +379,7 @@ function RecentSearches({
       </button>
       {open && (
         <div role="dialog" aria-label={t('Recent searches')} className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-2 shadow-2xl">
-          <p className="px-2 pb-1.5 pt-1 text-2xs font-bold text-fg-2">{t('Recent searches').toUpperCase()}</p>
+          <p className="px-2 pb-1.5 pt-1 text-2xs font-bold text-fg-2">{t('Recent searches')}</p>
           <ul className="max-h-72 space-y-0.5 overflow-y-auto">
             {unique.map((o) => (
               <li key={accountKey(o)} className="flex items-center gap-1 rounded-xl hover:bg-fg/5">

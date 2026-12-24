@@ -125,7 +125,7 @@ export default function SrsSettingsModal({
                 <button
                   type="button"
                   onClick={() => setSettings((s) => ({ ...s, mode: 'steps' }))}
-                  className={`flex flex-col items-start rounded-xl border p-3 text-left transition cursor-pointer ${
+                  aria-pressed={settings.mode === 'steps'} className={`flex flex-col items-start rounded-xl border p-3 text-left transition cursor-pointer ${
                     settings.mode === 'steps'
                       ? 'border-ink bg-ink/15 text-fg'
                       : 'border-fg/10 bg-fg/[0.03] text-fg-2 hover:border-fg/20 hover:text-fg'
@@ -145,7 +145,7 @@ export default function SrsSettingsModal({
                 <button
                   type="button"
                   onClick={() => setSettings((s) => ({ ...s, mode: 'fsrs' }))}
-                  className={`flex flex-col items-start rounded-xl border p-3 text-left transition cursor-pointer ${
+                  aria-pressed={settings.mode === 'fsrs'} className={`flex flex-col items-start rounded-xl border p-3 text-left transition cursor-pointer ${
                     settings.mode === 'fsrs'
                       ? 'border-ink bg-ink/15 text-fg'
                       : 'border-fg/10 bg-fg/[0.03] text-fg-2 hover:border-fg/20 hover:text-fg'

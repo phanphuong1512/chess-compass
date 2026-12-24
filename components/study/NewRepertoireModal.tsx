@@ -239,7 +239,7 @@ export default function NewRepertoireModal({
                 <button
                   type="button"
                   onClick={() => setColor('white')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  aria-pressed={color === 'white'} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     color === 'white'
                       ? 'border-ink bg-ink/15 text-ink font-semibold'
                       : 'border-fg/10 bg-fg/[0.03] text-fg-2 hover:border-fg/20 hover:text-fg'
@@ -252,7 +252,7 @@ export default function NewRepertoireModal({
                 <button
                   type="button"
                   onClick={() => setColor('black')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  aria-pressed={color === 'black'} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     color === 'black'
                       ? 'border-ink bg-ink/15 text-ink font-semibold'
                       : 'border-fg/10 bg-fg/[0.03] text-fg-2 hover:border-fg/20 hover:text-fg'
@@ -275,7 +275,7 @@ export default function NewRepertoireModal({
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedCover(c.id)}
-                    className={`relative flex flex-col items-center justify-center h-16 rounded-xl border ${c.gradient} p-2 text-center transition cursor-pointer ${
+                    aria-pressed={selectedCover === c.id} className={`relative flex flex-col items-center justify-center h-16 rounded-xl border ${c.gradient} p-2 text-center transition cursor-pointer ${
                       selectedCover === c.id
                         ? 'border-ink ring-2 ring-ink/60 scale-102'
                         : 'border-fg/10 opacity-70 hover:opacity-100 hover:border-fg/30'
@@ -311,9 +311,9 @@ export default function NewRepertoireModal({
                 <button
                   type="button"
                   onClick={() => setCreateMode('scratch')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  aria-pressed={createMode === 'scratch'} className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     createMode === 'scratch'
-                      ? 'bg-ink text-on-ink'
+                      ? 'bg-raised text-fg'
                       : 'text-fg-2 hover:text-fg'
                   }`}
                 >
@@ -323,9 +323,9 @@ export default function NewRepertoireModal({
                 <button
                   type="button"
                   onClick={() => setCreateMode('pgn')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  aria-pressed={createMode === 'pgn'} className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     createMode === 'pgn'
-                      ? 'bg-ink text-on-ink'
+                      ? 'bg-raised text-fg'
                       : 'text-fg-2 hover:text-fg'
                   }`}
                 >
@@ -353,7 +353,7 @@ export default function NewRepertoireModal({
                             key={opt.label}
                             type="button"
                             onClick={() => setFirstMove(opt.value)}
-                            className={`rounded-lg border px-2.5 py-1 text-xs font-mono font-bold transition-colors cursor-pointer ${
+                            aria-pressed={firstMove === opt.value} className={`rounded-lg border px-2.5 py-1 text-xs font-mono font-bold transition-colors cursor-pointer ${
                               firstMove === opt.value
                                 ? 'border-ink bg-ink/20 text-ink'
                                 : 'border-fg/10 bg-fg/5 text-fg-2 hover:text-fg'
@@ -378,7 +378,7 @@ export default function NewRepertoireModal({
                       <button
                         type="button"
                         onClick={() => setPgnSource('paste')}
-                        className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                        aria-pressed={pgnSource === 'paste'} className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
                           pgnSource === 'paste'
                             ? 'bg-ink/20 text-ink font-semibold'
                             : 'text-fg-2 hover:text-fg'
@@ -389,7 +389,7 @@ export default function NewRepertoireModal({
                       <button
                         type="button"
                         onClick={() => setPgnSource('lichess')}
-                        className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                        aria-pressed={pgnSource === 'lichess'} className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
                           pgnSource === 'lichess'
                             ? 'bg-ink/20 text-ink font-semibold'
                             : 'text-fg-2 hover:text-fg'
@@ -400,7 +400,7 @@ export default function NewRepertoireModal({
                       <button
                         type="button"
                         onClick={() => setPgnSource('file')}
-                        className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
+                        aria-pressed={pgnSource === 'file'} className={`flex items-center gap-1 rounded px-2 py-0.5 transition-colors cursor-pointer ${
                           pgnSource === 'file'
                             ? 'bg-ink/20 text-ink font-semibold'
                             : 'text-fg-2 hover:text-fg'

@@ -108,7 +108,7 @@ export default function RepertoireTree({
                 <button
                   type="button"
                   onClick={() => onSelectRepertoire(rep.id)}
-                  className={`flex flex-1 items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors ${
+                  aria-pressed={activeRepertoireId === rep.id} className={`flex flex-1 items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors ${
                     activeRepertoireId === rep.id
                       ? 'bg-ink/20 text-ink'
                       : 'text-fg hover:bg-fg/5'

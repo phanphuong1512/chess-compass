@@ -481,7 +481,7 @@ export default function GamesDashboard({
                   className="absolute left-0 top-full z-50 mt-2 w-96 max-w-[calc(100vw-3rem)] sm:left-auto sm:right-0 rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
                 >
                   <span className="block text-2xs font-bold text-fg-2 mb-2.5">
-                    {t('Show games from').toUpperCase()}
+                    {t('Show games from')}
                   </span>
 
                   {/* All Accounts Option */}
@@ -968,7 +968,7 @@ export default function GamesDashboard({
                         className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3 py-2 text-[13px] font-semibold text-fg transition-colors cursor-pointer"
                       >
                         <BarChart3 className="h-3.5 w-3.5 text-ink" />
-                        <span>{t('Review Game')}</span>
+                        <span>{t('Open game')}</span>
                       </button>
                     ) : (
                       <button
@@ -981,7 +981,7 @@ export default function GamesDashboard({
                         className="flex w-[9.5rem] min-h-[2.625rem] items-center justify-center gap-1.5 btn-tactile px-3 py-2 text-[13px] cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        <span>{t('Review Game')}</span>
+                        <span>{t('Open game')}</span>
                       </button>
                     )}
                   </div>
@@ -1123,12 +1123,12 @@ export default function GamesDashboard({
                       ) : m?.status === 'mistake' || m?.status === 'deviated' ? (
                         <>
                           <BarChart3 className="h-3.5 w-3.5 text-ink" />
-                          <span>{t('Review Game')}</span>
+                          <span>{t('Open game')}</span>
                         </>
                       ) : (
                         <>
                           <Eye className="h-3.5 w-3.5" />
-                          <span>{t('Review Game')}</span>
+                          <span>{t('Open game')}</span>
                         </>
                       )}
                     </button>

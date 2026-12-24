@@ -185,11 +185,11 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
           role="dialog"
           aria-label={t('Edit accounts')}
           className={`absolute top-full z-50 mt-2 w-96 max-w-[calc(100vw-3rem)] rounded-2xl border border-fg/10 bg-surface p-4 text-fg shadow-2xl ${
-            compact ? 'right-0 max-w-[calc(100vw-1rem)] w-80' : 'right-0'
+            compact ? 'right-0 max-w-[calc(100vw-1rem)] w-80' : 'left-0 lg:left-auto lg:right-0'
           }`}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-2xs font-bold text-fg-2">{t('Accounts in this analysis').toUpperCase()}</span>
+            <span className="text-2xs font-bold text-fg-2">{t('Accounts in this analysis')}</span>
             <span className="text-2xs tabular-nums text-fg-3">
               {draft.length}/{MAX_ACCOUNTS}
             </span>
