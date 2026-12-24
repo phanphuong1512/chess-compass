@@ -13,13 +13,7 @@ export interface Plan {
   name: string;
   /** Whole VND for the whole plan: the launch price, charged while launch slots are left. */
   amount: number;
-  /** Launch price before the owner's extra 70% cut (2026-12-20); struck through in the offer popup and on /pricing. */
-  wasAmount: number;
-  /**
-   * Whole VND list price. 1 month: 59k, set by the owner. The others follow the market (Chessbook
-   * Pro, the closest repertoire trainer: $79.99 a year at about 26,000 VND per USD).
-   * Charged once LAUNCH_SLOTS buyers have paid.
-   */
+  /** Whole VND full price: struck through next to the launch price, and charged once the slots are used. */
   listAmount: number;
   /** Days of Premium added per purchase; null = lifetime (never expires). */
   durationDays: number | null;
@@ -31,37 +25,29 @@ export interface Plan {
 export const LIFETIME_EXPIRES_AT = Date.UTC(9999, 11, 31);
 
 /**
- * Owner (2026-12-12): launch prices 29k / 79k / 129k / 229k / 599k for the first LAUNCH_SLOTS buyers;
- * list prices 49k / 129k / 199k / 349k / 899k, charged after that. Lifetime is about 2.5 years of the
- * yearly plan.
- * Owner (2026-12-20): a further 70% off every launch price, anchored on 9k for one month; each plan is
- * 30% of its old launch price rounded to the nearest 1k: 9k / 24k / 39k / 69k / 179k. List prices stay.
+ * Owner (2026-12-24): 9k for one month, 70% off for the first LAUNCH_SLOTS buyers, the same everywhere.
+ * Every launch price is 30% of its full price, rounded to the nearest 1k: 9k / 24k / 39k / 69k / 179k off
+ * 29k / 79k / 129k / 229k / 599k. The struck-through price is the one charged when the slots are used.
  */
 export const MONTHLY_PRICE = 9_000;
 
-/** The extra cut announced in the offer popup, in percent. */
+/** The launch cut announced on /pricing and in the offer popup, in percent. */
 export const OFFER_PERCENT = 70;
 
 export const PLANS: Readonly<Record<PlanId, Plan>> = {
-  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 9_000, wasAmount: 29_000, listAmount: 49_000, durationDays: 30, months: 1 },
-  premium_3m: { id: 'premium_3m', name: tk('Premium · 3 months'), amount: 24_000, wasAmount: 79_000, listAmount: 129_000, durationDays: 90, months: 3 },
-  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: 39_000, wasAmount: 129_000, listAmount: 199_000, durationDays: 180, months: 6 },
-  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: 69_000, wasAmount: 229_000, listAmount: 349_000, durationDays: 365, months: 12 },
-  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 179_000, wasAmount: 599_000, listAmount: 899_000, durationDays: null, months: null },
+  premium_1m: { id: 'premium_1m', name: tk('Premium · 1 month'), amount: 9_000, listAmount: 29_000, durationDays: 30, months: 1 },
+  premium_3m: { id: 'premium_3m', name: tk('Premium · 3 months'), amount: 24_000, listAmount: 79_000, durationDays: 90, months: 3 },
+  premium_6m: { id: 'premium_6m', name: tk('Premium · 6 months'), amount: 39_000, listAmount: 129_000, durationDays: 180, months: 6 },
+  premium_12m: { id: 'premium_12m', name: tk('Premium · 12 months'), amount: 69_000, listAmount: 229_000, durationDays: 365, months: 12 },
+  premium_lifetime: { id: 'premium_lifetime', name: tk('Premium · Lifetime'), amount: 179_000, listAmount: 599_000, durationDays: null, months: null },
 };
 
-/** Owner (2026-12-11): the launch price holds for the first 50 paying users, then the list price applies. */
-export const LAUNCH_SLOTS = 50;
+/** Owner (2026-12-24): the launch price holds for the first 100 paying users (was 50), then the full price applies. */
+export const LAUNCH_SLOTS = 100;
 
 /** Price charged now: the launch price while slots are left, else the list price. */
 export function priceFor(plan: Pick<Plan, 'amount' | 'listAmount'>, slotsLeft: number): number {
   return slotsLeft > 0 ? plan.amount : plan.listAmount;
-}
-
-/** Whole-percent cut of the launch price against the list price. */
-export function launchDiscountPercent(plan: Pick<Plan, 'amount' | 'listAmount'>): number {
-  if (plan.listAmount <= 0 || plan.amount >= plan.listAmount) return 0;
-  return Math.floor(((plan.listAmount - plan.amount) / plan.listAmount) * 100);
 }
 
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];

@@ -29,7 +29,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { tk } from '@/lib/i18n';
 import { formatVnd } from '@/lib/billing/format';
-import { LAUNCH_SLOTS, PLAN_IDS, PLANS, FEATURES, freeMonths, launchDiscountPercent, perMonth, priceFor, type FeatureRow, type Plan, type PlanId } from '@/lib/billing/plans';
+import { LAUNCH_SLOTS, OFFER_PERCENT, PLAN_IDS, PLANS, FEATURES, freeMonths, perMonth, priceFor, type FeatureRow, type Plan, type PlanId } from '@/lib/billing/plans';
 import CheckoutDialog from './CheckoutDialog';
 
 const PERIOD_LABEL: Record<PlanId, string> = {
@@ -194,7 +194,7 @@ export default function PricingView() {
         <div className="mx-auto mt-5 flex max-w-xl flex-col items-center gap-2" role="note">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
             <Rocket size={15} className="text-ink" aria-hidden="true" />
-            {t('Launch price for the first {n} members', { n: launch.total })}
+            {t('{percent}% off for the first {n} members', { percent: OFFER_PERCENT, n: launch.total })}
             <span className="tabular-nums text-fg-2">· {t('{left}/{total} spots left', { left: launch.left, total: launch.total })}</span>
           </p>
           <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-fg/[0.08]" aria-hidden="true">
@@ -295,8 +295,8 @@ export default function PricingView() {
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-lg font-bold leading-6 text-fg tabular-nums">{formatVnd(locale, price)}</span>
-                    {launchOn && plan.wasAmount > price && (
-                      <span className="block text-xs text-fg-3 line-through tabular-nums">{formatVnd(locale, plan.wasAmount)}</span>
+                    {launchOn && plan.listAmount > price && (
+                      <span className="block text-xs text-fg-3 line-through tabular-nums">{formatVnd(locale, plan.listAmount)}</span>
                     )}
                   </span>
                 </button>

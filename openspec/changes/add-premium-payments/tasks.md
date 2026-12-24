@@ -37,3 +37,4 @@
 - 2026-12-12 claude: owner asked to move the plan picker to the right of /pricing as radio-style cards (chosen card lights up, no tick) with one pay button for the chosen plan; Free vs Premium table on the left. open: none
 - 2026-12-20 claude: owner changed the line cap to a learning cap (change unify-free-learning-cap): import is never capped, 200 lines may be learned on the free plan; the Free-plan limits requirement above now says so (was 500 stored lines, refused by the API). open: none
 - 2026-12-20 claude: owner cut every launch price by a further 70% (1 month 9k; 24k/39k/69k/179k); list prices unchanged; see change add-discount-offer. open: none
+- 2026-12-24 claude: owner set 9k a month, 70% off for the first 100 buyers (was 50), the same everywhere. There is now one full price per plan (29k/79k/129k/229k/599k): struck through during the launch and charged after it, instead of 49k/129k/199k/349k/899k; see add-discount-offer. open: none

@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEATURES, OFFER_PERCENT, FREE_LIMITS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, launchDiscountPercent, perMonth, priceFor, savingPercent } from '../plans';
+import { FEATURES, OFFER_PERCENT, FREE_LIMITS, LAUNCH_SLOTS, PLAN_IDS, PLANS, PREMIUM_LIMITS, freeMonths, isPlanId, perMonth, priceFor, savingPercent } from '../plans';
 import { MAX_ACCOUNTS } from '../../chess/playerAccounts';
 
-test('owner pricing: launch 9k / 24k / 39k / 69k / 179k (70% off 29k / 79k / 129k / 229k / 599k), list 49k / 129k / 199k / 349k / 899k', () => {
+test('owner pricing: 9k / 24k / 39k / 69k / 179k, 70% off 29k / 79k / 129k / 229k / 599k for the first 100', () => {
   assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].amount), [9_000, 24_000, 39_000, 69_000, 179_000]);
-  assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].wasAmount), [29_000, 79_000, 129_000, 229_000, 599_000]);
+  assert.equal(LAUNCH_SLOTS, 100);
+  assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].listAmount), [29_000, 79_000, 129_000, 229_000, 599_000]);
   for (const id of PLAN_IDS) {
     const p = PLANS[id];
     // 30% of the old price, rounded to a whole 1k (lifetime 179.7k → 179k, a price ending in 9 like the rest)
-    assert.ok(Math.abs(p.amount - (p.wasAmount * (100 - OFFER_PERCENT)) / 100) < 1000, id);
+    assert.ok(Math.abs(p.amount - (p.listAmount * (100 - OFFER_PERCENT)) / 100) < 1000, id);
   }
   assert.equal(PLANS.premium_3m.durationDays, 90);
-  assert.deepEqual(PLAN_IDS.map((id) => PLANS[id].listAmount), [49_000, 129_000, 199_000, 349_000, 899_000]);
   assert.equal(freeMonths(PLANS.premium_6m), 1);
   assert.equal(freeMonths(PLANS.premium_12m), 4);
   assert.equal(freeMonths(PLANS.premium_1m), 0);
@@ -77,5 +77,4 @@ test('list prices sit above launch prices; the struck price is the charged one a
     assert.equal(priceFor(p, 1), p.amount);
     assert.equal(priceFor(p, 0), p.listAmount);
   }
-  assert.equal(launchDiscountPercent(PLANS.premium_1m), 81);
 });

@@ -13,15 +13,19 @@ order SHALL be priced from that table only; any amount sent by the client SHALL 
 - **WHEN** a user presses Pay twice for the same plan while the first order is still open
 - **THEN** both presses return the same order code
 
-### Requirement: Launch price for the first 50 buyers
-Those prices SHALL be launch prices, charged while fewer than 50 distinct users have a paid order and
-to anyone who has already paid. Other orders SHALL be priced at the list prices 49.000đ, 199.000đ,
-349.000đ and 899.000đ. During the launch the pricing page SHALL show the launch spots left and,
-struck through, each plan's launch price before the 70% cut, the same amounts as the offer dialog.
+### Requirement: Launch price for the first 100 buyers
+Those prices SHALL be launch prices, about 70% off the full prices 29.000đ, 79.000đ, 129.000đ, 229.000đ and
+599.000đ. They SHALL be charged while fewer than 100 distinct users have a paid order and to anyone who has already
+paid; other orders SHALL be charged the full price. During the launch the pricing page and the offer dialog SHALL show
+the same 70% cut, the full price struck through and the launch spots left.
 
 #### Scenario: Launch spots used up
-- **WHEN** 50 distinct users have a paid order and a user who never paid creates a `premium_1m` order
-- **THEN** the order's amount is 59.000đ
+- **WHEN** 100 distinct users have a paid order and a user who never paid creates a `premium_1m` order
+- **THEN** the order's amount is 29.000đ
+
+#### Scenario: Launch still on
+- **WHEN** 99 distinct users have a paid order and a user who never paid opens the pricing page
+- **THEN** 1 month costs 9.000đ with 29.000đ struck through and 1/100 spots left
 
 ### Requirement: Bank transfer confirmed by SePay
 The system SHALL accept SePay webhooks only with the configured API key, compared in constant

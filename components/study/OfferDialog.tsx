@@ -38,7 +38,7 @@ function readReturning(): boolean {
 }
 
 /**
- * The discount offer: on a return visit, a free account sees the extra 70% off with every plan's
+ * The discount offer: on a return visit, a free account sees the 70% launch offer with every plan's
  * old and new price, then the dialog rests for a few days (lib/billing/offer.ts). Mounted once.
  */
 export default function OfferDialog() {
@@ -120,7 +120,7 @@ export default function OfferDialog() {
       <p className="mt-1.5 text-sm text-fg-2">
         {t('One month now costs {price}, down from {was}. Every plan is cut by the same share.', {
           price: formatVnd(locale, monthly.amount),
-          was: formatVnd(locale, monthly.wasAmount),
+          was: formatVnd(locale, monthly.listAmount),
         })}
       </p>
       <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
@@ -130,7 +130,7 @@ export default function OfferDialog() {
             <li key={id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
               <span className="text-fg-2">{t(p.name)}</span>
               <span className="flex items-baseline gap-2 tabular-nums">
-                <span className="text-xs text-fg-3 line-through">{formatVnd(locale, p.wasAmount)}</span>
+                <span className="text-xs text-fg-3 line-through">{formatVnd(locale, p.listAmount)}</span>
                 <span className="font-semibold text-fg">{formatVnd(locale, p.amount)}</span>
               </span>
             </li>

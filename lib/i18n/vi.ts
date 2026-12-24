@@ -3386,7 +3386,7 @@ export const vi: Record<string, string> = {
   "Try Premium for a month, no automatic renewal.": "Dùng thử Premium một tháng, không tự gia hạn.",
   "Half a year of preparation, one month on us.": "Nửa năm chuẩn bị, tặng thêm một tháng.",
   "A full season of preparation, two months on us.": "Trọn một mùa giải, tặng thêm hai tháng.",
-  "Launch price for the first {n} members": "Giá ra mắt cho {n} người đầu tiên",
+  "{percent}% off for the first {n} members": "Giảm {percent}% cho {n} người đầu tiên",
   "{left}/{total} spots left": "còn {left}/{total} suất",
   "/{n} months": "/{n} tháng",
   "≈ {price} a month, paid once": "≈ {price}/tháng, trả một lần",
