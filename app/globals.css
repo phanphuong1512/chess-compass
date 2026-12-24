@@ -320,6 +320,10 @@ cg-board square.move-dest:hover {
 cg-board square.last-move {
   background-color: rgba(155, 199, 0, 0.41);
 }
+/* Space a piece controls, in lessons. */
+cg-board square.controlled {
+  background-color: rgba(59, 130, 246, 0.24);
+}
 cg-board square.selected {
   background-color: rgba(20, 85, 30, 0.5);
 }

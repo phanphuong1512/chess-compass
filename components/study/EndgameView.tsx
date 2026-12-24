@@ -12,8 +12,6 @@ import {
   Bookmark,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Flag,
   Lightbulb,
   Loader2,
@@ -25,11 +23,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import ChessBoard from './ChessBoard';
+import GuidedPlay from './GuidedPlay';
 import MiniBoard from './MiniBoard';
-import { useBoardKeyNav } from '@/lib/chess/useBoardKeyNav';
 import Link from '@/components/ui/IntentLink';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { FAMILIES, POSITIONS, positionById, positionNumber, type EndgamePosition, type FamilyId } from '@/lib/endgame/catalog';
+import { guideFor } from '@/lib/endgame/guides';
 import { DrillSession, type HeroMoveResult } from '@/lib/endgame/session';
 import { probe, TablebaseUnavailableError } from '@/lib/endgame/tablebase';
 import { HOLD_TARGET, type DrillEnd, type Outcome } from '@/lib/endgame/judge';
@@ -194,7 +193,7 @@ function Catalog({
   return (
     <div className="w-full bg-canvas">
       <div className="mx-auto max-w-5xl space-y-6">
-        <PageHeader title={t('Endgames')} note={t('A short lesson, then you play it out against perfect defence. Every mistake is explained.')}>
+        <PageHeader title={t('Endgames')} note={t('Play the lesson move by move, then the same position against perfect defence. Every mistake is explained.')}>
           {next && <NextUpButton started={solved > 0} title={t(next.title)} onClick={() => onOpen(next.id)} />}
         </PageHeader>
 
@@ -406,7 +405,7 @@ function PositionScreen({
 }) {
   const { t, tag } = useI18n();
   const [mode, setMode] = useState<'lesson' | 'drill'>('lesson');
-  const [step, setStep] = useState(0);
+  const lesson = useMemo(() => guideFor(position), [position]);
   const sessionRef = useRef<DrillSession | null>(null);
   const [, force] = useState(0);
   const rerender = () => force((n) => n + 1);
@@ -438,14 +437,6 @@ function PositionScreen({
     // Warm the tablebase cache for the first move.
     probe(position.fen).catch(() => setError(t('The tablebase is unavailable right now. Check your connection and try again.')));
   }, [position, t]);
-
-  useBoardKeyNav({
-    enabled: mode === 'lesson' && position.lesson.length > 1,
-    onPrev: () => setStep((s) => Math.max(0, s - 1)),
-    onNext: () => setStep((s) => Math.min(position.lesson.length - 1, s + 1)),
-    onFirst: () => setStep(0),
-    onLast: () => setStep(position.lesson.length - 1),
-  });
 
   const session = sessionRef.current;
 
@@ -559,11 +550,7 @@ function PositionScreen({
     rerender();
   };
 
-  const lessonStep = position.lesson[step];
   const arrows = useMemo(() => {
-    if (mode === 'lesson') {
-      return (lessonStep?.arrows ?? []).map((a) => ({ from: a.slice(0, 2), to: a.slice(2, 4), color: 'green' }));
-    }
     if (mistake) {
       return [
         { from: mistake.uci.slice(0, 2), to: mistake.uci.slice(2, 4), color: 'red' },
@@ -572,7 +559,7 @@ function PositionScreen({
     }
     if (hintMoves) return hintMoves.map((u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), color: 'green' }));
     return [];
-  }, [mode, lessonStep, mistake, hintMoves]);
+  }, [mistake, hintMoves]);
 
   const goalText = position.goal === 'win' ? t('Win against perfect defence') : t('Hold the draw against perfect play');
   const ended = session?.end ?? null;
@@ -645,70 +632,33 @@ function PositionScreen({
           </div>
         </div>
 
+        {mode === 'lesson' ? (
+          <GuidedPlay
+            lesson={lesson}
+            intro={t(position.intro)}
+            orientation={orientation}
+            finishLabel={t('Start the drill')}
+            skipLabel={t('Skip to the drill')}
+            onFinish={startDrill}
+          />
+        ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="mx-auto max-w-[520px]">
               <ChessBoard
                 fitViewport={44}
-                fen={mode === 'lesson' ? position.fen : displayFen}
+                fen={displayFen}
                 orientation={orientation}
-                lastMove={mode === 'lesson' ? null : lastMove}
+                lastMove={lastMove}
                 onMove={(m) => play(`${m.from}${m.to}${m.promotion ?? ''}`)}
-                interactive={mode === 'drill' && !!session && !thinking && !ended && !mistake && session.heroToMove}
+                interactive={!!session && !thinking && !ended && !mistake && session.heroToMove}
                 arrows={arrows}
-                circles={mode === 'lesson' ? lessonStep?.squares : undefined}
               />
             </div>
           </div>
 
           <div className="space-y-4 lg:col-span-5">
-            {mode === 'lesson' ? (
-              <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-                  <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  {t('Lesson')}
-                </div>
-                <p className="text-sm text-fg">{t(position.intro)}</p>
-                {lessonStep && (
-                  <div className="rounded-lg bg-sunken p-3">
-                    <p className="text-2xs font-semibold tabular-nums text-fg-3">
-                      {t('Step {n} of {total}', { n: step + 1, total: position.lesson.length })}
-                    </p>
-                    <p className="mt-1 text-sm text-fg">{t(lessonStep.text)}</p>
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setStep((s) => Math.max(0, s - 1))}
-                    disabled={step === 0}
-                    aria-label={t('Previous step')}
-                    className="inline-flex items-center justify-center rounded-lg border border-line px-2.5 py-2 text-fg hover:bg-sunken disabled:opacity-40"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  {step < position.lesson.length - 1 ? (
-                    <button
-                      type="button"
-                      onClick={() => setStep((s) => s + 1)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
-                    >
-                      {t('Next step')}
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={startDrill}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-on-ink hover:bg-ink-strong"
-                  >
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                    {step < position.lesson.length - 1 ? t('Skip to the drill') : t('Start the drill')}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              session && (
+            {session && (
                 <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-sm font-semibold text-fg" role="status">
@@ -872,10 +822,7 @@ function PositionScreen({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setStep(0);
-                            setMode('lesson');
-                          }}
+                          onClick={() => setMode('lesson')}
                           className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg hover:bg-sunken"
                         >
                           <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -944,10 +891,10 @@ function PositionScreen({
                     </ol>
                   )}
                 </div>
-              )
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

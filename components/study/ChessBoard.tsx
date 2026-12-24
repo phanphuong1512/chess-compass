@@ -30,6 +30,7 @@ const NO_ARROWS: Array<{
   label?: string;
 }> = [];
 const NO_CIRCLES: NonNullable<ChessBoardProps['circles']> = [];
+const NO_TINT: string[] = [];
 
 export interface ClassificationBadge {
   square: string;
@@ -61,7 +62,9 @@ interface ChessBoardProps {
     label?: string;
   }>;
   /** Squares circled on the board (lessons, line plans); blue unless a colour is given. */
-  circles?: Array<string | { square: string; color: 'red' | 'blue' }>;
+  circles?: Array<string | { square: string; color: 'red' | 'blue' | 'green' }>;
+  /** Squares softly tinted: the space a piece controls in a lesson. */
+  tinted?: string[];
   showCoordinates?: boolean;
   classificationBadge?: ClassificationBadge | null;
   pieceBadges?: ClassificationBadge[] | null;
@@ -101,6 +104,7 @@ export default function ChessBoard({
   lastMove = null,
   arrows = NO_ARROWS,
   circles = NO_CIRCLES,
+  tinted = NO_TINT,
   showCoordinates = true,
   classificationBadge = null,
   pieceBadges = null,
@@ -424,7 +428,7 @@ export default function ChessBoard({
       },
       selectable: { enabled: true },
       draggable: { enabled: true, showGhost: true },
-      highlight: { lastMove: true, check: true },
+      highlight: { lastMove: true, check: true, custom: new Map(tinted.map((s) => [s as Key, 'controlled'])) },
       movable: {
         free: false,
         color: interactive ? turnColor : undefined,
@@ -463,7 +467,7 @@ export default function ChessBoard({
       const { landed, captured } = landingOn(prevPlacement, placement, shownLast.to);
       if (landed) playLanding(containerRef.current, shownLast.to, motionStyle.effect, captured, motionStyle.durationMs);
     }
-  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, motionStyle, autoShapes, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
+  }, [chess, orientation, interactive, legalDests, lastMove, showCoordinates, boardPrefs.coordinates, motionStyle, autoShapes, tinted, handleAfterMove, onSelectSquare, moveNonce, shownFen, fen, ownMove]);
 
   // Helper to convert algebraic square ("e4") to percentage CSS coordinates
   const getSquareStyle = useCallback(
