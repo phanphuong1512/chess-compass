@@ -11,11 +11,12 @@ import { Compass, Flame, Lightbulb, SkipForward, X, Check, RotateCcw, Graduation
 import ChessBoard from './ChessBoard';
 import LinePlanCard, { PLAN_ARROW } from './LinePlanCard';
 import { tk, type Locale, type Translator } from '@/lib/i18n';
+import { moveIdeas, whyMoveFails } from '@/lib/chess/moveIdeas';
 import { notifySessionComplete } from '@/lib/feedback/prompt';
 import type { FSRSCard, ReviewLog, RepertoireEdge, RepertoireNode } from '@/types/chess';
 import { createCard, formatInterval, loadSrsSettings, scheduleReview } from '@/lib/fsrs/scheduler';
 import { fenToNodeId } from '@/lib/chess/dag';
-import { extractRepertoireLines, type RepertoireLine } from '@/lib/chess/repertoireTree';
+import { extractRepertoireLines, type LineMove, type RepertoireLine } from '@/lib/chess/repertoireTree';
 import { capLearnLines } from '@/lib/billing/learnCap';
 import { lookupOpeningByMoveHistory } from '@/lib/chess/openings';
 import { localizeComment } from '@/lib/chess/library/localize';
@@ -71,7 +72,8 @@ interface FeedItem {
   prompt?: boolean;
 }
 
-type Phase = 'play' | 'opponent' | 'retry' | 'lineDone' | 'sessionDone' | 'empty';
+/** guidedDone: the guided pass of a line is over, its plan shows until the recall pass starts. */
+type Phase = 'play' | 'opponent' | 'retry' | 'guidedDone' | 'lineDone' | 'sessionDone' | 'empty';
 
 const OPP_DELAY = 550;
 /** How long a taken-back move stays on the board with its badge. */
@@ -87,11 +89,13 @@ const MODE_META: Record<LessonMode, { title: string; Icon: typeof GraduationCap 
   overstudy: { title: tk('Practice'), Icon: Brain },
 };
 
-function stepText(step: LessonStep, t: Translator, locale: Locale): string | undefined {
+function stepText(step: LessonStep, t: Translator, locale: Locale, prev?: LineMove): string | undefined {
   const note = localizeComment(step.note, locale);
   const parts = [
     note,
     nagNote(step.nag, t),
+    // No author's note: say what the move does on the board.
+    ...(note ? [] : moveIdeas(step.move.fromFen, step.move.uci, t, prev)),
     step.opening && !note ? t('This is the {opening}.', { opening: step.opening }) : null,
     step.transposition ? t('The position now matches the {opening}.', { opening: step.transposition }) : null,
   ].filter(Boolean);
@@ -154,7 +158,8 @@ export default function LessonSession({
   const [wrongOnStep, setWrongOnStep] = useState(0);
   const [hinted, setHinted] = useState(false);
   const [flash, setFlash] = useState<{ fen: string; squares: [string, string] } | null>(null);
-  const [mark, setMark] = useState<{ square: string; kind: LineMoveResult } | null>(null);
+  /** Badge of the last move played, shown only while `fen` (the position after it) is on the board. */
+  const [mark, setMark] = useState<{ fen: string; square: string; kind: LineMoveResult } | null>(null);
   const [streak, setStreak] = useState(0);
   const [stats, setStats] = useState({ correct: 0, total: 0, linesDone: 0 });
   const [srsNote, setSrsNote] = useState<string | null>(null);
@@ -186,7 +191,7 @@ export default function LessonSession({
     const box = feedBox.current;
     if (!box) return;
     // The plan is taller than the feed: show its start, not its end. Only the feed scrolls, never the page.
-    const card = phase === 'lineDone' ? planCard.current : null;
+    const card = phase === 'lineDone' || phase === 'guidedDone' ? planCard.current : null;
     box.scrollTo({ top: card ? card.offsetTop : box.scrollHeight, behavior: 'smooth' });
   }, [feed.length, phase]);
 
@@ -208,8 +213,8 @@ export default function LessonSession({
   useEffect(() => {
     if (!endFen) return;
     let live = true;
-    // Phones do not start the local engine by themselves (spec mobile-lite).
-    evaluateFenWithStockfish(endFen, 16, window.matchMedia('(min-width: 768px)').matches)
+    // Phones search less deep: this is the one position they may analyse by themselves (spec mobile-lite).
+    evaluateFenWithStockfish(endFen, window.matchMedia('(min-width: 768px)').matches ? 16 : 12)
       .then((e) => live && setEngineLine({ fen: endFen, pv: e.topLines?.[0]?.pvUci ?? [] }))
       .catch(() => {});
     return () => {
@@ -257,7 +262,7 @@ export default function LessonSession({
     if (step.ours) {
       setPhase('play');
       if (!drill) {
-        push({ kind: 'coach', prompt: true, label: t('Your move · {move}', { move: moveLabel(step.move.san, ply) }), text: stepText(step, t, locale) ?? t('Play the move shown by the arrow.') });
+        push({ kind: 'coach', prompt: true, label: t('Your move · {move}', { move: moveLabel(step.move.san, ply) }), text: stepText(step, t, locale, steps[ply - 1]?.move) ?? t('Play the move shown by the arrow.') });
       } else {
         push({ kind: 'coach', prompt: true, text: t('Your turn: find the right move.') });
       }
@@ -265,7 +270,7 @@ export default function LessonSession({
     }
     later(() => {
       setMark(null);
-      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t, locale) });
+      push({ kind: 'opponent', label: `${side(step.move.isWhite)} · ${moveLabel(step.move.san, ply)}`, text: stepText(step, t, locale, steps[ply - 1]?.move) });
       setPly((p) => p + 1);
     }, replyDelay(ply === 0 ? 300 : OPP_DELAY));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -273,15 +278,8 @@ export default function LessonSession({
 
   function finishMainPass() {
     if (!drill) {
-      // Guided pass done: review the same line straight away, from memory.
-      push({ kind: 'coach', label: t('Now from memory'), text: t('Play the same line again, without arrows.') });
-      setPass('recall');
-      setPly(0);
-      setMissed([]);
-      setRetryIdx(0);
-      setWrongOnStep(0);
-      setHinted(false);
-      // Phase stays 'opponent', so the line restarts from its first move.
+      push({ kind: 'done', label: t('End of the line'), text: t('Look at the plans on the board, then play the line from memory.') });
+      setPhase('guidedDone');
       return;
     }
     // Side effects stay out of state updaters: React may run an updater twice.
@@ -295,6 +293,24 @@ export default function LessonSession({
       completeLine();
     }
   }
+
+  /** The same line again from its first move, without arrows. */
+  const startRecall = useCallback(() => {
+    push({ kind: 'coach', label: t('Now from memory'), text: t('Play the same line again, without arrows.') });
+    setPass('recall');
+    setPly(0);
+    setMissed([]);
+    setRetryIdx(0);
+    setWrongOnStep(0);
+    setHinted(false);
+    setPhase('opponent');
+  }, [push, t]);
+
+  useEffect(() => {
+    if (phase !== 'guidedDone' || !autoNext) return;
+    const id = window.setTimeout(startRecall, PLAN_MS);
+    return () => clearTimeout(id);
+  }, [phase, autoNext, startRecall]);
 
   function completeLine() {
     setPhase('lineDone');
@@ -315,17 +331,18 @@ export default function LessonSession({
       ? { from: prevMove.uci.slice(0, 2), to: prevMove.uci.slice(2, 4) }
       : null;
 
+  const atLineEnd = phase === 'lineDone' || phase === 'guidedDone';
   const planCircles = useMemo(
     () =>
-      phase === 'lineDone' && plan
+      atLineEnd && plan
         ? [...plan.keySquares.map((square) => ({ square, color: 'blue' as const })), ...plan.weakPawns.map((square) => ({ square, color: 'red' as const }))]
         : undefined,
-    [phase, plan]
+    [atLineEnd, plan]
   );
 
   const yourTurn = (phase === 'play' || phase === 'retry') && !!activeStep?.ours && !flash;
   const showArrow = yourTurn && (!drill && phase === 'play' ? true : hinted);
-  const shownPlan = phase === 'lineDone' ? plan : null;
+  const shownPlan = atLineEnd ? plan : null;
   const arrows = shownPlan
     ? shownPlan.arrows.map((a) => ({ from: a.from, to: a.to, color: PLAN_ARROW[a.kind] }))
     : showArrow && activeStep ? [{ from: activeStep.move.uci.slice(0, 2), to: activeStep.move.uci.slice(2, 4), color: 'yellow' }] : [];
@@ -359,9 +376,8 @@ export default function LessonSession({
         expected,
         edgeSans: (edges.get(fenToNodeId(boardFen)) ?? []).map((e) => e.san),
       });
-      setMark({ square: mv.to, kind: result });
-
-      if (result !== 'correct') {
+      if (result === 'correct') setMark({ fen: expected.toFen, square: mv.to, kind: result });
+      else {
         const alternative = result === 'alternative';
         let after = boardFen;
         try {
@@ -369,6 +385,7 @@ export default function LessonSession({
           c.move({ from: mv.from, to: mv.to, promotion: mv.promotion ?? 'q' });
           after = c.fen();
         } catch {}
+        setMark({ fen: after, square: mv.to, kind: result });
         setFlash({ fen: after, squares: [mv.from, mv.to] });
         later(() => {
           setFlash(null);
@@ -385,7 +402,15 @@ export default function LessonSession({
             grade(activeStep, alternative ? { wrong: false, hinted: true } : { wrong: true, hinted });
           }
         }
-        push({ kind: 'wrong', text: alternative ? t("{move} is good too, but it belongs to another line. Play this line's move.", { move: mv.san }) : tries >= 2 ? t('{move} is not in your repertoire. Follow the arrow.', { move: mv.san }) : t('{move} is not the move. Try again.', { move: mv.san }) });
+        const verdict = alternative
+          ? t("{move} is good too, but it belongs to another line. Play this line's move.", { move: mv.san })
+          : t('{move} is not the move.', { move: mv.san });
+        const fails = alternative ? null : whyMoveFails(boardFen, uci, expected.uci, t);
+        const clue = moveIdeas(expected.fromFen, expected.uci, t, steps[activeStepIdx - 1]?.move)[0];
+        push({
+          kind: 'wrong',
+          text: [verdict, fails, clue && t('What the right move does: {idea}', { idea: clue }), tries >= 2 ? t('Follow the arrow.') : null].filter(Boolean).join(' '),
+        });
         if (tries >= 2) setHinted(true);
         return;
       }
@@ -403,7 +428,7 @@ export default function LessonSession({
           const copy = [...f];
           for (let i = copy.length - 1; i >= 0; i--) {
             if (copy[i].kind === 'coach' && copy[i].prompt) {
-              copy[i] = { id: copy[i].id, kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: !drill ? copy[i].text : stepText(activeStep, t, locale) };
+              copy[i] = { id: copy[i].id, kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: !drill ? copy[i].text : stepText(activeStep, t, locale, steps[activeStepIdx - 1]?.move) };
               break;
             }
           }
@@ -425,7 +450,7 @@ export default function LessonSession({
             setSrsNote(t('Next review in {time}', { time: formatInterval(graduated.scheduledDays, t) }));
           }
         }
-        push({ kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: t('Fixed.') });
+        push({ kind: 'you', label: t('You · {move}', { move: moveLabel(expected.san, activeStepIdx) }), text: [t('Fixed.'), stepText(activeStep, t, locale, steps[activeStepIdx - 1]?.move)].filter(Boolean).join(' ') });
         setWrongOnStep(0);
         setHinted(false);
         if (retryIdx + 1 < missed.length) setRetryIdx((i) => i + 1);
@@ -437,12 +462,13 @@ export default function LessonSession({
   );
 
   const nextLine = useCallback(() => {
-    if (lineIdx + 1 < lines.length) setLineIdx((i) => i + 1);
+    if (phase === 'guidedDone') startRecall();
+    else if (lineIdx + 1 < lines.length) setLineIdx((i) => i + 1);
     else {
       setPhase('sessionDone');
       notifySessionComplete();
     }
-  }, [lineIdx, lines.length]);
+  }, [phase, startRecall, lineIdx, lines.length]);
 
   const showHint = useCallback(() => {
     if (!yourTurn || hinted) return;
@@ -455,11 +481,11 @@ export default function LessonSession({
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'h' || e.key === 'H') showHint();
       else if (e.key === 'Escape') onComplete();
-      else if ((e.key === 'n' || e.key === 'ArrowRight') && phase === 'lineDone') nextLine();
+      else if ((e.key === 'n' || e.key === 'ArrowRight') && atLineEnd) nextLine();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showHint, onComplete, nextLine, phase]);
+  }, [showHint, onComplete, nextLine, atLineEnd]);
 
   const ourDone = ourSteps.filter((i) => i < ply).length + (phase === 'lineDone' || phase === 'sessionDone' ? 0 : 0);
   const passProgress = ourSteps.length ? Math.min(ourDone, ourSteps.length) / ourSteps.length : 0;
@@ -521,7 +547,7 @@ export default function LessonSession({
             lastMove={lastMove}
             arrows={arrows}
             circles={planCircles}
-            classificationBadge={mark ? { square: mark.square, classification: mark.kind, color: MARK_COLOR[mark.kind] } : null}
+            classificationBadge={mark?.fen === boardFen ? { square: mark.square, classification: mark.kind, color: MARK_COLOR[mark.kind] } : null}
             resizable
           />
         </div>
@@ -624,13 +650,13 @@ export default function LessonSession({
             <button
               type="button"
               onClick={nextLine}
-              disabled={phase !== 'lineDone'}
-              aria-label={lineIdx + 1 >= lines.length ? t('Finish') : t('Next line')}
+              disabled={!atLineEnd}
+              aria-label={phase === 'guidedDone' ? t('Play from memory') : lineIdx + 1 >= lines.length ? t('Finish') : t('Next line')}
               className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap px-3.5 text-xs disabled:opacity-40 ${
-                phase === 'lineDone' ? 'btn-primary' : 'btn-tactile'
+                atLineEnd ? 'btn-primary' : 'btn-tactile'
               }`}
             >
-              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> {lineIdx + 1 >= lines.length ? t('Finish') : t('Next')}
+              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" /> {phase === 'guidedDone' ? t('Play from memory') : lineIdx + 1 >= lines.length ? t('Finish') : t('Next')}
             </button>
           </footer>
           {(srsNote || onOpenSrsSettings) && mode !== 'overstudy' && (

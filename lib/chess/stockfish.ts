@@ -408,7 +408,7 @@ export class EngineUnavailableError extends Error {
 }
 
 /** `allowLocal: false` asks only the servers: no engine download or CPU use on this device. */
-export async function evaluateFenWithStockfish(fen: string, depth = 16, allowLocal = true): Promise<PositionEngineEval> {
+export async function evaluateFenWithStockfish(fen: string, depth = 16): Promise<PositionEngineEval> {
   const cachedEval = evalCache.get(fen);
   if (cachedEval && cachedEval.depth >= depth) {
     return cachedEval;
@@ -467,7 +467,7 @@ export async function evaluateFenWithStockfish(fen: string, depth = 16, allowLoc
 
   // 2. Real Stockfish 19 NNUE WebAssembly Worker (MultiPV = 3, Depth 16)
   try {
-    const worker = allowLocal ? getStockfishWorker() : null;
+    const worker = getStockfishWorker();
     if (worker) {
       const local = await worker.evaluate(fen, depth, 3);
       const sign = turn === 'w' ? 1 : -1;
