@@ -208,7 +208,8 @@ export default function LessonSession({
   useEffect(() => {
     if (!endFen) return;
     let live = true;
-    evaluateFenWithStockfish(endFen)
+    // Phones do not start the local engine by themselves (spec mobile-lite).
+    evaluateFenWithStockfish(endFen, 16, window.matchMedia('(min-width: 768px)').matches)
       .then((e) => live && setEngineLine({ fen: endFen, pv: e.topLines?.[0]?.pvUci ?? [] }))
       .catch(() => {});
     return () => {
@@ -511,7 +512,7 @@ export default function LessonSession({
       </div>
 
       <div className="mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col gap-4 overflow-y-auto p-2.5 sm:p-4 sm:px-6 lg:flex-row lg:items-start lg:overflow-visible">
-        <div className="mx-auto w-full max-w-[min(640px,calc(100dvh-140px))] lg:mx-0 lg:flex-1">
+        <div className="mx-auto w-full max-w-[min(640px,calc(100dvh-140px))] shrink-0 lg:mx-0 lg:shrink lg:flex-1">
           <ChessBoard
             fen={boardFen}
             orientation={boardOrientation}
@@ -525,17 +526,17 @@ export default function LessonSession({
           />
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-[min(640px,calc(100dvh-140px))] lg:min-h-[420px] lg:w-[400px]">
-          <header className="border-b border-line px-4 py-3">
+        <aside className="flex min-h-[280px] w-full flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:flex-none lg:h-[min(640px,calc(100dvh-140px))] lg:min-h-[420px] lg:w-[400px]">
+          <header className="border-b border-line px-4 py-2 lg:py-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink/12 text-ink">
+              <span className="hidden h-9 w-9 items-center justify-center rounded-lg bg-ink/12 text-ink lg:flex">
                 <Meta.Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-fg">{t(Meta.title)}</p>
-                <p className="truncate text-xs text-fg-2">{title}</p>
+                <p className="hidden truncate text-xs text-fg-2 lg:block">{title}</p>
                 {variationTitle && (
-                  <p className="truncate text-[11px] font-medium text-ink" title={variationTitle}>
+                  <p className="line-clamp-1 text-[11px] font-medium text-ink lg:line-clamp-none" title={variationTitle}>
                     {variationTitle}
                   </p>
                 )}
@@ -552,7 +553,7 @@ export default function LessonSession({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-3 flex items-center gap-3">
+            <div className="mt-1.5 flex items-center gap-3 lg:mt-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
                 <div className="h-full rounded-full bg-win transition-[width] duration-300" style={{ width: `${lineProgress}%` }} />
               </div>
@@ -603,10 +604,10 @@ export default function LessonSession({
               type="button"
               onClick={showHint}
               disabled={!yourTurn || hinted || (!drill && phase === 'play')}
-              className="btn-tactile inline-flex items-center gap-1.5 px-3 py-2 text-xs disabled:opacity-40"
+              className="btn-tactile inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs disabled:opacity-40"
             >
               <Lightbulb className="h-3.5 w-3.5 text-warn" aria-hidden="true" /> {t('Hint')}
-              <kbd className="text-2xs text-fg-3">H</kbd>
+              <kbd className="hidden text-2xs text-fg-3 lg:inline-block">H</kbd>
             </button>
             <label className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
               <input
@@ -625,7 +626,7 @@ export default function LessonSession({
               onClick={nextLine}
               disabled={phase !== 'lineDone'}
               aria-label={lineIdx + 1 >= lines.length ? t('Finish') : t('Next line')}
-              className={`inline-flex h-9 items-center gap-1.5 px-3.5 text-xs disabled:opacity-40 ${
+              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap px-3.5 text-xs disabled:opacity-40 ${
                 phase === 'lineDone' ? 'btn-primary' : 'btn-tactile'
               }`}
             >

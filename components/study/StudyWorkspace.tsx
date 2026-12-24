@@ -1923,7 +1923,8 @@ export default function StudyWorkspace() {
   return (
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
       {/* Feedback: a round button fixed in the bottom-right corner of every page (signed-in users) */}
-      <FeedbackMenu />
+      {/* On a phone it would cover the lesson's Next button. */}
+      <FeedbackMenu hideOnPhone={isTraining} />
       <CornerNoticeStack />
       <FeedbackPrompt />
       <StreakCard />

@@ -27,7 +27,7 @@ const SUBJECTS: Array<{ value: FeedbackCategory; label: string }> = [
  * Feedback for signed-in users: a round button fixed in the bottom-right corner of every page,
  * opening a dialog with a subject, the message and the address replies go to.
  */
-export default function FeedbackMenu() {
+export default function FeedbackMenu({ hideOnPhone = false }: { hideOnPhone?: boolean }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const pathname = usePathname();
@@ -111,7 +111,7 @@ export default function FeedbackMenu() {
         aria-haspopup="dialog"
         aria-label={t('Send feedback')}
         title={t('Send feedback')}
-        className="fixed bottom-6 right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-[0_6px_20px_-6px_oklch(0_0_0/0.45)] transition-colors hover:border-ink hover:text-ink sm:bottom-8 sm:right-8"
+        className={`fixed bottom-6 right-6 z-40 ${hideOnPhone ? 'hidden lg:flex' : 'flex'} h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-[0_6px_20px_-6px_oklch(0_0_0/0.45)] transition-colors hover:border-ink hover:text-ink sm:bottom-8 sm:right-8`}
       >
         <ChatCircleText size={22} aria-hidden="true" />
       </button>
