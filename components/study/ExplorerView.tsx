@@ -5,7 +5,6 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
-  BookOpen,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -75,7 +74,7 @@ function Panel({
 }) {
   return (
     <section className={`rounded-xl border border-line bg-surface ${className}`}>
-      <header className="flex min-h-[2.75rem] items-center justify-between gap-3 border-b border-line px-3 py-1.5">
+      <header className="flex min-h-[2.75rem] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-3 py-1.5">
         <h3 className="flex min-w-0 items-center gap-1 text-sm font-semibold text-fg">{title}</h3>
         {action}
       </header>
@@ -128,13 +127,13 @@ function WdbBar({ white, draws, black }: { white: number; draws: number; black: 
       aria-label={t('White wins {w}%, draws {d}%, Black wins {b}%', { w: pct(white), d: pct(draws), b: pct(black) })}
     >
       <div className="flex items-center justify-center bg-side-w text-side-b" style={{ width: `${pct(white)}%` }}>
-        {pct(white) >= 18 ? `${pct(white)}%` : ''}
+        {pct(white) >= 18 ? pct(white) : ''}
       </div>
       <div className="flex items-center justify-center bg-draw text-on-ink" style={{ width: `${pct(draws)}%` }}>
-        {pct(draws) >= 18 ? `${pct(draws)}%` : ''}
+        {pct(draws) >= 18 ? pct(draws) : ''}
       </div>
       <div className="flex items-center justify-center bg-side-b text-side-w" style={{ width: `${pct(black)}%` }}>
-        {pct(black) >= 18 ? `${pct(black)}%` : ''}
+        {pct(black) >= 18 ? pct(black) : ''}
       </div>
     </div>
   );
@@ -372,7 +371,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
 
       {/* The board column is sized from the viewport height, so the board, its controls
           and the top of the data column fit on one screen without scrolling. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,min(36rem,calc(100dvh-18rem)))_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,min(30rem,calc(100dvh-18rem)))_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,min(36rem,calc(100dvh-18rem)))_minmax(0,1fr)]">
         {/* Board column */}
         <div ref={boardColRef} className="space-y-2 lg:sticky lg:top-4 lg:self-start">
           <div className="mx-auto flex w-full gap-2" style={boardChosen ? { maxWidth: `min(100%, ${boardChosen + (engineOn ? 24 : 0)}px)` } : undefined}>
@@ -491,7 +490,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
               </button>
             </div>
             <p className="mt-1 min-h-[1rem] text-2xs text-fg-3" aria-live="polite">
-              {fenError ? <span className="text-loss">{fenError}</span> : copied ? 'FEN copied.' : fenDraft !== null ? 'Press Enter to load this position.' : ''}
+              {fenError ? <span className="text-loss">{fenError}</span> : copied ? t('FEN copied.') : fenDraft !== null ? t('Press Enter to load this position.') : ''}
             </p>
           </div>
         </div>
@@ -599,7 +598,7 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                       <td className="w-24 py-1 text-right align-middle text-2xs leading-tight tabular-nums">
                         <span className="block text-fg">{r.yourLines ? tp(r.yourLines, '{n} line', '{n} lines') : <span className="text-fg-3">{t('not in your lines')}</span>}</span>
                         <span className="block text-fg-3">
-                          {r.share !== null ? `${r.share}%, ${compact.format(r.games)}` : t('no games')}
+                          {r.share !== null ? `${r.share}%, ${compact.format(r.games)}` : db.loading ? '…' : t('no games')}
                         </span>
                       </td>
                       <td className="hidden w-36 py-1 pl-3 align-middle sm:table-cell">
@@ -649,12 +648,11 @@ export default function ExplorerView({ repertoires, allNodes, allEdges, cards }:
                     aria-selected={linesTab === tb.id}
                     aria-controls="explorer-lines-panel"
                     onClick={() => setLinesTab(tb.id)}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm transition-colors ${
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-sm transition-colors ${
                       linesTab === tb.id ? 'bg-sunken font-semibold text-fg' : 'font-medium text-fg-3 hover:text-fg'
                     }`}
                   >
-                    {tb.id === 'courses' && <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {tb.label} <span className="font-normal tabular-nums text-fg-3">({tb.count})</span>
+                                        {tb.label} <span className="font-normal tabular-nums text-fg-3">({tb.count})</span>
                   </button>
                 ))}
               </span>

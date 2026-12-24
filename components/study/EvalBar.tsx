@@ -81,7 +81,8 @@ export default function EvalBar({ score, orientation = 'white', vertical = true 
               whiteFavored ? 'text-side-b' : 'text-side-w'
             }`}
           >
-            {displayText}
+            {/* The bar's colour says who is better; a sign would not fit its width. */}
+            {displayText.replace(/^[+-]/, '')}
           </span>
         </div>
       </div>

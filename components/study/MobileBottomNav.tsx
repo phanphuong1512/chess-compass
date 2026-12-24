@@ -23,15 +23,15 @@ const ITEMS: Array<{
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'dashboard', match: ['dashboard'], label: 'Dashboard', Icon: Dashboard3DIcon },
-  { id: 'repertoire', match: ['repertoire', 'explorer', 'library'], label: 'Repertoire', Icon: Book3DIcon },
+  { id: 'repertoire', match: ['repertoire', 'explorer', 'library'], label: 'Openings', Icon: Book3DIcon },
   {
     id: 'blunder-review',
-    match: ['blunder-review', 'puzzles', 'middlegame', 'endgames'],
+    match: ['blunder-review'],
     label: 'Mistakes',
     Icon: Blunder3DIcon,
   },
   { id: 'games', match: ['games'], label: 'Games', Icon: Games3DIcon },
-  { id: 'scout', match: ['scout'], label: 'Scout', Icon: Search3DIcon },
+  { id: 'scout', match: ['scout'], label: 'Players', Icon: Search3DIcon },
 ];
 
 /**

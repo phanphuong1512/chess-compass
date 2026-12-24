@@ -719,6 +719,7 @@ export default function OpponentScoutPanel({
                   </span>
                   <button
                     type="button"
+                    aria-label={t('Close')}
                     onClick={() => setGameFilter(null)}
                     className="text-ink hover:text-fg cursor-pointer"
                   >

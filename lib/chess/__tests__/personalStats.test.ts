@@ -73,3 +73,11 @@ test('accuracy uses the platform figure, else the Lichess formula; blunders from
   assert.equal(s.blundersPerGame, 1);
   assert.ok(s.avgAccuracy! < 80);
 });
+
+test('the side chosen at PGN import is used when no account name matches', () => {
+  const imported = g({ id: 'pgn-1', white: 'x', black: 'y', userSide: 'black' });
+  assert.equal(userColorOf(imported, accounts), 'black');
+  assert.equal(userColorOf(g({ userSide: 'black' }), accounts), 'white', 'an account name wins');
+  assert.equal(filterGames([imported], accounts, all, 0).length, 1);
+  assert.equal(filterGames([imported], accounts, { ...all, account: 'chesscom-Me' }, 0).length, 0, 'not one account’s game');
+});

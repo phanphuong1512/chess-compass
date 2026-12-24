@@ -221,16 +221,19 @@ export default function RepertoireDetail({
             {/* Title & Metadata */}
             <div>
               <span className="block text-2xs font-bold text-fg-2">
-                {repertoire.color.toUpperCase()} REPERTOIRE
+                {repertoire.color === 'white' ? t('White repertoire') : t('Black repertoire')}
               </span>
 
               <div className="flex items-center gap-2.5 mt-0.5">
                 <h1 className="text-2xl font-extrabold text-fg tracking-tight">
                   {repertoire.name}
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-md bg-ink/10 px-2 py-0.5 text-2xs font-semibold text-ink border border-ink/20">
-                  <Library className="h-3 w-3" /> Library
-                </span>
+                {/* Repertoires the user made themselves are stored as "Custom …"; only library copies get the badge. */}
+                {repertoire.description && !repertoire.description.startsWith('Custom ') && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-ink/10 px-2 py-0.5 text-2xs font-semibold text-ink border border-ink/20">
+                    <Library className="h-3 w-3" /> {t('Library')}
+                  </span>
+                )}
               </div>
 
               {/* Telemetry row with real database metrics */}

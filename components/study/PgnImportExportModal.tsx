@@ -1,5 +1,6 @@
 'use client';
 
+import { useEscape } from '@/components/study/useEscape';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo } from 'react';
 import { errorText } from '@/lib/i18n';
@@ -81,6 +82,7 @@ export default function PgnImportExportModal({
     return dag.exportToPgn(repertoire, { format: exportFormat, includeComments });
   }, [isOpen, repertoire, activeTab, dag, exportFormat, includeComments]);
 
+  useEscape(isOpen, onClose);
   if (!isOpen || !repertoire) return null;
 
   const fetchLichessStudy = async (): Promise<string | null> => {
@@ -170,7 +172,7 @@ export default function PgnImportExportModal({
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto"
+        className="fixed inset-0 z-[110] flex items-start justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div
@@ -178,11 +180,15 @@ export default function PgnImportExportModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 12 }}
           transition={{ duration: 0.18 }}
-          className="relative w-full max-w-[620px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeTab === 'export' ? t('Export') : t('Import')}
+          className="relative w-full max-w-[620px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-auto"
           onClick={(e) => e.stopPropagation()}
         >
           <button
             type="button"
+            aria-label={t('Close')}
             onClick={onClose}
             className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >
@@ -288,7 +294,7 @@ export default function PgnImportExportModal({
                   />
                   {pgnText && (
                     <span className="mt-1.5 text-2xs text-win font-semibold">
-                      ✓ Loaded {pgnText.length.toLocaleString()} characters
+                      {t('Loaded {n} characters', { n: num(pgnText.length) })}
                     </span>
                   )}
                 </label>

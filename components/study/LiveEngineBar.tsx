@@ -474,7 +474,7 @@ export default function LiveEngineBar({
           <TogglePill
             checked={settings.enabled}
             onChange={(next) => updateSettings({ enabled: next })}
-            ariaLabel="Toggle Stockfish 19 NNUE engine"
+            ariaLabel={t('Toggle the engine')}
           />
         )}
 

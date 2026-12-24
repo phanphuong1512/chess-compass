@@ -70,7 +70,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
                 }`}
               >
                 <Icon className={`h-4 w-4 ${on ? 'text-ink' : ''}`} aria-hidden="true" />
-                <span className="max-w-full truncate text-xs font-semibold">{t(tc.label)}</span>
+                <span className="max-w-full text-2xs font-semibold leading-tight sm:truncate sm:text-xs">{t(tc.label)}</span>
               </button>
             );
           })}
@@ -81,7 +81,7 @@ export default function ScoutFiltersInline<Size extends number | 'all'>({
       <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <fieldset disabled={disabled} className="min-w-0">
           <legend className={label}>{t('Period')}</legend>
-          <div className="flex gap-0.5 rounded-lg bg-sunken p-0.5 [&>button]:flex-1">
+          <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-sunken p-0.5 sm:flex sm:[&>button]:flex-1">
             {PERIODS.map((p) => (
               <button key={p.id} type="button" aria-pressed={value.period === p.id} onClick={() => onChange({ ...value, period: p.id })} className={segment(value.period === p.id)}>
                 {t(p.label)}

@@ -1,5 +1,7 @@
 'use client';
 
+import { usePopover } from '@/components/study/usePopover';
+import { useEscape } from '@/components/study/useEscape';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { walkGameInRepertoires } from '@/lib/chess/repertoireWalk';
@@ -39,7 +41,15 @@ import { RepertoireDAG, fenToNodeId, STARTING_FEN } from '@/lib/chess/dag';
 import { createCard } from '@/lib/fsrs/scheduler';
 import { TIME_CLASSES, clockLabel, timeClassOf } from '@/lib/chess/scoutFilters';
 import { TIME_CLASS_ICONS } from '@/components/study/ScoutFiltersInline';
-import { platformLabel } from '@/lib/chess/playerAccounts';
+import { accountKey, isValidUsername, platformLabel } from '@/lib/chess/playerAccounts';
+import { checkAccountExists } from '@/lib/api/accountExists';
+import {
+  CONNECTED_ACCOUNTS_EVENT,
+  readConnectedAccounts,
+  writeConnectedAccounts,
+  type ConnectedAccount,
+} from '@/lib/chess/connectedAccounts';
+import { gamesFromPgnText } from '@/lib/chess/pgnGames';
 import { useAuth } from '@/lib/auth/useAuth';
 import { limitsFor } from '@/lib/billing/plans';
 import { notifyPremiumRequired } from '@/lib/billing/premiumEvents';
@@ -60,14 +70,9 @@ function moveLabel(ply: number | undefined, san: string | undefined): string {
 }
 
 /** Columns of the games table: clock, players, result, repertoire, date, action. */
+/** shortcut: the page walks every listed game through the repertoire, so it lists the newest 500; page the query if users need more. */
+const MAX_LISTED = 500;
 const GAME_ROW_GRID = 'grid grid-cols-[8.5rem_minmax(0,1.5fr)_7rem_minmax(0,1.7fr)_6rem_9rem] items-center gap-4';
-
-interface ConnectedAccount {
-  id: string;
-  platform: 'lichess' | 'chesscom';
-  username: string;
-  lastSynced: number;
-}
 
 interface GamesDashboardProps {
   repertoires: Repertoire[];
@@ -106,16 +111,20 @@ export default function GamesDashboard({
 
   // Selected account filter: 'all' or account.id
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
-  const [showAccountsDropdown, setShowAccountsDropdown] = useState(false);
+  const { open: showAccountsDropdown, setOpen: setShowAccountsDropdown, rootRef: accountsMenuRef } = usePopover();
 
   // New account form inside dropdown
   const [newPlatform, setNewPlatform] = useState<'lichess' | 'chesscom'>('chesscom');
   const [newUsername, setNewUsername] = useState('');
   const [isAddingAccount, setIsAddingAccount] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   // PGN Import Modal
   const [showPgnModal, setShowPgnModal] = useState(false);
   const [importPgnText, setImportPgnText] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const pgnGameCount = useMemo(() => gamesFromPgnText(importPgnText).length, [importPgnText]);
   const [importSide, setImportSide] = useState<'white' | 'black' | 'by_name'>('white');
 
   // Active game preview modal
@@ -125,7 +134,6 @@ export default function GamesDashboard({
   // Syncing & Games states
   const [isSyncing, setIsSyncing] = useState(false);
   const [games, setGames] = useState<ImportedGame[]>([]);
-  const [lastSyncTime, setLastSyncTime] = useState<number>(Date.now() - 20 * 3600 * 1000);
   const [reviewedGames, setReviewedGames] = useState<Record<string, { whiteAccuracy: number; blackAccuracy: number }>>({});
 
   // Load reviews from Dexie & localStorage to instantly identify reviewed games
@@ -163,74 +171,54 @@ export default function GamesDashboard({
   // Build DAG for fast lookup
   const dag = useMemo(() => new RepertoireDAG(allNodes, allEdges), [allNodes, allEdges]);
 
-  // Load saved accounts from localStorage on mount
+  // The saved list also changes elsewhere: Settings, and the server copy that arrives after sign-in.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('cc_connected_accounts') || localStorage.getItem('gma_connected_accounts');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) setAccounts(parsed);
-        } catch {}
-      }
-    }
+    const read = () => setAccounts(readConnectedAccounts());
+    read();
     setAccountsLoaded(true);
+    window.addEventListener(CONNECTED_ACCOUNTS_EVENT, read);
+    return () => window.removeEventListener(CONNECTED_ACCOUNTS_EVENT, read);
   }, []);
 
-  // Save accounts to localStorage
-  const saveAccounts = (newAccs: ConnectedAccount[]) => {
-    setAccounts(newAccs);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('cc_connected_accounts', JSON.stringify(newAccs));
-      localStorage.setItem('gma_connected_accounts', JSON.stringify(newAccs));
-    }
-  };
+  const loadStoredGames = useCallback(async () => {
+    const stored = await db.games.toArray();
+    stored.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    setGames(stored.slice(0, MAX_LISTED));
+  }, []);
 
-  // Live Sync Games from Lichess & Chess.com
-  const syncGames = useCallback(async (accountsList = accounts) => {
+  useEffect(() => {
+    loadStoredGames().catch(() => {});
+  }, [loadStoredGames]);
+
+  // Download each account's recent games into the stored ones; an account that fails keeps its old games.
+  const syncGames = async (accountsList = accounts) => {
     setIsSyncing(true);
-    const fetched: ImportedGame[] = [];
-
+    setSyncError(null);
+    const synced = new Set<string>();
+    const failed: string[] = [];
     for (const acc of accountsList) {
       try {
-        if (acc.platform === 'lichess') {
-          const lGames = await fetchLichessGames(acc.username, 40);
-          fetched.push(...lGames);
-        } else if (acc.platform === 'chesscom') {
-          const cGames = await fetchChessComGames(acc.username, 2);
-          fetched.push(...cGames);
-        }
+        const fetched =
+          acc.platform === 'lichess'
+            ? await fetchLichessGames(acc.username, 40)
+            : await fetchChessComGames(acc.username, 2);
+        await db.games.bulkPut(fetched);
+        synced.add(accountKey(acc));
       } catch (err) {
         console.warn(`Error syncing games for ${acc.username}:`, err);
+        failed.push(acc.username);
       }
     }
-
-    if (fetched.length > 0) {
-      // Sort newest first
-      fetched.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-      setGames(fetched);
-      setLastSyncTime(Date.now());
-      // Save to Dexie
-      try {
-        for (const g of fetched.slice(0, 50)) {
-          await db.games.put(g);
-        }
-      } catch {}
-    } else {
-      // Try loading from local Dexie database if offline
-      const stored = await db.games.toArray();
-      if (stored.length > 0) {
-        setGames(stored);
-      }
+    if (synced.size > 0) {
+      const now = Date.now();
+      writeConnectedAccounts(
+        readConnectedAccounts().map((a) => (synced.has(accountKey(a)) ? { ...a, lastSynced: now } : a))
+      );
     }
-
+    if (failed.length > 0) setSyncError(t('Failed to sync games for {name}.', { name: failed.join(', ') }));
+    await loadStoredGames().catch(() => {});
     setIsSyncing(false);
-  }, [accounts]);
-
-  // Initial sync on mount
-  useEffect(() => {
-    syncGames();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  };
 
   // Analyze games against active repertoires
   const analyzedGames: AnalyzedGame[] = useMemo(() => {
@@ -263,7 +251,8 @@ export default function GamesDashboard({
         }
       }
       return { ...game, userColor, repertoireMatch: repMatch };
-    });
+      // Games of an account that is no longer connected are not listed; imported ones always are.
+    }).filter((g) => g.userColor || g.id.startsWith('pgn-'));
   }, [games, accounts, repertoires, allEdges, allNodes]);
 
   // Filtered games list
@@ -286,7 +275,7 @@ export default function GamesDashboard({
       if (filterColor !== 'all' && g.userColor !== filterColor) return false;
       // Time control filter
       if (filterTimeControl !== 'all') {
-        if (timeClassOf(g.timeControl) !== filterTimeControl) return false;
+        if (!g.timeControl || timeClassOf(g.timeControl) !== filterTimeControl) return false;
       }
       // Period filter
       if (filterPeriod !== 'all') {
@@ -331,58 +320,67 @@ export default function GamesDashboard({
 
   // Add Account handler
   const handleAddAccount = async () => {
-    if (!newUsername.trim()) return;
+    const username = newUsername.trim();
+    if (!username || isAddingAccount) return;
+    if (!isValidUsername(username)) {
+      setAccountError(t('Usernames use letters, digits, _ and -.'));
+      return;
+    }
+    if (accounts.some((a) => accountKey(a) === accountKey({ platform: newPlatform, username }))) {
+      setAccountError(t('This account is already linked.'));
+      return;
+    }
     const accountLimit = limitsFor(authUser?.limited !== true).linkedAccounts;
     if (accounts.length >= accountLimit) {
       notifyPremiumRequired({ limit: 'linked_accounts', max: accountLimit, used: accounts.length });
       return;
     }
+    setAccountError(null);
     setIsAddingAccount(true);
-    const newAcc: ConnectedAccount = {
-      id: String(Date.now()),
-      platform: newPlatform,
-      username: newUsername.trim(),
-      lastSynced: Date.now(),
-    };
-    const updated = [...accounts, newAcc];
-    saveAccounts(updated);
-    setNewUsername('');
+    const found = await checkAccountExists(newPlatform, username);
     setIsAddingAccount(false);
+    if (found === 'missing') {
+      setAccountError(t('No {platform} account named {name}.', { platform: platformLabel(newPlatform), name: username }));
+      return;
+    }
+    const updated = [
+      ...readConnectedAccounts(),
+      { id: `${newPlatform}_${username.toLowerCase()}`, platform: newPlatform, username, lastSynced: 0 },
+    ];
+    writeConnectedAccounts(updated);
+    setNewUsername('');
     setShowAccountsDropdown(false);
-    // Trigger immediate sync with newly added accounts list
     syncGames(updated);
   };
 
   // Delete Account handler
   const handleDeleteAccount = (id: string) => {
-    const updated = accounts.filter((a) => a.id !== id);
-    saveAccounts(updated);
+    writeConnectedAccounts(accounts.filter((a) => a.id !== id));
     if (selectedAccountId === id) setSelectedAccountId('all');
   };
 
   // Handle PGN Import from modal
-  const handleImportPgn = () => {
-    if (!importPgnText.trim()) return;
+  const handleImportPgn = async () => {
+    const imported = gamesFromPgnText(importPgnText);
+    if (imported.length === 0) {
+      setImportError(t('No finished game was found. Each game needs a White name, a Black name and a result.'));
+      return;
+    }
     try {
-      const c = new Chess();
-      c.loadPgn(importPgnText);
-      const headers = c.header();
-      const newGame: ImportedGame = {
-        id: `pgn_import_${Date.now()}`,
-        platform: 'lichess',
-        pgn: importPgnText,
-        white: headers.White || t('Player 1'),
-        black: headers.Black || t('Player 2'),
-        result: headers.Result || '*',
-        date: headers.Date || new Date().toISOString().split('T')[0],
-      };
-      setGames((prev) => [newGame, ...prev]);
-      setShowPgnModal(false);
+      await db.games.bulkPut(
+        importSide === 'by_name' ? imported : imported.map((g) => ({ ...g, userSide: importSide }))
+      );
+      await loadStoredGames();
+      setImportError(null);
       setImportPgnText('');
-    } catch (err) {
-      alert(t('Could not parse PGN. Please verify the format.'));
+      setShowPgnModal(false);
+    } catch {
+      setImportError(t('Could not save the games in this browser.'));
     }
   };
+
+  const closePgnModal = useCallback(() => setShowPgnModal(false), []);
+  useEscape(showPgnModal, closePgnModal);
 
   // Preview game moves calculation
   const previewPositions = useMemo(() => {
@@ -406,7 +404,8 @@ export default function GamesDashboard({
   const currentPreviewFen = previewPositions[previewPly] || STARTING_FEN;
 
   // No account and nothing imported yet: the table would only say "no games", so ask for an account instead.
-  const needsAccount = accountsLoaded && accounts.length === 0 && games.length === 0;
+  const needsAccount = accountsLoaded && accounts.length === 0 && analyzedGames.length === 0;
+  const lastSyncTime = Math.max(0, ...accounts.map((a) => a.lastSynced));
 
   return (
     <div className="w-full max-w-[1400px] mx-auto select-none space-y-6">
@@ -419,8 +418,13 @@ export default function GamesDashboard({
           <div>
             <h2 className="font-narrow text-2xl font-bold text-fg">{t('Your games')}</h2>
             <p className="text-xs text-fg-2 mt-0.5">
-              {games.length > 0 ? tp(games.length, '{n} game, synced {time}', '{n} games, synced {time}', { time: formatTimeAgo(lastSyncTime) }) : t('No games synced yet')}
+              {analyzedGames.length === 0
+                ? t('No games synced yet')
+                : lastSyncTime > 0
+                  ? tp(analyzedGames.length, '{n} game, synced {time}', '{n} games, synced {time}', { time: formatTimeAgo(lastSyncTime) })
+                  : tp(analyzedGames.length, '{n} game', '{n} games')}
             </p>
+            {syncError && <p role="alert" className="mt-1 text-xs text-loss">{syncError}</p>}
           </div>
         </div>
 
@@ -447,8 +451,8 @@ export default function GamesDashboard({
             <span>{t('Import PGN')}</span>
           </button>
 
-          {/* 3. Accounts Button & Dropdown (Screenshot 5) */}
-          <div className="relative">
+          {/* 3. Accounts Button & Dropdown (Screenshot 5); on phones the menu hangs from the whole button row */}
+          <div ref={accountsMenuRef} className="sm:relative">
             <button
               type="button"
               onClick={() => setShowAccountsDropdown(!showAccountsDropdown)}
@@ -474,7 +478,7 @@ export default function GamesDashboard({
                   initial={{ opacity: 0, scale: 0.95, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                  className="absolute right-0 top-11 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
+                  className="absolute left-0 top-full z-50 mt-2 w-96 max-w-[calc(100vw-3rem)] sm:left-auto sm:right-0 rounded-2xl border border-fg/10 bg-surface p-4 shadow-2xl text-fg"
                 >
                   <span className="block text-2xs font-bold text-fg-2 mb-2.5">
                     {t('Show games from').toUpperCase()}
@@ -527,7 +531,7 @@ export default function GamesDashboard({
                               </span>
                             </p>
                             <p className="text-2xs text-fg-3 truncate">
-                              {t('synced {time}', { time: formatTimeAgo(acc.lastSynced) })}
+                              {acc.lastSynced > 0 ? t('synced {time}', { time: formatTimeAgo(acc.lastSynced) }) : t('not synced yet')}
                             </p>
                           </div>
                         </button>
@@ -567,7 +571,10 @@ export default function GamesDashboard({
                       <input
                         type="text"
                         value={newUsername}
-                        onChange={(e) => setNewUsername(e.target.value)}
+                        onChange={(e) => {
+                  setNewUsername(e.target.value);
+                  setAccountError(null);
+                }}
                         placeholder={newPlatform === 'lichess' ? t('Lichess username') : t('Chess.com username')}
                         onKeyDown={(e) => e.key === 'Enter' && handleAddAccount()}
                         className="flex-1 min-w-0 w-full rounded-xl border border-fg/10 bg-canvas px-2.5 py-1.5 text-xs text-fg placeholder-fg-3 outline-none focus:border-ink/70"
@@ -580,9 +587,10 @@ export default function GamesDashboard({
                         className="shrink-0 flex h-7 w-7 items-center justify-center rounded-xl bg-ink text-on-ink hover:bg-ink disabled:opacity-50 transition-colors cursor-pointer"
                         title={t('Add account')}
                       >
-                        <Plus className="h-4 w-4" />
+                        {isAddingAccount ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                       </button>
                     </div>
+                    {accountError && <p role="alert" className="mt-2 text-xs text-loss">{accountError}</p>}
                   </div>
                 </motion.div>
               )}
@@ -631,19 +639,23 @@ export default function GamesDashboard({
               <input
                 type="text"
                 value={newUsername}
-                onChange={(e) => setNewUsername(e.target.value)}
+                onChange={(e) => {
+                  setNewUsername(e.target.value);
+                  setAccountError(null);
+                }}
                 placeholder={newPlatform === 'lichess' ? t('Lichess username') : t('Chess.com username')}
                 autoComplete="off"
                 spellCheck={false}
                 className="h-11 w-full rounded-lg border border-line-strong bg-canvas px-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none"
               />
             </label>
+            {accountError && <p role="alert" className="text-xs text-loss">{accountError}</p>}
             <button
               type="submit"
               disabled={!newUsername.trim() || isAddingAccount}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-on-ink transition-colors duration-150 hover:bg-ink-strong disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <RefreshCw className={`h-4 w-4 ${isAddingAccount ? 'animate-spin' : ''}`} aria-hidden="true" />
               {t('Connect and sync games')}
             </button>
           </form>
@@ -771,7 +783,7 @@ export default function GamesDashboard({
                     {(() => {
                       const tc = timeClassOf(game.timeControl);
                       const Icon = TIME_CLASS_ICONS[tc];
-                      const tcName = t(TIME_CLASSES.find((c) => c.id === tc)?.label ?? '');
+                      const tcName = game.timeControl ? t(TIME_CLASSES.find((c) => c.id === tc)?.label ?? '') : 'PGN';
                       return (
                         <>
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-sunken" title={platformLabel(game.platform)}>
@@ -779,7 +791,7 @@ export default function GamesDashboard({
                           </span>
                           <span className="min-w-0 leading-tight">
                             <span className="flex items-center gap-1 text-xs font-semibold text-fg">
-                              <Icon className="h-3 w-3 shrink-0 text-fg-2" aria-hidden="true" />
+                              {game.timeControl && <Icon className="h-3 w-3 shrink-0 text-fg-2" aria-hidden="true" />}
                               <span className="truncate">{tcName}</span>
                             </span>
                             {clockLabel(game.timeControl) && (
@@ -1007,7 +1019,7 @@ export default function GamesDashboard({
               const isDraw = game.result === '1/2-1/2';
               const tc = timeClassOf(game.timeControl);
               const TcIcon = TIME_CLASS_ICONS[tc];
-              const tcName = t(TIME_CLASSES.find((c) => c.id === tc)?.label ?? '');
+              const tcName = game.timeControl ? t(TIME_CLASSES.find((c) => c.id === tc)?.label ?? '') : 'PGN';
               const wScore = game.result === '1-0' ? '1' : game.result === '0-1' ? '0' : '½';
               const bScore = game.result === '0-1' ? '1' : game.result === '1-0' ? '0' : '½';
               const m = game.repertoireMatch;
@@ -1028,7 +1040,7 @@ export default function GamesDashboard({
                         <PlatformLogo platform={game.platform} size={13} />
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-fg">
-                        <TcIcon className="h-3 w-3 text-fg-2" aria-hidden="true" />
+                        {game.timeControl && <TcIcon className="h-3 w-3 text-fg-2" aria-hidden="true" />}
                         <span>{tcName}</span>
                       </span>
                       {clockLabel(game.timeControl) && (
@@ -1133,16 +1145,20 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       <AnimatePresence>
         {showPgnModal && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim backdrop-blur-md p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-[120] flex items-start justify-center bg-scrim backdrop-blur-md p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-[540px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Import games from PGN')}
+              className="relative w-full max-w-[540px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 type="button"
+                aria-label={t('Close')}
                 onClick={() => setShowPgnModal(false)}
                 className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
               >
@@ -1165,7 +1181,10 @@ export default function GamesDashboard({
                 </span>
                 <textarea
                   value={importPgnText}
-                  onChange={(e) => setImportPgnText(e.target.value)}
+                  onChange={(e) => {
+                    setImportPgnText(e.target.value);
+                    setImportError(null);
+                  }}
                   placeholder={t('Paste one or more games, or upload a .pgn file below...')}
                   rows={5}
                   className="w-full rounded-xl border border-ink/40 bg-canvas p-3 font-mono text-xs text-fg placeholder-fg-3 outline-none focus:border-ink"
@@ -1174,7 +1193,7 @@ export default function GamesDashboard({
 
               {/* File Upload Line */}
               <div className="flex items-center justify-between text-xs text-fg-2 mb-5">
-                <span>{importPgnText ? t('Game detected in box') : t('No game detected yet.')}</span>
+                <span>{pgnGameCount > 0 ? tp(pgnGameCount, '{n} game', '{n} games') : t('No game detected yet.')}</span>
                 <label className="flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-fg/10 cursor-pointer transition-colors">
                   <span>{t('Choose File')}</span>
                   <input
@@ -1200,7 +1219,9 @@ export default function GamesDashboard({
                 </span>
                 <div className="grid grid-cols-3 gap-2.5">
                   {/* Option 1: White */}
-                  <div
+                  <button
+                    type="button"
+                    aria-pressed={importSide === 'white'}
                     onClick={() => setImportSide('white')}
                     className={`rounded-xl border p-3 text-center cursor-pointer transition ${
                       importSide === 'white'
@@ -1211,10 +1232,12 @@ export default function GamesDashboard({
                     <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full bg-raised" />
                     <span className="block text-xs font-bold text-fg">{t('White')}</span>
                     <span className="block text-2xs text-fg-2">{t('In every game')}</span>
-                  </div>
+                  </button>
 
                   {/* Option 2: Black */}
-                  <div
+                  <button
+                    type="button"
+                    aria-pressed={importSide === 'black'}
                     onClick={() => setImportSide('black')}
                     className={`rounded-xl border p-3 text-center cursor-pointer transition ${
                       importSide === 'black'
@@ -1225,10 +1248,12 @@ export default function GamesDashboard({
                     <div className="mx-auto mb-1 h-3.5 w-3.5 rounded-full border border-line-strong bg-transparent" />
                     <span className="block text-xs font-bold text-fg">{t('Black')}</span>
                     <span className="block text-2xs text-fg-2">{t('In every game')}</span>
-                  </div>
+                  </button>
 
                   {/* Option 3: By Name */}
-                  <div
+                  <button
+                    type="button"
+                    aria-pressed={importSide === 'by_name'}
                     onClick={() => setImportSide('by_name')}
                     className={`rounded-xl border p-3 text-center cursor-pointer transition-colors ${
                       importSide === 'by_name'
@@ -1239,9 +1264,11 @@ export default function GamesDashboard({
                     <User className="mx-auto mb-1 h-3.5 w-3.5 text-fg" />
                     <span className="block text-xs font-bold text-fg">{t('By name')}</span>
                     <span className="block text-2xs text-fg-2">{t('From the players')}</span>
-                  </div>
+                  </button>
                 </div>
               </div>
+
+              {importError && <p role="alert" className="mb-4 text-xs text-loss">{importError}</p>}
 
               {/* Bottom Actions */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-fg/[0.06]">

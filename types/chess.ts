@@ -222,6 +222,8 @@ export interface ImportedGame {
   opening?: string;
   url?: string;
   accuracies?: { white: number; black: number };
+  /** The side the user said they played when importing the PGN; otherwise it follows from the account names. */
+  userSide?: 'white' | 'black';
   /** Raw end-of-game reason from the platform (Lichess `status`, Chess.com result code). */
   termination?: string;
   rawAnalysis?: Array<{

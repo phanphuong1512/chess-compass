@@ -1,5 +1,6 @@
 'use client';
 
+import { useEscape } from '@/components/study/useEscape';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useMemo, useEffect } from 'react';
 import { tk } from '@/lib/i18n';
@@ -89,6 +90,7 @@ export default function NewRepertoireModal({
     }
   }, [createMode, pgnPreview.primaryTitle, name]);
 
+  useEscape(isOpen, onClose);
   if (!isOpen) return null;
 
   const fetchLichessStudyPgn = async (urlToFetch: string): Promise<string | null> => {
@@ -162,18 +164,22 @@ export default function NewRepertoireModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[100] flex items-start justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-[560px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('New repertoire')}
+          className="relative w-full max-w-[560px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close button */}
           <button
             type="button"
+            aria-label={t('Close')}
             onClick={onClose}
             className="absolute top-5 right-5 text-fg-2 hover:text-fg transition-colors cursor-pointer"
           >

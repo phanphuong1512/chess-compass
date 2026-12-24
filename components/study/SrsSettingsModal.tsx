@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar, Sliders, RotateCcw, Check, ShieldAlert, Clock } from 'lucide-react';
 import type { SrsSettings } from '@/types/chess';
+import { useEscape } from '@/components/study/useEscape';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import {
   DEFAULT_SRS_SETTINGS,
@@ -42,6 +43,7 @@ export default function SrsSettingsModal({
     }
   }, [isOpen, repertoireId]);
 
+  useEscape(isOpen, onClose);
   if (!isOpen) return null;
 
   const parsedSteps = stepsInput
@@ -77,7 +79,7 @@ export default function SrsSettingsModal({
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim backdrop-blur-sm p-4"
+        className="fixed inset-0 z-[110] flex items-start justify-center bg-scrim backdrop-blur-sm p-4 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div
@@ -85,7 +87,10 @@ export default function SrsSettingsModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
           transition={{ duration: 0.18 }}
-          className="relative w-full max-w-[540px] rounded-2xl border border-fg/10 bg-surface p-6 text-fg shadow-2xl"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('SRS settings')}
+          className="relative w-full max-w-[540px] rounded-2xl border border-fg/10 bg-surface p-6 text-fg shadow-2xl my-auto"
           onClick={(e) => e.stopPropagation()}
         >
           <button

@@ -470,11 +470,9 @@ export default function OnboardingView({
               </div>
 
               {/* Bottom Workflow Strip */}
-              <div className="px-6 py-4 bg-sunken/60 text-xs text-fg-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-6 py-4 bg-sunken/60 text-xs text-fg-2 flex flex-wrap items-center gap-x-5 gap-y-1">
                 <span>{t('Empty library by default')}</span>
-                <span className="text-fg-3" aria-hidden="true">·</span>
                 <span>{t('Transposition-aware repertoire')}</span>
-                <span className="text-fg-3" aria-hidden="true">·</span>
                 <span>{t('FSRS-6 spaced repetition')}</span>
               </div>
             </aside>

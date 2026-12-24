@@ -34,7 +34,7 @@ export default function StreakCard() {
       if (Number.isFinite(cached) && cached > 0) setServerStreak(cached);
     } catch {}
     let alive = true;
-    fetch('/api/profile')
+    fetch('/api/leaderboard?me=1', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((body: { data?: { streak?: number } } | null) => {
         const s = body?.data?.streak;

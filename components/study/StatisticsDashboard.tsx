@@ -591,7 +591,7 @@ export default function StatisticsDashboard({
                 ) : (
                   <>
                     {t('Staying in your prep changes your score by')}{' '}
-                    <span className={prepAnalytics.deltaPoints >= 0 ? 'text-win font-bold' : 'text-ink font-bold'}>
+                    <span className={prepAnalytics.deltaPoints >= 0 ? 'text-win font-bold' : 'text-loss font-bold'}>
                       {t('{n} points', { n: prepAnalytics.deltaPoints >= 0 ? `+${prepAnalytics.deltaPoints}` : prepAnalytics.deltaPoints })}
                     </span>
                   </>

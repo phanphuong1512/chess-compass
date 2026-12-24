@@ -1922,9 +1922,10 @@ export default function StudyWorkspace() {
 
   return (
     <div className="flex h-[100dvh] w-full bg-canvas text-fg overflow-hidden select-none">
-      {/* Feedback: a round button fixed in the bottom-right corner of every page (signed-in users) */}
-      {/* On a phone it would cover the lesson's Next button. */}
-      <FeedbackMenu hideOnPhone={isTraining} />
+      {/* The round feedback button would cover controls in a lesson and in the board and graph editors. */}
+      <FeedbackMenu
+        hideButton={isTraining || (studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode !== 'list')}
+      />
       <CornerNoticeStack />
       <FeedbackPrompt />
       <StreakCard />
@@ -2341,7 +2342,7 @@ export default function StudyWorkspace() {
                               }
                             })()}
                           />
-                          <span className="text-2xs font-bold text-fg-2 capitalize truncate">
+                          <span className="text-2xs font-bold text-fg-2 truncate">
                             {activeRepertoire.color === 'white' ? t('White repertoire') : t('Black repertoire')}
                           </span>
                         </div>
@@ -2613,10 +2614,10 @@ export default function StudyWorkspace() {
                   <div className="px-2.5 pb-1 shrink-0">
                     <div className="seg-track flex w-full">
                       {[
-                        { id: 'builder' as const, label: 'Builder', icon: Hammer },
-                        { id: 'opponent' as const, label: 'Opponent', icon: UserSearch },
-                        { id: 'comments' as const, label: 'Comments', icon: MessageSquare },
-                        { id: 'info' as const, label: 'Info', icon: Info },
+                        { id: 'builder' as const, label: t('Builder'), icon: Hammer },
+                        { id: 'opponent' as const, label: t('Opponent'), icon: UserSearch },
+                        { id: 'comments' as const, label: t('Comments'), icon: MessageSquare },
+                        { id: 'info' as const, label: t('Info'), icon: Info },
                       ].map((tab) => {
                         const Icon = tab.icon;
                         const isActive = sideTab === tab.id;
@@ -2629,7 +2630,7 @@ export default function StudyWorkspace() {
                               isActive ? 'seg-tab-active' : ''
                             }`}
                           >
-                            <Icon className="h-3.5 w-3.5 shrink-0" />
+                            <Icon className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
                             <span className="truncate">{tab.label}</span>
                           </button>
                         );

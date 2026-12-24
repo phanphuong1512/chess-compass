@@ -439,7 +439,7 @@ export default function RepertoireGraph({
   }, [activeNode, nodeLookup, panToNode, isEditingNote]);
 
   // Mouse drag handlers for canvas panning
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handleMouseDown = (e: React.PointerEvent) => {
     // Only drag on left click
     if (e.button !== 0) return;
     setIsDragging(true);
@@ -452,7 +452,7 @@ export default function RepertoireGraph({
     };
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handleMouseMove = (e: React.PointerEvent) => {
     if (!isDragging) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
@@ -471,7 +471,6 @@ export default function RepertoireGraph({
 
   // Wheel zoom centered on mouse cursor
   const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
     const container = containerRef.current;
     if (!container) return;
 
@@ -590,16 +589,17 @@ export default function RepertoireGraph({
   }, [repertoire.name]);
 
   return (
-    <div className="relative flex h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-canvas select-none text-fg">
+    <div className="relative flex h-[calc(100dvh-7rem)] w-full flex-col overflow-hidden md:h-[calc(100dvh-3.5rem)] md:flex-row bg-canvas select-none text-fg">
       {/* ========================================================================= */}
       {/* GRAPH CANVAS AREA */}
       {/* ========================================================================= */}
       <div
         ref={containerRef}
-        className="relative flex-1 h-full overflow-hidden cursor-grab active:cursor-grabbing"
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
+        className="relative h-[42%] shrink-0 touch-none overflow-hidden cursor-grab active:cursor-grabbing md:h-full md:min-w-0 md:flex-1 md:shrink"
+        onPointerDown={handleMouseDown}
+        onPointerMove={handleMouseMove}
+        onPointerUp={handleMouseUp}
+        onPointerCancel={handleMouseUp}
         onWheel={handleWheel}
       >
         {/* Dot Grid Background */}
@@ -637,7 +637,7 @@ export default function RepertoireGraph({
         </div>
 
         {/* Top Right Legend */}
-        <div className="absolute top-4 right-4 z-30 flex items-center gap-3 rounded-full border border-fg/10 bg-surface/80 px-4 py-1.5 backdrop-blur-md text-xs">
+        <div className="absolute top-4 right-4 z-30 hidden items-center gap-3 md:flex rounded-full border border-fg/10 bg-surface/80 px-4 py-1.5 backdrop-blur-md text-xs">
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full border border-line-strong bg-fg-3/20" />
             <span className="text-fg-2">{t('New')}</span>
@@ -653,7 +653,7 @@ export default function RepertoireGraph({
         </div>
 
         {/* Bottom Left Zoom Controls */}
-        <div className="absolute bottom-6 left-6 z-30 flex flex-col rounded-xl border border-fg/10 bg-surface/85 p-1 backdrop-blur-md">
+        <div className="absolute bottom-3 left-3 z-30 md:bottom-6 md:left-6 flex flex-col rounded-xl border border-fg/10 bg-surface/85 p-1 backdrop-blur-md">
           <button
             type="button"
             onClick={handleZoomIn}
@@ -683,7 +683,7 @@ export default function RepertoireGraph({
         </div>
 
         {/* Bottom Center Keyboard Hints */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full border border-fg/10 bg-surface/90 px-4 py-1.5 backdrop-blur-md text-xs text-fg-2 pointer-events-none">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 hidden md:flex items-center gap-3 rounded-full border border-fg/10 bg-surface/90 px-4 py-1.5 backdrop-blur-md text-xs text-fg-2 pointer-events-none">
           <div className="flex items-center gap-1">
             <span className="font-mono text-2xs text-fg">← →</span>
             <span>{t('Nav')}</span>
@@ -901,7 +901,7 @@ export default function RepertoireGraph({
       {/* ========================================================================= */}
       {/* RIGHT INSPECTOR PANEL (MATCHING THE SCREENSHOT) */}
       {/* ========================================================================= */}
-      <aside className="w-[390px] shrink-0 border-l border-fg/[0.08] bg-surface/95 backdrop-blur-xl flex flex-col h-full overflow-y-auto">
+      <aside className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto border-t border-fg/[0.08] bg-surface/95 backdrop-blur-xl md:h-full md:w-[390px] md:flex-none md:border-l md:border-t-0">
         {/* Panel Header */}
         <div className="p-5 pb-3 border-b border-fg/[0.06]">
           <div className="flex items-center justify-between mb-1">

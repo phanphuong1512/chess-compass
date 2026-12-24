@@ -184,7 +184,7 @@ export default function AccountsPopover({ accounts, pgnPlayer = null, disabled, 
         <div
           role="dialog"
           aria-label={t('Edit accounts')}
-          className={`absolute top-full z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-fg/10 bg-surface p-4 text-fg shadow-2xl ${
+          className={`absolute top-full z-50 mt-2 w-96 max-w-[calc(100vw-3rem)] rounded-2xl border border-fg/10 bg-surface p-4 text-fg shadow-2xl ${
             compact ? 'right-0 max-w-[calc(100vw-1rem)] w-80' : 'right-0'
           }`}
         >

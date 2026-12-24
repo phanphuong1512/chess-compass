@@ -477,7 +477,7 @@ export default function GameReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-scrim p-0 backdrop-blur-md select-none lg:p-5">
+    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-scrim p-0 backdrop-blur-md select-none lg:p-5" role="dialog" aria-modal="true" aria-label={t('Game analysis')}>
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -530,7 +530,7 @@ export default function GameReviewModal({
             <div className="flex shrink-0 flex-col items-center p-2.5 sm:p-4 lg:min-h-0 lg:flex-1 lg:justify-center lg:overflow-y-auto lg:p-5">
               <div className="flex w-full max-w-full flex-col gap-2 lg:max-w-[min(82%,720px)]">
                 {/* Top player (aligned with ChessBoard left edge, padded right on mobile for Sound/Close buttons) */}
-                <div className="flex items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] pr-24 text-xs sm:pl-[calc(2rem+0.625rem)] lg:pr-0">
+                <div className="flex min-h-10 items-center justify-between gap-2 pl-[calc(1.75rem+0.625rem)] pr-24 text-xs lg:min-h-0 sm:pl-[calc(2rem+0.625rem)] lg:pr-0">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${

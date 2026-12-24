@@ -31,7 +31,7 @@ export function userColorOf(game: ImportedGame, accounts: StatsAccount[]): 'whit
   const lower = (s: string) => s.trim().toLowerCase();
   if (pool.some((a) => lower(a.username) === lower(game.white))) return 'white';
   if (pool.some((a) => lower(a.username) === lower(game.black))) return 'black';
-  return null;
+  return game.userSide ?? null;
 }
 
 export function scoreOf(game: ImportedGame, color: 'white' | 'black'): number | null {
@@ -55,7 +55,8 @@ export function filterGames(
     if (seen.has(key)) continue;
     seen.add(key);
     if (f.platform !== 'all' && game.platform !== f.platform) continue;
-    const color = userColorOf(game, scoped);
+    // A side chosen at PGN import belongs to no account, so one account's numbers leave it out.
+    const color = userColorOf(f.account === 'all' ? game : { ...game, userSide: undefined }, scoped);
     if (!color) continue;
     if (f.color !== 'both' && color !== f.color) continue;
     if (f.timeClass !== 'all' && timeClassOf(game.timeControl) !== f.timeClass) continue;

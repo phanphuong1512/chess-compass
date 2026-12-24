@@ -175,7 +175,7 @@ export default function ChessbookBuilderPanel({
   onOpenPgnModal,
   onHoverMove,
 }: ChessbookBuilderPanelProps) {
-  const { t, num, locale } = useI18n();
+  const { t, tp, num, locale } = useI18n();
   const [targetGames, setTargetGames] = useState<number>(50);
   const [userElo, setUserElo] = useState<number>(DEFAULT_USER_ELO);
   const [selectedEloBucketId, setSelectedEloBucketId] = useState<string | null>(null); // null => My Elo
@@ -679,7 +679,7 @@ export default function ChessbookBuilderPanel({
             <Info className="h-4 w-4 text-ink shrink-0" />
             <div>
               <h3 className="text-sm font-extrabold text-fg">{repertoire.name}</h3>
-              <p className="text-2xs text-fg-2 capitalize">
+              <p className="text-2xs text-fg-2">
                 {repertoire.color === 'white' ? t('Playing White') : t('Playing Black')}: {openingInfo ? `${openingInfo.eco} ${openingInfo.name}` : t('Opening study')}
               </p>
             </div>
@@ -1022,13 +1022,12 @@ export default function ChessbookBuilderPanel({
                 {personalGameNovelty.san}
               </span>
               <span className="text-fg-2">
-                Seen in <strong className="text-ink">{personalGameNovelty.count}</strong> game
-                {personalGameNovelty.count > 1 ? 's' : ''}
+                {tp(personalGameNovelty.count, 'Seen in {n} game', 'Seen in {n} games')}
               </span>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-extrabold text-ink shrink-0">
-            <Plus className="h-3.5 w-3.5" /> Add
+            <Plus className="h-3.5 w-3.5" /> {t('Add')}
           </span>
         </button>
       )}
@@ -1102,8 +1101,8 @@ export default function ChessbookBuilderPanel({
                       {m.totalGames > 0 ? (
                         <>
                           {m.playRatePct.toFixed(1).replace(/\.0$/, '')}%{' '}
-                          <span className="text-2xs text-fg-3 font-normal">
-                            ({formatCompactGames(m.totalGames)})
+                          <span className="block text-2xs text-fg-3 font-normal">
+                            {formatCompactGames(m.totalGames)}
                           </span>
                         </>
                       ) : (
@@ -1332,7 +1331,7 @@ export default function ChessbookBuilderPanel({
                 <div className="flex items-center gap-1 text-2xs font-bold text-ink">
                   <AlertTriangle className="h-3 w-3 shrink-0" />
                   <span className="truncate">
-                    Biggest gap: 1 in {coverage.biggestGap.expectedEveryNGames} games
+                    {t('Biggest gap: 1 in {n} games', { n: coverage.biggestGap.expectedEveryNGames })}
                   </span>
                 </div>
                 <p className="text-2xs text-fg-2 font-mono truncate">
@@ -1373,7 +1372,7 @@ export default function ChessbookBuilderPanel({
               onClick={onStartTraining}
               className="inline-flex items-center gap-1 rounded-md bg-win px-2 py-0.5 text-2xs font-extrabold text-on-ink hover:bg-win cursor-pointer"
             >
-              <GraduationCap className="h-3 w-3" /> Train
+              <GraduationCap className="h-3 w-3" /> {t('Train')}
             </button>
           </div>
         )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEscape } from '@/components/study/useEscape';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import React, { useState, useEffect, useRef } from 'react';
 import { errorText } from '@/lib/i18n';
@@ -79,6 +80,7 @@ export default function BuildFromGamesModal({
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  useEscape(isOpen && !isSaving, onClose);
   if (!isOpen && !isSaving) return null;
 
   // Clean and format opening name from ECO URL or Lichess opening
@@ -517,13 +519,16 @@ export default function BuildFromGamesModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim backdrop-blur-md p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[120] flex items-start justify-center bg-scrim backdrop-blur-md p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-[560px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Build from games')}
+          className="relative w-full max-w-[560px] rounded-2xl border border-fg/10 bg-surface p-6 shadow-2xl text-fg my-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top-Right Close Button */}
