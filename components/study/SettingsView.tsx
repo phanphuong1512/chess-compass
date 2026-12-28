@@ -20,6 +20,7 @@ import { checkAccountExists } from '@/lib/api/accountExists';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import ChessBoard from './ChessBoard';
+import InviteCard from './InviteCard';
 import { ThemeSwitchRow } from './SettingsMenu';
 import { useBoardPrefs } from './useBoardPrefs';
 import { useMyProgress } from './useMyProgress';
@@ -702,6 +703,8 @@ function BillingTab() {
           )}
         </div>
       </section>
+
+      <InviteCard />
 
       <Section title={t('Usage')} description={t('Monthly counts reset on the 1st (UTC).')}>
         <div className="min-h-[9rem] space-y-4">

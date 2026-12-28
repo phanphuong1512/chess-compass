@@ -6,6 +6,8 @@ import CornerNotice from './CornerNotice';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { openFeedbackDialog } from '@/components/study/FeedbackMenu';
+import { GIFT_DAYS } from '@/lib/billing/rewardRules';
+import { fetchRewards } from './InviteCard';
 import {
   FEEDBACK_PROMPT_KEY,
   FEEDBACK_SENT_EVENT,
@@ -39,6 +41,7 @@ export default function FeedbackPrompt() {
   const { t } = useI18n();
   const { user } = useAuth();
   const [open, setOpen] = React.useState(false);
+  const [gift, setGift] = React.useState(false);
 
   React.useEffect(() => {
     if (!user) return;
@@ -48,7 +51,10 @@ export default function FeedbackPrompt() {
       s.sessions += 1;
       if (shouldPromptFeedback(s, now)) {
         s.lastShownAt = now;
-        setOpen(true);
+        void fetchRewards().then((r) => {
+          setGift(!!r?.feedbackGift);
+          setOpen(true);
+        });
       }
       save(s);
     };
@@ -73,7 +79,11 @@ export default function FeedbackPrompt() {
     <CornerNotice
       icon={MessageSquareText}
       title={t('Nice work. How was that session?')}
-      body={t('Tell us one thing that would make Chess Compass better for you.')}
+      body={
+        gift
+          ? t('Tell us one thing to improve. Your first feedback earns {n} days of Premium.', { n: GIFT_DAYS })
+          : t('Tell us one thing that would make Chess Compass better for you.')
+      }
       action={{
         label: t('Share feedback'),
         onClick: () => {

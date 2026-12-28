@@ -1,5 +1,6 @@
 'use client';
 
+import { Gift } from 'lucide-react';
 import BrandMark from '@/components/icons/BrandMark';
 
 import React from 'react';
@@ -376,6 +377,18 @@ export default function StudySidebar({
                 >
                   <Premium3DIcon className="h-5 w-5 shrink-0" />
                   {user.isPremium ? t('Premium') : t('Go Premium')}
+                </Link>
+                <Link
+                  href="/settings#billing"
+                  role="menuitem"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    onCloseMobile?.();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors hover:bg-fg/5"
+                >
+                  <Gift className="h-5 w-5 shrink-0 text-ink" aria-hidden="true" />
+                  {t('Invite friends')}
                 </Link>
                 <ThemeSwitchRow />
                 <LanguageRow />

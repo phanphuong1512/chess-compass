@@ -90,6 +90,7 @@ import { CornerNoticeStack } from '@/components/study/CornerNotice';
 import FeedbackMenu from '@/components/study/FeedbackMenu';
 import FeedbackPrompt from '@/components/study/FeedbackPrompt';
 import OfferDialog from '@/components/study/OfferDialog';
+import RenewNotice, { captureReferral } from '@/components/study/RenewNotice';
 import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
 import WorkspaceSkeleton from '@/components/study/WorkspaceSkeleton';
@@ -265,6 +266,8 @@ export default function StudyWorkspace() {
   const boardAreaRef = useRef<HTMLDivElement>(null);
   const [panelSizes, setPanelSizes] = useState<PanelSizes>(PANEL_DEFAULTS);
   const panelDragStart = useRef<PanelSizes>(PANEL_DEFAULTS);
+  useEffect(captureReferral, []);
+
   useEffect(() => {
     setPanelSizes(parsePanelSizes(localStorage.getItem(PANEL_SIZES_KEY)));
   }, []);
@@ -1940,6 +1943,7 @@ export default function StudyWorkspace() {
       />
       <CornerNoticeStack />
       <FeedbackPrompt />
+      <RenewNotice />
       <StreakCard />
       <AchievementUnlocked userId={authUser?.id ?? null} onViewAll={() => navigateToTab('achievements')} />
 

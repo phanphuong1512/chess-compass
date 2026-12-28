@@ -2,6 +2,7 @@ import type { D1DatabaseLike } from '@/lib/db/d1';
 import type { PaymentConfig } from './config';
 import { generateOrderCode, extractOrderCode } from './orderCode';
 import { discountedAmount, resolvePromo } from './promoCodes';
+import { referralGiftStatements } from './rewards';
 import { LAUNCH_SLOTS, LIFETIME_EXPIRES_AT, PLANS, priceFor, isLifetime, isPlanId, isPremiumAt, type PlanId } from './plans';
 
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'underpaid';
@@ -19,6 +20,7 @@ interface OrderRow {
   paid_at: number | null;
   promo_code?: string | null;
   list_amount?: number | null;
+  referrer_id?: string | null;
 }
 
 export interface UserPlan {
@@ -160,13 +162,16 @@ export async function createOrder(
     try {
       await db
         .prepare(
-          promo
+          promo?.referrerId
+            ? `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at, promo_code, list_amount, referrer_id)
+               VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`
+            : promo
             ? `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at, promo_code, list_amount)
                VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`
             : `INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at)
                VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
         )
-        .bind(...[userId, code, plan.id, amount, expiresAt, now, now, ...(promo ? [promo.code, listAmount] : [])])
+        .bind(...[userId, code, plan.id, amount, expiresAt, now, now, ...(promo ? [promo.code, listAmount] : []), ...(promo?.referrerId ? [promo.referrerId] : [])])
         .run();
     } catch (err) {
       if (/UNIQUE/i.test(String(err))) continue;
@@ -194,7 +199,8 @@ export async function quoteOrder(
     .bind(userId)
     .first<{ x: number }>();
   const listAmount = paidBefore ? plan.amount : priceFor(plan, (await launchSlots(db)).left);
-  return { ...promo, listAmount, amount: discountedAmount(listAmount, promo.percent) };
+  // Never the referrer's id: it is another user's account id.
+  return { code: promo.code, percent: promo.percent, listAmount, amount: discountedAmount(listAmount, promo.percent) };
 }
 
 /** The order's status for its owner only (null for anyone else); a stale pending order becomes expired. */
@@ -454,6 +460,7 @@ export async function handleSepayWebhook(
     db
       .prepare(`${EXTEND_SQL} AND EXISTS (SELECT 1 FROM payment_orders WHERE id = ?5 AND gateway_transaction_id = ?6 AND status = 'paid')`)
       .bind(order.plan, durationMs, now, order.user_id, order.id, txId),
+    ...(order.referrer_id ? referralGiftStatements(db, order.id, txId, now) : []),
   ]);
   const after = await db
     .prepare('SELECT gateway_transaction_id FROM payment_orders WHERE id = ?')

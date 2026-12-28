@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Loader2, RefreshCw, ScanLine, ShieldCheck, Tag, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Gift, Loader2, RefreshCw, ScanLine, ShieldCheck, Tag, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { formatVnd } from '@/lib/billing/format';
 import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
 import type { PlanId } from '@/lib/billing/plans';
+import { GIFT_DAYS, parseReferralCode, REFERRAL_KEY } from '@/lib/billing/rewardRules';
 
 interface Order {
   orderCode: string;
@@ -25,6 +26,23 @@ type Phase =
   | { kind: 'paid'; order: Order }
   | { kind: 'expired'; order: Order }
   | { kind: 'underpaid'; order: Order };
+
+/** The code of the invite link this browser came from; read and cleared here, set by captureReferral(). */
+function storedReferral(): string | null {
+  try {
+    return parseReferralCode(localStorage.getItem(REFERRAL_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function forgetReferral() {
+  try {
+    localStorage.removeItem(REFERRAL_KEY);
+  } catch {
+    // storage blocked: nothing was stored either
+  }
+}
 
 const POLL_VISIBLE_MS = 3000;
 const POLL_HIDDEN_MS = 15000;
@@ -111,6 +129,10 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
         return t('This code has been used up.');
       case 'promo_already_used':
         return t('You have already used this code.');
+      case 'promo_own_code':
+        return t('This is your own invite code. Share it with a friend.');
+      case 'promo_first_purchase_only':
+        return t('An invite code is for the first purchase only.');
       default:
         return t('Could not apply the code. Try again in a moment.');
     }
@@ -140,13 +162,22 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
 
   const start = React.useCallback(async () => {
     setPhase({ kind: 'loading' });
-    try {
-      const res = await fetch('/api/payments/orders', {
+    const order = (promoCode: string | null) =>
+      fetch('/api/payments/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, promoCode }),
       });
-      const json = await res.json().catch(() => null);
+    try {
+      const invite = storedReferral();
+      let res = await order(invite);
+      let json = await res.json().catch(() => null);
+      // The invite does not apply to this account (own link, not a first purchase): pay the normal price.
+      if (invite && typeof json?.error === 'string' && json.error.startsWith('promo_')) {
+        forgetReferral();
+        res = await order(null);
+        json = await res.json().catch(() => null);
+      }
       if (res.ok && json?.data) setPhase({ kind: 'open', order: json.data as Order });
       else if (res.status === 503) setPhase({ kind: 'error', message: t('Payments are not open yet. Every feature is free for now.') });
       else if (res.status === 401) setPhase({ kind: 'error', message: t('Sign in to buy Premium.') });
@@ -174,6 +205,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
         if (stopped) return;
         if (status === 'paid') {
           setPhase({ kind: 'paid', order: openOrder });
+          forgetReferral();
           notifyPlanChanged();
           return;
         }
@@ -393,6 +425,12 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                   </li>
                 ))}
               </ul>
+
+              <a href="/settings#billing" className="mt-4 flex w-full items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-sm text-fg transition-colors hover:border-ink">
+                <Gift size={18} className="shrink-0 text-ink" aria-hidden="true" />
+                <span className="min-w-0 flex-1">{t('Invite a friend and get {n} more days when they pay', { n: GIFT_DAYS })}</span>
+                <ArrowRight size={15} className="shrink-0 text-fg-2" aria-hidden="true" />
+              </a>
 
               <div className="mt-6 flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-center">
                 <button

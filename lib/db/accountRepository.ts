@@ -3,7 +3,8 @@ import type { D1DatabaseLike } from './d1';
 /**
  * Tables holding one user's rows, children before parents so foreign keys never block a delete.
  * study_nodes is shared (positions keyed by FEN) and holds no user data. payment_orders and
- * payment_unmatched are kept on purpose: they are the record of money received.
+ * payment_unmatched are kept on purpose: they are the record of money received. premium_grants is kept
+ * so a deleted and re-created account cannot earn the same gift twice.
  */
 export const USER_TABLES = [
   'study_review_logs',
@@ -16,6 +17,7 @@ export const USER_TABLES = [
   'usage_events',
   'user_visit_days',
   'linked_accounts',
+  'referral_codes',
 ] as const;
 
 /** Deletes every row the user owns and their users row, in one batch. */

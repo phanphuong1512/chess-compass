@@ -10,6 +10,7 @@ import {
   Crown,
   Cpu,
   Database,
+  Gift,
   GitBranch,
   Link2,
   Loader2,
@@ -30,7 +31,9 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { tk } from '@/lib/i18n';
 import { formatVnd } from '@/lib/billing/format';
 import { LAUNCH_SLOTS, OFFER_PERCENT, PLAN_IDS, PLANS, FEATURES, freeMonths, perMonth, priceFor, type FeatureRow, type Plan, type PlanId } from '@/lib/billing/plans';
+import { parseReferralCode, REFERRAL_KEY, REFERRAL_PERCENT } from '@/lib/billing/rewardRules';
 import CheckoutDialog from './CheckoutDialog';
+import InviteCard from './InviteCard';
 
 const PERIOD_LABEL: Record<PlanId, string> = {
   premium_1m: tk('Monthly'),
@@ -153,6 +156,14 @@ export default function PricingView() {
   const [checkout, setCheckout] = React.useState<PlanId | null>(null);
   const [selected, setSelected] = React.useState<PlanId>('premium_12m');
   const [openFaq, setOpenFaq] = React.useState<number | null>(0);
+  const [invited, setInvited] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      setInvited(!!parseReferralCode(localStorage.getItem(REFERRAL_KEY)));
+    } catch {
+      // storage blocked: no invite to show
+    }
+  }, []);
   const plans = data?.plans ?? FALLBACK.plans;
   const planOf = (id: PlanId): Plan => plans.find((p) => p.id === id) ?? PLANS[id];
   const launch = data?.launch ?? FALLBACK.launch;
@@ -189,6 +200,13 @@ export default function PricingView() {
           )}
         </p>
       </header>
+
+      {invited && !user?.isPremium && (
+        <p className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-xl bg-win/12 px-4 py-2 text-center text-sm font-semibold text-win">
+          <Gift size={16} className="shrink-0" aria-hidden="true" />
+          {t('A friend invited you: an extra {n}% off your first plan, taken off at checkout.', { n: REFERRAL_PERCENT })}
+        </p>
+      )}
 
       {launchOn && (
         <div className="mx-auto mt-5 flex max-w-xl flex-col items-center gap-2" role="note">
@@ -331,6 +349,12 @@ export default function PricingView() {
           </p>
         </section>
       </div>
+
+      {user && (
+        <div className="mx-auto mt-10 max-w-3xl">
+          <InviteCard />
+        </div>
+      )}
 
       <section className="mx-auto mt-14 max-w-3xl">
         <h2 className="text-center font-narrow text-2xl font-bold text-fg">{t('Questions')}</h2>

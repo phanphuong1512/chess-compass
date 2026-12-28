@@ -8,6 +8,9 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { FEEDBACK_MAX_LENGTH, FEEDBACK_MIN_LENGTH, type FeedbackCategory } from '@/lib/feedback/validate';
 import { tk } from '@/lib/i18n';
 import { FEEDBACK_SENT_EVENT } from '@/lib/feedback/prompt';
+import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
+import { GIFT_DAYS } from '@/lib/billing/rewardRules';
+import { fetchRewards } from './InviteCard';
 
 const OPEN_FEEDBACK_EVENT = 'cc:open-feedback';
 
@@ -39,6 +42,8 @@ export default function FeedbackMenu({ hideButton = false }: { hideButton?: bool
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [sent, setSent] = React.useState(false);
+  /** 'open': the first-feedback gift can still be earned; 'given': this message just earned it. */
+  const [gift, setGift] = React.useState<'open' | 'given' | null>(null);
   const textRef = React.useRef<HTMLTextAreaElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
 
@@ -58,6 +63,9 @@ export default function FeedbackMenu({ hideButton = false }: { hideButton?: bool
     if (!open) return;
     setSent(false);
     setError(null);
+    setGift(null);
+    let live = true;
+    void fetchRewards().then((r) => live && r?.feedbackGift && setGift((g) => g ?? 'open'));
     requestAnimationFrame(() => textRef.current?.focus());
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -65,7 +73,10 @@ export default function FeedbackMenu({ hideButton = false }: { hideButton?: bool
       else close();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      live = false;
+      window.removeEventListener('keydown', onKey);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -86,13 +97,15 @@ export default function FeedbackMenu({ hideButton = false }: { hideButton?: bool
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category, message: trimmed, page: pathname }),
       });
-      const body = (await res.json().catch(() => null)) as { success?: boolean; error?: string } | null;
+      const body = (await res.json().catch(() => null)) as { success?: boolean; error?: string; data?: { gift?: boolean } } | null;
       if (!res.ok || !body?.success) {
         setError(t(body?.error || 'Could not send feedback.'));
         return;
       }
       setMessage('');
       setSent(true);
+      setGift(body.data?.gift ? 'given' : null);
+      if (body.data?.gift) notifyPlanChanged();
       window.dispatchEvent(new Event(FEEDBACK_SENT_EVENT));
     } catch {
       setError(t('Could not send feedback.'));
@@ -132,13 +145,16 @@ export default function FeedbackMenu({ hideButton = false }: { hideButton?: bool
             <div className="flex flex-col items-center gap-1 border-b border-line bg-ink/[0.07] px-6 pb-5 pt-6 text-center">
               <ChatCircleDots size={40} weight="fill" className="text-ink" aria-hidden="true" />
               <h2 id="feedback-title" className="mt-1 text-lg font-bold">{t('Send feedback')}</h2>
-              <p className="text-sm text-fg-2">{t('Help us make Chess Compass better')}</p>
+              <p className={`text-sm ${gift === 'open' ? 'font-semibold text-ink' : 'text-fg-2'}`}>
+                {gift === 'open' ? t('Your first feedback earns {n} days of Premium', { n: GIFT_DAYS }) : t('Help us make Chess Compass better')}
+              </p>
             </div>
 
             {sent ? (
               <div className="flex flex-col items-center gap-3 px-6 py-8 text-center" role="status">
                 <CheckCircle size={36} weight="fill" className="text-win" aria-hidden="true" />
                 <p className="text-sm font-semibold">{t('Thanks! Your feedback was sent.')}</p>
+                {gift === 'given' && <p className="text-sm font-semibold text-win">{t('{n} days of Premium were added to your account.', { n: GIFT_DAYS })}</p>}
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setSent(false)} className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-sunken">
                     {t('Send another')}

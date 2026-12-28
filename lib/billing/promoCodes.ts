@@ -1,4 +1,6 @@
 import type { D1DatabaseLike } from '@/lib/db/d1';
+import { REFERRAL_PERCENT } from './rewardRules';
+import { findReferrer } from './rewards';
 
 export const PROMO_MIN_PERCENT = 1;
 export const PROMO_MAX_PERCENT = 95;
@@ -6,7 +8,7 @@ export const PROMO_MAX_PERCENT = 95;
 export const PROMO_MIN_AMOUNT = 2_000;
 
 export class PromoCodeError extends Error {
-  constructor(public readonly reason: 'invalid' | 'not_found' | 'inactive' | 'expired' | 'used_up' | 'already_used') {
+  constructor(public readonly reason: 'invalid' | 'not_found' | 'inactive' | 'expired' | 'used_up' | 'already_used' | 'own_code' | 'first_purchase_only') {
     super(reason);
   }
 }
@@ -82,9 +84,10 @@ async function paidUses(db: D1DatabaseLike, code: string): Promise<number> {
 
 /**
  * The code's percent for this user, or a PromoCodeError: unknown, switched off, past its date,
- * out of uses, or already used by this user on a paid order.
+ * out of uses, or already used by this user on a paid order. A code that is no discount code may be
+ * another user's invite code, which is for a first purchase only and also names the referrer.
  */
-export async function resolvePromo(db: D1DatabaseLike, userId: string, input: unknown, now = Date.now()): Promise<{ code: string; percent: number }> {
+export async function resolvePromo(db: D1DatabaseLike, userId: string, input: unknown, now = Date.now()): Promise<{ code: string; percent: number; referrerId?: string }> {
   const code = normalizeCode(input);
   if (!code) throw new PromoCodeError('invalid');
   let row: PromoCodeRow | null;
@@ -93,7 +96,14 @@ export async function resolvePromo(db: D1DatabaseLike, userId: string, input: un
   } catch {
     row = null; // migration 0005 not applied yet: no code exists
   }
-  if (!row) throw new PromoCodeError('not_found');
+  if (!row) {
+    const referrerId = await findReferrer(db, code);
+    if (!referrerId) throw new PromoCodeError('not_found');
+    if (referrerId === userId) throw new PromoCodeError('own_code');
+    const paid = await db.prepare(`SELECT 1 AS x FROM payment_orders WHERE user_id = ? AND status = 'paid' LIMIT 1`).bind(userId).first<{ x: number }>();
+    if (paid) throw new PromoCodeError('first_purchase_only');
+    return { code, percent: REFERRAL_PERCENT, referrerId };
+  }
   if (!row.active) throw new PromoCodeError('inactive');
   if (row.expires_at !== null && row.expires_at <= now) throw new PromoCodeError('expired');
   if (row.max_uses !== null && (await paidUses(db, code)) >= row.max_uses) throw new PromoCodeError('used_up');
