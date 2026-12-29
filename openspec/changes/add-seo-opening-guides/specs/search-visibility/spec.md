@@ -25,6 +25,21 @@ marked noindex and left out of the sitemap.
 - **WHEN** a crawler opens `/settings`
 - **THEN** the response says noindex
 
+### Requirement: Home page is indexable
+The home page SHALL keep its own address, title and heading for a first-time visitor, instead of sending them to the
+noindex onboarding address, and SHALL link to the opening guides.
+
+#### Scenario: Crawler that runs JavaScript
+- **WHEN** a visitor without any data opens `/`
+- **THEN** the address stays `/`, the title is the site's, and the page has a link to the opening guides
+
+### Requirement: Search result text
+Every guide SHALL have a unique title of at most 60 characters and its own description.
+
+#### Scenario: Long opening name
+- **WHEN** the name leaves no room for the usual ending
+- **THEN** a shorter ending is used instead of a cut-off title
+
 ### Requirement: Language of a request without a preference
 The server SHALL answer in the saved language, else the browser's, and in Vietnamese when the request names none.
 

@@ -1,5 +1,8 @@
 export const SITE_URL = 'https://chesscompass.app';
 
+/** Who publishes the site, for structured data. */
+export const ORGANIZATION = { '@type': 'Organization', name: 'Chess Compass', url: SITE_URL, logo: `${SITE_URL}/icon-512.png` } as const;
+
 /** Where the static opening guides live, per language. */
 export const GUIDE_ROOT = { vi: '/khai-cuoc', en: '/openings' } as const;
 

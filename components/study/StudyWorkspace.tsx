@@ -1888,7 +1888,8 @@ export default function StudyWorkspace() {
 
   useEffect(() => {
     if (!needsOnboarding) return;
-    if (!onboardingRoute && (pathname === '/' || pathname === '/dashboard' || pathname === '/repertoire' || pathname === '/study')) {
+    // Not from '/': it shows the same view itself, and a crawler sent on would index neither address.
+    if (!onboardingRoute && (pathname === '/dashboard' || pathname === '/repertoire' || pathname === '/study')) {
       router.replace('/onboarding');
     }
   }, [needsOnboarding, onboardingRoute, pathname, router]);

@@ -35,7 +35,9 @@ test('one page per course and language, with its own address, title and working 
   const titles = new Set<string>();
   for (const [name, body] of files) {
     if (!name.endsWith('.html')) continue;
-    titles.add(/<title>(.*?)<\/title>/.exec(body)![1]);
+    const title = /<title>(.*?)<\/title>/.exec(body)![1].replace(/&amp;/g, '&');
+    titles.add(title);
+    assert.ok(title.length <= 60, `${name}: results cut off "${title}"`);
     assert.ok(body.includes(`<link rel="canonical" href="https://chesscompass.app/${name.slice(0, -5)}">`), name);
     for (const m of body.matchAll(/href="(\/(?:khai-cuoc|openings)[^"]*)"/g)) assert.ok(files.has(`${m[1].slice(1)}.html`), `${name} → ${m[1]}`);
     for (const m of body.matchAll(/application\/ld\+json">(.*?)<\/script>/g)) JSON.parse(m[1]);

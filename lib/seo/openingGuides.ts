@@ -7,7 +7,7 @@ import { courseText, localizeComment, TRANSPOSITION_NOTE } from '@/lib/chess/lib
 import { OTHER_LINES } from '@/lib/chess/chapterTree';
 import { numbered, readCoursePgn, type PgnIdea } from './coursePgn';
 import { GUIDE_NAME_VI } from './guideNames';
-import { GUIDE_ROOT, PUBLIC_PAGES, SITE_URL } from './site';
+import { GUIDE_ROOT, ORGANIZATION, PUBLIC_PAGES, SITE_URL } from './site';
 
 /**
  * Opening guides for search engines: one plain HTML page per library course and language, written into public/ at
@@ -48,13 +48,22 @@ export function clip(s: string, max = 155): string {
   return `${s.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '')}…`;
 }
 
+/** Results cut a title off at about 60 characters, so the longest ending that fits is used. */
+const MAX_TITLE = 60;
+const BRAND = ' · Chess Compass';
+export function guideTitle(name: string, l: Locale): string {
+  const all = T[l].titles.map((end) => `${name}: ${end}`);
+  return all.find((t) => t.length <= MAX_TITLE) ?? name;
+}
+
 const T = {
   vi: {
     index: 'Khai cuộc cờ vua', indexTitle: 'Khai cuộc cờ vua: cách chơi và các biến chính',
     indexLead: (n: number, lines: string) => `${n} khai cuộc với ${lines} nhánh lấy từ ván đấu của kiện tướng. Mỗi bài có ý tưởng chính, thế cờ và các biến cần biết.`,
-    title: (n: string) => `${n}: cách chơi, ý tưởng và các biến chính`,
+    titles: ['cách chơi và các biến chính', 'cách chơi'],
     start: 'Bắt đầu bằng', side: { white: 'Bạn cầm Trắng', black: 'Bạn cầm Đen' },
     level: { beginner: 'Cơ bản', intermediate: 'Trung bình', advanced: 'Nâng cao' },
+    learn: (n: string) => `Học ${n} nhánh từ ván kiện tướng, có ý tưởng sau từng nước.`,
     lines: 'nhánh để học', games: 'ván kiện tướng', depth: 'nước, nhánh sâu nhất',
     plan: 'Kế hoạch chính', ideas: 'Ý tưởng sau từng nước đi', chapters: 'Các biến chính', chapterLines: 'nhánh', otherLines: 'Các nhánh khác',
     cta: 'Học trên bàn cờ', ctaNote: 'Đi từng nước cùng huấn luyện viên và được nhắc ôn trước khi quên. Bắt đầu miễn phí.',
@@ -65,9 +74,10 @@ const T = {
   en: {
     index: 'Chess openings', indexTitle: 'Chess openings: main lines, ideas and plans',
     indexLead: (n: number, lines: string) => `${n} openings with ${lines} lines taken from master games. Each guide has the main ideas, the position and the variations to know.`,
-    title: (n: string) => `${n}: main lines, ideas and plans`,
+    titles: ['main lines, ideas and plans', 'main lines'],
     start: 'Starts with', side: { white: 'You play White', black: 'You play Black' },
     level: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
+    learn: (n: string) => `Learn ${n} lines from master games, with the idea behind each move.`,
     lines: 'lines to learn', games: 'master games', depth: 'moves in the deepest line',
     plan: 'The main plan', ideas: 'The idea behind each move', chapters: 'Main variations', chapterLines: 'lines', otherLines: 'Other lines',
     cta: 'Learn it on the board', ctaNote: 'Play every move with a coach, and review it before you forget. Free to start.',
@@ -84,6 +94,11 @@ const LOGO = readFileSync('public/icon.svg', 'utf8')
 
 const num = (n: number, l: Locale) => n.toLocaleString(l === 'vi' ? 'vi-VN' : 'en-US');
 
+const DARK_SQUARES = Array.from({ length: 64 }, (_, i) => [i % 8, i >> 3])
+  .filter(([x, y]) => (x + y) % 2 === 1)
+  .map(([x, y]) => `M${x} ${y}h1v1h-1z`)
+  .join('');
+
 /** The board after `moves` as inline SVG, from the learner's side. */
 function board(moves: string[], color: Course['color'], label: string): string {
   const chess = new Chess();
@@ -92,17 +107,18 @@ function board(moves: string[], color: Course['color'], label: string): string {
     const m = chess.move(san);
     last = [m.from, m.to];
   }
-  const cells: string[] = [];
+  const at = (f: number, r: number) => (color === 'white' ? [f, r] : [7 - f, 7 - r]);
+  const cells = last.map((sq) => {
+    const [x, y] = at(sq.charCodeAt(0) - 97, 8 - Number(sq[1]));
+    return `<rect x="${x}" y="${y}" width="1" height="1" fill="#b9c651"/>`;
+  });
   chess.board().forEach((row, r) =>
     row.forEach((piece, f) => {
-      const [x, y] = color === 'white' ? [f, r] : [7 - f, 7 - r];
-      const square = `${'abcdefgh'[f]}${8 - r}`;
-      const fill = last.includes(square) ? '#b9c651' : (f + r) % 2 === 0 ? '#e7e7cc' : '#739354';
-      cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`);
+      const [x, y] = at(f, r);
       if (piece) cells.push(`<image href="/pieces/merida/${piece.color}${piece.type.toUpperCase()}.svg" x="${x}" y="${y}" width="1" height="1"/>`);
     })
   );
-  return `<svg class="board" viewBox="0 0 8 8" role="img" aria-label="${esc(label)}">${cells.join('')}</svg>`;
+  return `<svg class="board" viewBox="0 0 8 8" role="img" aria-label="${esc(label)}"><path fill="#e7e7cc" d="M0 0h8v8H0z"/><path fill="#739354" d="${DARK_SQUARES}"/>${cells.join('')}</svg>`;
 }
 
 /** Distinct written ideas of a course, shortest move paths first, in the page's language. */
@@ -150,7 +166,7 @@ function html(p: Page): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(p.title)} · Chess Compass</title>
+<title>${esc(p.title.length + BRAND.length <= MAX_TITLE ? p.title + BRAND : p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="vi" href="${alt.vi}">
@@ -207,15 +223,18 @@ export function renderGuide(c: Course, all: Course[], l: Locale): string {
   });
   const learn = `<a class="btn" href="/library?course=${c.id}">${t.cta}</a>`;
   const path = guidePath(c, l);
-  const description = clip(text.description);
+  const title = guideTitle(name, l);
+  // A short description also says what the course holds; a long one stands alone.
+  const full = `${text.description} ${t.learn(num(c.lines, l))}`;
+  const description = full.length <= 155 ? full : clip(text.description);
   return html({
-    l, path, altPath: guidePath(c, other(l)), title: t.title(name), description,
+    l, path, altPath: guidePath(c, other(l)), title, description,
     ld: [
       {
-        '@context': 'https://schema.org', '@type': 'Article', headline: t.title(name), description, inLanguage: l,
+        '@context': 'https://schema.org', '@type': 'Article', headline: title, description, inLanguage: l,
         mainEntityOfPage: SITE_URL + path, image: `${SITE_URL}/og.png`,
-        author: { '@type': 'Organization', name: 'Chess Compass', url: SITE_URL },
-        publisher: { '@type': 'Organization', name: 'Chess Compass', url: SITE_URL },
+        author: ORGANIZATION,
+        publisher: ORGANIZATION,
       },
       {
         '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -258,7 +277,7 @@ ${sections.map((s) => `<h2>${t.sections[s.id as LibrarySectionId]}</h2><ul class
 
 export function renderSitemap(all: Course[]): string {
   const pair = (vi: string, en: string) =>
-    [vi, en].map((loc) => `<url><loc>${SITE_URL}${loc}</loc><xhtml:link rel="alternate" hreflang="vi" href="${SITE_URL}${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE_URL}${en}"/></url>`);
+    [vi, en].map((loc) => `<url><loc>${SITE_URL}${loc}</loc><xhtml:link rel="alternate" hreflang="vi" href="${SITE_URL}${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE_URL}${en}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${en}"/></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${[

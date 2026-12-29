@@ -19,6 +19,7 @@ import { errorText, LOCALES, LOCALE_NAMES } from '@/lib/i18n';
 import type { ImportedGame } from '@/types/chess';
 import MiniBoard from './MiniBoard';
 import TryLineBoard from './TryLineBoard';
+import WorkspaceFooter from './WorkspaceFooter';
 import { ResultBar } from './charts';
 
 interface OnboardingViewProps {
@@ -279,6 +280,7 @@ export default function OnboardingView({ user, onLogin, onSkip, onAlreadyHaveRep
           </div>
         </main>
       )}
+      <WorkspaceFooter gutter="mx-auto w-full max-w-[1120px] px-4 sm:px-6" />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { requestLocale, serverT } from '@/lib/i18n/server';
-import { GUIDE_ROOT, SITE_URL } from '@/lib/seo/site';
+import { GUIDE_ROOT, ORGANIZATION, SITE_URL } from '@/lib/seo/site';
 
-const SITE_LD = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Chess Compass', url: SITE_URL });
+const SITE_LD = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Chess Compass', url: SITE_URL, publisher: ORGANIZATION });
 
 /** The workspace draws the page in the browser; this is what a reader without JavaScript gets. */
 export default async function WorkspaceHomePage() {
