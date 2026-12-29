@@ -30,7 +30,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth/useAuth';
 import { tk } from '@/lib/i18n';
 import { formatVnd } from '@/lib/billing/format';
-import { LAUNCH_SLOTS, OFFER_PERCENT, PLAN_IDS, PLANS, FEATURES, freeMonths, perMonth, priceFor, type FeatureRow, type Plan, type PlanId } from '@/lib/billing/plans';
+import { LAUNCH_SLOTS, OFFER_PERCENT, PLAN_IDS, PLANS, FEATURES, freeMonths, isPlanId, perMonth, priceFor, type FeatureRow, type Plan, type PlanId } from '@/lib/billing/plans';
 import { parseReferralCode, REFERRAL_KEY, REFERRAL_PERCENT } from '@/lib/billing/rewardRules';
 import CheckoutDialog from './CheckoutDialog';
 import InviteCard from './InviteCard';
@@ -171,9 +171,23 @@ export default function PricingView() {
   const priceOf = (p: Plan) => priceFor(p, launch.left);
   const cheapest = Math.min(...plans.map((p) => perMonth({ amount: priceOf(p), months: p.months }) ?? Infinity));
 
+  // ?checkout=<plan> (reminder notice and email) opens that plan's checkout once, for a signed-in user.
+  const checkoutOpen = Boolean(data?.checkoutOpen);
+  const canBuy = Boolean(user && !user.isLifetime);
+  React.useEffect(() => {
+    if (!checkoutOpen || !canBuy) return;
+    const url = new URL(window.location.href);
+    const wanted = url.searchParams.get('checkout');
+    if (!isPlanId(wanted)) return;
+    url.searchParams.delete('checkout');
+    window.history.replaceState(null, '', url);
+    setSelected(wanted);
+    setCheckout(wanted);
+  }, [checkoutOpen, canBuy]);
+
   const buy = (id: PlanId) => {
     if (!user) {
-      loginWithGoogle('/pricing');
+      loginWithGoogle(`/pricing?checkout=${id}`);
       return;
     }
     setCheckout(id);

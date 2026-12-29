@@ -221,8 +221,53 @@ function ProfileTab() {
         </div>
       </Section>
 
+      <EmailReminders />
+
       <DangerZone email={user.email} />
     </div>
+  );
+}
+
+/** On unless the user turned it off here or through the link in an email. */
+function EmailReminders() {
+  const { t } = useI18n();
+  const [on, setOn] = React.useState<boolean | null>(null);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    let live = true;
+    fetch('/api/account/email-reminders', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && j?.data && setOn(j.data.on))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const save = async (next: boolean) => {
+    setOn(next);
+    setFailed(false);
+    const res = await fetch('/api/account/email-reminders', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ on: next }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setOn(!next);
+      setFailed(true);
+    }
+  };
+
+  if (on === null) return null;
+  return (
+    <Section title={t('Reminder emails')}>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-fg-2">{t('When moves are due for review and you have been away, at most once a week. Also when a payment was not finished.')}</p>
+        <Switch checked={on} onChange={save} label={t('Reminder emails')} />
+      </div>
+      {failed && <p role="alert" className="mt-2 text-xs text-loss">{t('Could not save. Try again.')}</p>}
+    </Section>
   );
 }
 

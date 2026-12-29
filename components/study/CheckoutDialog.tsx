@@ -7,6 +7,8 @@ import { formatVnd } from '@/lib/billing/format';
 import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
 import type { PlanId } from '@/lib/billing/plans';
 import { GIFT_DAYS, parseReferralCode, REFERRAL_KEY } from '@/lib/billing/rewardRules';
+import { UNPAID_KEY, unpaidOrderValue } from '@/lib/billing/unpaidOrder';
+import { useAuth } from '@/lib/auth/useAuth';
 
 interface Order {
   orderCode: string;
@@ -110,6 +112,8 @@ function useCountdown(until: string | null): { text: string; left: number } {
 /** Bank-transfer checkout: VietQR code, the transfer details, and live status until paid. */
 export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClose: () => void }) {
   const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [phase, setPhase] = React.useState<Phase>({ kind: 'loading' });
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const [promoDraft, setPromoDraft] = React.useState('');
@@ -239,6 +243,17 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  // Remembered from the first QR code until paid, for UnpaidOrderNotice.
+  const kind = phase.kind;
+  React.useEffect(() => {
+    try {
+      if (kind === 'open' && userId) localStorage.setItem(UNPAID_KEY, unpaidOrderValue(userId, plan, Date.now()));
+      else if (kind === 'paid' || kind === 'underpaid') localStorage.removeItem(UNPAID_KEY);
+    } catch {
+      // storage blocked: no reminder on this device
+    }
+  }, [kind, userId, plan]);
 
   const countdown = useCountdown(openOrder?.expiresAt ?? null);
 

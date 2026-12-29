@@ -40,7 +40,7 @@ export async function withStudyUser(label: string, handler: Handler): Promise<Ne
     }
     if (err instanceof StudyValidationError || err instanceof SyntaxError) {
       return withNoStore(
-        NextResponse.json({ error: err instanceof SyntaxError ? 'Invalid JSON body' : err.message }, { status: 400 })
+        NextResponse.json({ error: err instanceof StudyValidationError ? err.message : 'Invalid JSON body' }, { status: 400 })
       );
     }
     if (isDbOutageError(err)) {

@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "chess-compass",
   "account_id": "7bd92a7e7133e70ff949a50c03f21e0a",
-  "main": ".open-next/worker.js",
+  "main": "worker.mjs",
   "compatibility_date": "2025-02-01",
   "compatibility_flags": [
     "nodejs_compat"
@@ -12,6 +12,10 @@
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
+  },
+  // Daily reminder emails, 19:07 in Vietnam. Does nothing until RESEND_API_KEY and EMAIL_FROM are set.
+  "triggers": {
+    "crons": ["7 12 * * *"]
   },
   "assets": {
     "directory": ".open-next/assets",

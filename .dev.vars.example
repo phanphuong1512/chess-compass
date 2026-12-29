@@ -19,3 +19,8 @@ SEPAY_WEBHOOK_API_KEY=
 # Order code prefix, letters A-Z only; must not overlap ITV
 PAYMENT_ORDER_PREFIX=CO
 PAYMENT_ORDER_TTL_MINUTES=30
+
+# Reminder emails through Resend (change add-reminders). While either is empty, no email is sent.
+RESEND_API_KEY=
+# e.g. Chess Compass <nhac@chesscompass.app>; the domain must be verified at Resend
+EMAIL_FROM=

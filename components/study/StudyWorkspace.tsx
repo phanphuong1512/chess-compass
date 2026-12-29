@@ -91,6 +91,7 @@ import FeedbackMenu from '@/components/study/FeedbackMenu';
 import FeedbackPrompt from '@/components/study/FeedbackPrompt';
 import OfferDialog from '@/components/study/OfferDialog';
 import RenewNotice, { captureReferral } from '@/components/study/RenewNotice';
+import UnpaidOrderNotice from '@/components/study/UnpaidOrderNotice';
 import AchievementUnlocked from '@/components/study/AchievementUnlocked';
 import OnboardingView from '@/components/study/OnboardingView';
 import WorkspaceSkeleton from '@/components/study/WorkspaceSkeleton';
@@ -1945,6 +1946,7 @@ export default function StudyWorkspace() {
       <CornerNoticeStack />
       <FeedbackPrompt />
       <RenewNotice />
+      <UnpaidOrderNotice />
       <StreakCard />
       <AchievementUnlocked userId={authUser?.id ?? null} onViewAll={() => navigateToTab('achievements')} />
 
