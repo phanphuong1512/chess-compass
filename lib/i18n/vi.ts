@@ -3928,6 +3928,7 @@ export const vi: Record<string, string> = {
   "Biggest gap: 1 in {n} games": "Lỗ hổng lớn nhất: cứ {n} ván gặp 1 lần",
   "Loaded {n} characters": "Đã nạp {n} ký tự",
   "Toggle the engine": "Bật hoặc tắt máy phân tích",
+  "Opening guides": "Cẩm nang khai cuộc",
   "Invite friends": "Mời bạn bè",
   "Invite friends and family": "Mời bạn bè và gia đình",
   "They get an extra {n}% off their first plan. You get {days} days of Premium when they pay.": "Người được mời giảm thêm {n}% cho gói đầu tiên. Bạn được tặng {days} ngày Premium khi họ thanh toán.",

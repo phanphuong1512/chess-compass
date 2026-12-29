@@ -47,3 +47,8 @@ scripts/library/.cache/
 
 # graphify knowledge graph output (local, rebuildable)
 graphify-out/
+
+# Opening guides and sitemap, written by scripts/seo/build.ts before each build
+/public/khai-cuoc*
+/public/openings*
+/public/sitemap.xml

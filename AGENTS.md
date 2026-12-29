@@ -44,6 +44,7 @@ types/chess.ts       Shared domain types — extend here, do not redeclare
 migrations/          D1 schema as wrangler migrations (NNNN_name.sql, applied in order)
 lib/db/studyRepository.ts  All D1 study queries, always scoped to one user
 openspec/            Specs (truth) + change proposals (work in progress)
+lib/seo/              Static opening guides for search engines (written to public/ by scripts/seo/build.ts)
 docs/adr/            Architecture decision records
 .agents/skills/      Shared agent skills (Antigravity reads here; .claude/skills symlinks here)
 ```

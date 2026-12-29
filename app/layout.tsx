@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies, headers } from 'next/headers';
 import { Be_Vietnam_Pro } from 'next/font/google';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import IconButtonTips from '@/components/ui/IconButtonTips';
-import { LOCALE_COOKIE, parseLocale, translate } from '@/lib/i18n';
+import { translate } from '@/lib/i18n';
+import { requestLocale } from '@/lib/i18n/server';
+import { SITE_URL } from '@/lib/seo/site';
 // Roboto 500: the font Google's "Sign in with Google" button template requires.
 import '@fontsource/roboto/500.css';
 import './globals.css';
@@ -17,14 +18,19 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const acceptLang = cookieLocale ? null : (await headers()).get('accept-language');
-  const locale = cookieLocale
-    ? parseLocale(cookieLocale)
-    : acceptLang && /(?:^|,)\s*vi\b/i.test(acceptLang)
-    ? 'vi'
-    : 'en';
+  const locale = await requestLocale();
   return {
+    metadataBase: new URL(SITE_URL),
+    // The page's own address without its query (?ref=, ?course=).
+    alternates: { canonical: './' },
+    openGraph: {
+      type: 'website',
+      siteName: 'Chess Compass',
+      url: './',
+      locale: locale === 'vi' ? 'vi_VN' : 'en_US',
+      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Chess Compass' }],
+    },
+    twitter: { card: 'summary_large_image' },
     title: {
       default: translate(locale, 'Chess Compass: opening repertoire trainer'),
       template: '%s · Chess Compass',
@@ -59,13 +65,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const acceptLang = cookieLocale ? null : (await headers()).get('accept-language');
-  const locale = cookieLocale
-    ? parseLocale(cookieLocale)
-    : acceptLang && /(?:^|,)\s*vi\b/i.test(acceptLang)
-    ? 'vi'
-    : 'en';
+  const locale = await requestLocale();
   return (
     <html lang={locale} data-theme="dark" className={beVietnamPro.variable} suppressHydrationWarning>
       <head>

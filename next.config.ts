@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PRIVATE_PAGES } from "./lib/seo/site";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -11,6 +12,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Personal pages show nothing to a search engine.
+      ...PRIVATE_PAGES.map((source) => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] })),
       {
         source: '/:path*',
         headers: [

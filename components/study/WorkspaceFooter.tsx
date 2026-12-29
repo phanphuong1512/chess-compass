@@ -3,6 +3,7 @@
 import React from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import Link from '@/components/ui/IntentLink';
+import { GUIDE_ROOT } from '@/lib/seo/site';
 
 const LINK = 'rounded text-fg-2 transition-colors hover:text-fg';
 
@@ -13,7 +14,7 @@ const LINK = 'rounded text-fg-2 transition-colors hover:text-fg';
  * area; only the text inside sits in the page gutter.
  */
 export default function WorkspaceFooter({ gutter }: { gutter: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <footer className="mt-10 border-t border-line">
       <div className={gutter}>
@@ -27,6 +28,10 @@ export default function WorkspaceFooter({ gutter }: { gutter: string }) {
           <Link href="/about" className={LINK}>
             {t('About')}
           </Link>
+          {/* A static page outside the app, so a plain link. */}
+          <a href={GUIDE_ROOT[locale]} className={LINK}>
+            {t('Opening guides')}
+          </a>
           <span className="text-fg-3">{t('Powered by')}</span>
           <a href="https://lichess.org" target="_blank" rel="noopener noreferrer" className={LINK}>
             Lichess

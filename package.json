@@ -5,7 +5,7 @@
   "description": "Grandmaster Atlas (GMA) - Enterprise-grade Chess Repertoire, FSRS-6 Training, and Deviation Engine",
   "scripts": {
     "dev": "next dev",
-    "build:next": "next build",
+    "build:next": "tsx scripts/seo/build.ts && next build",
     "build": "opennextjs-cloudflare build",
     "start": "next start",
     "lint": "next lint",
