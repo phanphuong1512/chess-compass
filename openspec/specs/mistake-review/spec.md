@@ -18,7 +18,7 @@ The system SHALL offer a "Mistake review" screen where the user picks a platform
 - **THEN** the platform and username are filled in with that account
 
 ### Requirement: Only the account's own moves are drilled
-The system SHALL drill only moves played by the loaded account, judged by the loss of winning chances (mistake at 15 points or more, blunder at 30 or more), and SHALL never drill a move played by its opponents.
+The system SHALL drill only moves played by the loaded account, judged as on Lichess (the platform's own judgement when given, else a loss of winning chances of 10 points or more for a mistake and 15 or more for a blunder, with Lichess's rules for forced mates), and SHALL never drill a move played by its opponents.
 
 #### Scenario: Opponent blunders
 - **WHEN** the opponent of the loaded account blunders in a game

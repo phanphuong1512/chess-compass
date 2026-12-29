@@ -9,7 +9,8 @@
 - [x] 2.3 Checked in the browser at 1440 px with local test payment settings (not committed)
 
 ## 3. Owner (human)
-- [ ] 3.1 Apply 0005_promo_codes.sql remotely before deploying
+- [x] 3.1 Apply 0005_promo_codes.sql remotely before deploying
 
 ## Notes
 - 2026-12-11 claude: done except 3.1; open: none
+- 2026-12-29 claude: 3.1 confirmed: 0005 is in the production d1_migrations. open: none

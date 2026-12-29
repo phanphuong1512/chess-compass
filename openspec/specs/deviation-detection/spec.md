@@ -35,11 +35,15 @@ The system SHALL walk each game ply by ply through the repertoire graph and SHAL
 - **THEN** analysis of that game stops without recording a deviation
 
 ### Requirement: Player deviations are graded by centipawn loss
-The system SHALL grade a player deviation as blunder (≥200 cp), mistake (≥90 cp), inaccuracy (≥30 cp) or ok, using Lichess cloud eval when available and a local evaluation otherwise.
+The system SHALL grade a player deviation as blunder (≥200 cp), mistake (≥90 cp), inaccuracy (≥30 cp) or ok, from the loss between Stockfish evaluations of the position before and after the move, seen from the mover's side. When Stockfish cannot evaluate either position, the deviation SHALL be left ungraded. Opponent deviations are not graded.
 
 #### Scenario: Large loss
 - **WHEN** a player deviation has a centipawn loss of 250
 - **THEN** it is categorized as a blunder with event type error
+
+#### Scenario: Engine unavailable
+- **WHEN** Stockfish cannot evaluate the position after a player deviation
+- **THEN** the deviation is stored without a centipawn loss or category
 
 ### Requirement: Deviations aggregate per game
 The system SHALL summarize deviations per game with the worst event type, the worst engine category, the worst drillable deviation and whether any deviation was drilled.

@@ -19,8 +19,8 @@
 
 ## 3. Owner (human)
 
-- [ ] 3.1 Create the SePay webhook and set the production secrets (docs/PAYMENTS.md)
-- [ ] 3.2 Apply 0004 remotely, deploy, and make one real test purchase
+- [x] 3.1 Create the SePay webhook and set the production secrets (docs/PAYMENTS.md)
+- [x] 3.2 Apply 0004 remotely, deploy, and make one real test purchase
 
 ## Notes
 
@@ -38,3 +38,4 @@
 - 2026-12-20 claude: owner changed the line cap to a learning cap (change unify-free-learning-cap): import is never capped, 200 lines may be learned on the free plan; the Free-plan limits requirement above now says so (was 500 stored lines, refused by the API). open: none
 - 2026-12-20 claude: owner cut every launch price by a further 70% (1 month 9k; 24k/39k/69k/179k); list prices unchanged; see change add-discount-offer. open: none
 - 2026-12-24 claude: owner set 9k a month, 70% off for the first 100 buyers (was 50), the same everywhere. There is now one full price per plan (29k/79k/129k/229k/599k): struck through during the launch and charged after it, instead of 49k/129k/199k/349k/899k; see add-discount-offer. open: none
+- 2026-12-29 claude: 3.1 and 3.2 confirmed from production: 0004 is applied and 8 orders were paid in full through the SePay webhook. open: none

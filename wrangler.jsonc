@@ -28,5 +28,7 @@
       "database_id": "5c1add24-8a80-4155-9766-0d304cab7423",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // Branch builds (`wrangler preview`) run without the database: the only D1 is production, and a preview must not touch it.
+  "previews": {}
 }

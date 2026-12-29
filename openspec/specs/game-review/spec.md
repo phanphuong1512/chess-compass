@@ -20,11 +20,15 @@ The system SHALL compute an accuracy percentage for White and for Black from the
 - **THEN** the result includes a White accuracy and a Black accuracy between 0 and 100
 
 ### Requirement: Engine runs in the browser
-The system SHALL evaluate positions with Stockfish WebAssembly served from `public/stockfish/`, using the multi-threaded build when the browser supports it and the single-threaded build otherwise.
+The system SHALL evaluate positions with Stockfish WebAssembly served from `public/stockfish/`, using the multi-threaded build when the browser supports it and the single-threaded build otherwise. When Stockfish cannot evaluate a position the system SHALL report that no evaluation is available and SHALL NOT substitute a static or estimated evaluation.
 
 #### Scenario: No SharedArrayBuffer
 - **WHEN** the browser cannot run multi-threaded WebAssembly
 - **THEN** the single-threaded Stockfish build is loaded
+
+#### Scenario: Engine unavailable
+- **WHEN** Stockfish fails to evaluate a position
+- **THEN** the evaluation shows no number and the review reports that the engine was unavailable
 
 ### Requirement: Reviews are cached
 The system SHALL cache completed game reviews in memory and in IndexedDB, keyed per game, and SHALL reuse a cached review instead of re-analyzing.
@@ -60,3 +64,10 @@ the current move SHALL be shown with its real number.
 #### Scenario: Stepping forward on a phone
 - **WHEN** a user presses next until Black's 9th move
 - **THEN** the board still shows, with "9... Bd6", its grade and the better move below it
+
+### Requirement: Player ratings come from the game
+The review SHALL show each player's rating as recorded in the game, or "—" when the game has none, and SHALL NOT show a rating estimated from accuracy.
+
+#### Scenario: Game without ratings
+- **WHEN** a reviewed game has no rating for White
+- **THEN** the rating row shows "—" for White

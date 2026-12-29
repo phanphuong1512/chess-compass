@@ -31,11 +31,15 @@ The system SHALL store each move as an edge carrying its repertoire id, SAN, UCI
 - **THEN** each repertoire has its own edge and they share the from- and to-nodes
 
 ### Requirement: Illegal moves are rejected
-The system SHALL reject a move that is not legal in the from-position.
+The system SHALL reject a move that is not legal in the from-position, both in the in-browser graph and in `POST /api/study/moves`, where the resulting position must also match the submitted `toFen`.
 
 #### Scenario: Illegal SAN
 - **WHEN** a caller adds a SAN that is illegal from the given FEN
 - **THEN** an error is thrown and the graph is unchanged
+
+#### Scenario: Illegal move sent to the API
+- **WHEN** `POST /api/study/moves` receives a SAN that is illegal from `fromFen`, or a `toFen` that the move does not produce
+- **THEN** the response status is 400 and nothing is stored
 
 ### Requirement: Main line is the first-ordered edge
 The system SHALL treat the edge with the lowest sort order from each node as the main line, and SHALL allow a variation to be promoted to main line.
@@ -188,3 +192,26 @@ the user SHALL be told, and merging again SHALL finish the job.
 #### Scenario: Server refuses the moves
 - **WHEN** the server fails to save the merged moves
 - **THEN** no repertoire is deleted and an error notice says no moves were lost
+
+### Requirement: Repertoire page offers master games of its opening
+The repertoire overview SHALL show a Master Games card after the chapters, listing up to 20 Lichess Masters games that reach the repertoire's trunk or chapter positions, without duplicates. Each game SHALL be readable move by move, with the move where it leaves the repertoire marked, and SHALL count as read once replayed to its last move.
+
+#### Scenario: Reading a master game
+- **WHEN** the user opens Master Games on a Caro-Kann repertoire and steps a game to its final move
+- **THEN** the game is marked read and the card's count rises by one, up to the number of games listed
+
+### Requirement: Repertoire page offers tactics from its opening
+The repertoire overview SHALL show a Tactics card when the repertoire's opening family is known, serving Lichess puzzles from games of that family. A puzzle SHALL count toward the goal of 20 only once, and only when solved without a wrong move or the shown solution.
+
+#### Scenario: Solving an opening puzzle
+- **WHEN** the user trains Tactics on a Vienna repertoire and solves a puzzle cleanly
+- **THEN** the puzzle came from the Vienna Game family and the card shows one more solved puzzle
+
+### Requirement: Play against the bot from a repertoire
+The repertoire page SHALL offer a game against a bot that answers with the opponent moves stored in
+the repertoire while the game stays in it, then plays at a chosen rating. A user move that differs from
+the repertoire's prepared move SHALL be flagged with the prepared move.
+
+#### Scenario: Leaving the repertoire
+- **WHEN** the repertoire prepares 4.dxe4 and the user plays 4.Nf6
+- **THEN** the move is marked and the prepared move is shown

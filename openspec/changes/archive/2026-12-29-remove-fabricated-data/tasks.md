@@ -34,3 +34,4 @@
 - 2026-12-09 claude: owner asked to apply 0002_leaderboard.sql remotely; applied and verified (column + 2 indexes, no migrations pending); next: archive; open: none
 - 2026-12-09 claude: owner asked that Google sign-in alone puts users on the leaderboard; join/leave and public names removed, Google display name shown; `users.leaderboard_name` stays unused (dropping it would need a migration); next: archive; open: none
 - 2026-12-09 claude: owner then asked for a random name at sign-in, editable (unique) in the account menu; done with `users.leaderboard_name`, `GET /api/leaderboard?me=1`, `PUT /api/leaderboard`; Google names are not shown; next: archive; open: none
+- 2026-12-29 claude: before archiving, the weekly XP rule moved from `progress` to the existing `user-progress` spec; "public random name" and "Achievements reflect the user's data" were dropped, superseded by "Leaderboard identity" and "Achievements from the user's own records". open: none

@@ -87,3 +87,46 @@ closes by itself SHALL stay open while it is hovered or focused.
 #### Scenario: Two notices at once
 - **WHEN** an error notice and the feedback prompt are both open
 - **THEN** both are fully visible, one above the other, with the same width, radius, icon tile and close button
+
+### Requirement: Weekly leaderboard from real reviews
+The system SHALL rank signed-in users by XP earned this week, computed on the server from their review logs: 10 XP per review, at most 3 reviews counted per card per UTC day, weeks starting Monday 00:00 UTC, logs dated in the future ignored. It SHALL show rank, public name, level (one per 1,000 total XP), streak of consecutive review days and weekly XP, and SHALL NOT include made-up players.
+
+#### Scenario: Repeated reviews of one card
+- **WHEN** a user reviews the same card 5 times on one UTC day
+- **THEN** 30 XP is counted for that card that day
+
+#### Scenario: No other players
+- **WHEN** the user is the only signed-in user
+- **THEN** the leaderboard lists only that user
+
+### Requirement: Achievements from the user's own records
+The system SHALL compute each achievement from stored records only: training sessions (reviews
+less than 30 minutes apart form one session), consecutive UTC days with a review, XP with the
+leaderboard's per-card daily cap, a session of at least 5 reviews all graded Good or Easy, analysed
+games in date order that stayed in the repertoire, and wins in prep against a higher-rated opponent.
+Achievements SHALL award no XP.
+
+#### Scenario: First session
+- **WHEN** a user grades their first review
+- **THEN** "First Steps" is unlocked with the date of that session
+
+#### Scenario: Prep run broken
+- **WHEN** a user stays in prep for two games, leaves it in the third, then stays in it for three more
+- **THEN** "In the Book" (3 in a row) is unlocked on the date of the sixth game
+
+### Requirement: Achievement unlocked dialog
+The system SHALL show a dialog for each achievement that unlocks while the app is open, one at a
+time, with View all and Close. Achievements already unlocked the first time this runs on a device
+SHALL be marked seen without a dialog.
+
+#### Scenario: Existing user
+- **WHEN** a user with five unlocked achievements opens the new version for the first time
+- **THEN** no dialog appears, and the next achievement they unlock shows one
+
+### Requirement: Earned XP is kept
+XP SHALL be counted from the reviews made each day (at most three per card per UTC day) and SHALL stay
+earned when the repertoire or the moves those reviews came from are deleted.
+
+#### Scenario: Deleting a reviewed repertoire
+- **WHEN** a user who earned 120 XP this week reviewing a repertoire deletes it
+- **THEN** their weekly and total XP on the leaderboard are unchanged

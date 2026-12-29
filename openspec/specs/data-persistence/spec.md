@@ -35,8 +35,54 @@ The system SHALL write data fetched from D1 into IndexedDB.
 - **THEN** each repertoire is stored in IndexedDB
 
 ### Requirement: Schema changes go through schema.sql
-The system SHALL define every D1 table and index in `schema.sql` with `IF NOT EXISTS`, so the schema can be applied repeatedly.
+The system SHALL define the D1 schema as ordered wrangler migrations in `migrations/`, applied with `wrangler d1 migrations apply`. A migration that rebuilds a table SHALL copy its existing rows.
 
 #### Scenario: Reapply schema
-- **WHEN** `schema.sql` is executed against a database that already has the tables
-- **THEN** it succeeds without dropping data
+- **WHEN** migrations are applied to a database that already has every migration
+- **THEN** nothing is changed and no data is lost
+
+### Requirement: Study API requires a signed-in user
+The system SHALL answer 401 on every `/api/study/*` route when the request has no valid session.
+
+#### Scenario: Signed-out request
+- **WHEN** a request without a valid `cc_session` cookie calls `GET /api/study/repertoires`
+- **THEN** the response status is 401 and no data is returned
+
+### Requirement: Study data is owned by one user
+The system SHALL store a `user_id` on every repertoire, edge, card, review log and deviation, and SHALL read, update and delete only rows owned by the caller.
+
+#### Scenario: Another user's repertoire
+- **WHEN** user B deletes or writes to a repertoire id that only user A owns
+- **THEN** user A's data is unchanged
+
+#### Scenario: Same client id for two users
+- **WHEN** users A and B both create a repertoire with id `rep_vienna`
+- **THEN** each has their own repertoire and neither sees the other's
+
+### Requirement: Local-only repertoires are uploaded on demand
+The system SHALL answer 404 with `repertoire_not_found` when a write names a repertoire the caller does not own, and the client SHALL then upload that repertoire from IndexedDB and retry once.
+
+#### Scenario: Seeded repertoire edited after sign-in
+- **WHEN** a signed-in user adds a move to a seeded repertoire that exists only in IndexedDB
+- **THEN** the repertoire is created on the server and the move is saved
+
+### Requirement: Graph download only when it changed
+The server SHALL keep a revision number per user, raised by every write to the user's moves or cards.
+On load the app SHALL ask for that number and use its IndexedDB copy of the graph while the number is
+the one it last downloaded; otherwise it SHALL download the graph again and replace its copy.
+
+#### Scenario: Reopening the app with nothing changed
+- **WHEN** the user reloads the app and no move or card changed on the server since the last download
+- **THEN** the graph comes from IndexedDB and is not downloaded
+
+#### Scenario: Changed on another device
+- **WHEN** the user reviewed cards on another device since the last download
+- **THEN** the next load downloads the graph and shows those reviews
+
+### Requirement: Graph downloaded in pages
+A full graph download SHALL be split into pages of at most 1,500 moves (per repertoire, with the
+positions they touch) and 1,500 cards, so no single request serialises the whole graph.
+
+#### Scenario: Large repertoire
+- **WHEN** a user with 6,000 moves in one repertoire loads the app on a new device
+- **THEN** the moves arrive in 4 requests and the app shows the full repertoire

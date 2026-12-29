@@ -175,7 +175,6 @@ export const viEndgame: Record<string, string> = {
     'Chiếu hoặc ghim Tốt để Vua Đen buộc phải đứng ở b1, chắn trước Tốt của chính nó.',
   'While the king blocks the pawn, use the free tempo to bring your king one step nearer. Repeat until your king helps take the pawn.':
     'Trong lúc Vua đối phương chặn Tốt, tận dụng nhịp rảnh để đưa Vua bạn lại gần thêm một bước. Lặp lại cho tới khi Vua bạn giúp ăn được Tốt.',
-  'Queen against rook': 'Hậu đấu Xe',
   'The queen wins, but it takes technique: drive the king to the edge, separate the rook from it, and win the rook with a fork or a mate.':
     'Hậu thắng, nhưng cần kỹ thuật: dồn Vua ra mép bàn cờ, tách Xe khỏi Vua, rồi ăn Xe bằng đòn chĩa đôi hoặc chiếu hết.',
   'Watch for rook checks that set up stalemate or a skewer. Keep your king and queen coordinated.':

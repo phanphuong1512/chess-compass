@@ -1,0 +1,12 @@
+## ADDED Requirements
+
+### Requirement: Weekly leaderboard from real reviews
+The system SHALL rank signed-in users by XP earned this week, computed on the server from their review logs: 10 XP per review, at most 3 reviews counted per card per UTC day, weeks starting Monday 00:00 UTC, logs dated in the future ignored. It SHALL show rank, public name, level (one per 1,000 total XP), streak of consecutive review days and weekly XP, and SHALL NOT include made-up players.
+
+#### Scenario: Repeated reviews of one card
+- **WHEN** a user reviews the same card 5 times on one UTC day
+- **THEN** 30 XP is counted for that card that day
+
+#### Scenario: No other players
+- **WHEN** the user is the only signed-in user
+- **THEN** the leaderboard lists only that user
