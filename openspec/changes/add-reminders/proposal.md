@@ -7,10 +7,11 @@ Nothing tells either group to come back. The owner asked for both reminders.
 - By email, once a day: an order left unpaid, and reviews that are due while the person is away. At most one email a day,
   one review email a week, three in a row without a visit; one checkout email a month.
 - A signed unsubscribe link in every email (with one-click unsubscribe) and a switch in Settings.
+- Off for everyone until they turn it on in Settings or in a one-time notice after a finished session (owner, 2026-12-29).
 - The emails stay off until `RESEND_API_KEY` and `EMAIL_FROM` are set (docs/EMAIL.md).
 
 Not included: push notifications, newsletters, discounts in reminders, open or click tracking, English emails.
 
 ## Impact
-Migration 0012 (additive), `worker.mjs` (new Worker entry around OpenNext's, with a cron trigger), `lib/email/*`,
+Migrations 0012 and 0013 (additive), `worker.mjs` (new Worker entry around OpenNext's, with a cron trigger), `lib/email/*`,
 `app/api/email/unsubscribe`, `app/api/account/email-reminders`, checkout, pricing and settings UI. No new dependency.

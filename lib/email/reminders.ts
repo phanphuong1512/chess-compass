@@ -1,11 +1,12 @@
 import type { D1DatabaseLike } from '@/lib/db/d1';
 import type { PlanId } from '@/lib/billing/plans';
 import { SITE_URL } from '@/lib/seo/site';
-import { unsubscribeToken } from './optOut';
+import { unsubscribeToken } from './preference';
 
 /**
  * The daily reminder emails, run by the Worker's cron trigger (worker.mjs). Two kinds, at most one per person a day:
  * an order that was never paid, and reviews that are due while the person is away.
+ * Only people who turned reminders on get any.
  * Nothing is selected or sent until RESEND_API_KEY and EMAIL_FROM are set.
  */
 export interface ReminderEnv {
@@ -33,7 +34,7 @@ export async function selectReminders(db: D1DatabaseLike, now: number): Promise<
        FROM payment_orders o JOIN users u ON u.id = o.user_id
        WHERE o.id = (SELECT id FROM payment_orders WHERE user_id = u.id ORDER BY created_at DESC, id DESC LIMIT 1)
          AND o.status IN ('pending', 'expired') AND o.created_at BETWEEN ? AND ?
-         AND COALESCE(u.premium_expires_at, 0) <= ? AND u.email_opt_out = 0
+         AND COALESCE(u.premium_expires_at, 0) <= ? AND u.email_opt_in_at IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.user_id = u.id AND l.kind = 'checkout' AND l.sent_at > ?)
        ORDER BY o.created_at DESC LIMIT ?`
     )
@@ -43,7 +44,7 @@ export async function selectReminders(db: D1DatabaseLike, now: number): Promise<
     .prepare(
       `SELECT u.id AS userId, u.email, u.name, COUNT(*) AS due
        FROM users u JOIN study_cards c ON c.user_id = u.id AND c.state != 'new' AND c.due_date <= ?
-       WHERE COALESCE(u.last_seen_at, u.last_login) BETWEEN ? AND ? AND u.email_opt_out = 0
+       WHERE COALESCE(u.last_seen_at, u.last_login) BETWEEN ? AND ? AND u.email_opt_in_at IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.user_id = u.id AND l.kind = 'review' AND l.sent_at > ?)
          AND (SELECT COUNT(*) FROM email_log l WHERE l.user_id = u.id AND l.kind = 'review'
               AND l.sent_at > COALESCE(u.last_seen_at, u.last_login)) < ?
@@ -92,7 +93,7 @@ export function renderReminder(r: Reminder, unsubscribeUrl: string): { subject: 
           cta: 'Ôn bài ngay',
           url: `${SITE_URL}/dashboard`,
         };
-  const why = 'Bạn nhận email này vì có tài khoản Chess Compass.';
+  const why = 'Bạn nhận email này vì đã bật email nhắc trên Chess Compass.';
   const p = (s: string) => `<p style="margin:0 0 16px">${esc(s)}</p>`;
   return {
     subject: mail.subject,

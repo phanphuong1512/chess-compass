@@ -21,6 +21,7 @@ import { clearLocalStudyCache } from '@/lib/db/client';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import ChessBoard from './ChessBoard';
 import InviteCard from './InviteCard';
+import { fetchReminders, saveReminders } from './reminderSetting';
 import { ThemeSwitchRow } from './SettingsMenu';
 import { useBoardPrefs } from './useBoardPrefs';
 import { useMyProgress } from './useMyProgress';
@@ -228,7 +229,7 @@ function ProfileTab() {
   );
 }
 
-/** On unless the user turned it off here or through the link in an email. */
+/** Off until the user turns it on here or in ReminderInvite. */
 function EmailReminders() {
   const { t } = useI18n();
   const [on, setOn] = React.useState<boolean | null>(null);
@@ -236,10 +237,7 @@ function EmailReminders() {
 
   React.useEffect(() => {
     let live = true;
-    fetch('/api/account/email-reminders', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => live && j?.data && setOn(j.data.on))
-      .catch(() => {});
+    void fetchReminders().then((v) => live && setOn(v));
     return () => {
       live = false;
     };
@@ -247,16 +245,9 @@ function EmailReminders() {
 
   const save = async (next: boolean) => {
     setOn(next);
-    setFailed(false);
-    const res = await fetch('/api/account/email-reminders', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ on: next }),
-    }).catch(() => null);
-    if (!res?.ok) {
-      setOn(!next);
-      setFailed(true);
-    }
+    const ok = await saveReminders(next);
+    setFailed(!ok);
+    if (!ok) setOn(!next);
   };
 
   if (on === null) return null;

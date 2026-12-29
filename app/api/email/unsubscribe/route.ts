@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { getAuthConfig } from '@/lib/auth';
 import { getD1Database } from '@/lib/db/d1';
-import { isUnsubscribeToken, setEmailReminders } from '@/lib/email/optOut';
+import { isUnsubscribeToken, setEmailReminders } from '@/lib/email/preference';
 
 export const dynamic = 'force-dynamic';
 

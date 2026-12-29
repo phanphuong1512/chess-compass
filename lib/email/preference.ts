@@ -19,10 +19,14 @@ export async function isUnsubscribeToken(userId: string, token: string, secret: 
 }
 
 export async function setEmailReminders(db: D1DatabaseLike, userId: string, on: boolean): Promise<void> {
-  await db.prepare('UPDATE users SET email_opt_out = ? WHERE id = ?').bind(on ? 0 : 1, userId).run();
+  // Turning on again keeps the first time, the record of when the user agreed.
+  await db
+    .prepare(on ? 'UPDATE users SET email_opt_in_at = COALESCE(email_opt_in_at, ?) WHERE id = ?' : 'UPDATE users SET email_opt_in_at = NULL WHERE id = ?')
+    .bind(...(on ? [Date.now(), userId] : [userId]))
+    .run();
 }
 
 export async function emailRemindersOn(db: D1DatabaseLike, userId: string): Promise<boolean> {
-  const row = await db.prepare('SELECT email_opt_out AS off FROM users WHERE id = ?').bind(userId).first<{ off: number }>();
-  return !row?.off;
+  const row = await db.prepare('SELECT email_opt_in_at AS since FROM users WHERE id = ?').bind(userId).first<{ since: number | null }>();
+  return Boolean(row?.since);
 }

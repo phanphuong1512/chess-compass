@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withStudyUser } from '@/lib/api/studyRoute';
-import { emailRemindersOn, setEmailReminders } from '@/lib/email/optOut';
+import { emailRemindersOn, setEmailReminders } from '@/lib/email/preference';
 
 export const dynamic = 'force-dynamic';
 

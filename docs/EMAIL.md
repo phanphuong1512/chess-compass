@@ -2,6 +2,7 @@
 
 The Worker looks for people to remind every day at 19:07 Vietnam time (`triggers.crons` in `wrangler.jsonc`, code in
 `lib/email/reminders.ts`). Until both variables below are set it does nothing.
+Only people who turned on "Reminder emails" are written to (`users.email_opt_in_at`).
 
 1. Create an account at https://resend.com (free: 100 emails a day, 3,000 a month).
 2. Domains → Add domain → `chesscompass.app`. Add the DNS records it shows to the Cloudflare zone and wait for "Verified".

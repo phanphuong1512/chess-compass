@@ -5,7 +5,7 @@ import path from 'node:path';
 import { wrapNodeSqlite } from '../../db/sqliteAdapter';
 import type { D1DatabaseLike } from '../../db/d1';
 import { unpaidOrderValue, unpaidPlan } from '../../billing/unpaidOrder';
-import { emailRemindersOn, isUnsubscribeToken, setEmailReminders, unsubscribeToken } from '../optOut';
+import { emailRemindersOn, isUnsubscribeToken, setEmailReminders, unsubscribeToken } from '../preference';
 import { renderReminder, runReminders, selectReminders } from '../reminders';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', '..', 'migrations');
@@ -31,6 +31,7 @@ async function freshDb(): Promise<D1DatabaseLike> {
 /** A user last seen `away` ms ago with `due` reviews due. */
 async function user(db: D1DatabaseLike, id: string, away: number, due = 0) {
   await db.prepare('INSERT INTO users (id, email, name, picture, created_at, last_login, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, `${id}@example.com`, id, '', 0, 0, NOW - away).run();
+  await setEmailReminders(db, id, true);
   if (!due) return;
   await db.prepare('INSERT INTO study_repertoires (user_id, id, name, color, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, 'r', 'R', 'white', '', 0, 0).run();
   for (let i = 0; i < due; i++) {
@@ -42,7 +43,7 @@ const order = (db: D1DatabaseLike, id: string, age: number, status = 'expired') 
   db.prepare('INSERT INTO payment_orders (user_id, order_code, plan, amount, status, expires_at, created_at, updated_at) VALUES (?, ?, ?, 1, ?, 0, ?, 0)').bind(id, `${id}${age}`, 'premium_12m', status, NOW - age).run();
 const names = async (db: D1DatabaseLike, now = NOW) => (await selectReminders(db, now)).map((r) => `${r.userId}:${r.kind}`).sort();
 
-test('review reminder: due moves, away 2 to 30 days, not opted out', { skip }, async () => {
+test('review reminder: due moves, away 2 to 30 days, only when turned on', { skip }, async () => {
   const db = await freshDb();
   await user(db, 'away', 3 * DAY, 6);
   await user(db, 'active', 1 * DAY, 6);
@@ -51,6 +52,10 @@ test('review reminder: due moves, away 2 to 30 days, not opted out', { skip }, a
   await user(db, 'out', 3 * DAY, 6);
   await setEmailReminders(db, 'out', false);
   assert.equal(await emailRemindersOn(db, 'out'), false);
+  assert.equal(await emailRemindersOn(db, 'away'), true);
+  // Never asked: off.
+  await db.prepare("INSERT INTO users (id, email, created_at, last_login) VALUES ('new', 'n@example.com', 0, 0)").run();
+  assert.equal(await emailRemindersOn(db, 'new'), false);
   assert.deepEqual(await names(db), ['away:review']);
 });
 
