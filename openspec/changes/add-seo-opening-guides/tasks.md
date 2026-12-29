@@ -16,3 +16,4 @@
 ## Notes
 - 2026-12-29 claude: stopped at 3.1; next: fast-forward main (no migration), check the live site, then the owner submits the sitemap in Search Console; checked on the OpenNext build with wrangler dev. open: none
 - 2026-12-29 claude: b9c1a41 is live on main (3.1 done); the 2.3 fixes follow. open: owner to decide on www and http → https redirects in Cloudflare (www is 404, http answers 200)
+- 2026-12-29 claude: 97985e4 is live; owner approved the redirects: Cloudflare zone rule "www to apex" (301, ruleset 80f3b221) and Always Use HTTPS on, both checked live. next: 3.2 (owner), then archive. open: none
