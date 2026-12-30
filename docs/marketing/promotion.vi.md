@@ -28,19 +28,27 @@ Bạn xem hết một khoá khai cuộc. Đến ván thật, đối thủ đi kh
 - Câu đố từ ván thật trên Lichess, phải tìm đủ mọi nước.
 
 **Soi ván của mình**
-- Đồng bộ ván từ Chess.com, Lichess hoặc tệp PGN. Ứng dụng chỉ ra nước bạn rời bài và nước bạn đã chuẩn bị.
+- Đọc thẳng ván của bạn từ tài khoản Chess.com hoặc Lichess: chỉ cần tên tài khoản, không cần mật khẩu. Nhập tệp PGN cũng được. Ứng dụng chỉ ra nước bạn rời bài và nước bạn đã chuẩn bị.
 - Stockfish chấm từng nước, kèm độ chính xác và biểu đồ thế trận.
 - Lỗi trong ván của bạn thành bài tập để đi lại cho đúng.
 
 **Chuẩn bị gặp đối thủ**
-- Phân tích một kỳ thủ từ ván công khai: khai cuộc yếu và mạnh, sai lầm, thời gian, tâm lý, kèm kế hoạch đấu.
+- Phân tích bất kỳ kỳ thủ nào từ tài khoản Chess.com, Lichess hoặc tệp PGN: điểm công, thủ, giờ và tâm lý, biểu đồ lục giác tâm lý, khai cuộc yếu và mạnh, cùng kế hoạch đánh bại họ.
 - Tập trước với "bản sao" của họ: bot chơi khai cuộc thật và phong cách của họ.
 
 **Giữ nhịp**
 - Chuỗi ngày, XP, thành tựu, giải đấu tuần và bảng xếp hạng.
 - Chạy trên máy tính và điện thoại, tiếng Việt và tiếng Anh, giao diện sáng và tối.
 
-**Chi phí.** Bản miễn phí cho học 200 nhánh, ôn tập không giới hạn, mở mọi khoá khai cuộc, câu đố và tàn cuộc, 5 lượt phân tích kỳ thủ và 10 ván Stockfish mỗi tháng. Premium bỏ các giới hạn này, giá ra mắt từ 9.000đ một tháng cho 100 người mua đầu tiên.
+**Chi phí.** Bản miễn phí cho học 200 nhánh, ôn tập không giới hạn, mở mọi khoá khai cuộc, câu đố và tàn cuộc, 5 lượt phân tích kỳ thủ và 10 ván Stockfish mỗi tháng. Premium bỏ các giới hạn này. 100 người mua đầu tiên được giảm tới 70%:
+
+| Gói | Giá ra mắt | Giá gốc |
+|---|---|---|
+| 1 tháng | 9.000đ | 29.000đ |
+| 3 tháng | 24.000đ | 79.000đ |
+| 6 tháng | 39.000đ | 129.000đ |
+| 12 tháng | 69.000đ | 229.000đ |
+| Trọn đời | 179.000đ | 599.000đ |
 
 Bắt đầu miễn phí: https://chesscompass.app
 
@@ -92,34 +100,41 @@ Free to start: https://chesscompass.app
 
 Nút kêu gọi: **Bắt đầu miễn phí**. Dẫn A về `/library`, B về `/` (có ô quét ván ngay trang chủ), C về `/scout`.
 
-## Kịch bản video (1:16, 16:9)
+## Kịch bản video (1:49, 16:9)
 
 | Bắt đầu | Cảnh | Chữ trên màn hình | Lời đọc |
 |---|---|---|---|
 | 0:00 | Trang chủ, đi e4, Nf3, Bc4 | Biết nước tiếp theo, và hiểu vì sao | Khai cuộc học thuộc rồi mà vào ván vẫn quên? Chess Compass giúp bạn biết nước tiếp theo, và hiểu vì sao. |
-| 0:06 | Thư viện | 45 khoá khai cuộc, 4.714 nhánh | Bạn chọn một trong bốn mươi lăm khoá khai cuộc, dựng từ ván của các kiện tướng. |
-| 0:10 | Bài học Caro-Kann | Học bằng cách đi quân | Rồi học bằng cách tự tay đi quân, có huấn luyện viên giải thích từng nước. |
-| 0:14 | Kho khai cuộc và ôn tập | Ôn đúng lúc sắp quên | Đến lúc sắp quên, thế cờ đó sẽ tự quay lại để bạn ôn. |
-| 0:17 | Sơ đồ nhánh | Cả kho khai cuộc trên một sơ đồ | Tất cả nằm trên một sơ đồ, và thế cờ nào trùng nhau thì bạn chỉ cần học một lần. |
-| 0:23 | Khám phá khai cuộc | Tra cứu mọi thế cờ | Bạn có thể tra cứu bất kỳ thế cờ nào, xem kiện tướng hay đi nước gì và máy đánh giá ra sao. |
-| 0:28 | Đấu với bot | Đấu với bot | Học xong thì đấu thử với bot, ngay từ khai cuộc vừa học. |
-| 0:32 | Trung cuộc | 18 đòn chiến thuật, 22 cấu trúc tốt | Sang trung cuộc, bạn có mười tám đòn chiến thuật và hai mươi hai cấu trúc tốt. |
-| 0:36 | Tàn cuộc | 88 thế tàn cuộc | Tàn cuộc có tám mươi tám thế cờ, để bạn tập với một đối thủ không bao giờ đi sai. |
-| 0:41 | Câu đố | Câu đố thật từ Lichess | Còn câu đố thì lấy từ những ván đấu thật. |
-| 0:44 | Ván đấu | Bạn rời bài ở nước nào? | Sau mỗi ván, bạn sẽ biết chính xác mình đã rời bài ở nước nào. |
-| 0:48 | Chấm ván | Stockfish chấm từng nước | Máy phân tích sẽ chấm từng nước đi, và chỉ ra nước tốt hơn. |
-| 0:51 | Ôn lỗi sai | Lỗi của bạn thành bài tập | Còn những lỗi sai thì trở thành bài tập của riêng bạn. |
-| 0:55 | Phân tích kỳ thủ | Phân tích kỳ thủ | Sắp gặp một đối thủ khó? Hãy xem trước khai cuộc, điểm mạnh và điểm yếu của họ. |
-| 0:59 | Bản sao | Đấu với bản sao của đối thủ | Rồi tập đấu với bản sao của chính họ. |
-| 1:01 | Tổng quan, hồ sơ, thành tích | Thấy mình tiến bộ | Mỗi ngày một chút, bạn sẽ thấy mình tiến bộ qua chuỗi ngày học, thành tựu và giải đấu tuần. |
-| 1:06 | Điện thoại | Máy tính và điện thoại | Bạn có thể học trên cả máy tính lẫn điện thoại. |
-| 1:09 | Kết | chesscompass.app | Bắt đầu miễn phí ngay hôm nay, tại Chess Compass chấm app. |
+| 0:06 | Nhập tên tài khoản, quét ván | Ván của bạn, thẳng từ Chess.com và Lichess | Chỉ cần nhập tên tài khoản Chess.com hoặc Lichess của bạn. Ứng dụng đọc thẳng những ván bạn vừa chơi, không cần mật khẩu. |
+| 0:12 | Ván đấu | Bạn rời bài ở nước nào? | Rồi chỉ ra chính xác bạn đã rời bài ở nước nào. |
+| 0:15 | Chấm ván | Stockfish chấm từng nước | Máy phân tích sẽ chấm từng nước đi trong ván của bạn, và chỉ ra nước tốt hơn. |
+| 0:20 | Ôn lỗi sai | Lỗi của bạn thành bài tập | Còn những lỗi sai thì trở thành bài tập của riêng bạn. |
+| 0:23 | Thư viện | 45 khoá khai cuộc, 4.714 nhánh | Muốn học bài bản, bạn có bốn mươi lăm khoá khai cuộc, dựng từ ván của các kiện tướng. |
+| 0:28 | Bài học Caro-Kann | Học bằng cách đi quân | Bạn tự tay đi quân, có huấn luyện viên giải thích từng nước. |
+| 0:31 | Kho khai cuộc và ôn tập | Ôn đúng lúc sắp quên | Đến lúc sắp quên, thế cờ đó sẽ tự quay lại để bạn ôn. |
+| 0:35 | Sơ đồ nhánh | Cả kho khai cuộc trên một sơ đồ | Tất cả nằm trên một sơ đồ, và thế cờ nào trùng nhau thì bạn chỉ cần học một lần. |
+| 0:40 | Khám phá khai cuộc | Tra cứu mọi thế cờ | Bạn có thể tra cứu bất kỳ thế cờ nào, xem kiện tướng hay đi nước gì và máy đánh giá ra sao. |
+| 0:45 | Đấu với bot | Đấu với bot | Học xong thì đấu thử với bot, ngay từ khai cuộc vừa học. |
+| 0:49 | Trung cuộc | 18 đòn chiến thuật, 22 cấu trúc tốt | Sang trung cuộc, bạn có mười tám đòn chiến thuật và hai mươi hai cấu trúc tốt. |
+| 0:53 | Tàn cuộc | 88 thế tàn cuộc | Tàn cuộc có tám mươi tám thế cờ, để bạn tập với một đối thủ không bao giờ đi sai. |
+| 0:58 | Câu đố | Câu đố thật từ Lichess | Còn câu đố thì lấy từ những ván đấu thật. |
+| 1:01 | Nhập tài khoản đối thủ | Phân tích bất kỳ kỳ thủ nào | Sắp gặp một đối thủ khó? Hãy nhập tên tài khoản của họ, ứng dụng sẽ phân tích hàng trăm ván đấu. |
+| 1:06 | Bảng điểm kỳ thủ | Chấm điểm toàn diện | Sức tấn công, khả năng phòng thủ và tâm lý của họ, tất cả đều được chấm điểm rõ ràng. |
+| 1:11 | Biểu đồ lục giác | Biểu đồ lục giác tâm lý | Và biểu đồ lục giác cho thấy họ vững tâm lý đến đâu, nhất là sau một trận thua. |
+| 1:16 | Khai cuộc của đối thủ | Khai cuộc yếu và mạnh của đối thủ | Bạn còn thấy họ yếu ở khai cuộc nào, và mạnh ở khai cuộc nào. |
+| 1:20 | Cách đánh bại họ | Kế hoạch đánh bại đối thủ | Kèm theo đó là cả một kế hoạch để đánh bại họ. |
+| 1:24 | Bản sao | Đấu với bản sao của đối thủ | Bạn còn có thể tập đấu trước, với bản sao của chính họ. |
+| 1:27 | Tổng quan, hồ sơ, thành tích | Thấy mình tiến bộ | Mỗi ngày một chút, bạn sẽ thấy mình tiến bộ qua chuỗi ngày học, thành tựu và giải đấu tuần. |
+| 1:32 | Điện thoại | Máy tính và điện thoại | Bạn có thể học trên cả máy tính lẫn điện thoại. |
+| 1:35 | Bảng giá 5 gói | Giảm tới 70% | Và đây là tin vui. Một trăm người mua đầu tiên được giảm tới bảy mươi phần trăm, chỉ từ chín nghìn đồng một tháng. |
+| 1:43 | Kết | chesscompass.app | Bắt đầu miễn phí ngay hôm nay, tại Chess Compass chấm app. |
 
 ## Trước khi đăng
 
-- **Giá và số suất đổi theo thời gian.** Ngày 30/12/2026 còn 92 trên 100 suất giá ra mắt. Hết suất thì bỏ dòng "từ 9.000đ" (gói 1 tháng về 29.000đ), kể cả ở cảnh cuối video.
+- **Giá và số suất đổi theo thời gian.** Ngày 30/12/2026 còn 92 trên 100 suất giá ra mắt. Hết suất thì bỏ mọi giá ra mắt và "giảm tới 70%", kể cả cảnh bảng giá, lời đọc và cảnh cuối video.
 - **Nguồn số liệu:** `LIBRARY_CATALOG` (45 khoá), trang Thư viện (4.714 nhánh), `lib/tactics`, `lib/structures`, `lib/endgame/catalog.ts`, `lib/billing/plans.ts`.
 - **Không viết** số người dùng, mức tăng Elo hay lời khen của khách khi chưa có số liệu thật.
 - **Không ngụ ý** Chess.com hay Lichess bảo trợ. Giữ dòng phủ nhận ở cảnh cuối.
 - **Dữ liệu trong video là minh hoạ:** ván thật của J. R. Capablanca (PGN Mentor) và lịch sử ôn tập mẫu, có ghi trên màn hình.
-- **Giọng đọc là AI** (VieNeu-TTS v3 Turbo, Apache 2.0; giọng nam Thiện Minh, bản phụ giọng nữ Ngọc Huyền). Giữ dòng ghi chú ở cảnh cuối, và bật nhãn nội dung AI trên nền tảng nào yêu cầu. Nhạc nền tự tạo, không dùng bản nhạc có sẵn.
+- **Cảnh phân tích kỳ thủ dùng 500 ván thi đấu công khai của GM Hikaru Nakamura (PGN Mentor), không phải ván từ tài khoản Chess.com.** Giữ dòng ghi nguồn và dòng "không phải đối tác". Đây là quảng cáo có tên người nổi tiếng, nên xin phép trước khi chạy quảng cáo trả phí.
+- **Giọng đọc là AI** (VieNeu-TTS v3 Turbo, Apache 2.0; giọng nữ Ngọc Huyền hoặc giọng nam Thiện Minh). Giữ dòng ghi chú ở cảnh cuối, và bật nhãn nội dung AI trên nền tảng nào yêu cầu. Nhạc nền tự tạo, không dùng bản nhạc có sẵn.
