@@ -92,28 +92,28 @@ Free to start: https://chesscompass.app
 
 Nút kêu gọi: **Bắt đầu miễn phí**. Dẫn A về `/library`, B về `/` (có ô quét ván ngay trang chủ), C về `/scout`.
 
-## Kịch bản video (1:44, 16:9)
+## Kịch bản video (1:16, 16:9)
 
-| Bắt đầu | Cảnh | Chữ trên màn hình |
-|---|---|---|
-| 0:00 | Trang chủ, đi e4, Nf3, Bc4 | Biết nước tiếp theo, và hiểu vì sao |
-| 0:06 | Thư viện | 45 khoá khai cuộc, 4.714 nhánh |
-| 0:12 | Bài học Caro-Kann | Học bằng cách đi quân |
-| 0:19 | Kho khai cuộc và ôn tập | Ôn đúng lúc sắp quên |
-| 0:23 | Sơ đồ nhánh | Cả kho khai cuộc trên một sơ đồ |
-| 0:29 | Khám phá khai cuộc | Tra cứu mọi thế cờ |
-| 0:35 | Đấu với bot | Đấu với bot |
-| 0:40 | Trung cuộc | 18 đòn chiến thuật, 22 cấu trúc tốt |
-| 0:45 | Tàn cuộc | 88 thế tàn cuộc |
-| 0:50 | Câu đố | Câu đố thật từ Lichess |
-| 0:54 | Ván đấu | Bạn rời bài ở nước nào? |
-| 1:01 | Chấm ván | Stockfish chấm từng nước |
-| 1:08 | Ôn lỗi sai | Lỗi của bạn thành bài tập |
-| 1:12 | Phân tích kỳ thủ | Phân tích kỳ thủ |
-| 1:20 | Bản sao | Đấu với bản sao của đối thủ |
-| 1:25 | Tổng quan, hồ sơ, thành tích | Thấy mình tiến bộ |
-| 1:32 | Điện thoại | Máy tính và điện thoại |
-| 1:37 | Kết | chesscompass.app |
+| Bắt đầu | Cảnh | Chữ trên màn hình | Lời đọc |
+|---|---|---|---|
+| 0:00 | Trang chủ, đi e4, Nf3, Bc4 | Biết nước tiếp theo, và hiểu vì sao | Khai cuộc học thuộc rồi mà vào ván vẫn quên? Chess Compass giúp bạn biết nước tiếp theo, và hiểu vì sao. |
+| 0:06 | Thư viện | 45 khoá khai cuộc, 4.714 nhánh | Bạn chọn một trong bốn mươi lăm khoá khai cuộc, dựng từ ván của các kiện tướng. |
+| 0:10 | Bài học Caro-Kann | Học bằng cách đi quân | Rồi học bằng cách tự tay đi quân, có huấn luyện viên giải thích từng nước. |
+| 0:14 | Kho khai cuộc và ôn tập | Ôn đúng lúc sắp quên | Đến lúc sắp quên, thế cờ đó sẽ tự quay lại để bạn ôn. |
+| 0:17 | Sơ đồ nhánh | Cả kho khai cuộc trên một sơ đồ | Tất cả nằm trên một sơ đồ, và thế cờ nào trùng nhau thì bạn chỉ cần học một lần. |
+| 0:23 | Khám phá khai cuộc | Tra cứu mọi thế cờ | Bạn có thể tra cứu bất kỳ thế cờ nào, xem kiện tướng hay đi nước gì và máy đánh giá ra sao. |
+| 0:28 | Đấu với bot | Đấu với bot | Học xong thì đấu thử với bot, ngay từ khai cuộc vừa học. |
+| 0:32 | Trung cuộc | 18 đòn chiến thuật, 22 cấu trúc tốt | Sang trung cuộc, bạn có mười tám đòn chiến thuật và hai mươi hai cấu trúc tốt. |
+| 0:36 | Tàn cuộc | 88 thế tàn cuộc | Tàn cuộc có tám mươi tám thế cờ, để bạn tập với một đối thủ không bao giờ đi sai. |
+| 0:41 | Câu đố | Câu đố thật từ Lichess | Còn câu đố thì lấy từ những ván đấu thật. |
+| 0:44 | Ván đấu | Bạn rời bài ở nước nào? | Sau mỗi ván, bạn sẽ biết chính xác mình đã rời bài ở nước nào. |
+| 0:48 | Chấm ván | Stockfish chấm từng nước | Máy phân tích sẽ chấm từng nước đi, và chỉ ra nước tốt hơn. |
+| 0:51 | Ôn lỗi sai | Lỗi của bạn thành bài tập | Còn những lỗi sai thì trở thành bài tập của riêng bạn. |
+| 0:55 | Phân tích kỳ thủ | Phân tích kỳ thủ | Sắp gặp một đối thủ khó? Hãy xem trước khai cuộc, điểm mạnh và điểm yếu của họ. |
+| 0:59 | Bản sao | Đấu với bản sao của đối thủ | Rồi tập đấu với bản sao của chính họ. |
+| 1:01 | Tổng quan, hồ sơ, thành tích | Thấy mình tiến bộ | Mỗi ngày một chút, bạn sẽ thấy mình tiến bộ qua chuỗi ngày học, thành tựu và giải đấu tuần. |
+| 1:06 | Điện thoại | Máy tính và điện thoại | Bạn có thể học trên cả máy tính lẫn điện thoại. |
+| 1:09 | Kết | chesscompass.app | Bắt đầu miễn phí ngay hôm nay, tại Chess Compass chấm app. |
 
 ## Trước khi đăng
 
@@ -122,4 +122,4 @@ Nút kêu gọi: **Bắt đầu miễn phí**. Dẫn A về `/library`, B về `
 - **Không viết** số người dùng, mức tăng Elo hay lời khen của khách khi chưa có số liệu thật.
 - **Không ngụ ý** Chess.com hay Lichess bảo trợ. Giữ dòng phủ nhận ở cảnh cuối.
 - **Dữ liệu trong video là minh hoạ:** ván thật của J. R. Capablanca (PGN Mentor) và lịch sử ôn tập mẫu, có ghi trên màn hình.
-- **Giọng đọc là AI** (Piper, giọng VAIS-1000, CC BY 4.0). Giữ dòng ghi nguồn, và bật nhãn nội dung AI trên nền tảng nào yêu cầu. Nhạc nền tự tạo, không dùng bản nhạc có sẵn.
+- **Giọng đọc là AI** (VieNeu-TTS v3 Turbo, Apache 2.0; giọng nam Thiện Minh, bản phụ giọng nữ Ngọc Huyền). Giữ dòng ghi chú ở cảnh cuối, và bật nhãn nội dung AI trên nền tảng nào yêu cầu. Nhạc nền tự tạo, không dùng bản nhạc có sẵn.

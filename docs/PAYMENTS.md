@@ -58,7 +58,7 @@ Free plan, enforced on the server (a 402 `PREMIUM_REQUIRED` answer opens the upg
 
 | Limit | Free | Premium | Where |
 |---|---|---|---|
-| Repertoire lines | 500 | none | `POST /api/study/moves` (lines = end positions, `lib/billing/lines.ts`) |
+| Repertoire lines | 200 | none | `POST /api/study/moves` (lines = end positions, `lib/billing/lines.ts`) |
 | Players scouted per month | 5 | none | `POST /api/usage` kind `scout`, called before a scout runs |
 | Stockfish game reviews per month | 10 | none | `POST /api/usage` kind `game_review`, called before a review runs |
 | Linked game accounts | 2 | 10 | checked in the browser (accounts live in localStorage) |
