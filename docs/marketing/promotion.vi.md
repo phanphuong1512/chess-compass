@@ -129,6 +129,37 @@ Nút kêu gọi: **Bắt đầu miễn phí**. Dẫn A về `/library`, B về `
 | 1:35 | Bảng giá 5 gói | Giảm tới 70% | Và đây là tin vui. Một trăm người mua đầu tiên được giảm tới bảy mươi phần trăm, chỉ từ chín nghìn đồng một tháng. |
 | 1:43 | Kết | chesscompass.app | Bắt đầu miễn phí ngay hôm nay, tại Chess Compass chấm app. |
 
+## Kịch bản video tiếng Anh (1:51, 16:9)
+
+Giao diện app, chữ và lời đọc đều bằng tiếng Anh. Thời gian theo bản giọng nữ.
+
+| Bắt đầu | Chữ trên màn hình | Lời đọc |
+|---|---|---|
+| 0:00 | Know your next move, and why | You know your opening by heart, then forget it at the board? Chess Compass shows you the next move, and why it works. |
+| 0:06 | Your games, straight from Chess.com and Lichess | Just type in your Chess.com or Lichess username. The app reads the games you've just played. No password needed. |
+| 0:14 | Where did you leave your prep? | Then it shows you the exact move where you left your prep. |
+| 0:17 | Stockfish grades every move | Stockfish grades every move you made, and points to the better one. |
+| 0:21 | Your mistakes become exercises | And your own mistakes become your next exercises. |
+| 0:24 | 45 opening courses, 4,714 lines | Want to build a repertoire? Pick from forty-five opening courses, built from master games. |
+| 0:30 | Learn by playing the moves | You learn by playing the moves, with a coach explaining each one. |
+| 0:34 | Review right before you forget | Right before you forget a position, it comes back for review. |
+| 0:38 | Your whole repertoire on one map | Everything lives on one map. So when two move orders reach the same position, you only learn it once. |
+| 0:44 | Look up any position | Look up any position, and see what masters play, and what the engine thinks. |
+| 0:49 | Play the bot | Then try it out against a bot, straight from the opening you just learned. |
+| 0:53 | 18 tactics, 22 pawn structures | For the middlegame, there are eighteen tactics and twenty-two pawn structures. |
+| 0:57 | 88 endgame positions | For the endgame, eighty-eight positions, against a defender who never slips. |
+| 1:02 | Real puzzles from Lichess | And the puzzles all come from real games. |
+| 1:05 | Scout any player | Got a tough opponent coming up? Type in their username, and the app studies hundreds of their games. |
+| 1:11 | A clear score for everything | Attack, defense, and mindset, each one gets a clear score. |
+| 1:15 | The mindset hexagon | The hexagon chart shows how steady they stay, especially after a loss. |
+| 1:20 | Their weak and strong openings | You'll see which openings they struggle with, and which ones they win with. |
+| 1:24 | A game plan to beat them | You even get a game plan for beating them. |
+| 1:27 | Play your opponent's twin | And you can practice first, against a bot that plays their openings, in their style. |
+| 1:32 | Watch yourself improve | A little every day, and you'll see it add up: streaks, achievements, and weekly leagues. |
+| 1:37 | On desktop and mobile | It works on your computer, and on your phone. |
+| 1:40 | Up to 70% off | And here's the good news. The first one hundred buyers get up to seventy percent off. |
+| 1:46 | chesscompass.app | Start free today, at chesscompass.app. |
+
 ## Trước khi đăng
 
 - **Giá và số suất đổi theo thời gian.** Ngày 30/12/2026 còn 92 trên 100 suất giá ra mắt. Hết suất thì bỏ mọi giá ra mắt và "giảm tới 70%", kể cả cảnh bảng giá, lời đọc và cảnh cuối video.
@@ -137,4 +168,4 @@ Nút kêu gọi: **Bắt đầu miễn phí**. Dẫn A về `/library`, B về `
 - **Không ngụ ý** Chess.com hay Lichess bảo trợ. Giữ dòng phủ nhận ở cảnh cuối.
 - **Dữ liệu trong video là minh hoạ:** ván thật của J. R. Capablanca (PGN Mentor) và lịch sử ôn tập mẫu, có ghi trên màn hình.
 - **Cảnh phân tích kỳ thủ dùng 500 ván thi đấu công khai của GM Hikaru Nakamura (PGN Mentor), không phải ván từ tài khoản Chess.com.** Giữ dòng ghi nguồn và dòng "không phải đối tác". Đây là quảng cáo có tên người nổi tiếng, nên xin phép trước khi chạy quảng cáo trả phí.
-- **Giọng đọc là AI** (VieNeu-TTS v3 Turbo, Apache 2.0; giọng nữ Ngọc Huyền hoặc giọng nam Thiện Minh). Giữ dòng ghi chú ở cảnh cuối, và bật nhãn nội dung AI trên nền tảng nào yêu cầu. Nhạc nền tự tạo, không dùng bản nhạc có sẵn.
+- **Giọng đọc là AI** (VieNeu-TTS v3 Turbo, Apache 2.0; giọng nữ Ngọc Huyền hoặc giọng nam Thiện Minh). Bản tiếng Anh dùng Kokoro-82M, Apache 2.0 (giọng nữ Heart, giọng nam Michael). Giữ dòng ghi chú ở cảnh cuối, và bật nhãn nội dung AI trên nền tảng nào yêu cầu. Nhạc nền tự tạo, không dùng bản nhạc có sẵn.
