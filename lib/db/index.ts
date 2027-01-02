@@ -8,6 +8,8 @@ import type {
   DeviationReport,
   ImportedGame,
 } from '@/types/chess';
+import type { PlayerMistake } from '@/lib/chess/mistakes';
+import type { PlyEval } from '@/lib/chess/opponentScout';
 
 export interface StoredGameReview {
   id: string; // cacheKey (gameId or hash)
@@ -16,6 +18,21 @@ export interface StoredGameReview {
   whiteAccuracy: number;
   blackAccuracy: number;
   result: any;
+  createdAt: number;
+}
+
+/** A mistake the user has tried, with its place in the spaced-repetition schedule. */
+export interface StoredMistakeCard {
+  id: string; // PlayerMistake id
+  mistake: PlayerMistake;
+  card: FSRSCard;
+  dueDate: number;
+}
+
+/** Evaluations of a game scanned on this device, one per ply from White's side. */
+export interface StoredGameEvals {
+  id: string; // game id
+  evals: Array<PlyEval | null>;
   createdAt: number;
 }
 
@@ -28,6 +45,8 @@ class ChessCompassDatabase extends Dexie {
   deviations!: EntityTable<DeviationReport, 'id'>;
   games!: EntityTable<ImportedGame, 'id'>;
   gameReviews!: EntityTable<StoredGameReview, 'id'>;
+  mistakeCards!: EntityTable<StoredMistakeCard, 'id'>;
+  gameEvals!: EntityTable<StoredGameEvals, 'id'>;
 
   constructor() {
     super('ChessCompass');
@@ -44,6 +63,11 @@ class ChessCompassDatabase extends Dexie {
 
     this.version(2).stores({
       gameReviews: 'id, gameId, createdAt',
+    });
+
+    this.version(3).stores({
+      mistakeCards: 'id, dueDate',
+      gameEvals: 'id, createdAt',
     });
   }
 }

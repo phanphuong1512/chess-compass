@@ -39,6 +39,7 @@ import {
   getGameResultBadges,
   mistakesToRetry,
 } from '@/lib/chess/gameInsights';
+import { turningPoint } from '@/lib/chess/coach';
 import { evaluateFenWithStockfish } from '@/lib/chess/stockfish';
 import { INITIAL_CP } from '@/lib/chess/lichessModel';
 import { cpToWinPercent } from '@/lib/chess/moveGrading';
@@ -46,6 +47,7 @@ import { timeClassOf, TIME_CLASSES } from '@/lib/chess/scoutFilters';
 import ChessBoard, { type ClassificationBadge } from './ChessBoard';
 import { ChessKingIcon } from '@/components/icons/ChessPieceIcons';
 import EvalChart from './review/EvalChart';
+import CoachPanel, { type Explored } from './review/CoachPanel';
 import MovePanel from './review/MovePanel';
 import RetryMistakes from './review/RetryMistakes';
 import ReviewMoveList from './review/ReviewMoveList';
@@ -165,7 +167,7 @@ export default function GameReviewModal({
   const [sound, setSound] = useState(true);
   const [orientation, setOrientation] = useState<'white' | 'black'>(userColor);
   const [explanationOpen, setExplanationOpen] = useState(true);
-  const [explore, setExplore] = useState<{ fen: string; lastMove: { from: string; to: string } } | null>(null);
+  const [explore, setExplore] = useState<Explored | null>(null);
   const [exploreCp, setExploreCp] = useState<number | null>(null);
   const [addedToRep, setAddedToRep] = useState(false);
 
@@ -225,6 +227,8 @@ export default function GameReviewModal({
     () => (review ? mistakesToRetry(review, userColor) : []),
     [review, userColor]
   );
+
+  const turning = useMemo(() => (review ? turningPoint(review.moves) : null), [review]);
 
   // Keyboard navigation works both before and after analysis
   useEffect(() => {
@@ -298,7 +302,7 @@ export default function GameReviewModal({
       try {
         const board = new Chess(fen);
         const played = board.move({ from: m.from, to: m.to, promotion: m.promotion || 'q' });
-        setExplore({ fen: board.fen(), lastMove: { from: played.from, to: played.to } });
+        setExplore({ fen: board.fen(), lastMove: { from: played.from, to: played.to }, tried: { fenBefore: fen, uci: played.lan } });
       } catch {
         // snap back
       }
@@ -822,19 +826,16 @@ export default function GameReviewModal({
                     }
                   />
 
-                  {explore && (
-                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink/20 bg-ink/10 px-4 py-1.5 text-xs">
-                      <span className="font-semibold text-ink">{t('Exploring variation on board')}</span>
-                      <button
-                        type="button"
-                        onClick={() => setExplore(null)}
-                        className="flex cursor-pointer items-center gap-1 font-bold text-ink hover:text-fg"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                        <span>{t('Reset')}</span>
-                      </button>
-                    </div>
-                  )}
+                  <CoachPanel
+                    move={move}
+                    phase={phases?.endgameStartPly && ply >= phases.endgameStartPly ? 'endgame' : phases?.middlegameStartPly && ply >= phases.middlegameStartPly ? 'middlegame' : 'opening'}
+                    isTurningPoint={turning !== null && ply === turning}
+                    fen={fen}
+                    explore={explore}
+                    userColor={userColor}
+                    onShow={setExplore}
+                    onReset={() => setExplore(null)}
+                  />
 
                   <ReviewMoveList
                     moves={moves}

@@ -29,6 +29,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers AI, used only to read photos of scoresheets (app/api/scoresheet).
+  "ai": {
+    "binding": "AI"
+  },
   // Branch builds (`wrangler preview`) run without the database: the only D1 is production, and a preview must not touch it.
   "previews": {}
 }

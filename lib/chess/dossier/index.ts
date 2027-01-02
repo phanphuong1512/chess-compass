@@ -33,7 +33,7 @@ import {
 } from './rules';
 export { classifyPawnStructure, classifyGameStructure, STRUCTURES } from './pawnStructure';
 
-type Side = 'w' | 'b';
+export type Side = 'w' | 'b';
 
 export interface Tally {
   games: number;

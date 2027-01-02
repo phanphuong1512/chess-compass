@@ -8,6 +8,7 @@ import {
   clearMistakeScanError,
   getMistakeScanSnapshot,
   maybeAutoScanMistakes,
+  restoreScannedEvals,
   startMistakeBackgroundScan,
   subscribeMistakeScan,
 } from '@/lib/chess/mistakeScanStore';
@@ -34,9 +35,10 @@ import LiveEngineBar from '@/components/study/LiveEngineBar';
 import { ClassificationIcon } from '@/components/icons/MoveClassificationIcons';
 import { loadMyName } from '@/components/study/useOpponentDossier';
 import { analyzeMoveHeuristics } from '@/lib/chess/moveInsights';
-import { evalsFromPositions, planEngineScan } from '@/lib/chess/dossier/engineScan';
 import { acceptedMistakeMovesFromLines, collectMistakes, hasEvals, isAfterEvalAcceptable, type PlayerMistake } from '@/lib/chess/mistakes';
-import { type IndexedOpponentSample, type PlyEval } from '@/lib/chess/opponentScout';
+import { clearPractice, dueMistakes, peekPractice, recordTry } from '@/lib/chess/mistakeDeck';
+import { THEMES, THEME_IDS, themeOf, type ThemeId } from '@/lib/chess/mistakeThemes';
+import { type IndexedOpponentSample } from '@/lib/chess/opponentScout';
 import {
   CONNECTED_ACCOUNTS_EVENT,
   CONNECTED_ACCOUNTS_KEY,
@@ -77,6 +79,13 @@ const DEFAULT_MISTAKE_FILTERS: ScoutFilters = { ...DEFAULT_SCOUT_FILTERS, period
 
 type Phase = 'asking' | 'wrong' | 'hinted' | 'solved' | 'solution';
 type ClassFilter = 'all' | TimeClass;
+/** A fixed set to work through: what is due, or positions handed over from Statistics. */
+interface Deck {
+  label: string | null;
+  mistakes: PlayerMistake[];
+  done: Set<string>;
+  finished?: boolean;
+}
 
 const fmtDate = (iso: string, tag: string) => {
   const ms = Date.parse(iso);
@@ -130,6 +139,35 @@ export default function MistakeReviewView() {
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [engineLines, setEngineLines] = useState<Map<string, EngineTopLine[]>>(new Map());
   const [checkingMove, setCheckingMove] = useState(false);
+  // undefined while the schedule is read; null when the user reviews games instead.
+  const [deck, setDeck] = useState<Deck | null | undefined>(undefined);
+  const [dueCount, setDueCount] = useState(0);
+  const [themeFilter, setThemeFilter] = useState<ThemeId | 'all'>('all');
+  const [themes, setThemes] = useState<Map<string, ThemeId>>(new Map());
+  const [comesBack, setComesBack] = useState<number | null>(null);
+  const helpedRef = useRef(false);
+
+  const openDue = useCallback(async () => {
+    const list = await dueMistakes().catch(() => []);
+    setDueCount(list.length);
+    setDeck(list.length > 0 ? { label: null, mistakes: list, done: new Set() } : null);
+    setIndex(0);
+    setPhase('asking');
+  }, []);
+
+  useEffect(() => {
+    const handed = peekPractice();
+    if (handed && handed.mistakes.length > 0) setDeck({ ...handed, done: new Set() });
+    else void openDue();
+  }, [openDue]);
+
+  const leaveDeck = async () => {
+    clearPractice();
+    setDueCount((await dueMistakes().catch(() => [])).length);
+    setDeck(null);
+    setIndex(0);
+    setPhase('asking');
+  };
 
   useEffect(() => {
     try {
@@ -202,6 +240,7 @@ export default function MistakeReviewView() {
           savingToSettingsRef.current = false;
         }
       }
+      await restoreScannedEvals(result.games.map((g) => g.id));
       setSample(result);
       clearMistakeScanError();
       setIndex(0);
@@ -220,8 +259,10 @@ export default function MistakeReviewView() {
   const replaceRef = useRef(accountList.replace);
   replaceRef.current = accountList.replace;
 
+  // Accounts load once the due positions are finished or left.
+  const reviewingGames = deck === null;
   useEffect(() => {
-    if (!filtersReady) return;
+    if (!filtersReady || !reviewingGames) return;
     const syncFromSettings = (forceReload: boolean) => {
       const linked = toPlayerAccounts(readConnectedAccounts());
       if (linked.length === 0) return;
@@ -248,7 +289,7 @@ export default function MistakeReviewView() {
       window.removeEventListener(CONNECTED_ACCOUNTS_EVENT, onSync);
       window.removeEventListener('storage', onStorage);
     };
-  }, [filtersReady]);
+  }, [filtersReady, reviewingGames]);
 
   const { mistakes, summary } = useMemo(
     () => collectMistakes(sample?.games ?? [], { evalOverrides }),
@@ -290,11 +331,45 @@ export default function MistakeReviewView() {
   }, [mistakes]);
 
   const visible = useMemo(
-    () => (classFilter === 'all' ? mistakes : mistakes.filter((m) => m.timeClass === classFilter)),
-    [mistakes, classFilter]
+    () =>
+      deck
+        ? deck.mistakes
+        : mistakes.filter((m) => (classFilter === 'all' || m.timeClass === classFilter) && (themeFilter === 'all' || themes.get(m.id) === themeFilter)),
+    [deck, mistakes, classFilter, themeFilter, themes]
   );
+  const doneIds = deck ? deck.done : solved;
+  const deckFinished = !!deck?.finished;
+
+  // Naming a theme takes a few milliseconds per position, so a long list is read in small steps.
+  useEffect(() => {
+    let stale = false;
+    void (async () => {
+      const found = new Map<string, ThemeId>();
+      for (const m of mistakes) {
+        found.set(m.id, themeOf(m));
+        if (found.size % 8 === 0) await new Promise((res) => setTimeout(res));
+        if (stale) return;
+      }
+      setThemes(found);
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [mistakes]);
+
+  const themeCounts = useMemo(() => {
+    const counts = new Map<ThemeId, number>();
+    for (const id of themes.values()) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return THEME_IDS.filter((id) => counts.has(id)).map((id) => ({ id, n: counts.get(id)! }));
+  }, [themes]);
   const safeIdx = visible.length > 0 ? index % visible.length : 0;
-  const active: PlayerMistake | null = visible[safeIdx] ?? null;
+  const active: PlayerMistake | null = deckFinished || deck === undefined ? null : visible[safeIdx] ?? null;
+  const activeId = active?.id;
+  useEffect(() => {
+    helpedRef.current = false;
+    setComesBack(null);
+  }, [activeId]);
+  const activeTheme = useMemo(() => (active ? THEMES[themeOf(active)] : null), [active]);
 
   // Engine top lines (MultiPV=3) so Best, Excellent, Great, and Brilliant moves are all accepted.
   const activeLines = active ? engineLines.get(active.id) ?? null : null;
@@ -349,6 +424,17 @@ export default function MistakeReviewView() {
     return analyzeMoveHeuristics({ fen: active.fenBefore, sanOrUci: bestSan, rankIndex: 0, isEngineBest: true });
   }, [active, bestSan]);
 
+  const finish = (mistake: PlayerMistake, shown: boolean) => {
+    setDeck((d) => (d ? { ...d, done: new Set(d.done).add(mistake.id) } : d));
+    recordTry(mistake, shown ? 'shown' : helpedRef.current ? 'helped' : 'clean')
+      .then(setComesBack)
+      .catch(() => {});
+  };
+  const needHelp = (next: 'wrong' | 'hinted') => {
+    helpedRef.current = true;
+    setPhase(next);
+  };
+
   const markSolved = useCallback((id: string) => {
     setSolved((prev) => {
       const next = new Set(prev).add(id);
@@ -368,6 +454,7 @@ export default function MistakeReviewView() {
     if (isAccepted) {
       setPhase('solved');
       markSolved(active.id);
+      finish(active, false);
       return;
     }
 
@@ -379,7 +466,7 @@ export default function MistakeReviewView() {
     ) {
       const top1 = activeLines[0];
       const fenBefore = active.fenBefore;
-      const mistakeId = active.id;
+      const mistake = active;
       const turn = activeTurn;
       try {
         const c = new Chess(fenBefore);
@@ -392,14 +479,15 @@ export default function MistakeReviewView() {
             setCheckingMove(false);
             if (isAfterEvalAcceptable(top1, res.scoreCp, res.mate, turn)) {
               setPhase('solved');
-              markSolved(mistakeId);
+              markSolved(mistake.id);
+              finish(mistake, false);
             } else {
-              setPhase('wrong');
+              needHelp('wrong');
             }
           })
           .catch(() => {
             setCheckingMove(false);
-            setPhase('wrong');
+            needHelp('wrong');
           });
         return;
       } catch {
@@ -407,20 +495,20 @@ export default function MistakeReviewView() {
       }
     }
 
-    setPhase('wrong');
+    needHelp('wrong');
   };
 
   useEffect(() => {
     if (visible.length === 0 || phase !== 'asking') return;
-    if (solved.has(visible[safeIdx]?.id ?? '')) {
-      const firstUnsolved = visible.findIndex((m) => !solved.has(m.id));
+    if (doneIds.has(visible[safeIdx]?.id ?? '')) {
+      const firstUnsolved = visible.findIndex((m) => !doneIds.has(m.id));
       if (firstUnsolved !== -1 && firstUnsolved !== safeIdx) {
         setIndex(firstUnsolved);
       }
     }
     // Only jump when visible list or solved set loads while idle in 'asking'
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible.length, classFilter, solved.size]);
+  }, [visible.length, classFilter, themeFilter, doneIds.size]);
 
   const clearReplayTimers = () => {
     for (const id of replayTimersRef.current) window.clearTimeout(id);
@@ -435,7 +523,7 @@ export default function MistakeReviewView() {
     let nextIdx = (safeIdx + 1) % visible.length;
     for (let offset = 1; offset <= visible.length; offset++) {
       const cand = (safeIdx + offset) % visible.length;
-      if (!solved.has(visible[cand].id)) {
+      if (!doneIds.has(visible[cand].id)) {
         nextIdx = cand;
         break;
       }
@@ -444,13 +532,14 @@ export default function MistakeReviewView() {
     const INITIAL_PAUSE_MS = 1000;
     const doneTid = window.setTimeout(() => {
       setReplayFen(null);
+      setDeck((d) => (d && d.done.size >= d.mistakes.length ? { ...d, finished: true } : d));
       setIndex(nextIdx);
       setPhase('asking');
     }, INITIAL_PAUSE_MS);
     replayTimersRef.current.push(doneTid);
   };
 
-  const solvedCount = visible.filter((m) => solved.has(m.id)).length;
+  const solvedCount = visible.filter((m) => doneIds.has(m.id)).length;
   const showAnswer = phase === 'solved' || phase === 'solution';
   const arrows =
     !active
@@ -470,7 +559,32 @@ export default function MistakeReviewView() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 text-fg">
-      {!sample && (
+      {deck === null && dueCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+          <p className="text-sm font-semibold tabular-nums text-fg">{tp(dueCount, '{n} position due today', '{n} positions due today')}</p>
+          <button type="button" onClick={() => void openDue()} className="btn-tactile px-3 text-xs">{t('Practice now')}</button>
+        </div>
+      )}
+
+      {deck && (
+        <>
+          <PageHeader
+            title={t('Mistake review')}
+            note={deck.label ? t('Your positions with this theme: {theme}', { theme: t(deck.label) }) : t('Positions you missed before, back today so they stick.')}
+          />
+          {deckFinished ? (
+            <div className="rounded-xl border border-line bg-surface px-4 py-10 text-center">
+              <p className="text-base font-semibold text-fg">{tp(deck.done.size, 'Done, {n} position practised', 'Done, {n} positions practised')}</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-fg-2">{t('Each one comes back later, sooner if you needed help.')}</p>
+              <button type="button" onClick={() => void leaveDeck()} className="btn-primary mt-4 px-5 text-sm">{t('Find more mistakes in your games')}</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => void leaveDeck()} className="btn-tactile px-3 text-xs">{t('Review your games instead')}</button>
+          )}
+        </>
+      )}
+
+      {deck === null && !sample && (
         <div className="mx-auto max-w-2xl space-y-4 pt-1 sm:pt-4">
           <PageHeader title={t('Mistake review')} note={t('Replay the positions where your accounts lost the most and find the move you missed.')} />
           <form
@@ -499,7 +613,7 @@ export default function MistakeReviewView() {
         </div>
       )}
 
-      {sample && (
+      {deck === null && sample && (
         <>
           <PageHeader title={t('Mistake review')} note={t('Replay the positions where your accounts lost the most and find the move you missed.')} />
           <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-surface p-2.5 lg:flex lg:items-center">
@@ -537,7 +651,7 @@ export default function MistakeReviewView() {
         </>
       )}
 
-      {sample && (
+      {deck === null && sample && (
         <section aria-label={t('Sample')} className="rounded-xl border border-line bg-surface p-3 sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 text-sm">
@@ -605,12 +719,31 @@ export default function MistakeReviewView() {
                   </button>
                 );
               })}
+              {themeCounts.length > 1 && (
+                <select
+                  aria-label={t('Theme')}
+                  value={themeFilter}
+                  onChange={(e) => {
+                    setThemeFilter(THEME_IDS.find((id) => id === e.target.value) ?? 'all');
+                    setIndex(0);
+                    setPhase('asking');
+                  }}
+                  className="rounded-md border border-line bg-sunken px-2 py-1 text-xs font-semibold text-fg sm:ml-auto"
+                >
+                  <option value="all">{t('All themes')}</option>
+                  {themeCounts.map(({ id, n }) => (
+                    <option key={id} value={id}>
+                      {t(THEMES[id].label)} ({n})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
         </section>
       )}
 
-      {sample && mistakes.length === 0 && scan && (
+      {deck === null && sample && mistakes.length === 0 && scan && (
         <div className="rounded-xl border border-line bg-surface px-4 py-10 text-center" role="status">
           <p className="text-sm font-semibold text-fg">{t('Looking for your mistakes…')}</p>
           <div className="mx-auto mt-4 h-2 max-w-sm overflow-hidden rounded-full bg-sunken" aria-hidden="true">
@@ -620,7 +753,7 @@ export default function MistakeReviewView() {
         </div>
       )}
 
-      {sample && mistakes.length === 0 && !scan && (
+      {deck === null && sample && mistakes.length === 0 && !scan && (
         <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center">
           <p className="text-sm font-semibold text-fg">
             {summary.gamesWithEvals === 0 ? t('None of these games is analysed yet') : t('No mistakes in {n} analysed games', { n: summary.gamesWithEvals })}
@@ -739,6 +872,14 @@ export default function MistakeReviewView() {
                       <strong className="text-fg">{t(explanation.insightTitle)}:</strong> {t(explanation.coachDescription, explanation.coachParams)}
                     </p>
                   )}
+                  {activeTheme && (
+                    <p className="text-xs leading-relaxed text-fg-2">
+                      <strong className="text-fg">{t(activeTheme.label)}.</strong> {t(activeTheme.principle)}
+                    </p>
+                  )}
+                  {comesBack && (
+                    <p className="text-xs tabular-nums text-fg-3">{comesBack < new Date().setHours(24, 0, 0, 0) ? t('Comes back later today.') : t('Comes back on {date}.', { date: fmtDate(new Date(comesBack).toISOString(), tag) })}</p>
+                  )}
                 </div>
               )}
 
@@ -747,7 +888,7 @@ export default function MistakeReviewView() {
                   <>
                     <button
                       type="button"
-                      onClick={() => setPhase('hinted')}
+                      onClick={() => needHelp('hinted')}
                       disabled={phase === 'hinted' || !bestUci}
                       className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2.5 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-40"
                     >
@@ -756,7 +897,10 @@ export default function MistakeReviewView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPhase('solution')}
+                      onClick={() => {
+                        setPhase('solution');
+                        if (active) finish(active, true);
+                      }}
                       disabled={!bestUci}
                       className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2.5 text-xs font-semibold text-fg hover:bg-sunken disabled:opacity-40"
                     >

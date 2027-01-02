@@ -36,6 +36,8 @@ export default function PremiumDialog() {
         ? t('The free plan scouts {n} players a month. Premium scouts as many as you like.', { n: detail.max })
         : detail.limit === 'game_review'
           ? t('The free plan reviews {n} games a month with Stockfish. Premium reviews every game.', { n: detail.max })
+          : detail.limit === 'scoresheet'
+            ? t('The free plan reads {n} scoresheet photos a month. Premium has no monthly limit, and typing the moves is always free.', { n: detail.max })
           : t('The free plan links {n} game accounts. Premium links up to 10.', { n: detail.max });
 
   return (

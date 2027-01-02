@@ -9,6 +9,7 @@ import { platformLabel, sampleAccounts, samplePgnPlayer } from '@/lib/chess/play
 import { BlurredAuthGate } from '@/components/study/AuthGate';
 import { InfoTip } from '@/components/study/InfoTip';
 import type { OpponentDossier, Tally } from '@/lib/chess/dossier';
+import { battlePlan } from '@/lib/chess/dossier/battlePlan';
 import { openingCalls, openingGapTone, readDossier } from '@/lib/chess/dossier/insights';
 import { assessSampleReliability } from '@/lib/chess/dossier/sampleReliability';
 import {
@@ -761,29 +762,58 @@ function OpeningsSection({
 
 // ── Plan ────────────────────────────────────────────────────────────────────
 
-function PlanPanel({ items }: { items: ReturnType<typeof readDossier>['plan'] }) {
+const GROUP_LABEL = { opening: tk('Opening'), middlegame: tk('Middlegame'), endgame: tk('Endgame'), mind: tk('Mind and clock') } as const;
+const TONE_LABEL = { exploit: tk('Use'), avoid: tk('Avoid'), warn: tk('Watch out'), info: tk('Know') } as const;
+const TONE_CLASS = { exploit: 'text-win', avoid: 'text-loss', warn: 'text-warn', info: 'text-fg-2' } as const;
+
+function PlanPanel({ d }: { d: OpponentDossier }) {
   const { t } = useI18n();
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, 6);
+  const [mySide, setMySide] = useState<'w' | 'b'>('w');
+  const plan = useMemo(() => battlePlan(d, mySide, t), [d, mySide, t]);
   return (
-    <Panel id="plan" title={t('How to beat them')}>
-      {items.length === 0 ? (
+    <Panel
+      id="plan"
+      title={t('How to beat them')}
+      action={
+        <div role="group" aria-label={t('Your colour')} className="seg-track">
+          {(['w', 'b'] as const).map((s) => (
+            <button key={s} type="button" aria-pressed={mySide === s} onClick={() => setMySide(s)} className={`px-3 py-1.5 text-xs ${mySide === s ? 'seg-tab-active' : 'seg-tab'}`}>
+              {s === 'w' ? t('You play White') : t('You play Black')}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {!plan.headline ? (
         <Empty>{t('Not enough games for confident advice yet.')}</Empty>
       ) : (
         <>
-          <ul className="grid gap-x-8 border-t border-line lg:grid-cols-2">
-            {shown.map((p) => (
-              <li key={p.id} className="flex flex-col gap-0.5 border-b border-line py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" title={p.detail}>
-                <span className="min-w-0 text-sm font-semibold text-fg">{p.title}</span>
-                <span className="text-xs tabular-nums text-fg-2 sm:max-w-[45%] sm:shrink-0 sm:text-right">{p.evidence}</span>
-              </li>
+          <p className="text-lg font-semibold leading-snug text-fg text-balance">{plan.headline.title}</p>
+          <p className="mt-1 max-w-prose text-sm text-fg-2">
+            {plan.headline.detail} <span className="tabular-nums">{plan.headline.evidence}</span>
+          </p>
+          <div className="mt-5 grid gap-x-8 gap-y-5 lg:grid-cols-2">
+            {plan.groups.map((g) => (
+              <div key={g.id}>
+                <h4 className="border-b border-line pb-1.5 text-sm font-semibold text-fg">{t(GROUP_LABEL[g.id])}</h4>
+                {g.items.length === 0 ? (
+                  <p className="py-2.5 text-xs text-fg-2">{t('Nothing stands out in their games.')}</p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {g.items.map((p) => (
+                      <li key={p.id} className="py-2.5">
+                        <p className="text-sm font-semibold text-fg">
+                          <span className={TONE_CLASS[p.tone]}>{t(TONE_LABEL[p.tone])}:</span> {p.title}
+                        </p>
+                        {p.detail && <p className="mt-0.5 text-xs text-fg-2">{p.detail}</p>}
+                        <p className="mt-0.5 text-2xs tabular-nums text-fg-3">{p.evidence}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ))}
-          </ul>
-          {items.length > 6 && (
-            <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 text-xs font-semibold text-ink hover:underline">
-              {all ? t('Show fewer') : t('Show all {n}', { n: items.length })}
-            </button>
-          )}
+          </div>
         </>
       )}
     </Panel>
@@ -1109,7 +1139,7 @@ export default function ScoutReport(props: ScoutReportProps) {
           description={t('See prioritized counter-strategies and concrete prep targets against this player.')}
           onSignIn={handleSignIn}
         >
-          <PlanPanel items={reading.plan} />
+          <PlanPanel d={d} />
         </BlurredAuthGate>
         <BlurredAuthGate
           locked={locked}

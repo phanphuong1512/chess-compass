@@ -211,25 +211,64 @@ function quietIdeas(before: Chess, after: Chess, move: Move, named: Set<string>,
   return out;
 }
 
+export interface Punishment {
+  /** The opponent's move. */
+  reply: string;
+  mate: boolean;
+  /** The piece that is lost; absent for a mate. */
+  lost?: { type: PieceSymbol; square: string; gain: number };
+}
+
 /**
- * What goes wrong after `playedUci`: mate in one, or material lost that the line's own move keeps.
- * Null when the board shows no such punishment; the move is then only "not this line".
+ * What the opponent can do at once after `playedUci`: mate in one, or win material that the line's own move
+ * (`expectedUci`, when known) keeps. Null when the board shows no such punishment.
  */
-export function whyMoveFails(fen: string, playedUci: string, expectedUci: string, t: Translator = englishT): string | null {
+export function punishmentOf(fen: string, playedUci: string, expectedUci: string | null): Punishment | null {
   try {
     const after = new Chess(fen);
     const played = after.move(uciOf(playedUci));
-    for (const m of after.moves({ verbose: true })) {
-      if (m.san.endsWith('#')) return t('It allows {reply}, checkmate.', { reply: m.san });
+    const mate = after.moves().find((san) => san.endsWith('#'));
+    if (mate) return { reply: mate, mate: true };
+    const alsoLost = new Set<string>();
+    if (expectedUci) {
+      const line = new Chess(fen);
+      line.move(uciOf(expectedUci));
+      for (const p of winnable(line, line.turn())) alsoLost.add(p.square);
     }
-    const line = new Chess(fen);
-    line.move(uciOf(expectedUci));
-    const alsoLost = new Set(winnable(line, line.turn()).map((p) => p.square));
     const won = played.captured ? VALUE[played.captured] : 0;
     const worst = winnable(after, after.turn())
       .filter((p) => p.gain > won && !alsoLost.has(p.square))
       .sort((a, b) => b.gain - a.gain)[0];
-    return worst ? t('It leaves the {piece} on {square} hanging: {reply} wins material.', { piece: t(NAME[worst.type]), square: worst.square, reply: worst.san }) : null;
+    return worst ? { reply: worst.san, mate: false, lost: { type: worst.type, square: worst.square, gain: worst.gain } } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `punishmentOf` in words; null means the move is only "not this line". */
+export function whyMoveFails(fen: string, playedUci: string, expectedUci: string, t: Translator = englishT): string | null {
+  const p = punishmentOf(fen, playedUci, expectedUci);
+  if (!p) return null;
+  if (!p.lost) return t('It allows {reply}, checkmate.', { reply: p.reply });
+  return t('It leaves the {piece} on {square} hanging: {reply} wins material.', { piece: t(NAME[p.lost.type]), square: p.lost.square, reply: p.reply });
+}
+
+/** Material a move wins at once: what it takes, less what is taken back (0 for a quiet or even move). */
+export function materialWonBy(fen: string, uci: string): number {
+  try {
+    const chess = new Chess(fen);
+    const move = chess.move(uciOf(uci));
+    return Math.max(0, (move.captured ? VALUE[move.captured] : 0) - (winOn(chess, move.to)?.gain ?? 0));
+  } catch {
+    return 0;
+  }
+}
+
+/** The same position with the other side to move ("pass"); null when the side to move is in check. */
+export function passedFen(fen: string): string | null {
+  try {
+    const chess = new Chess(fen);
+    return withTurn(chess, other(chess.turn()))?.fen() ?? null;
   } catch {
     return null;
   }

@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { FileText, FileUp, Loader2, Radio, X } from 'lucide-react';
+import { FileText, FileUp, Loader2, Radio, Trophy, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { errorText } from '@/lib/i18n';
+import { fetchChessResultsGames } from '@/lib/api/chessResults';
 import { MAX_PGN_BYTES, gamesFromPgnText, playersInGames } from '@/lib/chess/pgnGames';
 import { eventNameOf, fetchBroadcastPgn, parseBroadcastUrl } from '@/lib/api/lichessBroadcast';
 import type { PgnSource } from '@/components/study/AccountListInput';
@@ -13,7 +14,7 @@ const CARD = 'flex h-[3.875rem] items-center gap-3 rounded-xl border bg-sunken p
 const ROW = 'flex h-9 items-center gap-2';
 
 /**
- * Games from a PGN file (picked, dropped or pasted) or from a Lichess broadcast link, then the
+ * Games from a PGN file (picked, dropped or pasted), a Lichess broadcast link or a chess-results.com search, then the
  * player whose games are used. Always two rows high, whatever its state.
  */
 export default function PgnSourcePanel({
@@ -22,7 +23,7 @@ export default function PgnSourcePanel({
   onChange,
   disabled,
 }: {
-  mode: 'file' | 'broadcast';
+  mode: 'file' | 'broadcast' | 'otb';
   value: PgnSource | null;
   onChange: (next: PgnSource | null) => void;
   disabled?: boolean;
@@ -56,6 +57,21 @@ export default function PgnSourcePanel({
     read(await file.text(), file.name, 'file');
   };
 
+  const searchOtb = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const games = await fetchChessResultsGames(link);
+      const players = playersInGames(games);
+      // A search by name can find several people; the list starts with the one who played most.
+      onChange({ kind: 'otb', fileName: 'chess-results.com', games, players, player: players[0].name });
+    } catch (err) {
+      setError(errorText(err, t, 'chess-results.com did not answer. Try again in a minute.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const loadBroadcast = async () => {
     const ref = parseBroadcastUrl(link);
     if (!ref) {
@@ -74,7 +90,8 @@ export default function PgnSourcePanel({
     }
   };
 
-  const Icon = mode === 'broadcast' ? Radio : FileText;
+  const Icon = { broadcast: Radio, otb: Trophy, file: FileText }[mode];
+  const load = mode === 'otb' ? searchOtb : loadBroadcast;
 
   // A loaded source of this kind: its name, size, and the player to use.
   if (value && (value.kind ?? 'file') === mode) {
@@ -95,7 +112,7 @@ export default function PgnSourcePanel({
             disabled={disabled}
             onClick={() => onChange(null)}
             className="rounded p-1 text-fg-3 transition-colors hover:bg-loss/20 hover:text-loss"
-            aria-label={mode === 'broadcast' ? t('Remove the broadcast') : t('Remove the PGN file')}
+            aria-label={mode === 'file' ? t('Remove the PGN file') : mode === 'otb' ? t('Search for another player') : t('Remove the broadcast')}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -119,17 +136,17 @@ export default function PgnSourcePanel({
     );
   }
 
-  if (mode === 'broadcast') {
+  if (mode !== 'file') {
     return (
       // Not a <form>: this panel sits inside the page's form, and Enter is handled on the field.
       <div className="space-y-2">
         <label className={`${CARD} ${error ? 'border-loss/60' : 'border-line focus-within:border-ink'}`}>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
-            <Radio className="h-4 w-4 text-fg-2" aria-hidden="true" />
+            <Icon className="h-4 w-4 text-fg-2" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
             <span className={`block truncate text-2xs font-semibold ${error ? 'text-loss' : 'text-fg-2'}`} role={error ? 'alert' : undefined}>
-              {error ?? t('Lichess broadcast link')}
+              {error ?? (mode === 'otb' ? t('Player on chess-results.com') : t('Lichess broadcast link'))}
             </span>
             <input
               value={link}
@@ -140,11 +157,11 @@ export default function PgnSourcePanel({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  loadBroadcast();
+                  load();
                 }
               }}
               disabled={disabled || busy}
-              placeholder="lichess.org/broadcast/…"
+              placeholder={mode === 'otb' ? t('FIDE ID, or Nguyen Van A') : 'lichess.org/broadcast/…'}
               autoComplete="off"
               spellCheck={false}
               style={{ outline: 'none' }}
@@ -153,15 +170,15 @@ export default function PgnSourcePanel({
           </span>
           <button
             type="button"
-            onClick={loadBroadcast}
+            onClick={load}
             disabled={disabled || busy || !link.trim()}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-semibold text-fg transition-colors hover:bg-surface disabled:opacity-50"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-            {t('Load')}
+            {mode === 'otb' ? t('Search') : t('Load')}
           </button>
         </label>
-        <p className={`${ROW} text-xs text-fg-3`}>{t('Every finished game of every round is used; pick the player next.')}</p>
+        <p className={`${ROW} text-xs text-fg-3`}>{mode === 'otb' ? t('Over-the-board tournament games. Family name first; a FIDE ID is exact.') : t('Every finished game of every round is used; pick the player next.')}</p>
       </div>
     );
   }

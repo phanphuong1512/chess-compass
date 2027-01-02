@@ -31,6 +31,7 @@ import {
   ChevronRight,
   ChevronsRight,
   BookOpen,
+  ScanText,
 } from 'lucide-react';
 import { Chess } from 'chess.js';
 import type { Repertoire, ImportedGame, DeviationReport, FSRSCard } from '@/types/chess';
@@ -60,6 +61,9 @@ import ChessBoard from './ChessBoard';
 import GameReviewModal from './GameReviewModal';
 import CursorTip from './CursorTip';
 import TickBox from './TickBox';
+import PgnSourcePanel from './PgnSourcePanel';
+import type { PgnSource } from './AccountListInput';
+import ScoresheetDialog from './scoresheet/ScoresheetDialog';
 import { formatRatingDiff, ratingDiffOf, sideScore } from '@/lib/chess/gameResult';
 
 /** "12. Nf3" or "12...Nf6" for the 1-based half-move `ply`; "?" when unknown. */
@@ -122,9 +126,12 @@ export default function GamesDashboard({
 
   // PGN Import Modal
   const [showPgnModal, setShowPgnModal] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
   const [importPgnText, setImportPgnText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const pgnGameCount = useMemo(() => gamesFromPgnText(importPgnText).length, [importPgnText]);
+  const [importFrom, setImportFrom] = useState<'pgn' | 'otb'>('pgn');
+  const [otb, setOtb] = useState<PgnSource | null>(null);
   const [importSide, setImportSide] = useState<'white' | 'black' | 'by_name'>('white');
 
   // Active game preview modal
@@ -361,18 +368,23 @@ export default function GamesDashboard({
 
   // Handle PGN Import from modal
   const handleImportPgn = async () => {
-    const imported = gamesFromPgnText(importPgnText);
+    const plays = (name: string) => name.trim().toLowerCase() === otb?.player.trim().toLowerCase();
+    const imported: ImportedGame[] =
+      importFrom === 'pgn'
+        ? gamesFromPgnText(importPgnText)
+        : (otb?.games ?? []).flatMap((g) => (plays(g.white) ? { ...g, userSide: 'white' as const } : plays(g.black) ? { ...g, userSide: 'black' as const } : []));
     if (imported.length === 0) {
       setImportError(t('No finished game was found. Each game needs a White name, a Black name and a result.'));
       return;
     }
     try {
       await db.games.bulkPut(
-        importSide === 'by_name' ? imported : imported.map((g) => ({ ...g, userSide: importSide }))
+        importFrom === 'otb' || importSide === 'by_name' ? imported : imported.map((g) => ({ ...g, userSide: importSide }))
       );
       await loadStoredGames();
       setImportError(null);
       setImportPgnText('');
+      setOtb(null);
       setShowPgnModal(false);
     } catch {
       setImportError(t('Could not save the games in this browser.'));
@@ -449,6 +461,15 @@ export default function GamesDashboard({
           >
             <Upload className="h-3.5 w-3.5 text-fg" />
             <span>{t('Import PGN')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSheet(true)}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
+          >
+            <ScanText className="h-3.5 w-3.5 text-fg" aria-hidden="true" />
+            <span>{t('Scan a scoresheet')}</span>
           </button>
 
           {/* 3. Accounts Button & Dropdown (Screenshot 5); on phones the menu hangs from the whole button row */}
@@ -668,6 +689,13 @@ export default function GamesDashboard({
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Import PGN instead')}
+            </button>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <span className="text-sm text-fg">{t('Played over the board?')}</span>
+            <button type="button" onClick={() => setShowSheet(true)} className="btn-tactile inline-flex items-center gap-2 px-4 text-sm">
+              <ScanText className="h-4 w-4" aria-hidden="true" />
+              {t('Scan a scoresheet')}
             </button>
           </div>
         </section>
@@ -1174,6 +1202,21 @@ export default function GamesDashboard({
                 </p>
               </div>
 
+              <div role="group" aria-label={t('Source')} className="seg-track mb-4 w-full">
+                {(['pgn', 'otb'] as const).map((s) => (
+                  <button key={s} type="button" aria-pressed={importFrom === s} onClick={() => setImportFrom(s)} className={`seg-tab h-8 flex-1 text-xs ${importFrom === s ? 'seg-tab-active' : ''}`}>
+                    {s === 'pgn' ? t('PGN') : 'chess-results.com'}
+                  </button>
+                ))}
+              </div>
+
+              {importFrom === 'otb' && (
+                <div className="mb-5">
+                  <PgnSourcePanel mode="otb" value={otb} onChange={setOtb} />
+                </div>
+              )}
+
+              {importFrom === 'pgn' && (<>
               {/* PGN Textarea */}
               <div className="mb-3">
                 <span className="block text-2xs font-bold text-fg-2 mb-1">
@@ -1268,6 +1311,8 @@ export default function GamesDashboard({
                 </div>
               </div>
 
+              </>)}
+
               {importError && <p role="alert" className="mb-4 text-xs text-loss">{importError}</p>}
 
               {/* Bottom Actions */}
@@ -1282,7 +1327,7 @@ export default function GamesDashboard({
                 <button
                   type="button"
                   onClick={handleImportPgn}
-                  disabled={!importPgnText.trim()}
+                  disabled={importFrom === 'pgn' ? !importPgnText.trim() : !otb}
                   className="rounded-xl bg-ink hover:bg-ink disabled:opacity-50 px-6 py-2.5 text-xs font-bold text-on-ink transition-colors active:scale-[0.98] cursor-pointer"
                 >
                   {t('Import')}
@@ -1296,6 +1341,17 @@ export default function GamesDashboard({
       {/* ========================================================================= */}
       {/* CHESS.COM STYLE FULL GAME REVIEW MODAL */}
       {/* ========================================================================= */}
+      {showSheet && (
+        <ScoresheetDialog
+          onClose={() => setShowSheet(false)}
+          onSaved={(game) => {
+            setShowSheet(false);
+            loadStoredGames().catch(() => {});
+            setActivePreviewGame({ ...game, userColor: game.userSide ?? null });
+          }}
+        />
+      )}
+
       <AnimatePresence>
         {activePreviewGame && (
           <GameReviewModal

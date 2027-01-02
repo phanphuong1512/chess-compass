@@ -1,4 +1,5 @@
 import { evalsFromPositions, planEngineScan } from './dossier/engineScan';
+import { db } from '@/lib/db';
 import { hasEvals } from './mistakes';
 import type { IndexedOpponentSample, PlyEval } from './opponentScout';
 
@@ -30,6 +31,18 @@ export function subscribeMistakeScan(listener: () => void): () => void {
 
 export function getMistakeScanSnapshot(): MistakeScanState {
   return state;
+}
+
+/** Brings back the evaluations of games scanned earlier on this device. */
+export async function restoreScannedEvals(gameIds: string[]): Promise<void> {
+  const missing = gameIds.filter((id) => !state.evalOverrides.has(id));
+  if (!missing.length) return;
+  const stored = await db.gameEvals.bulkGet(missing).catch(() => []);
+  const next = new Map(state.evalOverrides);
+  for (const s of stored) if (s) next.set(s.id, s.evals);
+  if (next.size === state.evalOverrides.size) return;
+  state = { ...state, evalOverrides: next };
+  emit();
 }
 
 export function clearMistakeScanError(): void {
@@ -71,6 +84,7 @@ export async function startMistakeBackgroundScan(
         return best ? { ...e, best } : e;
       });
       nextOverrides.set(id, evals);
+      db.gameEvals.put({ id, evals, createdAt: Date.now() }).catch(() => {});
     }
     state = { ...state, evalOverrides: nextOverrides, scan: null };
     emit();

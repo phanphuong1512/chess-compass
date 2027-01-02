@@ -11,7 +11,7 @@ export function notifyLinesChanged(): void {
 }
 
 export interface PremiumRequiredDetail {
-  limit: 'lines' | 'scout' | 'game_review' | 'linked_accounts';
+  limit: 'lines' | 'scout' | 'game_review' | 'linked_accounts' | 'scoresheet';
   max: number;
   used: number;
 }

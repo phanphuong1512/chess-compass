@@ -1,6 +1,6 @@
 /** Thrown when a free-plan limit is reached; API routes answer 402 with code PREMIUM_REQUIRED. */
 export class PremiumRequiredError extends Error {
-  readonly limit: 'lines' | 'scout' | 'game_review' | 'linked_accounts';
+  readonly limit: 'lines' | 'scout' | 'game_review' | 'linked_accounts' | 'scoresheet';
   readonly max: number;
   readonly used: number;
   constructor(limit: PremiumRequiredError['limit'], max: number, used: number) {

@@ -15,6 +15,7 @@ export const USER_TABLES = [
   'study_repertoires',
   'feedback',
   'usage_events',
+  'scoresheet_scans',
   'user_visit_days',
   'linked_accounts',
   'referral_codes',

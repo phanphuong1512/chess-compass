@@ -45,6 +45,7 @@ import { Chess } from 'chess.js';
 import { db } from '@/lib/db';
 import { TIME_CLASSES, type TimeClass } from '@/lib/chess/scoutFilters';
 import { accuracyStats, filterGames, openingNameOf, ratingSeries, timeClassCounts } from '@/lib/chess/personalStats';
+import SkillProfilePanel from '@/components/study/SkillProfilePanel';
 import ConnectAccountsPrompt from '@/components/study/ConnectAccountsPrompt';
 import {
   CONNECTED_ACCOUNTS_EVENT,
@@ -496,6 +497,8 @@ export default function StatisticsDashboard({
           </div>
         </div>
       </div>
+
+      <SkillProfilePanel games={games} loading={isLoading} />
 
       {/* 2. Top KPIs and "What leaving it costs you" Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

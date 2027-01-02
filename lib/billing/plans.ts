@@ -102,11 +102,13 @@ export interface Limits {
   linkedAccounts: number;
   scoutPerMonth: number | null;
   gameReviewPerMonth: number | null;
+  /** Photos of scoresheets read; typed moves are never counted. */
+  scoresheetPerMonth: number | null;
 }
 
-export const FREE_LIMITS: Limits = { lines: 200, linkedAccounts: 2, scoutPerMonth: 5, gameReviewPerMonth: 10 };
+export const FREE_LIMITS: Limits = { lines: 200, linkedAccounts: 2, scoutPerMonth: 5, gameReviewPerMonth: 10, scoresheetPerMonth: 5 };
 /** linkedAccounts matches MAX_ACCOUNTS in lib/chess/playerAccounts.ts. */
-export const PREMIUM_LIMITS: Limits = { lines: null, linkedAccounts: 10, scoutPerMonth: null, gameReviewPerMonth: null };
+export const PREMIUM_LIMITS: Limits = { lines: null, linkedAccounts: 10, scoutPerMonth: null, gameReviewPerMonth: null, scoresheetPerMonth: null };
 
 export function limitsFor(premium: boolean): Limits {
   return premium ? PREMIUM_LIMITS : FREE_LIMITS;
@@ -126,6 +128,7 @@ export const FEATURES: readonly FeatureRow[] = [
   { id: 'accounts', label: tk('Linked game accounts'), free: tk('2 accounts'), premium: tk('10 accounts') },
   { id: 'scout', label: tk('Player scouting'), free: tk('5 players a month'), premium: tk('Unlimited') },
   { id: 'game-review', label: tk('Stockfish game review'), free: tk('10 games a month'), premium: tk('Unlimited') },
+  { id: 'scoresheet', label: tk('Scoresheet photos'), free: tk('5 photos a month'), premium: tk('Unlimited') },
   { id: 'deviations', label: tk('Where you left your prep'), free: true, premium: true },
   { id: 'library', label: tk('Opening courses'), free: true, premium: true },
   { id: 'puzzles', label: tk('Puzzles and endgames'), free: true, premium: true },
@@ -137,4 +140,5 @@ export const PREMIUM_HIGHLIGHTS: readonly string[] = [
   tk('Up to 10 linked game accounts'),
   tk('Scout as many opponents as you like'),
   tk('Stockfish review for every game you play'),
+  tk('Scan scoresheets with no monthly limit'),
 ];

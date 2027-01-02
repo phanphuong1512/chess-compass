@@ -49,6 +49,7 @@ import type { LeaderboardData } from '@/lib/db/leaderboardRepository';
 import { drillCards, drillTargets, dueForecast, lastReviewedAt, levelMix } from '@/lib/fsrs/dashboard';
 import { SRS_STEP_DAYS, isCardDueForReview } from '@/lib/fsrs/scheduler';
 import { applyOrder, moveBefore, moveBy, repertoireThumbnail } from '@/lib/chess/repertoireOrder';
+import { countDueMistakes } from '@/lib/chess/mistakeDeck';
 import { loadSavedOpponents } from '@/lib/chess/opponentScout';
 import { readConnectedAccounts } from '@/lib/chess/connectedAccounts';
 import { fetchLichessGames } from '@/lib/api/lichess';
@@ -172,6 +173,7 @@ export default function DashboardView({
   const [showGettingStarted, setShowGettingStarted] = useState(true);
   const [scouted, setScouted] = useState(false);
   const [mistakesSolved, setMistakesSolved] = useState(0);
+  const dueMistakes = useLiveQuery(() => countDueMistakes(), []) ?? 0;
   const [tacticsSummary, setTacticsSummary] = useState(() => overallProgress(TACTIC_TOPICS, {}));
   const [connectedHandles, setConnectedHandles] = useState<Set<string>>(() => new Set());
 
@@ -1428,6 +1430,20 @@ export default function DashboardView({
                 })}
               </ol>
             </section>
+          )}
+
+          {dueMistakes > 0 && (
+            <button
+              type="button"
+              onClick={() => onNavigate('blunder-review')}
+              className={`group flex w-full items-center justify-between gap-3 ${CARD_ELEVATED} p-4 text-left transition-colors hover:border-ink/50`}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-fg-2">{t('Your own mistakes')}</span>
+                <span className="block text-sm font-bold tabular-nums text-fg">{tp(dueMistakes, '{n} position due today', '{n} positions due today')}</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
+            </button>
           )}
 
           {/* 3. Drill mistakes card (ChessAtlas inspired) */}

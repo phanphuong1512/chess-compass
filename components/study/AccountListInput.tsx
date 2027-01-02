@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, FileUp, Loader2, Plus, Radio, X } from 'lucide-react';
+import { AlertCircle, Check, FileUp, Loader2, Plus, Radio, Trophy, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { PlatformLogo } from '@/components/icons/PlatformIcons';
 import { checkAccountExists, type AccountCheck } from '@/lib/api/accountExists';
@@ -22,12 +22,13 @@ import {
 const PLATFORMS: OpponentPlatform[] = ['chesscom', 'lichess'];
 type Drafts = Record<OpponentPlatform, string>;
 type Status = 'checking' | AccountCheck;
-type SourceTile = OpponentPlatform | 'pgn' | 'broadcast';
+type PgnKind = 'pgn' | 'broadcast' | 'otb';
+type SourceTile = OpponentPlatform | PgnKind;
 
 /** A PGN file's games and the player whose games are used. */
 export interface PgnSource {
   /** Where the games came from; a file when absent. */
-  kind?: 'file' | 'broadcast';
+  kind?: 'file' | 'broadcast' | 'otb';
   fileName: string;
   games: ImportedGame[];
   players: Array<{ name: string; games: number }>;
@@ -157,7 +158,7 @@ export function useAccountList(storageKey: string | null, fallback?: () => Playe
       setPlatform(p);
       setTile(p);
     },
-    selectPgn: (kind: 'pgn' | 'broadcast' = 'pgn') => {
+    selectPgn: (kind: PgnKind = 'pgn') => {
       commit(platform);
       setTile(kind);
     },
@@ -291,7 +292,7 @@ export default function AccountListInput({
   const invalid = list.committed[p] === draftName && draftName !== '' && !isValidUsername(draftName);
 
   const tileClass = (selected: boolean) =>
-    `relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border px-0.5 sm:px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[calc(5.5rem+clamp(0px,(100vh_-_740px)/6,2.5rem))] ${
+    `relative flex ${allowPgn ? 'h-[5.25rem]' : 'aspect-square'} flex-col items-center justify-center gap-1 rounded-xl border px-0.5 sm:px-1.5 text-center transition-colors disabled:opacity-60 sm:aspect-auto sm:h-[calc(5.5rem+clamp(0px,(100vh_-_740px)/6,2.5rem))] ${
       selected ? 'border-ink bg-ink/[0.06]' : 'border-line bg-surface hover:border-line-strong'
     }`;
   const tileName = (name: string, more: number) => (
@@ -300,9 +301,9 @@ export default function AccountListInput({
       {more > 0 && <span className="tabular-nums text-fg-3"> +{more}</span>}
     </span>
   );
-  const pgnTile = (kind: 'pgn' | 'broadcast') => {
-    const loaded = list.pgn && (list.pgn.kind ?? 'file') === (kind === 'pgn' ? 'file' : 'broadcast') ? list.pgn : null;
-    const Icon = kind === 'pgn' ? FileUp : Radio;
+  const pgnTile = (kind: PgnKind) => {
+    const loaded = list.pgn && (list.pgn.kind ?? 'file') === (kind === 'pgn' ? 'file' : kind) ? list.pgn : null;
+    const Icon = { pgn: FileUp, broadcast: Radio, otb: Trophy }[kind];
     return (
       <button
         type="button"
@@ -313,7 +314,7 @@ export default function AccountListInput({
       >
         {loaded && <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-win" aria-label={t('Games loaded')} />}
         <Icon className="h-[22px] w-[22px] text-fg-2" aria-hidden="true" />
-        <span className="max-w-full truncate text-xs font-semibold text-fg sm:text-sm">{kind === 'pgn' ? t('PGN file') : t('Broadcast')}</span>
+        <span className="max-w-full truncate text-xs font-semibold text-fg sm:text-sm">{kind === 'pgn' ? t('PGN file') : kind === 'otb' ? t('Over the board') : t('Broadcast')}</span>
         {loaded ? tileName(loaded.player, 0) : <Plus className="h-4 w-4 text-fg-3" aria-hidden="true" />}
       </button>
     );
@@ -329,7 +330,7 @@ export default function AccountListInput({
 
   return (
     <div className="min-w-0 space-y-3 sm:space-y-5">
-      <div className={`grid gap-2 ${allowPgn ? 'grid-cols-4' : 'grid-cols-2'}`} role="group" aria-label={t('Source')}>
+      <div className={`grid gap-2 ${allowPgn ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-2'}`} role="group" aria-label={t('Source')}>
         {PLATFORMS.map((tile) => {
           const names = [
             ...list.accounts.filter((a) => a.platform === tile),
@@ -357,13 +358,14 @@ export default function AccountListInput({
           );
         })}
         {allowPgn && pgnTile('pgn')}
+        {allowPgn && pgnTile('otb')}
         {allowPgn && pgnTile('broadcast')}
       </div>
 
       {/* Every source panel is exactly two rows high, so switching tiles never moves what is below. */}
       <div className="h-[6.375rem] sm:h-[calc(6.375rem+clamp(0px,(100vh_-_740px)/12,1.25rem))]">
-        {list.tile === 'pgn' || list.tile === 'broadcast' ? (
-          <PgnSourcePanel mode={list.tile === 'pgn' ? 'file' : 'broadcast'} value={list.pgn} onChange={list.setPgn} disabled={disabled} />
+        {list.tile === 'pgn' || list.tile === 'broadcast' || list.tile === 'otb' ? (
+          <PgnSourcePanel key={list.tile} mode={list.tile === 'pgn' ? 'file' : list.tile} value={list.pgn} onChange={list.setPgn} disabled={disabled} />
         ) : (
           <div className="space-y-2">
             <label

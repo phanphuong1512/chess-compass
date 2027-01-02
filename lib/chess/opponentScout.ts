@@ -343,6 +343,11 @@ function indexSingleImportedGame(
   };
 }
 
+/** One game seen from the side that was played, whatever the names in it. */
+export function summariseGame(raw: ImportedGame, side: 'white' | 'black'): OpponentGameSummary | null {
+  return indexSingleImportedGame(raw, raw[side].trim().toLowerCase());
+}
+
 /**
  * Indexes raw PGN games by normalized 4-field FEN position & opponent color.
  */

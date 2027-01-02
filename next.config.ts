@@ -35,4 +35,10 @@ const nextConfig: NextConfig = {
   },
 };
 
+// `next dev` gets the local D1 from wrangler. Without remoteBindings: false the AI binding (always remote)
+// would need a Cloudflare login, and without one the database would be missing too.
+if (process.env.NODE_ENV === 'development') {
+  void import('@opennextjs/cloudflare').then((m) => m.initOpenNextCloudflareForDev({ remoteBindings: false }));
+}
+
 export default nextConfig;
