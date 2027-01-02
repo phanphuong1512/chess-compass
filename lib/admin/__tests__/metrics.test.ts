@@ -92,6 +92,10 @@ describe('admin metrics', () => {
       { label: 'Came back on 2+ days', count: 2, pct: 67 },
     ]);
 
+    // Only accounts opened 2 to 16 days ago.
+    assert.equal(res.recentFunnel[0].count, raw.users.filter((u) => u.createdAt >= NOW - 16 * DAY_MS && u.createdAt < NOW - 2 * DAY_MS).length);
+    assert.ok(res.recentFunnel[0].count > 0 && res.recentFunnel[0].count < 3);
+
     assert.equal(res.kpis.wauPrev, 1); // u2 signed up 10d ago
     assert.equal(res.kpis.lapseRatePct, 33);
     assert.equal(res.kpis.reviewsPerActiveUser30d, 2);

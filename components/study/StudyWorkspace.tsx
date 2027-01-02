@@ -111,6 +111,7 @@ import WorkspaceFooter from '@/components/study/WorkspaceFooter';
 import DbStatusBanner from '@/components/study/DbStatusBanner';
 import PricingView from '@/components/study/PricingView';
 import AboutView from '@/components/study/AboutView';
+import FirstLessonNotice from '@/components/study/FirstLessonNotice';
 import PremiumDialog from '@/components/study/PremiumDialog';
 
 /** Side gutter and max width shared by page content and the footer text, so both line up. */
@@ -1528,6 +1529,10 @@ export default function StudyWorkspace() {
     return cards;
   }, [allCards, activeRepertoireId, allEdges]);
 
+  // Three positions: enough for a line, so someone placing their first moves by hand is left alone.
+  const boardLessonDue =
+    !!authUser && !isTraining && studyNavTab === 'repertoire' && screenMode === 'repertoire' && viewMode === 'board' && repertoireCards.length >= 3 && allCards.every((c) => c.reps === 0);
+
   const handleUpdateCard = useCallback(async (card: FSRSCard, log?: ReviewLog) => {
     setAllCards((prev) => {
       const idx = prev.findIndex((c) => c.id === card.id);
@@ -2835,6 +2840,7 @@ export default function StudyWorkspace() {
         />
       )}
 
+      {boardLessonDue && activeRepertoire && <FirstLessonNotice name={activeRepertoire.name} onStart={() => handleStartTrainingWithMode('learn')} />}
       <ActionToast toast={actionToast} onClose={closeActionToast} />
       <PremiumDialog />
       <OfferDialog />

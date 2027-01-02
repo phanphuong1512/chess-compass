@@ -401,7 +401,7 @@ export default function AdminDashboard({
                     </div>
                   )}
                   <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                    <SectionHead title={t('Activation funnel')} desc={t('Share of signed-up accounts reaching each milestone, with drop-off from the step before.')} />
+                    <SectionHead title={t('Activation funnel')} desc={t('Share of accounts reaching each milestone, with drop-off from the step before. New: the {n} accounts opened 2 to 16 days ago.', { n: data.recentFunnel[0].count })} />
                     {data.kpis.totalUsers === 0 ? (
                       <div className="rounded-lg border border-dashed border-line p-5 text-xs text-fg-3">
                         {t('Funnel milestones will populate once the first user signs up.')}
@@ -421,6 +421,7 @@ export default function AdminDashboard({
                                 <span className="text-fg-2 tabular-nums">
                                   {i > 0 && drop > 0 && <span className="mr-2 text-loss">−{drop}%</span>}
                                   <span className="font-semibold text-fg">{step.count}</span> ({step.pct}%)
+                                  {data.recentFunnel[0].count > 0 && <span className="ml-2 text-ink">{t('new: {pct}%', { pct: data.recentFunnel[i].pct })}</span>}
                                 </span>
                               </div>
                               <Meter value={step.pct} max={100} label={t('{step}: {n} users ({pct}%)', { step: t(step.label), n: step.count, pct: step.pct })} />

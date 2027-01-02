@@ -2335,7 +2335,6 @@ export const vi: Record<string, string> = {
   "Search name or email": "Tìm theo tên hoặc email",
   "Search users": "Tìm người dùng",
   "Share of each weekly signup cohort active in week 0 through week 7 (Monday start, UTC+7).": "Tỉ lệ của mỗi nhóm đăng ký theo tuần còn hoạt động từ tuần 0 đến tuần 7 (tuần bắt đầu thứ Hai, UTC+7).",
-  "Share of signed-up accounts reaching each milestone, with drop-off from the step before.": "Tỉ lệ tài khoản đã đăng ký đạt từng mốc, kèm mức rơi rụng so với bước trước.",
   "Showing {n} of {total} users. Click a column header to sort.": "Hiển thị {n}/{total} người dùng. Bấm vào tiêu đề cột để sắp xếp.",
   "Signed in as {email}": "Đăng nhập với {email}",
   "Signed in or studied that day. Browsing alone is not recorded.": "Có đăng nhập hoặc học trong ngày. Chỉ xem trang thì không được ghi.",

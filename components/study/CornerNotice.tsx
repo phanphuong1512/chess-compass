@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, type LucideIcon } from 'lucide-react';
+import type { CtaId } from '@/lib/usage/events';
 import { useI18n } from '@/components/i18n/I18nProvider';
 
 const STACK_ID = 'cc-notices';
@@ -31,7 +32,8 @@ interface Props {
   body?: string;
   /** Extra content under the text, e.g. the streak week. */
   children?: React.ReactNode;
-  action?: { label: string; onClick: () => void };
+  /** cta: name under which the button is counted (lib/usage/events.ts). */
+  action?: { label: string; onClick: () => void; cta?: CtaId };
   secondaryAction?: { label: string; onClick: () => void };
   /** Omit for a notice that ends with the work it reports. */
   onClose?: () => void;
@@ -97,6 +99,7 @@ export default function CornerNotice({
             {action && (
               <button
                 type="button"
+                data-cta={action.cta}
                 onClick={action.onClick}
                 className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink transition-colors hover:bg-ink-strong"
               >

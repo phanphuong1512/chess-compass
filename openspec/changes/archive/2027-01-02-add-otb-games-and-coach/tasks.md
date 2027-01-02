@@ -15,7 +15,8 @@
 ## 5. Finish
 - [x] 5.1 Vietnamese strings, `npm run check`
 - [x] 5.2 Browser check at desktop and mobile width
-- [ ] 5.3 Release: apply 0014 remotely, then `main` (owner)
+- [x] 5.3 Release: apply 0014 remotely, then `main` (owner)
 
 ## Notes
 - 2027-01-02 claude: 1.1–5.2 done and pushed to claude/awesome-pasteur-563zu2; next: 5.3 (owner): apply 0014 remotely BEFORE main, because account deletion reads the new table. Not checked: the live photo model with full-size photos and struck rows through /api/scoresheet. Left out: 7-day trial, per-cell photo crops, schedule across devices, search by tournament number. open: none
+- 2027-01-02 claude: owner asked to release; 0014 and 0015 applied remotely and recorded in d1_migrations before main was pushed.

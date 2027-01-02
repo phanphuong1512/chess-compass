@@ -24,6 +24,8 @@ export const CTAS = {
   'premium-offer': tk('See plans, offer'),
   'premium-twin': tk('Premium feature, opponent twin'),
   'pricing-buy': tk('Pay, pricing page'),
+  'checkout-save-qr': tk('Save the QR code, payment on a phone'),
+  'first-lesson': tk('Learn the first line, new repertoire'),
 } as const;
 export type CtaId = keyof typeof CTAS;
 

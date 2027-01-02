@@ -135,6 +135,8 @@ export interface AdminDashboardData {
   activeDaily: DailySeriesPoint[];
   reviewsDaily: DailySeriesPoint[];
   funnel: FunnelStep[];
+  /** The same steps for accounts opened 2 to 16 days ago: old enough to come back, recent enough to show today's app. */
+  recentFunnel: FunnelStep[];
   retention: RetentionCohort[];
   repertoireColors: { white: number; black: number };
   cardStates: { new: number; learning: number; review: number; relearning: number };
@@ -230,9 +232,6 @@ export function buildAdminDashboard(
   let wau = 0;
   let mau = 0;
   let activatedUsers = 0;
-  let moves10Users = 0;
-  let reviewedUsers = 0;
-  let returnedUsers = 0;
 
   let totalRepertoires = 0;
   let totalMoves = 0;
@@ -256,8 +255,6 @@ export function buildAdminDashboard(
     totalDeviations += totals.deviations;
 
     if (totals.repertoires > 0) activatedUsers++;
-    if (totals.moves >= 10) moves10Users++;
-    if (totals.reviews > 0) reviewedUsers++;
 
     const timestamps = userActivity.get(user.id) ?? [];
     if (timestamps.some((t) => t >= todayStart)) dau++;
@@ -279,7 +276,6 @@ export function buildAdminDashboard(
     }
     userActiveDaysAll.set(user.id, allDays);
     userActiveDays30d.set(user.id, days30);
-    if (allDays.size >= 2) returnedUsers++;
   }
 
   let wauPrev = 0;
@@ -341,15 +337,22 @@ export function buildAdminDashboard(
   const activeDaily = buildSeries((key) => dayUsersMap.get(key)?.size ?? 0);
   const reviewsDaily = buildSeries((key) => reviewsByDay.get(key) ?? 0);
 
-  const pctOfUsers = (count: number) => (totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0);
+  const funnelOf = (users: typeof raw.users): FunnelStep[] => {
+    const totalsOf = (id: string) => raw.perUser[id] ?? EMPTY_TOTALS;
+    const step = (label: string, reached: (id: string) => boolean): FunnelStep => {
+      const count = users.filter((u) => reached(u.id)).length;
+      return { label, count, pct: users.length > 0 ? Math.round((count / users.length) * 100) : 0 };
+    };
+    return [
+      step(tk('Signed up'), () => true),
+      step(tk('Created a repertoire'), (id) => totalsOf(id).repertoires > 0),
+      step(tk('Built 10+ moves'), (id) => totalsOf(id).moves >= 10),
+      step(tk('Reviewed a card'), (id) => totalsOf(id).reviews > 0),
+      step(tk('Came back on 2+ days'), (id) => (userActiveDaysAll.get(id)?.size ?? 0) >= 2),
+    ];
+  };
 
-  const funnel: FunnelStep[] = [
-    { label: tk('Signed up'), count: totalUsers, pct: pctOfUsers(totalUsers) },
-    { label: tk('Created a repertoire'), count: activatedUsers, pct: pctOfUsers(activatedUsers) },
-    { label: tk('Built 10+ moves'), count: moves10Users, pct: pctOfUsers(moves10Users) },
-    { label: tk('Reviewed a card'), count: reviewedUsers, pct: pctOfUsers(reviewedUsers) },
-    { label: tk('Came back on 2+ days'), count: returnedUsers, pct: pctOfUsers(returnedUsers) },
-  ];
+  const funnel = funnelOf(raw.users);
 
   const thisWeekStart = startOfLocalWeek(now, tzOffsetMinutes);
   const retention: RetentionCohort[] = [];
@@ -490,7 +493,7 @@ export function buildAdminDashboard(
       lapseRatePct: reviews30d > 0 ? Math.round((ratingMix.again / reviews30d) * 100) : 0,
       reviewsPerActiveUser30d: mau > 0 ? Math.round((reviews30d / mau) * 10) / 10 : 0,
       avgMovesPerActivated: activatedUsers > 0 ? Math.round(totalMoves / activatedUsers) : 0,
-      returnRatePct: pctOfUsers(returnedUsers),
+      returnRatePct: funnel[4].pct,
     },
     statusCounts,
     reviewHeatmap,
@@ -499,6 +502,7 @@ export function buildAdminDashboard(
     activeDaily,
     reviewsDaily,
     funnel,
+    recentFunnel: funnelOf(raw.users.filter((u) => u.createdAt >= now - 16 * DAY_MS && u.createdAt < now - 2 * DAY_MS)),
     retention,
     repertoireColors: {
       white: raw.repertoireColors.white ?? 0,

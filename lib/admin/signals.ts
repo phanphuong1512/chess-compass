@@ -94,18 +94,18 @@ const STEP_ADVICE: Record<string, string> = {
   'Came back on 2+ days': tk('Give a reason for tomorrow: show what is due next and offer the reminder email.'),
 };
 
-export function buildImprovement(data: Pick<AdminDashboardData, 'funnel' | 'kpis'>, customers: Pick<CustomerRawData, 'users' | 'visits'>, s: SignalData, now: number): Improvement {
+export function buildImprovement(data: Pick<AdminDashboardData, 'recentFunnel'>, customers: Pick<CustomerRawData, 'users' | 'visits'>, s: SignalData, now: number): Improvement {
   const signals: Signal[] = [];
   const add = (x: Signal) => signals.push(x);
 
-  // Activation: the step that loses the most people.
-  const steps = data.funnel.slice(1).map((step, i) => ({ ...step, from: data.funnel[i].count, lost: Math.max(0, data.funnel[i].count - step.count) }));
+  // Activation: the step that loses the most new people. Older accounts met an older app.
+  const steps = data.recentFunnel.slice(1).map((step, i) => ({ ...step, from: data.recentFunnel[i].count, lost: Math.max(0, data.recentFunnel[i].count - step.count) }));
   const worst = steps.filter((x) => x.from >= MIN_PEOPLE).sort((a, b) => b.lost - a.lost)[0];
   if (worst && worst.lost / worst.from >= 0.3)
     add({
       id: 'funnel', area: 'activation', affected: worst.lost, tab: 'engagement',
       title: tk('Most people stop before this step: {step}'),
-      evidence: tk('{lost} of {from} accounts did not get there ({pct}%).'),
+      evidence: tk('{lost} of {from} accounts opened 2 to 16 days ago did not get there ({pct}%).'),
       next: STEP_ADVICE[worst.label] ?? tk('Watch where people go instead of this step.'),
       params: { lost: worst.lost, from: worst.from, pct: pct(worst.lost, worst.from) },
       names: { step: worst.label },
@@ -153,7 +153,7 @@ export function buildImprovement(data: Pick<AdminDashboardData, 'funnel' | 'kpis
       id: 'checkout', area: 'revenue', affected: unpaid, tab: 'revenue',
       title: tk('People open the payment code and leave without paying'),
       evidence: tk('{n} of {all} people who opened a checkout in the last 30 days did not pay ({pct}%).'),
-      next: tk('Test the payment on a phone: there the QR code cannot be scanned with the same device, so a button to save it or open the bank app helps.'),
+      next: tk('Buy a plan yourself on a phone, and compare how often the button that saves the QR code is clicked. If it is, the price or the benefits are what stops people.'),
       params: { n: unpaid, all: s.checkout.opened, pct: pct(unpaid, s.checkout.opened) },
     });
   const silent = s.atLimit.people - s.atLimit.ordered;

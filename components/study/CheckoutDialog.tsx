@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Gift, Loader2, RefreshCw, ScanLine, ShieldCheck, Tag, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Clock, Crown, Copy, Download, Gift, Loader2, RefreshCw, ScanLine, ShieldCheck, Tag, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { formatVnd } from '@/lib/billing/format';
 import { notifyPlanChanged } from '@/lib/billing/premiumEvents';
@@ -44,6 +44,21 @@ function forgetReferral() {
   } catch {
     // storage blocked: nothing was stored either
   }
+}
+
+/** On a phone the code cannot be scanned off its own screen: hand the picture to the share sheet (Photos, banking app), or download it. */
+async function saveQr(order: Order) {
+  try {
+    const blob = await (await fetch(order.qrUrl)).blob();
+    const file = new File([blob], `${order.orderCode}.png`, { type: 'image/png' });
+    if (blob.type === 'image/png' && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      return;
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return; // closed the share sheet
+  }
+  window.location.assign(`${order.qrUrl}&download=true`); // sent as an attachment: the page stays
 }
 
 const POLL_VISIBLE_MS = 3000;
@@ -255,6 +270,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
     }
   }, [kind, userId, plan]);
 
+  const perks = [t('Unlimited repertoire lines'), t('Up to 10 linked game accounts'), t('Unlimited scouting'), t('Stockfish review for every game')];
   const countdown = useCountdown(openOrder?.expiresAt ?? null);
 
   return (
@@ -319,6 +335,18 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={phase.order.qrUrl} alt={t('VietQR code for this payment')} width={280} height={280} className="block aspect-square h-auto w-full" />
                 </div>
+                <div className="w-full max-w-[296px] sm:hidden">
+                  <button
+                    type="button"
+                    data-cta="checkout-save-qr"
+                    onClick={() => void saveQr(phase.order)}
+                    className="btn-primary flex h-11 w-full items-center justify-center gap-2 text-sm"
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    {t('Save the QR code')}
+                  </button>
+                  <p className="mt-2 text-center text-xs text-fg-2">{t('Paying on this phone? Save the code, then choose the picture in your banking app\'s QR scanner.')}</p>
+                </div>
                 <p className="text-center text-2xs leading-relaxed text-fg-3">{t('The amount and transfer note fill in by themselves.')}</p>
                 <p
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
@@ -332,6 +360,18 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
               </div>
 
               <div className="flex min-w-0 flex-col gap-4">
+                <section aria-labelledby="perks-label">
+                  <p id="perks-label" className="mb-1.5 text-xs font-semibold text-fg">{t('What you get as soon as you pay')}</p>
+                  <ul className="grid gap-1 text-xs text-fg-2">
+                    {perks.map((perk) => (
+                      <li key={perk} className="flex items-center gap-2">
+                        <Check size={13} className="shrink-0 text-win" aria-hidden="true" />
+                        {perk}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
                 {/* Discount code: always visible, applied before paying. Fixed height in every state. */}
                 <section aria-labelledby="promo-label">
                   <p id="promo-label" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg">
@@ -433,7 +473,7 @@ export default function CheckoutDialog({ plan, onClose }: { plan: PlanId; onClos
               </dl>
 
               <ul className="mt-4 grid w-full grid-cols-1 gap-2 text-left text-xs text-fg-2 sm:grid-cols-2">
-                {[t('Unlimited repertoire lines'), t('Up to 10 linked game accounts'), t('Unlimited scouting'), t('Stockfish review for every game')].map((perk) => (
+                {perks.map((perk) => (
                   <li key={perk} className="flex items-center gap-2 rounded-lg bg-fg/[0.04] px-3 py-2">
                     <Check size={13} className="shrink-0 text-win" aria-hidden="true" />
                     {perk}

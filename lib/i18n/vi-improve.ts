@@ -45,7 +45,7 @@ export const viImprove: Record<string, string> = {
   'Welcome page': 'Trang chào mừng',
 
   'Most people stop before this step: {step}': 'Nhiều người dừng lại nhất trước bước: {step}',
-  '{lost} of {from} accounts did not get there ({pct}%).': '{lost} trên {from} tài khoản không tới được bước này ({pct}%).',
+  '{lost} of {from} accounts opened 2 to 16 days ago did not get there ({pct}%).': '{lost} trên {from} tài khoản tạo cách đây 2 đến 16 ngày không tới được bước này ({pct}%).',
   'Watch where people go instead of this step.': 'Xem mọi người đi đâu thay vì làm bước này.',
   'Offer one ready-made opening right after sign-in, so the first repertoire takes one tap.': 'Gợi ý sẵn một khai cuộc ngay sau khi đăng nhập, để tạo kho đầu tiên chỉ bằng một chạm.',
   'Start new repertoires from a course or from their own games instead of an empty board.': 'Cho bắt đầu kho mới từ khoá học hoặc từ chính ván của họ thay vì bàn cờ trống.',
@@ -59,8 +59,8 @@ export const viImprove: Record<string, string> = {
   'Write to them in person. They know the product, so one answer is worth more than a survey.': 'Nhắn riêng cho họ. Họ đã hiểu sản phẩm nên một câu trả lời đáng giá hơn cả khảo sát.',
   'People open the payment code and leave without paying': 'Mở mã thanh toán rồi rời đi mà không trả tiền',
   '{n} of {all} people who opened a checkout in the last 30 days did not pay ({pct}%).': '{n} trên {all} người mở thanh toán trong 30 ngày qua không trả tiền ({pct}%).',
-  'Test the payment on a phone: there the QR code cannot be scanned with the same device, so a button to save it or open the bank app helps.':
-    'Thử thanh toán trên điện thoại: máy không tự quét được mã QR trên chính nó, nên cần nút lưu mã hoặc mở app ngân hàng.',
+  'Buy a plan yourself on a phone, and compare how often the button that saves the QR code is clicked. If it is, the price or the benefits are what stops people.':
+    'Tự mua thử một gói trên điện thoại, và xem nút lưu mã QR có được bấm nhiều không. Nếu có, thứ cản người mua là giá hoặc quyền lợi chưa đủ rõ.',
   'People reach a free limit and do not look at a plan': 'Hết lượt miễn phí nhưng không mở thanh toán',
   '{n} of {all} free accounts at a monthly limit this month never opened a checkout.': '{n} trên {all} tài khoản miễn phí đã chạm giới hạn tháng này nhưng chưa từng mở thanh toán.',
   'Say in the limit dialog what they were about to get and the monthly price, not only that the limit is reached.': 'Hộp báo hết lượt nên nói họ sắp nhận được gì và giá mỗi tháng, không chỉ báo đã hết lượt.',
@@ -79,4 +79,17 @@ export const viImprove: Record<string, string> = {
   'People leave at once: {page}': 'Vào rồi rời ngay: {page}',
   '{pct}% of {all} sessions left within 10 seconds.': '{pct}% trong {all} phiên rời đi trong 10 giây.',
   'Check what a first-time visitor sees there: it should show one clear thing to do, with an example, before asking for input.': 'Xem người mới thấy gì ở đó: nên có một việc rõ ràng để làm kèm ví dụ, trước khi bắt họ nhập gì.',
+
+  'new: {pct}%': 'mới: {pct}%',
+  'Share of accounts reaching each milestone, with drop-off from the step before. New: the {n} accounts opened 2 to 16 days ago.':
+    'Tỷ lệ tài khoản đạt từng mốc và mức rơi so với bước trước. Mới: {n} tài khoản tạo cách đây 2 đến 16 ngày.',
+  'Save the QR code, payment on a phone': 'Lưu mã QR, thanh toán trên điện thoại',
+  'Learn the first line, new repertoire': 'Học biến đầu tiên, kho mới tạo',
+
+  'Save the QR code': 'Lưu mã QR',
+  "Paying on this phone? Save the code, then choose the picture in your banking app's QR scanner.": 'Trả tiền trên chính điện thoại này? Lưu mã, rồi chọn ảnh đó trong mục quét QR của app ngân hàng.',
+  'What you get as soon as you pay': 'Bạn nhận được ngay khi thanh toán',
+  'Your first lesson is ready': 'Bài học đầu tiên đã sẵn sàng',
+  'Learn the first line of {name} now, move by move on the board.': 'Học ngay biến đầu tiên của {name}, đi từng nước trên bàn cờ.',
+  'Learn the first line': 'Học biến đầu tiên',
 };

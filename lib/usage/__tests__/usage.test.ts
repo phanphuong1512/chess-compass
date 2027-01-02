@@ -65,7 +65,7 @@ test('checkout, limit and feedback figures come from the stored rows', async () 
 });
 
 const quiet: SignalData = { usage: [], usageSince: null, checkout: { opened: 0, paid: 0 }, atLimit: { people: 0, ordered: 0 }, oldFeedback: 0 };
-const data = (funnel: Array<[string, number]>) => ({ funnel: funnel.map(([label, count]) => ({ label, count, pct: 0 })), kpis: {} as never });
+const data = (funnel: Array<[string, number]>) => ({ recentFunnel: funnel.map(([label, count]) => ({ label, count, pct: 0 })) });
 const row = (kind: UsageRow['kind'], subject: string, sessions: number, current = true): UsageRow => ({ kind, subject, sessions, current, signedIn: true, people: 1 });
 
 test('the largest problem comes first and small samples are left out', () => {

@@ -106,3 +106,22 @@ reopen it. Any other caller of the admin feedback endpoint SHALL get a not-found
 #### Scenario: Non-admin calls the admin endpoint
 - **WHEN** a signed-in user who is not the owner sends a request to the admin feedback endpoint
 - **THEN** the server answers 404 and nothing changes
+
+### Requirement: What to improve
+`/admin?tab=improve` SHALL list problems found in the data, ordered by the number of people or sessions affected, each with the figures it rests on and one suggested next step. A
+problem SHALL be listed only above its minimum sample. The page SHALL also show every call to action with times seen, clicked, click rate and its change against the 14 days before, and every page with visits, quick exits and errors.
+
+#### Scenario: Unpaid orders
+- **WHEN** 10 people opened a checkout in the last 30 days and 3 paid
+- **THEN** the list says that 7 of 10 left without paying and suggests what to check
+
+#### Scenario: Nothing counted yet
+- **WHEN** no usage has been counted
+- **THEN** the page says that counting has just started and still lists the problems found in older data
+
+### Requirement: The funnel shows recent accounts
+Beside the figures of all accounts, each step of the activation funnel SHALL show the share of accounts opened 2 to 16 days ago, with their number. "What to improve" SHALL judge the funnel by those accounts only.
+
+#### Scenario: Old accounts dropped off, new ones do not
+- **WHEN** most accounts from a month ago never made a repertoire and nearly all recent ones did
+- **THEN** that step is not listed as a problem
