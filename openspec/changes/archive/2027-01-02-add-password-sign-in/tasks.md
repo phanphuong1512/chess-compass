@@ -8,3 +8,4 @@
 - [x] 3.1 Apply 0016 remotely, then `main`
 
 ## Notes
+- 2027-01-02 claude: done; 0016 applied remotely and recorded in d1_migrations before main was pushed. next: when Resend has a key, verify emails and add password reset. open: none
