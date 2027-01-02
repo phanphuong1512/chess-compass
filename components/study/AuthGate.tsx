@@ -36,7 +36,7 @@ export function GoogleSignInButton({
   hideOther?: boolean;
   /** Page to open after "Continue as"; the current page when left out. */
   returnTo?: string;
-  /** 36px tall, for a toolbar: "Continue as" for a remembered account, otherwise a plain button to /login. */
+  /** 36px tall, for a toolbar: always a plain button to /login, which offers "Continue as". */
   compact?: boolean;
   /** Google's two label options: "Sign in with Google" or the short "Sign in" for tight spots. */
   text?: 'signin_with' | 'signin';
@@ -51,6 +51,14 @@ export function GoogleSignInButton({
     setLast(readLastAccount());
   }, []);
 
+  if (compact) {
+    return (
+      <button type="button" data-cta={cta} onClick={() => window.location.assign(signInUrl(returnTo))} disabled={disabled} className={`btn-tactile h-9 items-center px-4 text-sm font-semibold ${className || 'inline-flex'}`}>
+        {t('Sign in')}
+      </button>
+    );
+  }
+
   if (last) {
     const display = last.name || last.email;
     const continueAs = () => {
@@ -59,27 +67,6 @@ export function GoogleSignInButton({
         loginHint: last.email,
       });
     };
-    if (compact) {
-      return (
-        <button
-          type="button"
-          data-cta={cta}
-          onClick={continueAs}
-          disabled={disabled}
-          title={last.email}
-          className={`h-9 max-w-[15rem] items-center gap-2 rounded-full border border-[#747775] bg-white pl-1.5 pr-3 text-[13px] font-medium text-[#1f1f1f] transition-colors hover:bg-[#f3f4f6] disabled:opacity-60 ${className || 'inline-flex'}`}
-          style={{ fontFamily: "'Roboto', arial, sans-serif" }}
-        >
-          {last.picture ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={last.picture} alt="" width={24} height={24} referrerPolicy="no-referrer" className="h-6 w-6 shrink-0 rounded-full object-cover" />
-          ) : (
-            <GoogleIcon className="block h-[18px] w-[18px] shrink-0" />
-          )}
-          <span className="truncate">{t('Continue as {name}', { name: display })}</span>
-        </button>
-      );
-    }
     return (
       <div className={`cc-signin-slot ${fullWidth ? 'w-full' : 'inline-block w-full max-w-[19rem] align-top'} ${className}`}>
         <button
@@ -127,14 +114,6 @@ export function GoogleSignInButton({
           </button>
         </span>
       </div>
-    );
-  }
-
-  if (compact) {
-    return (
-      <button type="button" data-cta={cta} onClick={() => window.location.assign(signInUrl(returnTo))} disabled={disabled} className={`btn-tactile h-9 items-center px-4 text-sm font-semibold ${className || 'inline-flex'}`}>
-        {t('Sign in')}
-      </button>
     );
   }
 
