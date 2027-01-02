@@ -14,6 +14,7 @@ export const USER_TABLES = [
   'study_edges',
   'study_repertoires',
   'feedback',
+  'user_notices',
   'usage_events',
   'scoresheet_scans',
   'product_events',

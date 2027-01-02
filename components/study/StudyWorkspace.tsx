@@ -113,6 +113,7 @@ import PricingView from '@/components/study/PricingView';
 import AboutView from '@/components/study/AboutView';
 import FirstLessonNotice from '@/components/study/FirstLessonNotice';
 import PremiumDialog from '@/components/study/PremiumDialog';
+import NoticeDialog from '@/components/study/NoticeDialog';
 
 /** Side gutter and max width shared by page content and the footer text, so both line up. */
 import { PAGE_GUTTER } from '@/components/study/pageGutter';
@@ -2843,6 +2844,7 @@ export default function StudyWorkspace() {
       {boardLessonDue && activeRepertoire && <FirstLessonNotice name={activeRepertoire.name} onStart={() => handleStartTrainingWithMode('learn')} />}
       <ActionToast toast={actionToast} onClose={closeActionToast} />
       <PremiumDialog />
+      <NoticeDialog />
       <OfferDialog />
 
       <SignInDialog

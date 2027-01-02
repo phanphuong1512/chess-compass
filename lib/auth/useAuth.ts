@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useSyncExternalStore } from 'react';
 import type { AuthUser } from './index';
+import type { UserNotice } from '@/lib/db/noticeRepository';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
 import { isPasswordUser } from './password';
@@ -30,6 +31,8 @@ export interface MeUser extends AuthUser {
   isLifetime?: boolean;
   /** False while payments are not open (or for Premium): no free-plan limit applies. */
   limited?: boolean;
+  /** A message from the owner this user has not closed yet. */
+  notice?: UserNotice | null;
 }
 
 interface AuthState {
