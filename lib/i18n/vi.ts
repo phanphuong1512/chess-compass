@@ -3961,4 +3961,7 @@ export const vi: Record<string, string> = {
   "Your first feedback earns {n} days of Premium": "Góp ý đầu tiên được tặng {n} ngày Premium",
   "{n} days of Premium were added to your account.": "Đã cộng {n} ngày Premium vào tài khoản của bạn.",
   "Tell us one thing to improve. Your first feedback earns {n} days of Premium.": "Hãy cho chúng tôi biết một điều cần cải thiện. Góp ý đầu tiên được tặng {n} ngày Premium.",
+  "Purchase log": "Nhật ký mua hàng",
+  "Every paid order, newest first. Times are when the payment was completed (UTC+7).": "Mọi đơn đã thanh toán, mới nhất ở trên. Giờ hiển thị là lúc thanh toán xong (UTC+7).",
+  "Deleted account": "Tài khoản đã xóa",
 };

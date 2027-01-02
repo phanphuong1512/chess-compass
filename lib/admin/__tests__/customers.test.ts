@@ -20,9 +20,10 @@ test('plans, online users, regulars and revenue', () => {
         { userId: 'b', day: d(20), lastAt: now - 20 * DAY_MS, activeSeconds: 120 },
       ]),
       orders: [
-        { userId: 'a', plan: 'premium_1m', amount: 29_000, paidAt: now - 20 * DAY_MS },
-        { userId: 'b', plan: 'premium_lifetime', amount: 599_000, paidAt: now - 45 * DAY_MS },
-        { userId: 'e', plan: 'premium_1m', amount: 29_000, paidAt: now - 31 * DAY_MS },
+        { userId: 'a', orderCode: 'COA', plan: 'premium_1m', amount: 29_000, paidAt: now - 20 * DAY_MS },
+        { userId: 'b', orderCode: 'COB', plan: 'premium_lifetime', amount: 599_000, paidAt: now - 45 * DAY_MS },
+        { userId: 'gone', orderCode: 'COG', plan: 'premium_1m', amount: 0, paidAt: now - 70 * DAY_MS },
+        { userId: 'e', orderCode: 'COE', plan: 'premium_1m', amount: 29_000, paidAt: now - 31 * DAY_MS },
       ],
     },
     { now }
@@ -45,6 +46,7 @@ test('plans, online users, regulars and revenue', () => {
   assert.equal(m.mrr, 29_000);
   assert.equal(m.avgMinutesPerVisitor30d, 21);
   assert.equal(m.revenueByPlan[0].plan, 'premium_lifetime');
+  assert.deepEqual(m.purchases.map((p) => [p.orderCode, p.email]), [['COA', 'a@x'], ['COE', 'e@x'], ['COB', 'b@x'], ['COG', '']]);
 });
 
 test('all-time total minutes and days accumulate beyond the 30-day window', () => {

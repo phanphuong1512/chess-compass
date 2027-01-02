@@ -208,12 +208,13 @@ export async function loadCustomerRawData(db: D1DatabaseLike, sinceDay: string):
 
   const { results: orderRows } = await db
     .prepare(
-      `SELECT user_id, plan, COALESCE(paid_amount, amount) AS amount, COALESCE(paid_at, updated_at) AS paid_at
+      `SELECT user_id, order_code, plan, COALESCE(paid_amount, amount) AS amount, COALESCE(paid_at, updated_at) AS paid_at
        FROM payment_orders WHERE status = 'paid'`
     )
     .all<Record<string, unknown>>();
   const orders: PaidOrderRow[] = (orderRows || []).map((r) => ({
     userId: String(r.user_id ?? ''),
+    orderCode: String(r.order_code ?? ''),
     plan: String(r.plan ?? ''),
     amount: Number(r.amount ?? 0),
     paidAt: Number(r.paid_at ?? 0),

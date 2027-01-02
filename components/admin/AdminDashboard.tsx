@@ -602,6 +602,31 @@ export default function AdminDashboard({
                         </ul>
                       )}
                     </div>
+                    <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
+                      <SectionHead title={t('Purchase log')} desc={t('Every paid order, newest first. Times are when the payment was completed (UTC+7).')} />
+                      {c.purchases.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No paid orders yet.')}</p>
+                      ) : (
+                        <ul className="max-h-[640px] divide-y divide-line overflow-auto text-xs">
+                          {c.purchases.map((p) => (
+                            <li key={p.orderCode} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-fg">{p.name || p.email || t('Deleted account')}</p>
+                                <p className="truncate text-2xs text-fg-3">{p.email || p.userId}</p>
+                              </div>
+                              <div className="text-fg-2 tabular-nums sm:text-right">
+                                <p>
+                                  {isPlanId(p.plan) ? t(PLANS[p.plan].name) : p.plan} · <span className="font-semibold text-fg">{vnd(p.amount)}</span>
+                                </p>
+                                <p className="text-2xs text-fg-3">
+                                  <time dateTime={new Date(p.paidAt).toISOString()}>{dateTimeFmt(tag).format(new Date(p.paidAt))}</time> · {p.orderCode}
+                                </p>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
                   </>
                 )}
             <section className="rounded-xl border border-line bg-surface p-5 space-y-3">

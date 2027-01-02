@@ -26,9 +26,16 @@ export interface VisitDayRow {
 
 export interface PaidOrderRow {
   userId: string;
+  orderCode: string;
   plan: string;
   amount: number;
   paidAt: number;
+}
+
+/** One paid order with its buyer; name and email are empty when the account was deleted. */
+export interface AdminPurchase extends PaidOrderRow {
+  name: string;
+  email: string;
 }
 
 export interface CustomerRawData {
@@ -84,6 +91,8 @@ export interface CustomerMetrics {
   /** Paid amounts spread over their months, for plans still running (lifetime left out). */
   mrr: number;
   revenueByPlan: Array<{ plan: string; orders: number; amount: number }>;
+  /** Every paid order, newest first. */
+  purchases: AdminPurchase[];
   revenueDaily: DailySeriesPoint[];
   visitorsDaily: DailySeriesPoint[];
   customers: Record<string, AdminCustomer>;
@@ -226,6 +235,7 @@ export function buildCustomerMetrics(
     });
 
   const totalUsers = raw.users.length;
+  const userById = new Map(raw.users.map((u) => [u.id, u]));
   return {
     presenceTracked: raw.visits !== null,
     online,
@@ -245,6 +255,9 @@ export function buildCustomerMetrics(
     revenueByPlan: [...byPlan.entries()]
       .map(([plan, r]) => ({ plan, ...r }))
       .sort((a, b) => b.amount - a.amount),
+    purchases: raw.orders
+      .map((o) => ({ ...o, name: userById.get(o.userId)?.name ?? '', email: userById.get(o.userId)?.email ?? '' }))
+      .sort((a, b) => b.paidAt - a.paidAt),
     revenueDaily: series((k) => revenueByDay.get(k) ?? 0),
     visitorsDaily: series((k) => visitorsByDay.get(k)?.size ?? 0),
     customers,
