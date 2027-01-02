@@ -173,6 +173,7 @@ Every sign-in control is `GoogleSignInButton` (`components/study/AuthGate.tsx`):
 Identity's own material button, light theme, pill shape (`.gsi-material-button` in
 `app/globals.css`). Its white fill, `#747775` border and Roboto label are Google's brand rules
 and the one place the Scoresheet palette does not apply. Do not restyle it per screen.
+Owner exception (2027-01-02): `.gsi-raised` gives it, and "Continue as", the lip and press of `btn-tactile`, in grey.
 
 ## Don'ts
 

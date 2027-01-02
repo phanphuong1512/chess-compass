@@ -75,7 +75,7 @@ export function GoogleSignInButton({
           onClick={continueAs}
           autoFocus={autoFocus}
           disabled={disabled}
-          className="flex h-12 w-full items-center gap-2.5 rounded-xl border border-[#747775] bg-white px-2.5 text-left text-[#1f1f1f] transition-colors hover:bg-[#f3f4f6] disabled:cursor-default disabled:opacity-60"
+          className="gsi-raised flex h-12 w-full items-center gap-2.5 rounded-xl border border-[#747775] bg-white px-2.5 text-left text-[#1f1f1f] hover:bg-[#f3f4f6] disabled:cursor-default disabled:opacity-60"
           style={{ fontFamily: "'Roboto', arial, sans-serif" }}
         >
           {last.picture ? (
@@ -125,7 +125,7 @@ export function GoogleSignInButton({
         onClick={onClick}
         autoFocus={autoFocus}
         disabled={disabled}
-        className={`gsi-material-button ${fullWidth ? 'w-full max-w-none' : ''}`}
+        className={`gsi-material-button gsi-raised ${fullWidth ? 'w-full max-w-none' : ''}`}
       >
         <span className="gsi-material-button-state" />
         <span className={`gsi-material-button-content-wrapper ${fullWidth ? 'justify-center' : ''}`}>
