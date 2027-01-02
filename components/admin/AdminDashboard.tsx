@@ -10,6 +10,8 @@ import {
 import type { AdminDashboardData, DailySeriesPoint } from '@/lib/admin/metrics';
 import UserDirectory from './UserDirectory';
 import FeedbackInbox from './FeedbackInbox';
+import ImprovePanel from './ImprovePanel';
+import type { Improvement } from '@/lib/admin/signals';
 import PromoCodesPanel from './PromoCodesPanel';
 import type { AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import { PLAN_META, PLAN_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/admin/status';
@@ -17,11 +19,12 @@ import type { CustomerMetrics } from '@/lib/admin/customers';
 import { formatActiveDuration, type AdminPlanStatus } from '@/lib/admin/presence';
 import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs';
 import { PLANS, isPlanId } from '@/lib/billing/plans';
-import { Activity, ArrowLeft, LayoutDashboard, MessageSquare, RefreshCw, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { Activity, ArrowLeft, LayoutDashboard, MessageSquare, RefreshCw, Target, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { tk, type Translator } from '@/lib/i18n';
 
 const TAB_ICON: Record<AdminTab, LucideIcon> = {
   overview: LayoutDashboard,
+  improve: Target,
   customers: Users,
   revenue: Wallet,
   engagement: Activity,
@@ -136,6 +139,8 @@ interface AdminDashboardProps {
   data: AdminDashboardData | null;
   /** null when plans and payments could not be loaded. */
   customers: CustomerMetrics | null;
+  /** Built for the improve tab only. */
+  improvement?: Improvement | null;
   tab: AdminTab;
   adminEmail: string;
   /** A translation key. */
@@ -217,6 +222,7 @@ function BreakdownCard({
 export default function AdminDashboard({
   data,
   customers,
+  improvement = null,
   tab,
   adminEmail,
   error,
@@ -261,7 +267,7 @@ export default function AdminDashboard({
         <nav aria-label={t('Dashboard sections')} className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
           {(
             [
-              { heading: t('Pulse'), ids: ['overview'] },
+              { heading: t('Pulse'), ids: ['overview', 'improve'] },
               { heading: t('Operations'), ids: ['customers', 'revenue', 'feedback'] },
               { heading: t('Analytics'), ids: ['engagement'] },
             ] as const
@@ -334,6 +340,7 @@ export default function AdminDashboard({
           </section>
         ) : (
           <>
+            {tab === 'improve' && <ImprovePanel data={improvement} t={t} />}
             {tab === 'overview' && (
               <>
                 {c && !c.presenceTracked && (

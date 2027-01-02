@@ -1161,6 +1161,7 @@ export default function DashboardView({
                 </div>
                 <button
                   type="button"
+                  data-cta="signin-dashboard"
                   onClick={() => loginWithGoogle('/dashboard')}
                   className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold"
                 >

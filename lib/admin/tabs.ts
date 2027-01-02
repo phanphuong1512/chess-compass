@@ -3,6 +3,7 @@ import { tk } from '@/lib/i18n';
 /** Admin dashboard pages, in sidebar order. Labels are translation keys. */
 export const ADMIN_TABS = [
   { id: 'overview', label: tk('Overview') },
+  { id: 'improve', label: tk('What to improve') },
   { id: 'customers', label: tk('Customers') },
   { id: 'revenue', label: tk('Revenue') },
   { id: 'engagement', label: tk('Engagement') },

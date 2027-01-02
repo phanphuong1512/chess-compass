@@ -16,6 +16,7 @@ export const USER_TABLES = [
   'feedback',
   'usage_events',
   'scoresheet_scans',
+  'product_events',
   'user_visit_days',
   'linked_accounts',
   'referral_codes',

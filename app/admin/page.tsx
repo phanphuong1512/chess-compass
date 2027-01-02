@@ -6,13 +6,16 @@ import { getCurrentUser } from '@/lib/auth';
 import { isAdminUser } from '@/lib/auth/admin';
 import { getD1Database } from '@/lib/db/d1';
 import { loadAdminRawData, loadCustomerRawData } from '@/lib/db/adminRepository';
-import { buildCustomerMetrics, type CustomerMetrics } from '@/lib/admin/customers';
+import { buildImprovement, type Improvement } from '@/lib/admin/signals';
+import { loadSignalData } from '@/lib/db/signalRepository';
+import { buildCustomerMetrics, type CustomerMetrics, type CustomerRawData } from '@/lib/admin/customers';
 import { parseAdminTab } from '@/lib/admin/tabs';
 import { listFeedbackForAdmin, type AdminFeedbackItem } from '@/lib/db/feedbackRepository';
 import type { D1DatabaseLike } from '@/lib/db/d1';
 import {
   ACTIVITY_LOOKBACK_DAYS,
   buildAdminDashboard,
+  type AdminDashboardData,
   DAY_MS,
   dayKey,
 } from '@/lib/admin/metrics';
@@ -49,11 +52,21 @@ async function loadFeedback(db: D1DatabaseLike): Promise<{ feedback: AdminFeedba
   }
 }
 
-async function loadCustomers(db: D1DatabaseLike, now: number): Promise<CustomerMetrics | null> {
+async function loadCustomers(db: D1DatabaseLike, now: number): Promise<{ raw: CustomerRawData; metrics: CustomerMetrics } | null> {
   try {
-    return buildCustomerMetrics(await loadCustomerRawData(db, dayKey(now - 60 * DAY_MS)), { now });
+    const raw = await loadCustomerRawData(db, dayKey(now - 60 * DAY_MS));
+    return { raw, metrics: buildCustomerMetrics(raw, { now }) };
   } catch (err) {
     console.error('admin customers load error:', err);
+    return null;
+  }
+}
+
+async function loadImprovement(db: D1DatabaseLike, data: AdminDashboardData, customers: CustomerRawData, now: number): Promise<Improvement | null> {
+  try {
+    return buildImprovement(data, customers, await loadSignalData(db, now), now);
+  } catch (err) {
+    console.error('admin improvement load error:', err);
     return null;
   }
 }
@@ -82,14 +95,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const now = Date.now();
   const feedbackProps = await loadFeedback(db);
-  const customers = await loadCustomers(db, now);
+  const loaded = await loadCustomers(db, now);
+  const customers = loaded?.metrics ?? null;
   try {
     const raw = await cached(`admin:raw:v1:${Math.floor(now / ADMIN_STATS_TTL_MS)}`, ADMIN_STATS_TTL_MS, () =>
       loadAdminRawData(db, now - ACTIVITY_LOOKBACK_DAYS * DAY_MS)
     );
+    const data = buildAdminDashboard(raw, { now });
+    const improvement = tab === 'improve' && loaded ? await loadImprovement(db, data, loaded.raw, now) : null;
     return (
       <AdminDashboard
-        data={buildAdminDashboard(raw, { now })}
+        data={data}
+        improvement={improvement}
         customers={customers}
         tab={tab}
         adminEmail={user!.email}

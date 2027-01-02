@@ -144,7 +144,7 @@ export default function OfferDialog() {
         <button type="button" onClick={close} className="rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-fg/5">
           {t('Not now')}
         </button>
-        <Link ref={ctaRef} href="/pricing" onClick={close} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong">
+        <Link data-cta="premium-offer" ref={ctaRef} href="/pricing" onClick={close} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong">
           {t('Get the offer')}
         </Link>
       </div>

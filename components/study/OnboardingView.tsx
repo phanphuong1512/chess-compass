@@ -172,7 +172,7 @@ export default function OnboardingView({ user, onLogin, onSkip, onAlreadyHaveRep
               <ArrowRight size={14} aria-hidden="true" />
             </button>
           ) : (
-            <GoogleSignInButton onClick={onLogin} compact text="signin" returnTo="/dashboard" />
+            <GoogleSignInButton cta="signin-welcome-top" onClick={onLogin} compact text="signin" returnTo="/dashboard" />
           )}
         </div>
       </header>
@@ -246,7 +246,7 @@ export default function OnboardingView({ user, onLogin, onSkip, onAlreadyHaveRep
                   spellCheck={false}
                   className="h-12 w-full min-w-0 shrink-0 rounded-xl sm:w-auto sm:flex-1 sm:shrink border border-line-strong bg-sunken px-4 text-base font-medium text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-ink"
                 />
-                <button type="submit" disabled={scanning} className="btn-primary inline-flex h-12 shrink-0 items-center justify-center gap-2 px-5 text-sm">
+                <button type="submit" data-cta="welcome-scan" disabled={scanning} className="btn-primary inline-flex h-12 shrink-0 items-center justify-center gap-2 px-5 text-sm">
                   {scanning ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Search size={17} aria-hidden="true" />}
                   <span aria-live="polite">{scanning ? t('Reading your games…') : t('Scan my games')}</span>
                 </button>
@@ -400,7 +400,7 @@ function Results({
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         {!signedIn && (
           <div className="flex flex-wrap items-center gap-3">
-            <GoogleSignInButton onClick={onLogin} compact returnTo="/dashboard" />
+            <GoogleSignInButton cta="signin-welcome-end" onClick={onLogin} compact returnTo="/dashboard" />
             <span className="text-sm text-fg-2">{t('Sign in to keep this result and save what you learn.')}</span>
           </div>
         )}

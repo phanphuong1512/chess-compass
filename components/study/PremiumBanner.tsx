@@ -37,6 +37,7 @@ export default function PremiumBanner() {
         </div>
       </div>
       <Link
+        data-cta="premium-banner"
         href="/pricing"
         className="inline-flex shrink-0 items-center justify-center rounded-lg border border-warn/40 bg-surface px-5 py-2 text-sm font-semibold text-warn transition-colors hover:border-warn hover:bg-warn/10"
       >

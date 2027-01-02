@@ -64,6 +64,7 @@ export default function SidebarPlan({ user, onNavigate }: { user: MeUser; onNavi
       </div>
 
       <Link
+        data-cta={user.isPremium ? undefined : 'premium-sidebar'}
         href={user.isPremium ? '/settings#billing' : '/pricing'}
         onClick={onNavigate}
         className="flex h-12 items-center gap-2.5 rounded-xl border border-ink/40 bg-ink/10 px-3 transition-colors hover:border-ink hover:bg-ink/15"

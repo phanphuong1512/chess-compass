@@ -339,6 +339,7 @@ export default function PricingView() {
           </div>
           <button
             type="button"
+            data-cta="pricing-buy"
             onClick={() => buy(selected)}
             disabled={!data || !data.checkoutOpen || Boolean(user?.isLifetime)}
             className="btn-primary mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"

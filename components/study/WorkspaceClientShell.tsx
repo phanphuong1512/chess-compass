@@ -15,6 +15,13 @@ const StudyWorkspaceClient = dynamic(() => import('@/components/study/StudyWorks
   loading: () => <WorkspaceSkeleton />,
 });
 
+const UsageTracker = dynamic(() => import('@/components/study/UsageTracker'), { ssr: false });
+
 export default function WorkspaceClientShell() {
-  return <StudyWorkspaceClient />;
+  return (
+    <>
+      <StudyWorkspaceClient />
+      <UsageTracker />
+    </>
+  );
 }

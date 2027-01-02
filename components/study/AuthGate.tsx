@@ -1,5 +1,6 @@
 'use client';
 
+import type { CtaId } from '@/lib/usage/events';
 import React from 'react';
 import { Lock, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -25,8 +26,11 @@ export function GoogleSignInButton({
   text = 'signin_with',
   compact,
   returnTo,
+  cta,
 }: {
   onClick: () => void;
+  /** Name under which this button is counted. */
+  cta?: CtaId;
   /** Page to open after "Continue as"; the current page when left out. */
   returnTo?: string;
   /** 36px tall, for a toolbar: one line, no account links under it, no reserved height. */
@@ -56,6 +60,7 @@ export function GoogleSignInButton({
       return (
         <button
           type="button"
+          data-cta={cta}
           onClick={continueAs}
           disabled={disabled}
           title={last.email}
@@ -76,6 +81,7 @@ export function GoogleSignInButton({
       <div className={`cc-signin-slot ${fullWidth ? 'w-full' : 'inline-block w-full max-w-[19rem] align-top'} ${className}`}>
         <button
           type="button"
+          data-cta={cta}
           onClick={continueAs}
           autoFocus={autoFocus}
           disabled={disabled}
@@ -124,6 +130,7 @@ export function GoogleSignInButton({
   return (
     <span className={`${compact ? '' : 'cc-signin-slot'} ${fullWidth ? 'block w-full' : 'inline-block align-top'} ${className}`}>
       <button
+        data-cta={cta}
         type="button"
         onClick={onClick}
         autoFocus={autoFocus}
@@ -181,7 +188,7 @@ export function AuthRequiredCard({
           </ul>
         )}
 
-        <GoogleSignInButton onClick={onSignIn} className="mt-6" />
+        <GoogleSignInButton cta="signin-wall" onClick={onSignIn} className="mt-6" />
       </div>
     </div>
   );
@@ -245,7 +252,7 @@ export function SignInDialog({
         <p id="signin-dialog-desc" className="mx-auto mt-2 max-w-xs text-sm text-fg-2">
           {description}
         </p>
-        <GoogleSignInButton onClick={onSignIn} className="mt-5" autoFocus />
+        <GoogleSignInButton cta="signin-blur" onClick={onSignIn} className="mt-5" autoFocus />
         <button
           type="button"
           onClick={onClose}

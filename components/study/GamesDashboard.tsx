@@ -463,7 +463,7 @@ export default function GamesDashboard({
             <span>{t('Import PGN')}</span>
           </button>
 
-          <button
+          <button data-cta="scan-sheet"
             type="button"
             onClick={() => setShowSheet(true)}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-fg/10 bg-fg/5 hover:bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg transition-colors active:scale-[0.98] cursor-pointer"
@@ -693,7 +693,7 @@ export default function GamesDashboard({
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <span className="text-sm text-fg">{t('Played over the board?')}</span>
-            <button type="button" onClick={() => setShowSheet(true)} className="btn-tactile inline-flex items-center gap-2 px-4 text-sm">
+            <button data-cta="scan-sheet" type="button" onClick={() => setShowSheet(true)} className="btn-tactile inline-flex items-center gap-2 px-4 text-sm">
               <ScanText className="h-4 w-4" aria-hidden="true" />
               {t('Scan a scoresheet')}
             </button>

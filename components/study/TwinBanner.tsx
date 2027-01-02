@@ -70,7 +70,7 @@ export default function TwinBanner({ sample, games, attached = false }: { sample
         </span>
       </div>
       {locked ? (
-        <Link href="/pricing" className={`${btn} border border-line-strong text-fg hover:border-ink`}>
+        <Link data-cta="premium-twin" href="/pricing" className={`${btn} border border-line-strong text-fg hover:border-ink`}>
           <Lock className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
           {t('Premium feature')}
         </Link>

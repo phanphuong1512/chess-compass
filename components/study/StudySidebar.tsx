@@ -334,7 +334,7 @@ export default function StudySidebar({
         {!user ? (
           <div className="space-y-2">
             <SettingsMenu />
-            <GoogleSignInButton onClick={loginWithGoogle} disabled={isLoading} fullWidth text="signin" />
+            <GoogleSignInButton cta="signin-sidebar" onClick={loginWithGoogle} disabled={isLoading} fullWidth text="signin" />
           </div>
         ) : (
           <>

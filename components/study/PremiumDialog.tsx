@@ -58,7 +58,7 @@ export default function PremiumDialog() {
           <button type="button" onClick={() => setDetail(null)} className="rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-fg/5">
             {t('Not now')}
           </button>
-          <Link href="/pricing" onClick={() => setDetail(null)} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong">
+          <Link data-cta="premium-limit" href="/pricing" onClick={() => setDetail(null)} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-strong">
             {t('See plans')}
           </Link>
         </div>

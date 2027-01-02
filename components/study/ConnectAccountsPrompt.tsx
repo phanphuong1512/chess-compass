@@ -76,6 +76,7 @@ export default function ConnectAccountsPrompt({ description }: { description: st
           />
           <button
             type="submit"
+            data-cta="connect-account"
             disabled={checking || !username.trim()}
             className="rounded-xl bg-ink px-4 py-2 text-sm font-bold text-on-ink disabled:opacity-50"
           >

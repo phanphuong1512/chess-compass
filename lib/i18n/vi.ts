@@ -9,6 +9,7 @@
  * Vua, Hậu, Xe, Tượng, Mã, Tốt (K, Q, R, B, N, P), bảng tàn cuộc (tablebase),
  * kho khai cuộc (repertoire), ôn tập ngắt quãng (spaced repetition).
  */
+import { viImprove } from './vi-improve';
 import { viOtb } from './vi-otb';
 import { viEndgame } from './vi-endgame';
 import { viTactics } from './vi-tactics';
@@ -124,6 +125,7 @@ export const vi: Record<string, string> = {
   "Explore in background": "Thu gọn & khám phá",
   "View": "Xem",
   ...viEndgame,
+  ...viImprove,
   ...viOtb,
   ...viTactics,
   'Tiếng Việt': 'Tiếng Việt',
