@@ -157,7 +157,7 @@ task, write a note and ask the owner. Do not pick one side silently.
 - Claude Code loads ponytail, builds the graph at session start and refreshes it after each turn (hooks in
   `.claude/settings.json`). Other agents: read `.agents/skills/ponytail/SKILL.md` and run
   `sh scripts/graphify-refresh.sh` at session start and after changing code (needs `uv`).
-- Auth is Google OAuth only. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`;
+- Auth is Google OAuth, or email and password (ADR 0005; those emails are unverified, ids start with `pw_`). Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`;
   see `.dev.vars.example`) live in `.dev.vars` (local) or Cloudflare secrets. Never commit them, never
   print them, never hard-code them.
 

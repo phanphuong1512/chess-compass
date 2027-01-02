@@ -13,6 +13,7 @@ export const CTAS = {
   'signin-welcome-top': tk('Sign in, top of the welcome page'),
   'signin-welcome-end': tk('Sign in, end of the welcome page'),
   'signin-dashboard': tk('Sign in, dashboard'),
+  'signin-email': tk('Use email and password'),
   'signin-wall': tk('Sign in, locked page'),
   'signin-blur': tk('Sign in, blurred report'),
   'welcome-scan': tk('Scan an account, welcome page'),

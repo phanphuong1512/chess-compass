@@ -3,8 +3,7 @@ import {
   getAuthConfig,
   isAuthConfigured,
   signSession,
-  COOKIE_NAME,
-  SESSION_MAX_AGE_SECONDS,
+  setSessionCookie,
   OAUTH_STATE_COOKIE,
   isValidOAuthState,
   type AuthUser,
@@ -114,15 +113,7 @@ export async function GET(request: NextRequest) {
     const returnTo = safeReturnTo(request.cookies.get(RETURN_TO_COOKIE)?.value);
     const response = NextResponse.redirect(returnTo ? `${proto}://${host}${returnTo}` : homeUrl);
     response.cookies.delete({ name: RETURN_TO_COOKIE, path: '/api/auth' });
-    response.cookies.set({
-      name: COOKIE_NAME,
-      value: sessionToken,
-      httpOnly: true,
-      secure: proto === 'https',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: SESSION_MAX_AGE_SECONDS,
-    });
+    setSessionCookie(response, sessionToken, request);
     response.cookies.delete({ name: OAUTH_STATE_COOKIE, path: '/api/auth' });
 
     return response;

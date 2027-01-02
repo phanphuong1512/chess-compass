@@ -153,7 +153,7 @@ const FAQ: Array<{ q: string; a: string }> = [
 /** /pricing: plan picker beside what Premium adds, then Free vs Premium and questions. Checkout opens in a dialog. */
 export default function PricingView() {
   const { t, locale } = useI18n();
-  const { user, loginWithGoogle } = useAuth();
+  const { user, signIn } = useAuth();
   const data = usePlans();
   const [checkout, setCheckout] = React.useState<PlanId | null>(null);
   const [selected, setSelected] = React.useState<PlanId>('premium_12m');
@@ -189,7 +189,7 @@ export default function PricingView() {
 
   const buy = (id: PlanId) => {
     if (!user) {
-      loginWithGoogle(`/pricing?checkout=${id}`);
+      signIn(`/pricing?checkout=${id}`);
       return;
     }
     setCheckout(id);

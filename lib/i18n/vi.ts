@@ -9,6 +9,7 @@
  * Vua, Hậu, Xe, Tượng, Mã, Tốt (K, Q, R, B, N, P), bảng tàn cuộc (tablebase),
  * kho khai cuộc (repertoire), ôn tập ngắt quãng (spaced repetition).
  */
+import { viLogin } from './vi-login';
 import { viImprove } from './vi-improve';
 import { viOtb } from './vi-otb';
 import { viEndgame } from './vi-endgame';
@@ -125,6 +126,7 @@ export const vi: Record<string, string> = {
   "Explore in background": "Thu gọn & khám phá",
   "View": "Xem",
   ...viEndgame,
+  ...viLogin,
   ...viImprove,
   ...viOtb,
   ...viTactics,
@@ -2300,9 +2302,9 @@ export const vi: Record<string, string> = {
   "Latest signups": "Đăng ký mới nhất",
   "Mon": "T2",
   "Moves added": "Nước đã thêm",
-  "New Google accounts per day, last 30 days (UTC+7).": "Tài khoản Google mới mỗi ngày, 30 ngày qua (UTC+7).",
+  "New accounts per day, last 30 days (UTC+7).": "Tài khoản mới mỗi ngày, 30 ngày qua (UTC+7).",
   "New users (7d)": "Người dùng mới (7 ngày)",
-  "Newest Google accounts.": "Các tài khoản Google mới nhất.",
+  "Newest accounts.": "Các tài khoản mới nhất.",
   "No FSRS cards stored yet.": "Chưa có thẻ FSRS nào.",
   "No activity for 30+ days": "Không hoạt động trên 30 ngày",
   "No deviations logged yet.": "Chưa ghi nhận điểm lệch nào.",
@@ -2817,7 +2819,7 @@ export const vi: Record<string, string> = {
   "See time-trouble patterns, phase accuracy, and engine blunder breakdowns.": "Xem thói quen thiếu giờ, độ chính xác theo từng giai đoạn và thống kê nước sai từ Engine.",
   "Sign in to unlock gambits, endgames & move tree": "Đăng nhập để mở khóa Gambit, Tàn cuộc & Cây nước đi",
   "Explore their gambit traps, endgame weaknesses, and full interactive move tree.": "Khám phá bẫy khai cuộc, điểm yếu tàn cuộc và toàn bộ cây nước đi tương tác của đối thủ.",
-  "Repertoires and drills are saved to your Google account, so they are on every device and never lost.": "Kho khai cuộc và lịch ôn tập được lưu vào tài khoản Google của bạn, nên có trên mọi thiết bị và không bao giờ bị mất.",
+  "Repertoires and drills are saved to your account, so they are on every device and never lost.": "Kho khai cuộc và lịch ôn tập được lưu vào tài khoản của bạn, nên có trên mọi thiết bị và không bao giờ bị mất.",
   "Not now": "Để sau",
   "Connect your chess account": "Kết nối tài khoản cờ của bạn",
   "Enter your Chess.com or Lichess username. Your recent games are pulled in and checked against your repertoire.": "Nhập tên tài khoản Chess.com hoặc Lichess. Các ván gần đây sẽ được tải về và đối chiếu với kho khai cuộc của bạn.",
@@ -2871,8 +2873,8 @@ export const vi: Record<string, string> = {
   "Snail": "Ốc sên",
   "Your name and avatar are shown to other players on the leaderboard.": "Tên và avatar của bạn hiển thị cho người chơi khác trên bảng xếp hạng.",
   "2 to 30 letters, digits or spaces.": "2 đến 30 ký tự: chữ, số hoặc khoảng trắng.",
-  "Your Google name is shown. Type another name to change it.": "Đang hiện tên Google của bạn. Nhập tên khác để đổi.",
-  "Use my Google name ({name})": "Dùng tên Google ({name})",
+  "Your account name is shown. Type another name to change it.": "Đang hiện tên tài khoản của bạn. Nhập tên khác để đổi.",
+  "Use my account name ({name})": "Dùng tên tài khoản ({name})",
   "Use 2-30 letters, digits or spaces.": "Dùng 2-30 ký tự: chữ, số hoặc khoảng trắng.",
   "Unknown avatar.": "Avatar không hợp lệ.",
   "Nothing to change": "Không có gì để thay đổi",

@@ -1,0 +1,21 @@
+/** Vietnamese strings for /login and email and password accounts. */
+export const viLogin: Record<string, string> = {
+  'Use email and password': 'Dùng email và mật khẩu',
+  'Create an account': 'Tạo tài khoản',
+  'Create account': 'Tạo tài khoản',
+  'Sign in or create a Chess Compass account.': 'Đăng nhập hoặc tạo tài khoản Chess Compass.',
+  'or with email': 'hoặc dùng email',
+  'Display name': 'Tên hiển thị',
+  'Email': 'Email',
+  'Password': 'Mật khẩu',
+  'Initial': 'Chữ cái đầu',
+  'At least {n} characters. Keep it safe: a forgotten password cannot be reset yet.': 'Ít nhất {n} ký tự. Hãy lưu lại cẩn thận: hiện chưa lấy lại được mật khẩu đã quên.',
+  'Already have an account?': 'Đã có tài khoản?',
+  'New here?': 'Chưa có tài khoản?',
+  'Enter a valid email address.': 'Nhập địa chỉ email hợp lệ.',
+  'Wrong email or password. If you signed up with Google, use the Google button.': 'Sai email hoặc mật khẩu. Nếu bạn đã đăng ký bằng Google, hãy dùng nút Google.',
+  'This email already has an account. Sign in, or use the Google button.': 'Email này đã có tài khoản. Hãy đăng nhập, hoặc dùng nút Google.',
+  'Too many wrong passwords. Try again in 15 minutes.': 'Sai mật khẩu quá nhiều lần. Thử lại sau 15 phút.',
+  'Too many tries. Wait a minute and try again.': 'Bạn thử quá nhanh. Đợi một phút rồi thử lại.',
+  'Could not sign in right now. Try again in a moment.': 'Chưa đăng nhập được lúc này. Hãy thử lại sau giây lát.',
+};

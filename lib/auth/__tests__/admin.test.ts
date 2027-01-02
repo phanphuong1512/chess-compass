@@ -8,7 +8,7 @@ describe('admin allowlist', () => {
     assert.equal(isAdminEmail('phuongandphan@gmail.com'), true);
     assert.equal(isAdminEmail('  PhuongAndPhan@Gmail.com '), true);
     assert.equal(
-      isAdminUser({ email: '  PhuongAndPhan@Gmail.com ' }),
+      isAdminUser({ id: '1', email: '  PhuongAndPhan@Gmail.com ' }),
       true
     );
   });
@@ -20,6 +20,10 @@ describe('admin allowlist', () => {
     assert.equal(isAdminEmail(undefined), false);
     assert.equal(isAdminUser(null), false);
     assert.equal(isAdminUser(undefined), false);
-    assert.equal(isAdminUser({ email: 'someone@example.com' }), false);
+    assert.equal(isAdminUser({ id: '1', email: 'someone@example.com' }), false);
+  });
+
+  it('never admits a password account, whose email nobody checked', () => {
+    assert.equal(isAdminUser({ id: 'pw_1', email: ADMIN_EMAILS[0] }), false);
   });
 });

@@ -377,7 +377,7 @@ export default function AdminDashboard({
                     </div>
                   )}
                   <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
-                    <SectionHead title={t('Signups per day')} desc={t('New Google accounts per day, last 30 days (UTC+7).')} />
+                    <SectionHead title={t('Signups per day')} desc={t('New accounts per day, last 30 days (UTC+7).')} />
                     <SeriesStats data={data.signupsDaily} t={t} />
                     <ColumnChart data={data.signupsDaily} height={130} label={t('Signups per day')} emptyText={t('No signups in the last 30 days.')} />
                   </div>
@@ -709,7 +709,7 @@ export default function AdminDashboard({
                   ]}
                 />
                 <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
-                  <SectionHead title={t('Latest signups')} desc={t('Newest Google accounts.')} />
+                  <SectionHead title={t('Latest signups')} desc={t('Newest accounts.')} />
                   {data.recentSignups.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-line p-4 text-xs text-fg-3">{t('No signups recorded yet.')}</p>
                   ) : (

@@ -1,4 +1,5 @@
 import type { AuthUser } from './session';
+import { isPasswordUser } from './password';
 
 export const ADMIN_EMAILS: readonly string[] = ['phuongandphan@gmail.com'];
 
@@ -11,8 +12,8 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 }
 
 /**
- * Checks whether a verified Google session user is allowed to view /admin.
+ * Checks whether a verified Google session user is allowed to view /admin. A password account never is: nobody checked its email.
  */
-export function isAdminUser(user: Pick<AuthUser, 'email'> | null | undefined): boolean {
-  return isAdminEmail(user?.email);
+export function isAdminUser(user: Pick<AuthUser, 'id' | 'email'> | null | undefined): boolean {
+  return !!user && !isPasswordUser(user.id) && isAdminEmail(user.email);
 }

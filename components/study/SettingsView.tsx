@@ -139,7 +139,7 @@ function ProfileTab() {
   };
 
   const options: Array<{ id: AvatarChoice; label: string; avatar: PublicAvatar }> = [
-    { id: 'google', label: t('Google picture'), avatar: user.picture ? { kind: 'google', url: user.picture } : { kind: 'initial' } },
+    { id: 'google', label: user.picture ? t('Google picture') : t('Initial'), avatar: user.picture ? { kind: 'google', url: user.picture } : { kind: 'initial' } },
     ...ANIMAL_AVATARS.map((id) => ({ id, label: t(ANIMAL_ICON[id].label), avatar: { kind: 'animal', id } as PublicAvatar })),
   ];
 
@@ -210,12 +210,12 @@ function ProfileTab() {
                 </button>
               </span>
               <span className={`mt-1.5 block text-xs ${error ? 'text-loss' : 'text-fg-3'}`} role={error ? 'alert' : status === 'saved' ? 'status' : undefined}>
-                {error ?? (saved ? t('2 to 30 letters, digits or spaces.') : t('Your Google name is shown. Type another name to change it.'))}
+                {error ?? (saved ? t('2 to 30 letters, digits or spaces.') : t('Your account name is shown. Type another name to change it.'))}
               </span>
             </label>
             {saved && (
               <button type="button" onClick={() => saveName('')} disabled={status === 'saving'} className="text-xs font-semibold text-ink hover:text-ink-strong">
-                {t('Use my Google name ({name})', { name: googleName })}
+                {t('Use my account name ({name})', { name: googleName })}
               </button>
             )}
           </form>

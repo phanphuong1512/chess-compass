@@ -2848,7 +2848,7 @@ export default function StudyWorkspace() {
       <SignInDialog
         open={signInPromptOpen}
         title={t('Sign in to save your repertoire')}
-        description={t('Repertoires and drills are saved to your Google account, so they are on every device and never lost.')}
+        description={t('Repertoires and drills are saved to your account, so they are on every device and never lost.')}
         onSignIn={loginWithGoogle}
         onClose={closeSignInPrompt}
       />

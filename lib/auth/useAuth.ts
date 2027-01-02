@@ -4,6 +4,7 @@ import { useEffect, useCallback, useSyncExternalStore } from 'react';
 import type { AuthUser } from './index';
 import { clearLocalStudyCache } from '@/lib/db/client';
 import { PLAN_CHANGED_EVENT } from '@/lib/billing/premiumEvents';
+import { isPasswordUser } from './password';
 import { rememberLastAccount } from './lastAccount';
 import { clearDeviceConnectedAccounts } from '@/lib/chess/connectedAccounts';
 
@@ -14,6 +15,11 @@ export function googleSignInUrl(opts: { returnTo?: string; loginHint?: string } 
   if (opts.loginHint) q.set('login_hint', opts.loginHint);
   const qs = q.toString();
   return `/api/auth/google${qs ? `?${qs}` : ''}`;
+}
+
+/** The sign-in page: Google, or email and password. */
+export function signInUrl(returnTo = `${window.location.pathname}${window.location.search}`): string {
+  return `/login?returnTo=${encodeURIComponent(returnTo)}`;
 }
 
 /** The signed-in user as /api/auth/me returns it, with their plan. */
@@ -54,7 +60,8 @@ function fetchUser(): Promise<void> {
       if (res.ok) {
         const data = await res.json();
         user = data.user || null;
-        if (user?.email) {
+        // The remembered account is offered through Google, so a password account is not one.
+        if (user?.email && !isPasswordUser(user.id)) {
           rememberLastAccount({ name: user.name || '', email: user.email, picture: user.picture || '' });
         }
       }
@@ -94,6 +101,8 @@ export function useAuth() {
     window.location.href = googleSignInUrl({ returnTo: typeof returnTo === 'string' ? returnTo : undefined });
   }, []);
 
+  const signIn = useCallback((returnTo?: string) => window.location.assign(signInUrl(returnTo)), []);
+
   const logout = useCallback(async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
@@ -114,6 +123,7 @@ export function useAuth() {
     user,
     isLoading,
     loginWithGoogle,
+    signIn,
     logout,
     refreshUser: checkUser,
   };

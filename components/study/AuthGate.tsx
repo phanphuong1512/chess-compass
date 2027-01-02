@@ -6,7 +6,7 @@ import { Lock, X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import GoogleIcon from '@/components/icons/GoogleIcon';
 import { forgetLastAccount, readLastAccount, type LastAccount } from '@/lib/auth/lastAccount';
-import { googleSignInUrl } from '@/lib/auth/useAuth';
+import { googleSignInUrl, signInUrl } from '@/lib/auth/useAuth';
 
 /**
  * The one sign-in button, everywhere: Google's own "Sign in with Google" material button
@@ -27,13 +27,16 @@ export function GoogleSignInButton({
   compact,
   returnTo,
   cta,
+  hideOther,
 }: {
   onClick: () => void;
   /** Name under which this button is counted. */
   cta?: CtaId;
+  /** On /login, which already offers the other ways. */
+  hideOther?: boolean;
   /** Page to open after "Continue as"; the current page when left out. */
   returnTo?: string;
-  /** 36px tall, for a toolbar: one line, no account links under it, no reserved height. */
+  /** 36px tall, for a toolbar: "Continue as" for a remembered account, otherwise a plain button to /login. */
   compact?: boolean;
   /** Google's two label options: "Sign in with Google" or the short "Sign in" for tight spots. */
   text?: 'signin_with' | 'signin';
@@ -105,7 +108,7 @@ export function GoogleSignInButton({
         <span className="mt-1 flex h-5 items-center justify-center gap-3 text-2xs">
           <button
             type="button"
-            onClick={onClick}
+            onClick={hideOther ? onClick : () => window.location.assign(signInUrl(returnTo))}
             disabled={disabled}
             className="font-medium text-fg-2 underline-offset-2 transition-colors hover:text-fg hover:underline"
           >
@@ -127,24 +130,42 @@ export function GoogleSignInButton({
     );
   }
 
+  if (compact) {
+    return (
+      <button type="button" data-cta={cta} onClick={() => window.location.assign(signInUrl(returnTo))} disabled={disabled} className={`btn-tactile h-9 items-center px-4 text-sm font-semibold ${className || 'inline-flex'}`}>
+        {t('Sign in')}
+      </button>
+    );
+  }
+
   return (
-    <span className={`${compact ? '' : 'cc-signin-slot'} ${fullWidth ? 'block w-full' : 'inline-block align-top'} ${className}`}>
+    <span className={`cc-signin-slot ${fullWidth ? 'block w-full' : 'inline-block align-top'} ${className}`}>
       <button
         data-cta={cta}
         type="button"
         onClick={onClick}
         autoFocus={autoFocus}
         disabled={disabled}
-        className={`gsi-material-button ${compact ? 'gsi-compact' : ''} ${fullWidth ? 'w-full max-w-none' : ''}`}
+        className={`gsi-material-button ${fullWidth ? 'w-full max-w-none' : ''}`}
       >
         <span className="gsi-material-button-state" />
         <span className={`gsi-material-button-content-wrapper ${fullWidth ? 'justify-center' : ''}`}>
           <span className="gsi-material-button-icon">
-            <GoogleIcon className={compact ? 'block h-[18px] w-[18px]' : 'block h-5 w-5'} />
+            <GoogleIcon className="block h-5 w-5" />
           </span>
           <span className={`gsi-material-button-contents ${fullWidth ? 'grow-0' : ''}`}>{text === 'signin' ? t('Sign in') : t('Sign in with Google')}</span>
         </span>
       </button>
+      {!hideOther && (
+        <button
+          type="button"
+          data-cta="signin-email"
+          onClick={() => window.location.assign(signInUrl(returnTo))}
+          className="mt-1.5 block w-full text-center text-xs font-medium underline-offset-2 opacity-80 transition-opacity hover:underline hover:opacity-100"
+        >
+          {t('Use email and password')}
+        </button>
+      )}
     </span>
   );
 }

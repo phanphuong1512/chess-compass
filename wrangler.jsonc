@@ -33,6 +33,10 @@
   "ai": {
     "binding": "AI"
   },
+  // Sign-in and registration with a password: tries per address and minute (app/api/auth/password).
+  "ratelimits": [
+    { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ],
   // Branch builds (`wrangler preview`) run without the database: the only D1 is production, and a preview must not touch it.
   "previews": {}
 }

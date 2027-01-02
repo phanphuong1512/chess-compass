@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
-import { COOKIE_NAME, verifySession, type AuthUser } from './session';
+import type { NextRequest, NextResponse } from 'next/server';
+import { COOKIE_NAME, SESSION_MAX_AGE_SECONDS, verifySession, type AuthUser } from './session';
 
 export {
   COOKIE_NAME,
@@ -15,7 +16,7 @@ export {
 export type { AuthUser } from './session';
 
 /**
- * Google OAuth is the only sign-in method. All three values must come from the
+ * Google needs all three values, email and password only the last. They must come from the
  * environment (.dev.vars locally, Cloudflare secrets in production); there are
  * no built-in fallbacks. Empty strings mean "not configured".
  */
@@ -45,6 +46,12 @@ export async function getAuthConfig(): Promise<{
 
 export function isAuthConfigured(config: { clientId: string; clientSecret: string; authSecret: string }): boolean {
   return Boolean(config.clientId && config.clientSecret && config.authSecret);
+}
+
+export function setSessionCookie(response: NextResponse, token: string, request: NextRequest): void {
+  const host = request.headers.get('host') || 'localhost:3000';
+  const proto = request.headers.get('x-forwarded-proto') || (host.includes('localhost') ? 'http' : 'https');
+  response.cookies.set({ name: COOKIE_NAME, value: token, httpOnly: true, secure: proto === 'https', sameSite: 'lax', path: '/', maxAge: SESSION_MAX_AGE_SECONDS });
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {

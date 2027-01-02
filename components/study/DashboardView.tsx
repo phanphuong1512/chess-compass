@@ -155,7 +155,7 @@ export default function DashboardView({
   onNavigate,
 }: DashboardViewProps) {
   const { t, tp, tag, num } = useI18n();
-  const { user, loginWithGoogle } = useAuth();
+  const { user, signIn } = useAuth();
   const weeklyBoard = useWeeklyBoard(user?.id ?? null);
   const me = weeklyBoard?.me ?? null;
 
@@ -480,7 +480,7 @@ export default function DashboardView({
       cta: t('Sign in'),
       Icon: UserRound,
       tint: 'text-win bg-win/12',
-      action: () => loginWithGoogle('/dashboard'),
+      action: () => signIn('/dashboard'),
     },
     {
       done: allGames.length > 0,
@@ -1162,7 +1162,7 @@ export default function DashboardView({
                 <button
                   type="button"
                   data-cta="signin-dashboard"
-                  onClick={() => loginWithGoogle('/dashboard')}
+                  onClick={() => signIn('/dashboard')}
                   className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold"
                 >
                   {t('Sign in')}

@@ -21,6 +21,7 @@ export const USER_TABLES = [
   'linked_accounts',
   'referral_codes',
   'email_log',
+  'password_accounts',
 ] as const;
 
 /** Deletes every row the user owns and their users row, in one batch. */
